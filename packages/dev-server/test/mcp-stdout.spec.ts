@@ -57,9 +57,9 @@ describe("pd mcp's stdout", () => {
     send({ jsonrpc: "2.0", method: "notifications/initialized" });
     // The workbench's start lines have been printed by now, before the server answered, with test-bench's warnings: a
     // handle collision and a flattened cluster.
-    expect(stderr).toContain("[dev-server] Ready in");
-    expect(stderr).toContain("[dev-server] HANDLE_COLLISION");
-    expect(stderr).toContain("[dev-server] FLATTENED");
+    expect(stderr).toContain("[pd] Ready in");
+    expect(stderr).toContain("[components] HANDLE_COLLISION");
+    expect(stderr).toContain("[components] FLATTENED");
 
     // A template saved (a reload line), a stylesheet saved (a CSS line), and a stylesheet that doesn't compile.
     const hbs = join(root, "src/patterns/atoms/button/button.hbs");
@@ -81,6 +81,6 @@ describe("pd mcp's stdout", () => {
     expect(lines.length).toBe(2);
     for (const line of lines) expect(JSON.parse(line), line).toMatchObject({ jsonrpc: "2.0" });
     // The start lines, the warnings and the reload lines reached the client as stderr, not on stdout.
-    expect(stdout).not.toContain("[dev-server]");
+    expect(stdout).not.toMatch(/\[(pd|site|mcp|components|sass|ts|reload|images|audit)\]/);
   }, 90_000);
 });

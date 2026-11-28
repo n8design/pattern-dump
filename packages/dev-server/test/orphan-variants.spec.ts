@@ -60,7 +60,7 @@ describe("a data-overlay variant with no base template", () => {
     expect(retained).toContainEqual(message);
     expect(retained.filter(m => m.type === "orphan-variant")).toHaveLength(2);
     expect(warn.mock.calls.map(c => String(c[0]))).toContainEqual(
-      `[dev-server] ${join(dir, "atoms/pill/pill~loud.json")}: a data variant needs ${join(dir, "atoms/pill/pill.hbs")} to overlay, and there is none, so it is left out`,
+      `[components] ${join(dir, "atoms/pill/pill~loud.json")}: a data variant needs ${join(dir, "atoms/pill/pill.hbs")} to overlay, and there is none, so it is left out`,
     );
   });
 });

@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { deepMerge } from "@pattern-dump/renderer";
 import { recordingPartials } from "./partial-lookups.js";
+import { say } from "@pattern-dump/config/console";
 
 /**
  * Load project Handlebars helper modules from a config-declared path (dir or single file).
@@ -28,7 +29,7 @@ import { recordingPartials } from "./partial-lookups.js";
  */
 export async function loadHelperRegistrars(helpersPath: string): Promise<Array<(hb: unknown) => void>> {
   const { registrars, problems } = await readHelperRegistrars(helpersPath);
-  for (const p of problems) console.warn(p.missing ? `[dev-server] helpers path not found: ${p.file}` : `[dev-server] skipped helper module ${p.file}: ${p.message}`);
+  for (const p of problems) say("components", p.missing ? `helpers path not found: ${p.file}` : `skipped helper module ${p.file}: ${p.message}`, "warn");
   return registrars;
 }
 
@@ -109,7 +110,7 @@ function oneLine(e: unknown): string {
  */
 export async function loadGlobalData(dataDirs: string | string[]): Promise<Record<string, unknown>> {
   const { data, problems } = await readGlobalData(dataDirs);
-  for (const p of problems) console.warn(p.missing ? `[dev-server] dataDir not found: ${p.file}` : `[dev-server] skipped _data file ${p.file.split(/[\\/]/).pop()}: ${p.message}`);
+  for (const p of problems) say("components", p.missing ? `dataDir not found: ${p.file}` : `skipped _data file ${p.file.split(/[\\/]/).pop()}: ${p.message}`, "warn");
   return data;
 }
 

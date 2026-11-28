@@ -49,6 +49,7 @@ import { NOT_FOUND_FILE, readPages, routeFor } from "./storefront/pages.js";
 import { readGlobalData, readHelperRegistrars, type LoadProblem } from "./project-loaders.js";
 import { createDisplayPath } from "./display-path.js";
 import type { HelperRegistrar, RenderingHandle } from "./rendering.js";
+import { flame, say, terminal, type Source } from "@pattern-dump/config/console";
 
 /** Everything the watcher needs, handed in explicitly rather than captured from a closure. */
 export interface WatchContext {
@@ -288,7 +289,7 @@ configWatcher?.on("add", path => dispatchers.add?.(path));
 configWatcher?.on("error", (e: unknown) => {
   const message = describeWatchError(e);
   hmr.push({ type: "error", scope: "build", message });
-  console.error(`[dev-server] ${message}`);
+  say("reload", message, "error");
 });
 
 // TEST ONLY, not a feature: when a test has set `globalThis.__testOnly_onWatchStarted`, it is called once
@@ -400,12 +401,20 @@ interface Job { readonly event: string; readonly path: string; readonly start: (
 let outbox: HmrMessage[] | null = null;
 const isReload = (m: HmrMessage): boolean =>
   m.type === "content-swap" || m.type === "css-link-swap" || m.type === "tree-changed" || m.type === "page-changed";
+// The reload messages the running handler has pushed: its change line gets the flame when there is one.
+let handlerReloads = 0;
 const hmr = {
   push(message: HmrMessage): void {
+    if (isReload(message)) handlerReloads++;
     if (outbox && isReload(message)) outbox.push(message);
     else hotreloader.push(message);
   },
 };
+/** A change line, one per change, labelled by its source: the flame at the end when the handler sent the open
+ *  pages a reload (flame() draws it on a terminal with colour only). */
+function changed(source: Source, text: string): void {
+  say(source, `${text}${handlerReloads > 0 ? flame(terminal(process.stdout)) : ""}`);
+}
 const queue: Job[] = [];
 let current: Job | null = null;
 // Waiting for the queue to empty (close).
@@ -415,6 +424,7 @@ function pump(): void {
   const next = queue.shift();
   if (!next) { const waiters = drainWaiters; drainWaiters = []; waiters.forEach(w => w()); return; }
   current = next;
+  handlerReloads = 0;
   // An event's turn that throws before its handler runs (forgetInside, startCycle) is reported, never left to
   // reject unhandled.
   void next.start().catch((e: unknown) => { reportHandlerFailure(next.event, next.path, e); }).finally(() => { current = null; pump(); });
@@ -435,7 +445,7 @@ function reportHandlerFailure(event: string, path: string, e: unknown, step?: st
   const reason = e instanceof Error ? e.message : String(e);
   const message = step ? `${shown(path)} (${event}): ${step} failed: ${reason}` : `${shown(path)} (${event}) was not handled: ${reason}`;
   // The terminal first: the pages' socket may be what failed.
-  console.error(`[dev-server] ${message}`);
+  say("reload", message, "error");
   try { hmr.push({ type: "error", scope: "build", message }); } catch { /* said in the terminal */ }
 }
 
@@ -611,8 +621,8 @@ function startCycle(dir: string): void {
       else why = "fallback-done";
     } else if (Date.now() - began >= NEW_FOLDER_CAP_MS) {
       why = "cap";
-      console.warn(`[dev-server] New folder ${shown(dir)} is still not watched after ${NEW_FOLDER_CAP_MS / 1000} s; `
-        + "a file saved into it from now on may go unseen until pd dev restarts.");
+      say("reload", `New folder ${shown(dir)} is still not watched after ${NEW_FOLDER_CAP_MS / 1000} s; `
+        + "a file saved into it from now on may go unseen until pd dev restarts.", "warn");
     } else next = CHANGE_RECHECK_MS;
     if (next === null) {
       // The last scan also looks for what has left: a file the cycle reported that is gone from disk now was
@@ -687,8 +697,8 @@ const started = new Promise<void>((resolve, reject) => {
       if (watches) newFolders = { mode: "closers", watches };
       else {
         newFolders = { mode: "timed" };
-        console.warn("[dev-server] New-folder detection is degraded: this chokidar does not show which folders it watches, "
-          + `so a new folder is scanned at ${NEW_FOLDER_FALLBACK_MS.join(", ")} ms only, and a file saved into it later may go unseen.`);
+        say("reload", "New-folder detection is degraded: this chokidar does not show which folders it watches, "
+          + `so a new folder is scanned at ${NEW_FOLDER_FALLBACK_MS.join(", ")} ms only, and a file saved into it later may go unseen.`, "warn");
       }
     }
     resolve();
@@ -697,7 +707,7 @@ const started = new Promise<void>((resolve, reject) => {
     const message = describeWatchError(e);
     if (!ready) { reject(new WatchStartError(message)); return; }
     hmr.push({ type: "error", scope: "build", message });
-    console.error(`[dev-server] ${message}`);
+    say("reload", message, "error");
   });
 });
 const close = async (): Promise<void> => {
@@ -719,8 +729,8 @@ const close = async (): Promise<void> => {
     clearTimeout(timer);
     if (!finished && current) {
       const left = queue.length;
-      console.error(`[dev-server] Closing with a handler still running after ${CLOSE_DRAIN_MS / 1000} s: ${shown(current.path)} (${current.event})`
-        + `${left > 0 ? `, and ${left} more event(s) not handled` : ""}; closing anyway.`);
+      say("reload", `Closing with a handler still running after ${CLOSE_DRAIN_MS / 1000} s: ${shown(current.path)} (${current.event})`
+        + `${left > 0 ? `, and ${left} more event(s) not handled` : ""}; closing anyway.`, "error");
     }
   }
   lastHandled.clear();
@@ -777,7 +787,7 @@ async function handleRemovedScss(filePath: string): Promise<void> {
       ({ errors: compileErrors } = await tracker.update(filePath));
     } catch (e) {
       hmr.push({ type: "error", scope: "build", message: `SCSS error: ${String(e)}` });
-      console.error("[dev-server] SCSS error:", e);
+      say("sass", "SCSS error:", "error", e);
       return;
     }
     pushCompileErrors(compileErrors);
@@ -798,7 +808,7 @@ async function patchStyles(filePath: string): Promise<boolean> {
     // land here — the tracker keeps going so one broken file cannot stop every other file's CSS
     // reaching the preview. Those arrive in `errors` and are pushed below.
     hmr.push({ type: "error", scope: "build", message: `SCSS error: ${String(e)}` });
-    console.error("[dev-server] SCSS error:", e);
+    say("sass", "SCSS error:", "error", e);
     return false;
   }
 
@@ -851,7 +861,7 @@ async function patchStyles(filePath: string): Promise<boolean> {
   // required a page reload to surface a new cross-component class-borrowing edge.
   // See patchClassOwnerIndex for the documented dual-ownership drift case.
   if (state.classOwnerIndex) {
-    if (verboseTiming) console.time("[dev-server:timing] classOwnerIndex patch");
+    if (verboseTiming) console.time("[audit:timing] classOwnerIndex patch");
     for (const recompiledFile of effectiveFiles) {
       const compId = componentOfScss(resolve(recompiledFile), allIds);
       const root = styleRootOf(resolve(recompiledFile));
@@ -861,12 +871,12 @@ async function patchStyles(filePath: string): Promise<boolean> {
         );
       }
     }
-    if (verboseTiming) console.timeEnd("[dev-server:timing] classOwnerIndex patch");
+    if (verboseTiming) console.timeEnd("[audit:timing] classOwnerIndex patch");
   }
 
   const orderedHrefs = await closureHrefs(discovery, timestamp);
   for (const m of pending) hmr.push({ ...m, orderedHrefs });
-  console.log(`[dev-server] CSS updated (recompiled: ${effectiveFiles.map(f => basename(f)).join(", ")})`);
+  changed("sass", `CSS updated (recompiled: ${effectiveFiles.map(f => basename(f)).join(", ")})`);
   return false;
 }
 
@@ -882,7 +892,7 @@ async function restyleAll(
   // A file that failed to compile is skipped by buildAllStyleData, which with one entry bundle would
   // empty every component's CSS. Keep the last good CSS on screen; the error is already on the Console.
   if (hadCompileErrors) {
-    console.warn(`[dev-server] CSS not updated: compile errors (recompiled: ${names})`);
+    say("sass", `CSS not updated: compile errors (recompiled: ${names})`, "warn");
     return false;
   }
   // A request's full build in flight started before this change: it is never installed over this one.
@@ -910,7 +920,7 @@ async function restyleAll(
     `${changes.changedComponents.length} component(s)`,
     ...(changes.baseChanged ? ["base layer"] : []),
   ].join(" + ");
-  console.log(`[dev-server] CSS updated: ${what} (recompiled: ${names})`);
+  changed("sass", `CSS updated: ${what} (recompiled: ${names})`);
   return true;
 }
 
@@ -954,7 +964,7 @@ async function handleMarkdown(filePath: string, event: "change" | "add" | "unlin
   let owner = ownerIn(event === "change" ? await currentDiscovery(state, patternRoots) : await cachedDiscovery(state));
   if (event === "change") {
     hmr.push({ type: "tree-changed" });
-    console.log(`[dev-server] Docs changed: ${rel} → tree-changed`);
+    changed("components", `Docs changed: ${rel} → tree-changed`);
   } else {
     await rebuildAndSignalTree(`Docs ${event === "add" ? "added" : "removed"}: ${rel}`);
     owner ??= ownerIn(await cachedDiscovery(state));
@@ -972,17 +982,17 @@ async function handleMarkdown(filePath: string, event: "change" | "add" | "unlin
 // folder asks for a restart instead. Assets are served from disk per request: a change only reloads.
 let reloads = 0;
 
-async function reloadedOpenPages(label: string): Promise<void> {
+async function reloadedOpenPages(source: "components" | "images", label: string): Promise<void> {
   if (state.lastComponentId) hmr.push({ type: "content-swap", componentId: state.lastComponentId });
   await everyPageChanged();
-  console.log(`[dev-server] ${label} → reloaded`);
+  changed(source, `${label} → reloaded`);
 }
 
 function reloadFailed(filePath: string, what: string, problems: LoadProblem[]): void {
   const message = `${shown(filePath)}: ${what} not reloaded, the last good ones are still in use: `
     + problems.map(p => `${shown(p.file)}: ${p.message}`).join("; ");
   hmr.push({ type: "error", scope: "build", message });
-  console.error(`[dev-server] ${message}`);
+  say("components", `${message}`, "error");
 }
 
 async function reloadData(filePath: string): Promise<void> {
@@ -990,7 +1000,7 @@ async function reloadData(filePath: string): Promise<void> {
   const failed = problems.filter(p => !p.missing);
   if (failed.length) { reloadFailed(filePath, "global data", failed); return; }
   rendering.replace({ globalData: cfg.dataDirs.length ? data : undefined });
-  await reloadedOpenPages(`Global data changed: ${shown(filePath)}`);
+  await reloadedOpenPages("components", `Global data changed: ${shown(filePath)}`);
 }
 
 async function reloadHelpers(filePath: string): Promise<void> {
@@ -1010,7 +1020,7 @@ async function reloadHelpers(filePath: string): Promise<void> {
   }
   if (failed.length) { reloadFailed(filePath, "helpers", failed); return; }
   rendering.replace({ registrars });
-  await reloadedOpenPages(`Helper changed: ${shown(filePath)}`);
+  await reloadedOpenPages("components", `Helper changed: ${shown(filePath)}`);
 }
 
 /** Data, helper and asset files; true when the file was one of them. */
@@ -1020,14 +1030,14 @@ async function handleReloadable(filePath: string, event: "change" | "add" | "unl
   if (helper === "other") {
     const message = `${shown(filePath)} changed: restart pd dev to load it (a helper's own imports are not reloaded)`;
     hmr.push({ type: "error", scope: "build", message });
-    console.error(`[dev-server] ${message}`);
+    say("components", `${message}`, "error");
     return true;
   }
   if (dataDirOf(filePath)) {
     if (extname(filePath) === ".json") await reloadData(filePath);
     return true;
   }
-  if (assetRootOf(filePath)) { await reloadedOpenPages(`Asset ${event === "change" ? "changed" : event === "add" ? "added" : "removed"}: ${shown(filePath)}`); return true; }
+  if (assetRootOf(filePath)) { await reloadedOpenPages("images", `Asset ${event === "change" ? "changed" : event === "add" ? "added" : "removed"}: ${shown(filePath)}`); return true; }
   return false;
 }
 
@@ -1047,21 +1057,21 @@ async function handleConfig(filePath: string): Promise<boolean> {
   } catch (e) {
     const message = `${name} cannot be loaded, so pd dev keeps running with the config it has: ${e instanceof Error ? e.message : String(e)}`;
     hmr.push({ type: "error", scope: "build", message });
-    console.error(`[dev-server] ${message}`);
+    say("pd", message, "error");
     return true;
   }
   const change = classifyConfigChange(runningConfig, next);
-  if (change === "none") { console.log(`[dev-server] Config saved: ${name}, nothing pd dev reads changed`); return true; }
+  if (change === "none") { say("pd", `Config saved: ${name}, nothing pd dev reads changed`); return true; }
   if (change === "other") {
     const message = `${name} changed: restart pd dev to load it (only site.globals is taken without a restart)`;
     hmr.push({ type: "error", scope: "build", message });
-    console.error(`[dev-server] ${message}`);
+    say("pd", message, "error");
     return true;
   }
   runningConfig = next;
   site.replace(next.storefront?.site);
   hmr.push({ type: "page-changed", route: null });
-  console.log(`[dev-server] Config changed: ${name}, site.globals → page-changed (every page)`);
+  changed("reload", `Config changed: ${name}, site.globals → page-changed (every page)`);
   return true;
 }
 
@@ -1100,7 +1110,7 @@ async function handlePages(filePath: string, event: "change" | "add" | "unlink" 
   hmr.push({ type: "page-changed", route });
   const why = notFound ? " (the 404 page, shown at every address with no page)"
     : own !== null && route === null ? " (it changed what other pages show of it)" : "";
-  console.log(`[dev-server] Page ${event}: ${rel || "."} → page-changed ${route ?? "(every page)"}${why}`);
+  changed("site", `Page ${event}: ${rel || "."} → page-changed ${route ?? "(every page)"}${why}`);
   return true;
 }
 
@@ -1148,7 +1158,7 @@ on("change", async (filePath) => {
     // Invalidate caches so next request rebuilds with the new file state.
     invalidateDiscovery(state);
     if (!componentId) {
-      console.warn(`[dev-server] Could not resolve component for: ${filePath}`);
+      say("reload", `Could not resolve component for: ${filePath}`, "warn");
       return;
     }
     let rendered = false;
@@ -1158,7 +1168,7 @@ on("change", async (filePath) => {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       hmr.push({ type: "error", scope: "render", componentId, message: msg });
-      console.error(`[dev-server] Render error [${componentId}]:`, msg);
+      say("components", `Render error [${componentId}]:`, "error", msg);
     }
     // Diagnostics graph: SURGICAL re-audit of exactly this one component (template/data changed →
     // its static findings may have changed). No full re-hash, no other component touched. A base id
@@ -1190,7 +1200,7 @@ on("change", async (filePath) => {
             slices.set(id, await auditWithHash(id, render, id === componentId ? undefined : current.quarantineMap.get(id), inputs, slices.get(id)?.includes));
             state.liveReauditCount += 1;
           }
-          if (verboseTiming) console.log(`[dev-server:timing] diagnostics: live re-audit ${componentId} (${1 + stale.length} components; total ${state.liveReauditCount})`);
+          if (verboseTiming) console.log(`[audit:timing] diagnostics: live re-audit ${componentId} (${1 + stale.length} components; total ${state.liveReauditCount})`);
         }
       }
     } catch (e) {
@@ -1198,7 +1208,7 @@ on("change", async (filePath) => {
     } finally {
       if (rendered) {
         hmr.push({ type: "content-swap", componentId });
-        console.log(`[dev-server] Component changed: ${componentId}`);
+        changed("components", `Component changed: ${componentId}`);
       }
     }
 
@@ -1213,7 +1223,7 @@ on("change", async (filePath) => {
     // Storefront pages load scripts (their own, and their embedded previews'), whether or not a workbench
     // has a component open: each page is told, as for a base-layer change.
     await everyPageChanged();
-    console.log(`[dev-server] Script changed: ${scriptId} → srcdoc reload dispatched`);
+    changed("ts", `Script changed: ${scriptId} → srcdoc reload dispatched`);
   }
 });
 
@@ -1244,7 +1254,7 @@ async function rebuildAndSignalTree(label: string): Promise<void> {
   hmr.push({ type: "tree-changed" });
   // A storefront page may embed the component that arrived or left: every page reloads and is checked again.
   await everyPageChanged();
-  console.log(`[dev-server] ${label} → tree-changed`);
+  changed("components", `${label} → tree-changed`);
 }
 
 // A .json in a pattern root, added or removed. Discovery reads three kinds, each by name, once per build:
@@ -1307,7 +1317,7 @@ async function handleTheme(filePath: string, themesDir: string, what: "updated" 
     reorderThemes(state.themeCss, cfg.themeOrder);
     reorderThemes(state.themeTokens, cfg.themeOrder);
     hmr.push({ type: "content-swap", componentId: state.lastComponentId });
-    console.log(`[dev-server] Theme ${what}: ${themeName}`);
+    changed("sass", `Theme ${what}: ${themeName}`);
   } catch (e) {
     hmr.push({ type: "error", scope: "build", message: `SCSS error: ${String(e)}` });
   }
@@ -1327,7 +1337,7 @@ on("unlink", async (filePath) => {
     state.themeTokens.delete(themeName);
     // Removing keeps the order of the rest; the new state is still one ordered source.
     hmr.push({ type: "content-swap", componentId: state.lastComponentId });
-    console.log(`[dev-server] Theme removed: ${themeName}`);
+    changed("sass", `Theme removed: ${themeName}`);
   } else if (extname(filePath) === ".scss" || isPlainStylesheet(filePath)) {
     await handleRemovedScss(filePath);
   } else if (extname(filePath) === ".ts" && scriptDirOf(filePath)) {
@@ -1336,7 +1346,7 @@ on("unlink", async (filePath) => {
     scriptFor(state, scriptId).invalidate();
     if (state.lastComponentId) hmr.push({ type: "content-swap", componentId: state.lastComponentId });
     await everyPageChanged();
-    console.log(`[dev-server] Script removed: ${scriptId} → srcdoc reload dispatched`);
+    changed("ts", `Script removed: ${scriptId} → srcdoc reload dispatched`);
   } else if (extname(filePath) === ".hbs" && patternRoot) {
     await rebuildAndSignalTree(`Pattern removed: ${relative(patternRoot, filePath)}`);
   } else if (extname(filePath) === ".md" && patternRoot) {

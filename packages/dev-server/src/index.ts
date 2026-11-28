@@ -122,6 +122,7 @@ export { ensureScratchDir, pdScratchDir } from "./scratch.js";
 export {
   planExport, writeExport, writeThreadedIncluders,
 } from "./export-io.js";
+import { say } from "@pattern-dump/config/console";
 export type { DeferredFamily, ThreadedFamily, SkippedFamily, ExportPlan } from "./export-io.js";
 // The Nav Rail tree, rebuilt from the DiscoveryMap so tree and graphs share one identity.
 // Preview-document composition — owns the honest-UA-page contract (CONTRIBUTING.md, "The preview is an honest page").
@@ -235,7 +236,7 @@ export async function startDevServer(
   for (const p of cfg.packages) {
     const watched = watchedFolders.some(d => d === p.dir || d.startsWith(p.dir + sep));
     const note = watched || opts.live === false ? "" : p.linked ? ": linked, nothing in it to watch" : ": an installed copy, not watched";
-    console.log(`[dev-server] pattern package ${p.name}@${p.version}${p.direct ? "" : " (peer)"}${note}`);
+    say("components", `pattern package ${p.name}@${p.version}${p.direct ? "" : " (peer)"}${note}`);
   }
 
   await initHighlighter();
@@ -259,7 +260,7 @@ export async function startDevServer(
   const images = createImageService({
     assetRoots: cfg.assetRoots, assetRootNames: cfg.assetRootNames, images: cfg.images,
     ...(cfg.storefront ? { siteImages: cfg.storefront.images, pagesDir: cfg.storefront.pagesDir } : {}),
-    build: opts.live === false, warn: message => console.warn(`[dev-server] ${message}`),
+    build: opts.live === false, warn: message => say("images", `${message}`, "warn"),
   });
   // The symbol images in the asset roots' symbols/ folders (symbol-service.ts), for storefront pages.
   const symbols = createSymbolService({ assetRoots: cfg.assetRoots, live: opts.live !== false, shown: displayPath });
@@ -273,7 +274,7 @@ export async function startDevServer(
       const line = `${d.location?.file ?? "a schema"} (${d.path ?? "#"}): ${d.message}`;
       if (helperNamesSaid.has(line)) continue;
       helperNamesSaid.add(line);
-      console.error(`[dev-server] error: ${line}`);
+      say("components", `error: ${line}`, "error");
     }
   };
   const buildRenderer: BuildRenderer = (registrars, data) => {
@@ -330,7 +331,7 @@ export async function startDevServer(
     [stylesDir, ...linkedStyleRoots.filter(r => !r.entries).map(r => r.dir)],
     linkedStyleRoots.flatMap(r => r.entries ?? []),
   );
-  console.log("[dev-server] SCSS compiled (dependency tracker ready)");
+  say("sass", "SCSS compiled (dependency tracker ready)");
 
   // All mutable server state in one object, shared by reference with the route handlers and the
   // file watcher. See server-state.ts for the three hazards this makes explicit (the
@@ -349,7 +350,7 @@ export async function startDevServer(
         const slots = config.themes?.dir && dir === cfg.themeDirs[0] ? swatchSlots : cfg.packageSwatchSlots;
         state.themeTokens.set(name, await extractThemeTokens(name, css, slots, dir));
       } catch (e) {
-        console.warn(`[dev-server] Theme compile error (${name}):`, e);
+        say("sass", `Theme compile error (${name}):`, "warn", e);
         state.themeCss.set(name, "");
         state.themeTokens.set(name, Object.fromEntries(swatchSlots.map(s => [s, null])));
       }
@@ -373,7 +374,7 @@ export async function startDevServer(
     setDiscovery(state, dr);
     await surfaceCollisions(dr.collisions, cwd, hotreloader, dr.orphanVariants);
     for (const o of dr.overrides) {
-      console.log(`[dev-server] ${o.id} overrides ${o.shadowedSource}'s component of the same handle ("${o.handle}")`);
+      say("components", `${o.id} overrides ${o.shadowedSource}'s component of the same handle ("${o.handle}")`);
     }
     await surfaceFlattening(dr.discoveryMap, await compositionFor(state, dr, cfg.patternDirs), cwd);
     const allComponentIds = baseComponentIds(dr);
@@ -441,31 +442,31 @@ export async function startDevServer(
   });
   const actualPort = (httpServer.address() as import("node:net").AddressInfo).port;
   httpPort = actualPort;
-  console.log(`[dev-server] Listening at http://127.0.0.1:${actualPort}`);
+  say("pd", `Listening at http://127.0.0.1:${actualPort}`);
   // Where to open it, for a person reading the terminal (pd dev only; pd build runs this server too). The
   // storefront and the workbench are told apart by host name, so these are the addresses to use, not 127.0.0.1.
   if (live) {
-    if (cfg.storefront) console.log(`[dev-server] Website:   http://${cfg.storefront.host}:${actualPort}${cfg.storefront.basePath}`);
-    console.log(`[dev-server] Workbench: http://${cfg.storefront ? PD_HOSTS.workbench : "localhost"}:${actualPort}/`);
+    if (cfg.storefront) say("site", `Website:   http://${cfg.storefront.host}:${actualPort}${cfg.storefront.basePath}`);
+    say("pd", `Workbench: http://${cfg.storefront ? PD_HOSTS.workbench : "localhost"}:${actualPort}/`);
     // A mount whose folder isn't there yet (site.mounts): said once. Its route is the 404 page until the other tool
     // builds it; the folder is read on every request, so the next one after that serves it.
     if (cfg.storefront?.mounts.length) {
       const read = await readMounts(cfg.storefront.mounts, cwd);
       for (const m of read.missing) {
-        console.warn(`[dev-server] site.mounts: ${m.name}, published at ${m.to}, doesn't exist: its addresses are the 404 page `
-          + `until it does; build it, and the next request serves it (pd build stops without it)`);
+        say("site", `site.mounts: ${m.name}, published at ${m.to}, doesn't exist: its addresses are the 404 page `
+          + `until it does; build it, and the next request serves it (pd build stops without it)`, "warn");
       }
-      for (const p of read.problems) console.warn(`[dev-server] ${p}`);
+      for (const p of read.problems) say("site", `${p}`, "warn");
     }
-    console.log(`[dev-server] MCP:       http://${cfg.mcpHost}:${actualPort}/ (or http://localhost:${actualPort}/mcp)`);
+    say("mcp", `MCP:       http://${cfg.mcpHost}:${actualPort}/ (or http://localhost:${actualPort}/mcp)`);
     // Search is built by pd build only: an index on every save would slow it down.
     if (cfg.storefront && cfg.storefront.search !== false && (cfg.storefront.search === true || projectPagefindEntry(cfg.cwd) !== undefined)) {
-      console.log(`[dev-server] Search: the index is built by pd build, so the site's search finds nothing in pd dev`);
+      say("site", `Search: the index is built by pd build, so the site's search finds nothing in pd dev`);
     }
   }
   const startupDiscovery = await cachedDiscovery(state);
   const componentCount = startupDiscovery ? [...startupDiscovery.discoveryMap.keys()].filter(id => !id.includes("~")).length : 0;
-  console.log(`[dev-server] Ready in ${Math.round(performance.now() - startTime)}ms, ${componentCount} components`);
+  say("pd", `Ready in ${Math.round(performance.now() - startTime)}ms, ${componentCount} components`);
 
   // ---- File watcher ----
 

@@ -74,11 +74,15 @@ export function flame(t: Terminal = terminal()): string {
 }
 
 /**
- * Print one line through the console (so a spy on console.* sees it): info on console.log, decided for stdout;
- * warn and error on console.warn / console.error, decided for stderr.
+ * Print one line through the console (so a spy on console.* sees it): info on console.log, warn and error on
+ * console.warn / console.error. `rest` goes after the line, as console.* prints it (an error with its stack).
+ * The label is plain for now: colour on the labels comes in one step for every source.
  */
-export function say(source: Source, text: string, level: "info" | "warn" | "error" = "info"): void {
-  if (level === "info") console.log(line(source, text, terminal(process.stdout)));
-  else if (level === "warn") console.warn(line(source, text, terminal(process.stderr)));
-  else console.error(line(source, text, terminal(process.stderr)));
+export function say(source: Source, text: string, level: "info" | "warn" | "error" = "info", ...rest: unknown[]): void {
+  const out = line(source, text, PLAIN);
+  if (level === "info") console.log(out, ...rest);
+  else if (level === "warn") console.warn(out, ...rest);
+  else console.error(out, ...rest);
 }
+
+const PLAIN: Terminal = { colour: false, depth: 1, tty: false };

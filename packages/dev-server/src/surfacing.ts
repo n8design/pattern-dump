@@ -23,6 +23,7 @@ import type { CompositionRegistry } from "./composition.js";
 import { ensureScratchDir, pdScratchDir } from "./scratch.js";
 import { shadowedAssetRoots, type StyleRoot } from "./server-config.js";
 import { missingDocumentBase } from "./style-index.js";
+import { say } from "@pattern-dump/config/console";
 
 /** Emit CollisionMessage and OrphanVariantMessage events to the hotreloader and write CONFLICTS.generated.md
  *  (collisions only: an orphan variant is no conflict, it is named in the terminal and on the Console).
@@ -44,13 +45,13 @@ export async function surfaceCollisions(
   hotreloader.retain([...messages, ...orphans]);
   for (const [i, col] of collisions.entries()) {
     hotreloader.push(messages[i]);
-    console.warn(`[dev-server] HANDLE_COLLISION: "${col.handle}" · incumbent: ${col.incumbentPath} · quarantined: ${col.quarantinedPath}`);
+    say("components", `HANDLE_COLLISION: "${col.handle}" · incumbent: ${col.incumbentPath} · quarantined: ${col.quarantinedPath}`, "warn");
   }
   for (const o of orphans) {
     hotreloader.push(o);
-    console.warn(`[dev-server] ${o.variantPath}: a data variant needs ${o.basePath} to overlay, and there is none, so it is left out`);
+    say("components", `${o.variantPath}: a data variant needs ${o.basePath} to overlay, and there is none, so it is left out`, "warn");
   }
-  if (collisions.length > 0) console.warn(`[dev-server] collisions listed in ${join(pdScratchDir(cwd), "CONFLICTS.generated.md")}`);
+  if (collisions.length > 0) say("components", `collisions listed in ${join(pdScratchDir(cwd), "CONFLICTS.generated.md")}`, "warn");
   const md = collisions.length === 0
     ? "# Conflicts\n\nNo handle collisions detected.\n"
     : [
@@ -73,7 +74,7 @@ export async function surfaceCollisions(
     const dir = await ensureScratchDir(cwd);
     await writeFile(join(dir, "CONFLICTS.generated.md"), md, "utf-8");
   } catch (e) {
-    console.warn("[dev-server] Could not write CONFLICTS.generated.md to scratch dir:", e);
+    say("components", "Could not write CONFLICTS.generated.md to scratch dir:", "warn", e);
   }
 }
 
@@ -111,7 +112,7 @@ export async function surfaceFlattening(
 
   if (clusters.length) {
     const members = clusters.reduce((n, c) => n + c.members.length, 0);
-    console.warn(`[dev-server] FLATTENED: ${clusters.length} cluster(s) across ${members} components: see ${join(pdScratchDir(cwd), "FLATTENED.generated.md")}`);
+    say("components", `FLATTENED: ${clusters.length} cluster(s) across ${members} components: see ${join(pdScratchDir(cwd), "FLATTENED.generated.md")}`, "warn");
   }
 
   // Never write into the (possibly read-only) project root — emit to the PD-owned scratch dir. A
@@ -120,7 +121,7 @@ export async function surfaceFlattening(
     const dir = await ensureScratchDir(cwd);
     await writeFile(join(dir, "FLATTENED.generated.md"), md, "utf-8");
   } catch (e) {
-    console.warn("[dev-server] Could not write FLATTENED.generated.md to scratch dir:", e);
+    say("components", "Could not write FLATTENED.generated.md to scratch dir:", "warn", e);
   }
 }
 
@@ -151,7 +152,7 @@ export function renderBaseLayerReport(outsideList: ReadonlyMap<string, number>, 
 export async function surfaceDocumentBase(roots: readonly StyleRoot[], outsideList: ReadonlyMap<string, number>, cwd: string): Promise<void> {
   for (const root of roots) {
     for (const entry of missingDocumentBase(root.dir, root.base)) {
-      console.warn(`[dev-server] documentBase "${entry}" matches no stylesheet in ${relative(cwd, root.dir) || "."}${root.source ? ` (${root.source})` : ""}`);
+      say("sass", `documentBase "${entry}" matches no stylesheet in ${relative(cwd, root.dir) || "."}${root.source ? ` (${root.source})` : ""}`, "warn");
     }
   }
   const report = join(pdScratchDir(cwd), "BASE-LAYER.generated.md");
@@ -159,20 +160,20 @@ export async function surfaceDocumentBase(roots: readonly StyleRoot[], outsideLi
     await ensureScratchDir(cwd);
     await writeFile(report, renderBaseLayerReport(outsideList, cwd), "utf-8");
   } catch (e) {
-    console.warn("[dev-server] Could not write BASE-LAYER.generated.md to scratch dir:", e);
+    say("sass", "Could not write BASE-LAYER.generated.md to scratch dir:", "warn", e);
   }
   if (outsideList.size === 0) return;
   const files = [...outsideList].sort((a, b) => b[1] - a[1]);
   const rules = files.reduce((n, [, count]) => n + count, 0);
   const examples = files.slice(0, 3).map(([path]) => relative(cwd, path)).join(", ");
-  console.log(`[dev-server] base layer: ${rules} rule(s) from ${files.length} file(s) that no component owns and documentBase does not list, e.g. ${examples} (all listed in ${report})`);
+  say("sass", `base layer: ${rules} rule(s) from ${files.length} file(s) that no component owns and documentBase does not list, e.g. ${examples} (all listed in ${report})`);
 }
 
 /** Warn about asset roots that an earlier root with the same folder name hides (see
  *  shadowedAssetRoots): their files are never served, which otherwise goes unnoticed. */
 export function surfaceAssetRoots(assetRoots: readonly string[], cwd: string): void {
   for (const { root, by } of shadowedAssetRoots(assetRoots)) {
-    console.warn(`[dev-server] assets: ${relative(cwd, root)} is hidden by ${relative(cwd, by) || "."}, which has the same folder name; its files are not served`);
+    say("images", `assets: ${relative(cwd, root)} is hidden by ${relative(cwd, by) || "."}, which has the same folder name; its files are not served`, "warn");
   }
 }
 
@@ -182,13 +183,13 @@ export function surfaceAssetRoots(assetRoots: readonly string[], cwd: string): v
  *  each pattern package whose theme switch the project's setting overrides. Warnings, never errors. */
 export function surfaceThemeNotes(unknownOrder: readonly string[], switchNotes: readonly string[]): void {
   for (const name of unknownOrder) {
-    console.warn(`[dev-server] themes.order names "${name}", and no theme has that name: it is left out of the order`);
+    say("sass", `themes.order names "${name}", and no theme has that name: it is left out of the order`, "warn");
   }
-  for (const note of switchNotes) console.warn(`[dev-server] ${note}`);
+  for (const note of switchNotes) say("sass", note, "warn");
 }
 
 export function surfaceDefaultTheme(defaultTheme: string | undefined, themeNames: readonly string[]): void {
   if (!defaultTheme || themeNames.includes(defaultTheme)) return;
   const available = themeNames.length ? `available: ${[...themeNames].sort().join(", ")}` : "no theme folder is configured or provided by a package";
-  console.warn(`[dev-server] themes.default "${defaultTheme}" matches no theme; ${available}`);
+  say("sass", `themes.default "${defaultTheme}" matches no theme; ${available}`, "warn");
 }

@@ -100,8 +100,17 @@ describe("say", () => {
     say("sass", "CSS updated");
     say("components", "dataDir not found: data", "warn");
     say("ts", "Unhandled request error", "error");
+    const e = new Error("boom");
+    say("pd", "Unhandled request error:", "error", e);
     expect(log.mock.calls).toEqual([["[sass] CSS updated"]]);
     expect(warn.mock.calls).toEqual([["[components] dataDir not found: data"]]);
-    expect(error.mock.calls).toEqual([["[ts] Unhandled request error"]]);
+    expect(error.mock.calls).toEqual([["[ts] Unhandled request error"], ["[pd] Unhandled request error:", e]]);
+  });
+
+  it("prints its label plain, even where the output takes colour", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.stubEnv("FORCE_COLOR", "3");
+    try { say("sass", "CSS updated"); } finally { vi.unstubAllEnvs(); }
+    expect(log.mock.calls).toEqual([["[sass] CSS updated"]]);
   });
 });

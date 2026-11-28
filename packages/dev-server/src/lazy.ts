@@ -18,6 +18,7 @@
 // One deviation, documented where it is used: the audit seed (the audit route in routes.ts). Edits during
 // a seed do not invalidate it; they are recorded (`editedDuringSeed`) and those components are audited
 // again before the seed is stored, instead of the whole seed being discarded and run again.
+import { line } from "@pattern-dump/config/console";
 
 export interface Lazy<T> {
   /** The current value: the stored one, the build in flight, or a new `build()`. */
@@ -97,7 +98,7 @@ export function createLazy<T>(name: string, options: LazyOptions<T> = {}): Lazy<
         const why = overtaken > 0
           ? `built again ${overtaken} time(s), because files changed while it was built (a git checkout or a bulk copy does this); it is used as soon as one build finishes with no change during it`
           : "its build is still running (a large or slow folder)";
-        (slow.log ?? console.log)(`[dev-server] A request has waited ${s} s for ${slow.what}: ${why}.`);
+        (slow.log ?? console.log)(line("audit", `A request has waited ${s} s for ${slow.what}: ${why}.`));
       }, slow.afterMs);
       try {
         for (;;) {

@@ -161,7 +161,7 @@ export async function createSassDependencyTracker(
       perFileCss.set(file, css);
       addDeps(file, deps);
     } catch (e) {
-      console.warn(`[build] SCSS compile error in ${file}:`, e);
+      console.warn(`[sass] SCSS compile error in ${file}:`, e);
       perFileCss.set(file, "");
     }
   }
@@ -205,7 +205,7 @@ export async function createSassDependencyTracker(
           addDeps(file, deps);
           recompiledFiles.push(file);
         } catch (e) {
-          console.warn(`[build] SCSS compile error in ${file}:`, e);
+          console.warn(`[sass] SCSS compile error in ${file}:`, e);
           // Collected as well as logged. Logging alone meant the failure existed only in the dev
           // server's terminal — the caller saw a successful update with one file quietly missing.
           errors.push({ file, message: e instanceof Error ? e.message : String(e) });

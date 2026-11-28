@@ -110,7 +110,7 @@ describe("a missing folder", () => {
     const server = await serve(dir);
     try {
       const said = warn.mock.calls.map(c => String(c[0])).filter(l => l.includes("site.mounts"));
-      expect(said).toEqual(["[dev-server] site.mounts: ../other, published at /other/, doesn't exist: its addresses are the 404 page "
+      expect(said).toEqual(["[site] site.mounts: ../other, published at /other/, doesn't exist: its addresses are the 404 page "
         + "until it does; build it, and the next request serves it (pd build stops without it)"]);
       const missing = await get(server.port, "/other/");
       expect(missing.status).toBe(404);
@@ -140,9 +140,9 @@ describe("a file in the place of the site's own", () => {
       }
       const said = warn.mock.calls.map(c => String(c[0])).filter(l => l.includes("site.mounts"));
       expect(said).toEqual([
-        "[dev-server] site.mounts: ../root/about/index.html would be published at /about/index.html, which is the page /about/: "
+        "[site] site.mounts: ../root/about/index.html would be published at /about/index.html, which is the page /about/: "
           + "pd dev serves the site's, and pd build stops on it; remove the file from the mount, or publish the mount at another route",
-        "[dev-server] site.mounts: ../root/notes/feed.xml would be published at /notes/feed.xml, which is notes/index.md's feed: "
+        "[site] site.mounts: ../root/notes/feed.xml would be published at /notes/feed.xml, which is notes/index.md's feed: "
           + "pd dev serves the site's, and pd build stops on it; remove the file from the mount, or publish the mount at another route",
       ]);
     } finally { await server.close(); }
@@ -160,7 +160,7 @@ describe("a file in the place of the site's own", () => {
       const missing = await get(server.port, "/assets/css/missing.css");
       expect([missing.status, missing.body.toString()]).toEqual([404, "Asset not found"]);
       expect(warn.mock.calls.map(c => String(c[0])).filter(l => l.includes("site.mounts"))).toEqual([
-        "[dev-server] site.mounts: ../assets-css/x.css would be published at /assets/css/x.css, which is the project asset assets/css/x.css: "
+        "[site] site.mounts: ../assets-css/x.css would be published at /assets/css/x.css, which is the project asset assets/css/x.css: "
           + "pd dev serves the site's, and pd build stops on it; remove the file from the mount, or publish the mount at another route",
       ]);
     } finally { await server.close(); }
@@ -174,7 +174,7 @@ describe("a file in the place of the site's own", () => {
     try {
       for (let i = 0; i < 2; i++) expect((await get(server.port, "/tool/style.css")).body.toString()).toContain("sans-serif");
       expect(warn.mock.calls.map(c => String(c[0])).filter(l => l.includes("site.mounts"))).toEqual([
-        "[dev-server] site.mounts: ../root/tool/style.css would be published at /tool/style.css, which clashes with ../tool/style.css: "
+        "[site] site.mounts: ../root/tool/style.css would be published at /tool/style.css, which clashes with ../tool/style.css: "
           + "pd dev serves the first mount's, and pd build stops on it; remove the file from one of the mounts",
       ]);
     } finally { await server.close(); }

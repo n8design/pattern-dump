@@ -36,6 +36,7 @@ import type { PageHeading } from "./storefront/derived.js";
 import { slug, Slugger } from "./storefront/slug.js";
 import { isRelativePath, resolvePageImage } from "./storefront/page-images.js";
 import { SYMBOLS_FOLDER, symbolId, type SymbolEntry, type SymbolSource } from "./symbols.js";
+import { say } from "@pattern-dump/config/console";
 
 /**
  * How a doc's live examples are embedded.
@@ -517,7 +518,7 @@ async function _resolveFence(
       // CSP gate — externally-sourced package docs with pattern embeds change the calculus.
       out.set(idx, `<div class="doc-example">${html}</div>`);
     } catch (e) {
-      if (!_isRendererNotFound(e)) console.warn(`[dev-server] Pattern block render error [${spec}]:`, e);
+      if (!_isRendererNotFound(e)) say("components", `Pattern block render error [${spec}]:`, "warn", e);
       out.set(idx, `<p class="doc-error">[pattern: ${escapeHtml(spec)} · render error]</p>`);
     }
     return;
@@ -536,7 +537,7 @@ async function _resolveFence(
       const src = await readFile(entry.hbsPath, "utf-8");
       out.set(idx, codeBlock(src, "handlebars", { storefront: embed.embed === "frame" }));
     } catch (e) {
-      console.warn(`[dev-server] src-template read error [${spec}]:`, e);
+      say("components", `src-template read error [${spec}]:`, "warn", e);
       out.set(idx, `<p class="doc-error">[src-template: ${escapeHtml(spec)} · read error]</p>`);
     }
     return;
@@ -573,7 +574,7 @@ async function _resolveFence(
         out.set(idx, codeBlock(src, "json", { storefront: embed.embed === "frame" }));
       }
     } catch (e) {
-      console.warn(`[dev-server] src-data read error [${spec}]:`, e);
+      say("components", `src-data read error [${spec}]:`, "warn", e);
       out.set(idx, `<p class="doc-error">[src-data: ${escapeHtml(spec)} · read error]</p>`);
     }
     return;
@@ -587,7 +588,7 @@ async function _resolveFence(
       const html = await renderComponent(compId, variant);
       out.set(idx, codeBlock(html, "html", { storefront: embed.embed === "frame" }));
     } catch (e) {
-      if (!_isRendererNotFound(e)) console.warn(`[dev-server] src-html render error [${spec}]:`, e);
+      if (!_isRendererNotFound(e)) say("components", `src-html render error [${spec}]:`, "warn", e);
       out.set(idx, `<p class="doc-error">[src-html: ${escapeHtml(spec)} · render error]</p>`);
     }
     return;

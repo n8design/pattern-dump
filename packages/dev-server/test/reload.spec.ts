@@ -138,7 +138,7 @@ describe("pd dev reloads data, helpers and assets", () => {
       pd = spawn(process.execPath, [cli, "dev", "--port", String(port), "--ws-port", String(wsPort)], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
       let out = "";
       const started = await new Promise<boolean>((resolve, reject) => {
-        pd.stdout!.on("data", (d: Buffer) => { out += String(d); if (out.includes("[dev-server] Ready in")) resolve(true); });
+        pd.stdout!.on("data", (d: Buffer) => { out += String(d); if (out.includes("[pd] Ready in")) resolve(true); });
         pd.stderr!.on("data", (d: Buffer) => { out += String(d); });
         pd.once("exit", code => {
           if (out.includes("is already in use") && attempt < 5) resolve(false);

@@ -55,7 +55,7 @@ describe("orderThemeNames", () => {
   it("an unknown name is a warning at start, not an error", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     surfaceThemeNotes(["teams.hc"], []);
-    expect(warn.mock.calls.map(c => c[0])).toEqual([`[dev-server] themes.order names "teams.hc", and no theme has that name: it is left out of the order`]);
+    expect(warn.mock.calls.map(c => c[0])).toEqual([`[sass] themes.order names "teams.hc", and no theme has that name: it is left out of the order`]);
     warn.mockRestore();
   });
 });

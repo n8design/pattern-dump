@@ -228,11 +228,11 @@ if (failures.length === 0 && tmp) {
   let log = "";
   dev.stderr.on("data", d => { log += d; });
   const ready = new Promise(resolve => {
-    dev.stdout.on("data", d => { log += d; if (log.includes("[dev-server] Ready in")) resolve(true); });
+    dev.stdout.on("data", d => { log += d; if (log.includes("[pd] Ready in")) resolve(true); });
     dev.once("exit", () => resolve(false));
   });
   check(await ready, "pd dev starts on the website starter", log.slice(-1500));
-  check(log.includes(`[dev-server] Website:   http://live.localhost:${port}/\n[dev-server] Workbench: http://pd.localhost:${port}/\n`),
+  check(log.includes(`[site] Website:   http://live.localhost:${port}/\n[pd] Workbench: http://pd.localhost:${port}/\n`),
     "pd dev prints the website's and the workbench's addresses", log.slice(-1500));
   // fetch() ignores an overridden Host header, so the hosts are asked for through node:http.
   const onHost = (host, path) => new Promise(resolve => {
@@ -403,11 +403,11 @@ if (failures.length === 0 && tmp) {
   let log = "";
   dev.stderr.on("data", d => { log += d; });
   const ready = new Promise(resolve => {
-    dev.stdout.on("data", d => { log += d; if (log.includes("[dev-server] Ready in")) resolve(true); });
+    dev.stdout.on("data", d => { log += d; if (log.includes("[pd] Ready in")) resolve(true); });
     dev.once("exit", () => resolve(false));
   });
   check(await ready, "pd dev starts on the installed copy", log.slice(-1500));
-  check(log.includes("[dev-server] pattern package pd-fixture-skin@1.0.0: an installed copy, not watched"),
+  check(log.includes("[components] pattern package pd-fixture-skin@1.0.0: an installed copy, not watched"),
     "pd dev says the installed copy is not watched", log.slice(-1500));
   const page = await new Promise(resolve => {
     request({ host: "127.0.0.1", port, path: "/", headers: { host: `live.localhost:${port}` } }, res => {

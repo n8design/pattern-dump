@@ -88,7 +88,7 @@ describe("a package helpers folder with .js and .ts files", () => {
     } finally {
       spy.mockRestore();
     }
-    expect(warnings).toEqual([`[dev-server] pattern package "@acme/ds": helpers folder helpers loads its .js files; skipped TypeScript: shout.ts, whisper.mts`]);
+    expect(warnings).toEqual([`[ts] pattern package "@acme/ds": helpers folder helpers loads its .js files; skipped TypeScript: shout.ts, whisper.mts`]);
     const names: string[] = [];
     for (const register of await loadHelperRegistrars(join(dir, "helpers"))) register({ registerHelper: (name: string) => names.push(name) });
     expect(names).toEqual(["shout"]);

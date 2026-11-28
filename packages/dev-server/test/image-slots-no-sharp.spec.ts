@@ -67,7 +67,7 @@ describe("images when sharp can't be loaded", () => {
       expect(await get("/", site)).toMatch(new RegExp(original("/assets/images/tower\\.jpg\\?v=[0-9a-f]{10}").replace(/[.]/g, ".")));
       expect(await get("/preview/atoms/pic", PD_HOSTS.workbench)).toContain(original("/assets/images/tower.jpg"));
       const warnings = warn.mock.calls.flat().filter(m => String(m).includes("could not load sharp"));
-      expect(warnings).toEqual([`[dev-server] ${NAMED} npm installs sharp's binary for ${process.platform}-${process.arch} as an optional dependency: `
+      expect(warnings).toEqual([`[images] ${NAMED} npm installs sharp's binary for ${process.platform}-${process.arch} as an optional dependency: `
         + `reinstall without --omit=optional (or --no-optional). Until it loads, images are shown as they are, not as variants.`]);
     } finally {
       await server.close();
