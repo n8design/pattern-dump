@@ -23,6 +23,7 @@ import type { CompositionRegistry } from "./composition.js";
 import { ensureScratchDir, pdScratchDir } from "./scratch.js";
 import { shadowedAssetRoots, type StyleRoot } from "./server-config.js";
 import { missingDocumentBase } from "./style-index.js";
+import { say } from "@pattern-dump/config/console";
 
 /** Emit CollisionMessage and OrphanVariantMessage events to the hotreloader and write CONFLICTS.generated.md
  *  (collisions only: an orphan variant is no conflict, it is named in the terminal and on the Console).
@@ -151,7 +152,7 @@ export function renderBaseLayerReport(outsideList: ReadonlyMap<string, number>, 
 export async function surfaceDocumentBase(roots: readonly StyleRoot[], outsideList: ReadonlyMap<string, number>, cwd: string): Promise<void> {
   for (const root of roots) {
     for (const entry of missingDocumentBase(root.dir, root.base)) {
-      console.warn(`[dev-server] documentBase "${entry}" matches no stylesheet in ${relative(cwd, root.dir) || "."}${root.source ? ` (${root.source})` : ""}`);
+      say("sass", `documentBase "${entry}" matches no stylesheet in ${relative(cwd, root.dir) || "."}${root.source ? ` (${root.source})` : ""}`, "warn");
     }
   }
   const report = join(pdScratchDir(cwd), "BASE-LAYER.generated.md");
@@ -159,13 +160,13 @@ export async function surfaceDocumentBase(roots: readonly StyleRoot[], outsideLi
     await ensureScratchDir(cwd);
     await writeFile(report, renderBaseLayerReport(outsideList, cwd), "utf-8");
   } catch (e) {
-    console.warn("[dev-server] Could not write BASE-LAYER.generated.md to scratch dir:", e);
+    say("sass", "Could not write BASE-LAYER.generated.md to scratch dir:", "warn", e);
   }
   if (outsideList.size === 0) return;
   const files = [...outsideList].sort((a, b) => b[1] - a[1]);
   const rules = files.reduce((n, [, count]) => n + count, 0);
   const examples = files.slice(0, 3).map(([path]) => relative(cwd, path)).join(", ");
-  console.log(`[dev-server] base layer: ${rules} rule(s) from ${files.length} file(s) that no component owns and documentBase does not list, e.g. ${examples} (all listed in ${report})`);
+  say("sass", `base layer: ${rules} rule(s) from ${files.length} file(s) that no component owns and documentBase does not list, e.g. ${examples} (all listed in ${report})`);
 }
 
 /** Warn about asset roots that an earlier root with the same folder name hides (see
@@ -182,13 +183,13 @@ export function surfaceAssetRoots(assetRoots: readonly string[], cwd: string): v
  *  each pattern package whose theme switch the project's setting overrides. Warnings, never errors. */
 export function surfaceThemeNotes(unknownOrder: readonly string[], switchNotes: readonly string[]): void {
   for (const name of unknownOrder) {
-    console.warn(`[dev-server] themes.order names "${name}", and no theme has that name: it is left out of the order`);
+    say("sass", `themes.order names "${name}", and no theme has that name: it is left out of the order`, "warn");
   }
-  for (const note of switchNotes) console.warn(`[dev-server] ${note}`);
+  for (const note of switchNotes) say("sass", note, "warn");
 }
 
 export function surfaceDefaultTheme(defaultTheme: string | undefined, themeNames: readonly string[]): void {
   if (!defaultTheme || themeNames.includes(defaultTheme)) return;
   const available = themeNames.length ? `available: ${[...themeNames].sort().join(", ")}` : "no theme folder is configured or provided by a package";
-  console.warn(`[dev-server] themes.default "${defaultTheme}" matches no theme; ${available}`);
+  say("sass", `themes.default "${defaultTheme}" matches no theme; ${available}`, "warn");
 }

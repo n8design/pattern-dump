@@ -49,6 +49,7 @@ import { NOT_FOUND_FILE, readPages, routeFor } from "./storefront/pages.js";
 import { readGlobalData, readHelperRegistrars, type LoadProblem } from "./project-loaders.js";
 import { createDisplayPath } from "./display-path.js";
 import type { HelperRegistrar, RenderingHandle } from "./rendering.js";
+import { say } from "@pattern-dump/config/console";
 
 /** Everything the watcher needs, handed in explicitly rather than captured from a closure. */
 export interface WatchContext {
@@ -777,7 +778,7 @@ async function handleRemovedScss(filePath: string): Promise<void> {
       ({ errors: compileErrors } = await tracker.update(filePath));
     } catch (e) {
       hmr.push({ type: "error", scope: "build", message: `SCSS error: ${String(e)}` });
-      console.error("[dev-server] SCSS error:", e);
+      say("sass", "SCSS error:", "error", e);
       return;
     }
     pushCompileErrors(compileErrors);
@@ -798,7 +799,7 @@ async function patchStyles(filePath: string): Promise<boolean> {
     // land here — the tracker keeps going so one broken file cannot stop every other file's CSS
     // reaching the preview. Those arrive in `errors` and are pushed below.
     hmr.push({ type: "error", scope: "build", message: `SCSS error: ${String(e)}` });
-    console.error("[dev-server] SCSS error:", e);
+    say("sass", "SCSS error:", "error", e);
     return false;
   }
 
@@ -866,7 +867,7 @@ async function patchStyles(filePath: string): Promise<boolean> {
 
   const orderedHrefs = await closureHrefs(discovery, timestamp);
   for (const m of pending) hmr.push({ ...m, orderedHrefs });
-  console.log(`[dev-server] CSS updated (recompiled: ${effectiveFiles.map(f => basename(f)).join(", ")})`);
+  say("sass", `CSS updated (recompiled: ${effectiveFiles.map(f => basename(f)).join(", ")})`);
   return false;
 }
 
@@ -882,7 +883,7 @@ async function restyleAll(
   // A file that failed to compile is skipped by buildAllStyleData, which with one entry bundle would
   // empty every component's CSS. Keep the last good CSS on screen; the error is already on the Console.
   if (hadCompileErrors) {
-    console.warn(`[dev-server] CSS not updated: compile errors (recompiled: ${names})`);
+    say("sass", `CSS not updated: compile errors (recompiled: ${names})`, "warn");
     return false;
   }
   // A request's full build in flight started before this change: it is never installed over this one.
@@ -910,7 +911,7 @@ async function restyleAll(
     `${changes.changedComponents.length} component(s)`,
     ...(changes.baseChanged ? ["base layer"] : []),
   ].join(" + ");
-  console.log(`[dev-server] CSS updated: ${what} (recompiled: ${names})`);
+  say("sass", `CSS updated: ${what} (recompiled: ${names})`);
   return true;
 }
 
@@ -1307,7 +1308,7 @@ async function handleTheme(filePath: string, themesDir: string, what: "updated" 
     reorderThemes(state.themeCss, cfg.themeOrder);
     reorderThemes(state.themeTokens, cfg.themeOrder);
     hmr.push({ type: "content-swap", componentId: state.lastComponentId });
-    console.log(`[dev-server] Theme ${what}: ${themeName}`);
+    say("sass", `Theme ${what}: ${themeName}`);
   } catch (e) {
     hmr.push({ type: "error", scope: "build", message: `SCSS error: ${String(e)}` });
   }
@@ -1327,7 +1328,7 @@ on("unlink", async (filePath) => {
     state.themeTokens.delete(themeName);
     // Removing keeps the order of the rest; the new state is still one ordered source.
     hmr.push({ type: "content-swap", componentId: state.lastComponentId });
-    console.log(`[dev-server] Theme removed: ${themeName}`);
+    say("sass", `Theme removed: ${themeName}`);
   } else if (extname(filePath) === ".scss" || isPlainStylesheet(filePath)) {
     await handleRemovedScss(filePath);
   } else if (extname(filePath) === ".ts" && scriptDirOf(filePath)) {

@@ -10,6 +10,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ThemeSummary } from "@pattern-dump/contracts";
 import { scopedDeclarations } from "./css-tokens.js";
+import { say } from "@pattern-dump/config/console";
 
 /**
  * Theme names in the picker's order (themes.order): the names `order` lists first, in its order, then every other
@@ -81,7 +82,7 @@ export async function extractThemeTokens(
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
       // ENOENT = no sidecar → fall through silently to CSS parse.
       // Any other error (e.g. malformed JSON) → warn loudly; don't silently mask.
-      console.warn(`[pd] extractThemeTokens: failed to parse ${jsonPath}:`, err);
+      say("sass", `extractThemeTokens: failed to parse ${jsonPath}:`, "warn", err);
     }
   }
 

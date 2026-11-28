@@ -50,7 +50,7 @@ describe("package theme as the default", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     surfaceDefaultTheme("dark", ["blue", "teams"]);
     surfaceDefaultTheme("blue", ["blue", "teams"]);
-    expect(warn.mock.calls.map(c => c[0])).toEqual([`[dev-server] themes.default "dark" matches no theme; available: blue, teams`]);
+    expect(warn.mock.calls.map(c => c[0])).toEqual([`[sass] themes.default "dark" matches no theme; available: blue, teams`]);
     warn.mockRestore();
   });
 });

@@ -122,6 +122,7 @@ export { ensureScratchDir, pdScratchDir } from "./scratch.js";
 export {
   planExport, writeExport, writeThreadedIncluders,
 } from "./export-io.js";
+import { say } from "@pattern-dump/config/console";
 export type { DeferredFamily, ThreadedFamily, SkippedFamily, ExportPlan } from "./export-io.js";
 // The Nav Rail tree, rebuilt from the DiscoveryMap so tree and graphs share one identity.
 // Preview-document composition — owns the honest-UA-page contract (CONTRIBUTING.md, "The preview is an honest page").
@@ -330,7 +331,7 @@ export async function startDevServer(
     [stylesDir, ...linkedStyleRoots.filter(r => !r.entries).map(r => r.dir)],
     linkedStyleRoots.flatMap(r => r.entries ?? []),
   );
-  console.log("[dev-server] SCSS compiled (dependency tracker ready)");
+  say("sass", "SCSS compiled (dependency tracker ready)");
 
   // All mutable server state in one object, shared by reference with the route handlers and the
   // file watcher. See server-state.ts for the three hazards this makes explicit (the
@@ -349,7 +350,7 @@ export async function startDevServer(
         const slots = config.themes?.dir && dir === cfg.themeDirs[0] ? swatchSlots : cfg.packageSwatchSlots;
         state.themeTokens.set(name, await extractThemeTokens(name, css, slots, dir));
       } catch (e) {
-        console.warn(`[dev-server] Theme compile error (${name}):`, e);
+        say("sass", `Theme compile error (${name}):`, "warn", e);
         state.themeCss.set(name, "");
         state.themeTokens.set(name, Object.fromEntries(swatchSlots.map(s => [s, null])));
       }
