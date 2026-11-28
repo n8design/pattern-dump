@@ -11,7 +11,7 @@ import { parseArgs } from "node:util";
 export type AuditFormat = "md" | "text" | "json";
 
 export type Command =
-  | { kind: "dev"; root: string; configPath?: string; port?: number; wsPort?: number }
+  | { kind: "dev"; root: string; configPath?: string; port?: number; wsPort?: number; clearScreen?: boolean }
   | { kind: "audit"; root: string; configPath?: string; format: AuditFormat; strict?: boolean }
   | { kind: "export"; root: string; configPath?: string; out?: string }
   | { kind: "social"; root: string; configPath?: string }
@@ -62,9 +62,14 @@ export function parseCommand(argv: string[], cwd: string): Command {
     if (cmd === "dev") {
       const { values } = parseArgs({
         args: rest, strict: true, allowPositionals: false,
-        options: { ...rootAndConfig, port: { type: "string" }, "ws-port": { type: "string" } },
+        options: {
+          ...rootAndConfig, port: { type: "string" }, "ws-port": { type: "string" },
+          "clear-screen": { type: "boolean" }, "no-clear-screen": { type: "boolean" },
+        },
       });
       if (values.help) return { kind: "help", topic: cmd };
+      const clear = toggle(values, "clear-screen");
+      if (clear instanceof Error) return { kind: "error", message: clear.message };
       const p = port(values.port, "--port");
       const ws = port(values["ws-port"], "--ws-port");
       if (p instanceof Error) return { kind: "error", message: p.message };
@@ -74,6 +79,7 @@ export function parseCommand(argv: string[], cwd: string): Command {
         ...base(values, cwd),
         ...(p !== undefined ? { port: p } : {}),
         ...(ws !== undefined ? { wsPort: ws } : {}),
+        ...(clear !== undefined ? { clearScreen: clear } : {}),
       };
     }
 
@@ -274,6 +280,9 @@ export const USAGE = `Usage: pd <command> [options]
     --config <path>    Use a config file outside the root (paths resolve against --root)
     --port <n>         HTTP port (default 4000, env: PD_PORT)
     --ws-port <n>      WebSocket port (default port+1, env: PD_WS_PORT)
+    --no-clear-screen  Keep what the terminal showed: pd dev clears the screen once at start,
+                       earlier output stays in the scrollback (default: dev.clearScreen in the
+                       config; --clear-screen forces it back on)
 
   audit    Build the diagnostics graph and emit the report + serialized JSON
     --root <path>      Audit a specific project root
