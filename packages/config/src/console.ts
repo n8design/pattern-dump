@@ -52,9 +52,11 @@ export function label(source: Source, t: Terminal = terminal()): string {
   return style ? styleText(style, text, { validateStream: false }) : text;
 }
 
-/** One console line: the source's label, then the text. */
+/** One console line: the source's label, then the text; a text that starts with `error:` or `warning:` has that
+ *  word in its severity's colour. */
 export function line(source: Source, text: string, t: Terminal = terminal()): string {
-  return `${label(source, t)} ${text}`;
+  const lead = /^(error:|warning:) /.exec(text)?.[1] as "error:" | "warning:" | undefined;
+  return `${label(source, t)} ${lead ? `${severity(lead, t)}${text.slice(lead.length)}` : text}`;
 }
 
 const SEVERITY: Record<"error:" | "warning:" | "passed", Format> = {
@@ -74,15 +76,12 @@ export function flame(t: Terminal = terminal()): string {
 }
 
 /**
- * Print one line through the console (so a spy on console.* sees it): info on console.log, warn and error on
- * console.warn / console.error. `rest` goes after the line, as console.* prints it (an error with its stack).
- * The label is plain for now: colour on the labels comes in one step for every source.
+ * Print one line through the console (so a spy on console.* sees it): info on console.log, decided for stdout; warn
+ * and error on console.warn / console.error, decided for stderr. `rest` goes after the line, as console.* prints it
+ * (an error with its stack).
  */
 export function say(source: Source, text: string, level: "info" | "warn" | "error" = "info", ...rest: unknown[]): void {
-  const out = line(source, text, PLAIN);
-  if (level === "info") console.log(out, ...rest);
-  else if (level === "warn") console.warn(out, ...rest);
-  else console.error(out, ...rest);
+  if (level === "info") console.log(line(source, text, terminal(process.stdout)), ...rest);
+  else if (level === "warn") console.warn(line(source, text, terminal(process.stderr)), ...rest);
+  else console.error(line(source, text, terminal(process.stderr)), ...rest);
 }
-
-const PLAIN: Terminal = { colour: false, depth: 1, tty: false };

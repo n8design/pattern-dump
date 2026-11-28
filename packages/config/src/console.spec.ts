@@ -49,6 +49,13 @@ describe("terminal", () => {
 describe("label and line", () => {
   const sources: Source[] = ["ts", "sass", "reload", "components", "site", "images", "audit", "mcp", "pd"];
 
+  it("a leading error: or warning: in its severity's colour, never on the label; elsewhere in the text, plain", () => {
+    expect(line("pd", "warning: pattern-dump.config.ts: storefront is now site", term(4)))
+      .toBe("[pd] \x1b[33mwarning:\x1b[39m pattern-dump.config.ts: storefront is now site");
+    expect(line("site", "error: x", plain)).toBe("[site] error: x");
+    expect(line("site", "a page says error: x", term(4))).toBe("[site] a page says error: x");
+  });
+
   it("plain where colour is off", () => {
     for (const s of sources) expect(line(s, "text", plain)).toBe(`[${s}] text`);
   });
@@ -107,10 +114,12 @@ describe("say", () => {
     expect(error.mock.calls).toEqual([["[ts] Unhandled request error"], ["[pd] Unhandled request error:", e]]);
   });
 
-  it("prints its label plain, even where the output takes colour", () => {
+  it("colours the label where the stream takes colour (FORCE_COLOR here: the spec's streams are pipes)", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.stubEnv("FORCE_COLOR", "3");
-    try { say("sass", "CSS updated"); } finally { vi.unstubAllEnvs(); }
-    expect(log.mock.calls).toEqual([["[sass] CSS updated"]]);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("FORCE_COLOR", "1");
+    try { say("sass", "CSS updated"); say("components", "error: a schema field", "error"); } finally { vi.unstubAllEnvs(); }
+    expect(log.mock.calls).toEqual([["\x1b[1m\x1b[35m[sass]\x1b[39m\x1b[22m CSS updated"]]);
+    expect(error.mock.calls).toEqual([["\x1b[1m\x1b[36m[components]\x1b[39m\x1b[22m \x1b[1m\x1b[31merror:\x1b[39m\x1b[22m a schema field"]]);
   });
 });

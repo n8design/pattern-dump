@@ -14,6 +14,7 @@ import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { ConfigError, configWarnings, validateConfig, withOwnManifest, type PatternDumpConfig } from "@pattern-dump/config";
+import { say } from "@pattern-dump/config/console";
 
 export async function runDev(
   root: string,
@@ -466,7 +467,7 @@ export async function loadConfig(root: string, configPath?: string): Promise<Pat
 
 /** The config, validated, after a warning for each key it writes with its name before 0.8.0 (storefront is now site). */
 function loaded(raw: unknown, source: string): PatternDumpConfig {
-  for (const w of configWarnings(raw)) console.warn(`[pd] warning: ${source}: ${w}`);
+  for (const w of configWarnings(raw)) say("pd", `warning: ${source}: ${w}`, "warn");
   return validateConfig(raw, source);
 }
 
