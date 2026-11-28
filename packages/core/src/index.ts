@@ -14,14 +14,20 @@ import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { ConfigError, configWarnings, validateConfig, withOwnManifest, type PatternDumpConfig } from "@pattern-dump/config";
-import { backgroundTheme, say, terminal } from "@pattern-dump/config/console";
+import { backgroundTheme, clearScreen, say, terminal } from "@pattern-dump/config/console";
 
 export async function runDev(
   root: string,
   opts?: DevServerOptions,
-  configPath?: string
+  configPath?: string,
+  dev: { clearScreen?: boolean } = {},
 ): Promise<void> {
-  const config = await loadConfig(root, configPath);
+  // pd dev starts on a clean screen (on a terminal only; earlier output stays in the scrollback), unless
+  // --no-clear-screen or dev.clearScreen: false says not to. The config decides, so its warnings wait for the clear.
+  const warnings: string[] = [];
+  const config = await loadConfig(root, configPath, line => { warnings.push(line); });
+  if (dev.clearScreen ?? config.dev?.clearScreen ?? true) clearScreen();
+  for (const line of warnings) sayWarning(line);
   // The start line's brand colour needs the terminal's background: asked once, of a terminal with colour only.
   const out = terminal(process.stdout);
   const theme = out.colour && out.tty ? await backgroundTheme() : undefined;
@@ -452,25 +458,27 @@ export async function runExport(root: string, configPath?: string, outDir?: stri
  * The loaded value is validated (unknown keys, missing required keys, wrong types) before anything
  * reads it, so a typo is reported by name instead of failing later in whichever reader hits it.
  */
-export async function loadConfig(root: string, configPath?: string): Promise<PatternDumpConfig> {
+export async function loadConfig(root: string, configPath?: string, warn: (line: string) => void = sayWarning): Promise<PatternDumpConfig> {
   if (configPath) {
     if (!existsSync(configPath)) {
       throw new ConfigError(`--config file not found: ${configPath}`);
     }
-    return loaded(await withRootManifest(root, await readConfigFile(configPath), configPath), configPath);
+    return loaded(await withRootManifest(root, await readConfigFile(configPath), configPath), configPath, warn);
   }
 
   const path = configFileOf(root);
-  if (path) return loaded(await withRootManifest(root, await readConfigFile(path), basename(path)), basename(path));
+  if (path) return loaded(await withRootManifest(root, await readConfigFile(path), basename(path)), basename(path), warn);
 
   throw new ConfigError(
     `No pattern-dump.config.ts or pattern-dump.config.json found in ${root} (and no --config given)`
   );
 }
 
+const sayWarning = (line: string): void => { say("pd", line, "warn"); };
+
 /** The config, validated, after a warning for each key it writes with its name before 0.8.0 (storefront is now site). */
-function loaded(raw: unknown, source: string): PatternDumpConfig {
-  for (const w of configWarnings(raw)) say("pd", `warning: ${source}: ${w}`, "warn");
+function loaded(raw: unknown, source: string, warn: (line: string) => void): PatternDumpConfig {
+  for (const w of configWarnings(raw)) warn(`warning: ${source}: ${w}`);
   return validateConfig(raw, source);
 }
 
