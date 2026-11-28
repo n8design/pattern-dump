@@ -100,7 +100,9 @@ export default defineConfig({
     // Cost: a measured 468ms cold start against a ~2.4-minute suite.
     reuseExistingServer: false,
     // The spawned `pd dev` reads PD_PORT (server-config.ts), so one value drives both the server and
-    // baseURL above — they cannot drift apart.
+    // baseURL above, so they cannot drift apart.
+    // No PD_TEST_HOOKS here: the one spec that waits on the settle route starts a pd dev of its own with it
+    // (audit-facet.spec.ts).
     env: { PD_PORT },
     timeout: 60_000,
   }, {

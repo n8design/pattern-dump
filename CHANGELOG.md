@@ -35,6 +35,11 @@
 - **Experimental and deprecated axe rules no longer run, so a site may see fewer findings.** Among them are
   `landmark-complementary-is-top-level` and `aria-roledescription`. `target-size` stays: it is WCAG 2.2 AA 2.5.8.
 
+### Fixed
+
+- **The workbench's Audit tab now updates its style couplings when a stylesheet is saved.** Custom properties
+  declared nowhere no longer stay listed until a reload.
+
 ## 0.10.1 (2026-11-26)
 
 ### Fixed

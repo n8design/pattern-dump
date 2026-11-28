@@ -19,6 +19,12 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-11-28: The Audit tab refreshes after a stylesheet save
+
+- `_pd/main.js`: an open Audit tab fetches the audit again on `css-link-swap`, so its style couplings follow a
+  stylesheet save. It fetches once per change (by the messages' generation), the newest answer wins, and a
+  refresh keeps the rollup on screen until the new one arrives. Nothing else in the build changed.
+
 ## 2026-11-28: Custom property findings in the audit, and inline styles as API only
 
 - `api/graph.json`: the two `uses-property` edges from `class:df-button--primary` carry their fallbacks as written,
