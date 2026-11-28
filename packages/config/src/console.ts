@@ -85,3 +85,76 @@ export function say(source: Source, text: string, level: "info" | "warn" | "erro
   else if (level === "warn") console.warn(line(source, text, terminal(process.stderr)), ...rest);
   else console.error(line(source, text, terminal(process.stderr)), ...rest);
 }
+
+/** The brand colour on dark terminals (lime) and light ones (berry): 24-bit, and the nearest of the 256 colours. */
+const BRAND = {
+  dark: { rgb: "200;241;59", n256: 191 },
+  light: { rgb: "176;18;78", n256: 125 },
+} as const;
+
+/** The terminal's background, as backgroundTheme() found it; undefined when it couldn't be told. */
+export type Theme = "dark" | "light";
+
+/**
+ * `pd dev`'s start line: `<pd>` bold and italic in the brand colour (lime on dark, berry on light; 24-bit, else the
+ * nearest 256 colour, else bold in the terminal's own colour), then `pattern-dump <version>` and the address. The
+ * colour needs a terminal and its background; with neither it is `<pd>` bold and italic, and plain where colour is off.
+ */
+export function brand(version: string, address: string, t: Terminal = terminal(), theme?: Theme): string {
+  const rest = ` pattern-dump ${version} · ${address}`;
+  if (!t.colour) return `<pd>${rest}`;
+  const c = theme && t.tty ? BRAND[theme] : undefined;
+  const fg = c && t.depth === 24 ? `;38;2;${c.rgb}` : c && t.depth === 8 ? `;38;5;${c.n256}` : "";
+  return `\x1b[1;3${fg}m<pd>\x1b[${fg ? "39;" : ""}23;22m${rest}`;
+}
+
+/** What backgroundTheme() reads and writes: the terminal's input and output. */
+export interface TerminalPair {
+  input: NodeJS.ReadableStream & { isTTY?: boolean; isRaw?: boolean; setRawMode?: (raw: boolean) => unknown };
+  output: { isTTY?: boolean; write: (s: string) => unknown };
+}
+
+/** Dark or light from an OSC 11 reply (`rgb:RRRR/GGGG/BBBB`, 1 to 4 hex digits each): luminance below 0.5 is dark. */
+export function themeOf(reply: string): Theme | undefined {
+  const m = /\]11;rgb:([0-9a-f]{1,4})\/([0-9a-f]{1,4})\/([0-9a-f]{1,4})/i.exec(reply);
+  if (!m) return undefined;
+  const [r, g, b] = m.slice(1, 4).map(h => parseInt(h!, 16) / (16 ** h!.length - 1)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.5 ? "dark" : "light";
+}
+
+/**
+ * Ask the terminal for its background colour (OSC 11), with a DA1 query after it as the sentinel: every terminal
+ * answers DA1, so one that ignores OSC 11 is known at once. Only where input and output are both a terminal, and not
+ * under CI or TERM=dumb; input is in raw mode for the few ms the answer takes, and `timeoutMs` caps the wait.
+ * Undefined when nothing tells: the start line is then bold in the terminal's own colour.
+ */
+export function backgroundTheme(
+  pair: TerminalPair = { input: process.stdin, output: process.stdout }, timeoutMs = 200, env: NodeJS.ProcessEnv = process.env,
+): Promise<Theme | undefined> {
+  const { input, output } = pair;
+  if (!input.isTTY || !output.isTTY || typeof input.setRawMode !== "function" || env["CI"] || env["TERM"] === "dumb") {
+    return Promise.resolve(undefined);
+  }
+  const wasRaw = input.isRaw === true;
+  return new Promise(resolve => {
+    let reply = "";
+    const done = (): void => {
+      clearTimeout(timer);
+      input.off("data", onData);
+      input.setRawMode!(wasRaw);
+      input.pause();
+      resolve(themeOf(reply));
+    };
+    const onData = (d: Buffer | string): void => {
+      reply += String(d);
+      // DA1's answer (ESC [ ? … c) comes after OSC 11's, or alone.
+      // eslint-disable-next-line no-control-regex -- the reply is escape sequences
+      if (/\x1b\[\?[\d;]*c/.test(reply)) done();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    input.setRawMode!(true);
+    input.on("data", onData);
+    input.resume();
+    output.write("\x1b]11;?\x1b\\\x1b[c");
+  });
+}

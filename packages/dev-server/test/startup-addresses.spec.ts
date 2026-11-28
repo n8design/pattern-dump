@@ -21,14 +21,14 @@ const plain = defineConfig({
 let servers: Array<{ close: () => Promise<void> }> = [];
 afterEach(async () => { await Promise.all(servers.map(s => s.close())); servers = []; vi.restoreAllMocks(); });
 
-/** The labelled lines a start prints (`[pd]`, `[site]`, …), through `Ready in …`. */
+/** The start line and the labelled lines a start prints (`[pd]`, `[site]`, …), through `Ready in …`. */
 async function startupLines(...args: Parameters<typeof startDevServer>): Promise<{ lines: string[]; port: number }> {
   const lines: string[] = [];
   vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(" ")); });
   const server = await startDevServer(...args);
   servers.push(server);
   vi.restoreAllMocks();
-  const startup = lines.filter(l => /^\[[a-z]+\] /.test(l));
+  const startup = lines.filter(l => /^(\[[a-z]+\]|<pd>) /.test(l));
   return { lines: startup.slice(0, startup.findIndex(l => l.startsWith("[pd] Ready in ")) + 1), port: server.port };
 }
 
@@ -37,9 +37,9 @@ describe("pd dev's startup addresses", () => {
     const config = validateConfig({ ...benchConfig, site: { ...benchConfig.site!, host: "docs.localhost" } }, "test");
     const { lines, port } = await startupLines(config, storefrontBench, { port: 0, wsPort: 0 });
     expect(port).toBeGreaterThan(0);
-    const at = lines.findIndex(l => l.startsWith("[pd] Listening at "));
+    const at = lines.findIndex(l => l.startsWith("<pd> "));
     expect(lines.slice(at, at + 3)).toEqual([
-      `[pd] Listening at http://127.0.0.1:${port}`,
+      `<pd> pattern-dump 0.0.0-dev \u00b7 http://127.0.0.1:${port}`,
       `[site] Website:   http://docs.localhost:${port}/`,
       `[pd] Workbench: http://pd.localhost:${port}/`,
     ]);
@@ -62,5 +62,7 @@ describe("pd dev's startup addresses", () => {
   it("prints no addresses for a server that is not live (pd build's own)", async () => {
     const { lines } = await startupLines(validateConfig(benchConfig, "storefront-bench"), storefrontBench, { port: 0, wsPort: 0, live: false });
     expect(lines.filter(l => /\] (Website|Workbench):/.test(l))).toEqual([]);
+    // No start line: pd build says where its server listens.
+    expect(lines.filter(l => /^<pd>|Listening at/.test(l))).toEqual([expect.stringMatching(/^\[pd\] Listening at http:\/\/127\.0\.0\.1:\d+$/)]);
   }, 60_000);
 });

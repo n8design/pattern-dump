@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
 import { WriteStream } from "node:tty";
-import { flame, label, line, say, severity, terminal, type Source, type Terminal } from "./console.js";
+import { PassThrough } from "node:stream";
+import { backgroundTheme, brand, flame, label, line, say, severity, terminal, themeOf, type Source, type Terminal } from "./console.js";
 
 const plain: Terminal = { colour: false, depth: 1, tty: false };
 const term = (depth: Terminal["depth"]): Terminal => ({ colour: true, depth, tty: true });
@@ -121,5 +122,72 @@ describe("say", () => {
     try { say("sass", "CSS updated"); say("components", "error: a schema field", "error"); } finally { vi.unstubAllEnvs(); }
     expect(log.mock.calls).toEqual([["\x1b[1m\x1b[35m[sass]\x1b[39m\x1b[22m CSS updated"]]);
     expect(error.mock.calls).toEqual([["\x1b[1m\x1b[36m[components]\x1b[39m\x1b[22m \x1b[1m\x1b[31merror:\x1b[39m\x1b[22m a schema field"]]);
+  });
+});
+
+describe("brand", () => {
+  const at = "http://localhost:4000/";
+  it("plain where colour is off", () => {
+    expect(brand("0.11.0", at, plain, "dark")).toBe("<pd> pattern-dump 0.11.0 · http://localhost:4000/");
+  });
+  it("lime on dark, berry on light: 24-bit, else the nearest 256 colour", () => {
+    expect(brand("0.11.0", at, term(24), "dark")).toBe("\x1b[1;3;38;2;200;241;59m<pd>\x1b[39;23;22m pattern-dump 0.11.0 · http://localhost:4000/");
+    expect(brand("0.11.0", at, term(24), "light")).toBe("\x1b[1;3;38;2;176;18;78m<pd>\x1b[39;23;22m pattern-dump 0.11.0 · http://localhost:4000/");
+    expect(brand("0.11.0", at, term(8), "dark")).toBe("\x1b[1;3;38;5;191m<pd>\x1b[39;23;22m pattern-dump 0.11.0 · http://localhost:4000/");
+    expect(brand("0.11.0", at, term(8), "light")).toBe("\x1b[1;3;38;5;125m<pd>\x1b[39;23;22m pattern-dump 0.11.0 · http://localhost:4000/");
+  });
+  it("bold and italic in the terminal's own colour: 16 colours, no background known, or a pipe", () => {
+    const own = "\x1b[1;3m<pd>\x1b[23;22m pattern-dump 0.11.0 · http://localhost:4000/";
+    expect(brand("0.11.0", at, term(4), "dark")).toBe(own);
+    expect(brand("0.11.0", at, term(24))).toBe(own);
+    expect(brand("0.11.0", at, pipe(24), "dark")).toBe(own);
+  });
+});
+
+describe("themeOf", () => {
+  it("reads 4, 2 and 1 hex digits per channel; luminance below 0.5 is dark", () => {
+    expect(themeOf("\x1b]11;rgb:1e1e/1e1e/1e1e\x07")).toBe("dark");
+    expect(themeOf("\x1b]11;rgb:2641/26e6/20bf\x1b\\")).toBe("dark");
+    expect(themeOf("\x1b]11;rgb:ffff/ffff/ffff\x1b\\")).toBe("light");
+    expect(themeOf("\x1b]11;rgb:f4/f4/f0\x07")).toBe("light");
+    expect(themeOf("\x1b]11;rgb:0/0/0\x07")).toBe("dark");
+    expect(themeOf("\x1b[?62;22c")).toBeUndefined();
+  });
+});
+
+describe("backgroundTheme", () => {
+  /** A terminal that answers the queries with `answer` (nothing when undefined), or not a terminal at all. */
+  function pair(answer: string | undefined, tty = true) {
+    const input = Object.assign(new PassThrough(), { isTTY: tty, isRaw: false, setRawMode: vi.fn(function (this: { isRaw: boolean }, raw: boolean) { input.isRaw = raw; }) });
+    const written: string[] = [];
+    const output = { isTTY: tty, write: (s: string) => { written.push(s); if (answer !== undefined) setTimeout(() => input.write(answer), 1); return true; } };
+    return { input, output, written };
+  }
+
+  it("dark or light from the OSC 11 reply, then DA1; raw mode only while it waits", async () => {
+    const dark = pair("\x1b]11;rgb:1e1e/1e1e/1e1e\x07\x1b[?62;22c");
+    expect(await backgroundTheme(dark, 1000, {})).toBe("dark");
+    expect(dark.written).toEqual(["\x1b]11;?\x1b\\\x1b[c"]);
+    expect(dark.input.setRawMode.mock.calls).toEqual([[true], [false]]);
+    expect(await backgroundTheme(pair("\x1b]11;rgb:ffff/ffff/ffff\x1b\\\x1b[?1;2c"), 1000, {})).toBe("light");
+  });
+
+  it("DA1 alone: undefined at once, without waiting out the cap", async () => {
+    const started = Date.now();
+    expect(await backgroundTheme(pair("\x1b[?62;22c"), 5000, {})).toBeUndefined();
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it("no reply: undefined after the cap", async () => {
+    const p = pair(undefined);
+    expect(await backgroundTheme(p, 50, {})).toBeUndefined();
+    expect(p.input.setRawMode.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("never asks a pipe, CI or TERM=dumb", async () => {
+    for (const [p, env] of [[pair("x", false), {}], [pair("x"), { CI: "1" }], [pair("x"), { TERM: "dumb" }]] as const) {
+      expect(await backgroundTheme(p, 50, env)).toBeUndefined();
+      expect(p.written).toEqual([]);
+    }
   });
 });

@@ -14,7 +14,7 @@ import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { ConfigError, configWarnings, validateConfig, withOwnManifest, type PatternDumpConfig } from "@pattern-dump/config";
-import { say } from "@pattern-dump/config/console";
+import { backgroundTheme, say, terminal } from "@pattern-dump/config/console";
 
 export async function runDev(
   root: string,
@@ -22,9 +22,12 @@ export async function runDev(
   configPath?: string
 ): Promise<void> {
   const config = await loadConfig(root, configPath);
+  // The start line's brand colour needs the terminal's background: asked once, of a terminal with colour only.
+  const out = terminal(process.stdout);
+  const theme = out.colour && out.tty ? await backgroundTheme() : undefined;
   // The config file is watched: a change to storefront.site alone is taken live (DevServerOptions.configPath).
   const file = configFileOf(root, configPath);
-  await startDevServer(config, root, { ...opts, configPath: file, reloadConfig: () => loadConfig(root, configPath) });
+  await startDevServer(config, root, { ...opts, ...(theme ? { theme } : {}), configPath: file, reloadConfig: () => loadConfig(root, configPath) });
   // dev-server runs indefinitely; do not close unless signalled.
 }
 

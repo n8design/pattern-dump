@@ -122,7 +122,7 @@ export { ensureScratchDir, pdScratchDir } from "./scratch.js";
 export {
   planExport, writeExport, writeThreadedIncluders,
 } from "./export-io.js";
-import { say } from "@pattern-dump/config/console";
+import { brand, say, terminal, type Theme } from "@pattern-dump/config/console";
 export type { DeferredFamily, ThreadedFamily, SkippedFamily, ExportPlan } from "./export-io.js";
 // The Nav Rail tree, rebuilt from the DiscoveryMap so tree and graphs share one identity.
 // Preview-document composition — owns the honest-UA-page contract (CONTRIBUTING.md, "The preview is an honest page").
@@ -144,8 +144,10 @@ export type { AuditRollup, AuditRuleRollup, AuditComponentRollup } from "@patter
 
 export interface DevServerOptions {
   port?: number;
-  /** Pattern Dump's version, as the MCP server names itself in `initialize`. Default: "0.0.0-dev". */
+  /** Pattern Dump's version, as the MCP server names itself in `initialize` and the start line says. Default: "0.0.0-dev". */
   version?: string;
+  /** The terminal's background, for the start line's brand colour (backgroundTheme(), asked by pd dev at start). */
+  theme?: Theme;
   wsPort?: number;
   /** false = headless: no live-reload socket and no file watcher. Used by `pd build`, which only
    *  reads the routes once. Default true. */
@@ -442,7 +444,10 @@ export async function startDevServer(
   });
   const actualPort = (httpServer.address() as import("node:net").AddressInfo).port;
   httpPort = actualPort;
-  say("pd", `Listening at http://127.0.0.1:${actualPort}`);
+  // pd dev's start line names PD, its version and the address, `<pd>` in the brand colour on a terminal; pd build
+  // runs this server too, and says where it listens.
+  if (live) console.log(brand(opts.version ?? "0.0.0-dev", `http://127.0.0.1:${actualPort}`, terminal(process.stdout), opts.theme));
+  else say("pd", `Listening at http://127.0.0.1:${actualPort}`);
   // Where to open it, for a person reading the terminal (pd dev only; pd build runs this server too). The
   // storefront and the workbench are told apart by host name, so these are the addresses to use, not 127.0.0.1.
   if (live) {
