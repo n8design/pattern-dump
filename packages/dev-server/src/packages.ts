@@ -17,6 +17,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "n
 import { dirname, join, sep } from "node:path";
 import type { PackageReference } from "@pattern-dump/config";
 import type { PackageManifest } from "@pattern-dump/contracts";
+import { say } from "@pattern-dump/config/console";
 
 export interface ResolvedPackage {
   name: string;
@@ -84,7 +85,7 @@ function checkHelpers(name: string, dir: string, helpers: string | undefined): v
     throw new Error(`pattern package "${name}": its helpers folder (${helpers}) holds TypeScript and no .js, which Node does not load from an installed package. ${fix}`);
   }
   // Beside compiled helpers, TypeScript files are sources: only the .js load. Said, not skipped silently.
-  if (ts.length) console.warn(`[dev-server] pattern package "${name}": helpers folder ${helpers} loads its .js files; skipped TypeScript: ${ts.join(", ")}`);
+  if (ts.length) say("ts", `pattern package "${name}": helpers folder ${helpers} loads its .js files; skipped TypeScript: ${ts.join(", ")}`, "warn");
 }
 
 export function loadPatternPackages(references: PackageReference[] | undefined, root: string): ResolvedPackage[] {

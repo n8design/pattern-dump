@@ -18,6 +18,7 @@ import type { DiscoveryMap } from "@pattern-dump/contracts";
 import { parsePartialsFromHbs } from "./hbs-partials.js";
 import { designFiles } from "./storefront/design-files.js";
 import { frontmatterList, readFrontmatter } from "./frontmatter.js";
+import { say } from "@pattern-dump/config/console";
 
 // ---- requireScript / requireAssets aggregation ----
 
@@ -165,7 +166,7 @@ export async function reportUnresolvableScripts(
 
   for (const id of globalScripts) {
     if (id.includes("://") || resolves(normalizeScriptId(id))) continue;
-    console.warn(`[dev-server] globalScripts "${id}": no ${normalizeScriptId(id)}.ts in ${where}`);
+    say("ts", `globalScripts "${id}": no ${normalizeScriptId(id)}.ts in ${where}`, "warn");
   }
 
   for (const [componentId, entry] of discoveryMap) {
@@ -175,7 +176,7 @@ export async function reportUnresolvableScripts(
     for (const raw of requiresList(md, "requireScript")) {
       const id = normalizeScriptId(raw);
       if (resolves(id)) continue;
-      console.warn(`[dev-server] requireScript "${raw}" on ${componentId}: no ${id}.ts in ${where}`);
+      say("ts", `requireScript "${raw}" on ${componentId}: no ${id}.ts in ${where}`, "warn");
     }
   }
 }

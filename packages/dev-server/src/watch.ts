@@ -1214,7 +1214,7 @@ on("change", async (filePath) => {
     // Storefront pages load scripts (their own, and their embedded previews'), whether or not a workbench
     // has a component open: each page is told, as for a base-layer change.
     await everyPageChanged();
-    console.log(`[dev-server] Script changed: ${scriptId} → srcdoc reload dispatched`);
+    say("ts", `Script changed: ${scriptId} → srcdoc reload dispatched`);
   }
 });
 
@@ -1337,7 +1337,7 @@ on("unlink", async (filePath) => {
     scriptFor(state, scriptId).invalidate();
     if (state.lastComponentId) hmr.push({ type: "content-swap", componentId: state.lastComponentId });
     await everyPageChanged();
-    console.log(`[dev-server] Script removed: ${scriptId} → srcdoc reload dispatched`);
+    say("ts", `Script removed: ${scriptId} → srcdoc reload dispatched`);
   } else if (extname(filePath) === ".hbs" && patternRoot) {
     await rebuildAndSignalTree(`Pattern removed: ${relative(patternRoot, filePath)}`);
   } else if (extname(filePath) === ".md" && patternRoot) {
