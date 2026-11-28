@@ -196,6 +196,42 @@ test.describe("Audit facet — corpus diagnostics", () => {
     await expect(page.locator(`${auditPanel} .audit-headline`)).toHaveText(headline!);
   });
 
+  test("a stylesheet save while the facet is open updates the style couplings, without a reload or a re-audit", async ({ page }) => {
+    test.setTimeout(60_000);
+    // Waits until every change made so far is handled and its reload messages are sent (watch.ts settle).
+    const settle = async (): Promise<void> => {
+      const res = await page.request.post("/_pd/__test/settle");
+      expect(res.status(), await res.text()).toBe(204);
+    };
+    const liveReaudits = async (): Promise<number> =>
+      ((await (await page.request.get("/api/audit")).json()) as { _liveReaudits: number })._liveReaudits;
+
+    await gotoComponent(page, "atoms/button");
+    await openAuditTab(page);
+    // test-bench's atoms/theme-demo reads --tb-accent, which only the bare themes declare.
+    const row = page.locator(`${auditPanel} .audit-undeclared > .audit-rule`).filter({ hasText: "atoms/theme-demo" });
+    await expect(row).toHaveText("atoms/theme-demo reads --tb-accent without a fallback in .tb-themed, and nothing declares it");
+    const before = await liveReaudits();
+    // Gone after a full load, so it says the page was never reloaded.
+    await page.evaluate(() => { (window as unknown as { __pdSamePage?: true }).__pdSamePage = true; });
+
+    const scssPath = path.join(testBench, "src/styles/01-atoms/theme-demo.scss");
+    const original = await readFile(scssPath, "utf8");
+    try {
+      await save(scssPath, ".tb-themed { --tb-accent: #0a6d3b; color: var(--tb-accent); }\n");
+      await settle();
+      await expect(row).toHaveCount(0);
+      expect(await page.evaluate(() => (window as unknown as { __pdSamePage?: true }).__pdSamePage)).toBe(true);
+      // Findings ignore CSS: the save re-audited no component.
+      expect(await liveReaudits()).toBe(before);
+    } finally {
+      await save(scssPath, original);
+      await settle();
+      // The restore refreshes the open tab too, so nothing of this spec leaks into the next.
+      await expect(row).toHaveCount(1);
+    }
+  });
+
   test("an HMR content change while the facet is open refetches the rollup", async ({ page }) => {
     test.setTimeout(60_000);
     let calls = 0;

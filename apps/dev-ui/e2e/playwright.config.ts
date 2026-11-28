@@ -100,8 +100,10 @@ export default defineConfig({
     // Cost: a measured 468ms cold start against a ~2.4-minute suite.
     reuseExistingServer: false,
     // The spawned `pd dev` reads PD_PORT (server-config.ts), so one value drives both the server and
-    // baseURL above — they cannot drift apart.
-    env: { PD_PORT },
+    // baseURL above — they cannot drift apart. PD_TEST_HOOKS serves the watcher's settle route (POST
+    // /_pd/__test/settle, watch.ts settle) for a spec that waits until a save is handled. Test-only: without
+    // it the server has no such route.
+    env: { PD_PORT, PD_TEST_HOOKS: "1" },
     timeout: 60_000,
   }, {
     // Built at the start of the run, BEFORE any spec mutates test-bench, then served as plain files.

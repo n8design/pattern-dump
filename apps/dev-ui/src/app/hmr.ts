@@ -68,12 +68,12 @@ export function connectHmr(): void {
     // Every reload message, and hello, says how far the server's changes have got (core/generation.ts).
     if ("generation" in msg) heard(msg.generation);
 
-    // Corpus audit freshness — ANY component's template/render change invalidates the corpus rollup,
-    // so refetch when the facet is open, regardless of which component is selected (deliberately
-    // OUTSIDE the `componentId === current?.id` gates below). CSS edits do NOT re-audit the graph
-    // (server-side CSS-invariance), but a theme or base-layer .scss edit reloads the preview with a
-    // content-swap, so it refetches too: harmless, the rollup comes back unchanged. No polling.
-    if ((msg.type === "content-swap" || msg.type === "error") && store.local.panelTab === "audit") {
+    // Corpus audit freshness: ANY component's change can change the Audit tab, so refetch when it is open,
+    // regardless of which component is selected (deliberately OUTSIDE the `componentId === current?.id`
+    // gates below). A template or data change re-audits that component (content-swap). A stylesheet save
+    // (css-link-swap) re-audits nothing, since the findings ignore CSS (server-side CSS-invariance), but
+    // the style couplings beside them are read from the stylesheets, so it refetches too. No polling.
+    if ((msg.type === "content-swap" || msg.type === "css-link-swap" || msg.type === "error") && store.local.panelTab === "audit") {
       refreshAudit();
     }
 
