@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
 import { WriteStream } from "node:tty";
 import { PassThrough } from "node:stream";
-import { backgroundTheme, brand, flame, label, line, say, severity, terminal, themeOf, type Source, type Terminal } from "./console.js";
+import { backgroundTheme, brand, clearScreen, flame, label, line, say, severity, terminal, themeOf, type Source, type Terminal } from "./console.js";
 
 const plain: Terminal = { colour: false, depth: 1, tty: false };
 const term = (depth: Terminal["depth"]): Terminal => ({ colour: true, depth, tty: true });
@@ -188,6 +188,22 @@ describe("backgroundTheme", () => {
     for (const [p, env] of [[pair("x", false), {}], [pair("x"), { CI: "1" }], [pair("x"), { TERM: "dumb" }]] as const) {
       expect(await backgroundTheme(p, 50, env)).toBeUndefined();
       expect(p.written).toEqual([]);
+    }
+  });
+});
+
+describe("clearScreen", () => {
+  const screen = (isTTY: boolean, rows = 24) => { const written: string[] = []; return { isTTY, rows, written, write: (s: string) => { written.push(s); return true; } }; };
+  it("on a terminal: rows - 2 newlines, then home and erase below; never the scrollback", () => {
+    const s = screen(true, 5);
+    expect(clearScreen(s, {})).toBe(true);
+    expect(s.written).toEqual(["\n\n\n\x1b[1;1H\x1b[0J"]);
+    expect(s.written.join("")).not.toContain("\x1b[3J");
+  });
+  it("writes nothing to a pipe, under CI or with TERM=dumb", () => {
+    for (const [s, env] of [[screen(false), {}], [screen(true), { CI: "true" }], [screen(true), { TERM: "dumb" }]] as const) {
+      expect(clearScreen(s, env)).toBe(false);
+      expect(s.written).toEqual([]);
     }
   });
 });

@@ -158,3 +158,17 @@ export function backgroundTheme(
     output.write("\x1b]11;?\x1b\\\x1b[c");
   });
 }
+
+/**
+ * Clear the visible screen once, as Vite does: enough newlines to scroll what is on screen into the scrollback, then
+ * the cursor home and the screen below it erased. The scrollback is never erased (no `ESC [3J`), so earlier output
+ * stays there. Only on a terminal, not under CI or TERM=dumb; true when it cleared.
+ */
+export function clearScreen(
+  stream: { isTTY?: boolean; rows?: number; write: (s: string) => unknown } = process.stdout, env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (!stream.isTTY || env["CI"] || env["TERM"] === "dumb") return false;
+  const rows = (stream.rows ?? 0) - 2;
+  stream.write(`${rows > 0 ? "\n".repeat(rows) : ""}\x1b[1;1H\x1b[0J`);
+  return true;
+}

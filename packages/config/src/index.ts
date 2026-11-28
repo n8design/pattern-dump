@@ -194,6 +194,10 @@ export interface PatternDumpConfig {
    * whose structure shouldn't be published; `pd graph` works either way (default: true).
    */
   build?: { outDir?: string; basePath?: string; audit?: boolean; skipChecks?: SkippableCheck[]; workbench?: boolean; graph?: boolean };
+  /** `pd dev`: `clearScreen: false` keeps what the terminal showed before it starts. By default pd dev clears the
+   *  visible screen once at start, on a terminal only, and earlier output stays in the scrollback. `--clear-screen`
+   *  and `--no-clear-screen` on the command line win over it. */
+  dev?: { clearScreen?: boolean };
   /** How responsive image variants are encoded (WebP). Defaults: quality 75, effort 4. A site can override
    *  either in `site.images`. */
   images?: ImageSettings;
