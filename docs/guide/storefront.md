@@ -1676,9 +1676,9 @@ One `pd dev` serves both front ends, telling them apart by the host name, and pr
 to open when it starts:
 
 ```
-[dev-server] Listening at http://127.0.0.1:4000
-[dev-server] Website:   http://live.localhost:4000/
-[dev-server] Workbench: http://pd.localhost:4000/
+<pd> pattern-dump <version> · http://127.0.0.1:4000
+[site] Website:   http://live.localhost:4000/
+[pd] Workbench: http://pd.localhost:4000/
 ```
 
 | Address | Serves |

@@ -20,8 +20,15 @@
 - **Skin authors: such an entry has both `route` and `children`.** A template that treats "has children" as "a group
   without a link" shows it without its link.
 
+- **`pd dev` starts on a clean screen with a `<pd> pattern-dump <version>` line.** Earlier output stays in the
+  scrollback. `--no-clear-screen` or `dev.clearScreen: false` keeps it; see [`pd dev`](docs/guide/cli.md#pd-dev).
+
 ### Changed
 
+- **`pd dev` labels each line by its source, such as `[sass]` or `[components]`, not `[dev-server]`.** Four labels
+  and `error:` and `warning:` are coloured where Node gives colour; see [What `pd dev` prints](docs/guide/cli.md#what-pd-dev-prints).
+- **On a terminal, a change line ends with 🔥 when the open pages reload.**
+- **A script that waits for `[dev-server]` lines must wait for the new labels.** `Ready in` is now `[pd] Ready in`.
 - **A `var()` with a fallback no longer warns that its property is undeclared.** `var(--x, 30rem)` is an API
   property with a default; the graph keeps the fallback. See [Custom properties](docs/guide/authoring.md#custom-properties).
 

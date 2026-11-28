@@ -149,6 +149,7 @@ How the site's images are encoded as WebP variants ([Site: Images](storefront.md
 | `shell.brand.logo` | string or `{ light, dark }` | Image shown instead of the title; `{ light, dark }` switches with the colour scheme |
 | `shell.brand.logoAlt` | string | Alternative text for the logo |
 | `shell.brand.href` | string | Makes the brand a link |
+| `dev.clearScreen` | boolean | `pd dev` clears the terminal once when it starts. Default `true`; `false` keeps what it showed. `--no-clear-screen` and `--clear-screen` override it ([cli.md](cli.md#pd-dev)) |
 
 ### Pattern packages
 
