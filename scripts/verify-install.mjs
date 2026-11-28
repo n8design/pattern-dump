@@ -407,7 +407,7 @@ if (failures.length === 0 && tmp) {
     dev.once("exit", () => resolve(false));
   });
   check(await ready, "pd dev starts on the installed copy", log.slice(-1500));
-  check(log.includes("[dev-server] pattern package pd-fixture-skin@1.0.0: an installed copy, not watched"),
+  check(log.includes("[components] pattern package pd-fixture-skin@1.0.0: an installed copy, not watched"),
     "pd dev says the installed copy is not watched", log.slice(-1500));
   const page = await new Promise(resolve => {
     request({ host: "127.0.0.1", port, path: "/", headers: { host: `live.localhost:${port}` } }, res => {

@@ -955,7 +955,7 @@ async function handleMarkdown(filePath: string, event: "change" | "add" | "unlin
   let owner = ownerIn(event === "change" ? await currentDiscovery(state, patternRoots) : await cachedDiscovery(state));
   if (event === "change") {
     hmr.push({ type: "tree-changed" });
-    console.log(`[dev-server] Docs changed: ${rel} → tree-changed`);
+    say("components", `Docs changed: ${rel} → tree-changed`);
   } else {
     await rebuildAndSignalTree(`Docs ${event === "add" ? "added" : "removed"}: ${rel}`);
     owner ??= ownerIn(await cachedDiscovery(state));
@@ -973,17 +973,17 @@ async function handleMarkdown(filePath: string, event: "change" | "add" | "unlin
 // folder asks for a restart instead. Assets are served from disk per request: a change only reloads.
 let reloads = 0;
 
-async function reloadedOpenPages(label: string): Promise<void> {
+async function reloadedOpenPages(source: "components" | "images", label: string): Promise<void> {
   if (state.lastComponentId) hmr.push({ type: "content-swap", componentId: state.lastComponentId });
   await everyPageChanged();
-  console.log(`[dev-server] ${label} → reloaded`);
+  say(source, `${label} → reloaded`);
 }
 
 function reloadFailed(filePath: string, what: string, problems: LoadProblem[]): void {
   const message = `${shown(filePath)}: ${what} not reloaded, the last good ones are still in use: `
     + problems.map(p => `${shown(p.file)}: ${p.message}`).join("; ");
   hmr.push({ type: "error", scope: "build", message });
-  console.error(`[dev-server] ${message}`);
+  say("components", `${message}`, "error");
 }
 
 async function reloadData(filePath: string): Promise<void> {
@@ -991,7 +991,7 @@ async function reloadData(filePath: string): Promise<void> {
   const failed = problems.filter(p => !p.missing);
   if (failed.length) { reloadFailed(filePath, "global data", failed); return; }
   rendering.replace({ globalData: cfg.dataDirs.length ? data : undefined });
-  await reloadedOpenPages(`Global data changed: ${shown(filePath)}`);
+  await reloadedOpenPages("components", `Global data changed: ${shown(filePath)}`);
 }
 
 async function reloadHelpers(filePath: string): Promise<void> {
@@ -1011,7 +1011,7 @@ async function reloadHelpers(filePath: string): Promise<void> {
   }
   if (failed.length) { reloadFailed(filePath, "helpers", failed); return; }
   rendering.replace({ registrars });
-  await reloadedOpenPages(`Helper changed: ${shown(filePath)}`);
+  await reloadedOpenPages("components", `Helper changed: ${shown(filePath)}`);
 }
 
 /** Data, helper and asset files; true when the file was one of them. */
@@ -1021,14 +1021,14 @@ async function handleReloadable(filePath: string, event: "change" | "add" | "unl
   if (helper === "other") {
     const message = `${shown(filePath)} changed: restart pd dev to load it (a helper's own imports are not reloaded)`;
     hmr.push({ type: "error", scope: "build", message });
-    console.error(`[dev-server] ${message}`);
+    say("components", `${message}`, "error");
     return true;
   }
   if (dataDirOf(filePath)) {
     if (extname(filePath) === ".json") await reloadData(filePath);
     return true;
   }
-  if (assetRootOf(filePath)) { await reloadedOpenPages(`Asset ${event === "change" ? "changed" : event === "add" ? "added" : "removed"}: ${shown(filePath)}`); return true; }
+  if (assetRootOf(filePath)) { await reloadedOpenPages("images", `Asset ${event === "change" ? "changed" : event === "add" ? "added" : "removed"}: ${shown(filePath)}`); return true; }
   return false;
 }
 
@@ -1159,7 +1159,7 @@ on("change", async (filePath) => {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       hmr.push({ type: "error", scope: "render", componentId, message: msg });
-      console.error(`[dev-server] Render error [${componentId}]:`, msg);
+      say("components", `Render error [${componentId}]:`, "error", msg);
     }
     // Diagnostics graph: SURGICAL re-audit of exactly this one component (template/data changed →
     // its static findings may have changed). No full re-hash, no other component touched. A base id
@@ -1199,7 +1199,7 @@ on("change", async (filePath) => {
     } finally {
       if (rendered) {
         hmr.push({ type: "content-swap", componentId });
-        console.log(`[dev-server] Component changed: ${componentId}`);
+        say("components", `Component changed: ${componentId}`);
       }
     }
 
@@ -1245,7 +1245,7 @@ async function rebuildAndSignalTree(label: string): Promise<void> {
   hmr.push({ type: "tree-changed" });
   // A storefront page may embed the component that arrived or left: every page reloads and is checked again.
   await everyPageChanged();
-  console.log(`[dev-server] ${label} → tree-changed`);
+  say("components", `${label} → tree-changed`);
 }
 
 // A .json in a pattern root, added or removed. Discovery reads three kinds, each by name, once per build:

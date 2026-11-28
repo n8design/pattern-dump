@@ -242,7 +242,7 @@ function registerHelpers(
   if (helperRegistrars) {
     for (const register of helperRegistrars) {
       try { register(env); }
-      catch (e) { console.warn("[renderer] project helper registrar failed:", e); }
+      catch (e) { console.warn("[components] project helper registrar failed:", e); }
     }
   }
 }

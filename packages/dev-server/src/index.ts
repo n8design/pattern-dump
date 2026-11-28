@@ -236,7 +236,7 @@ export async function startDevServer(
   for (const p of cfg.packages) {
     const watched = watchedFolders.some(d => d === p.dir || d.startsWith(p.dir + sep));
     const note = watched || opts.live === false ? "" : p.linked ? ": linked, nothing in it to watch" : ": an installed copy, not watched";
-    console.log(`[dev-server] pattern package ${p.name}@${p.version}${p.direct ? "" : " (peer)"}${note}`);
+    say("components", `pattern package ${p.name}@${p.version}${p.direct ? "" : " (peer)"}${note}`);
   }
 
   await initHighlighter();
@@ -274,7 +274,7 @@ export async function startDevServer(
       const line = `${d.location?.file ?? "a schema"} (${d.path ?? "#"}): ${d.message}`;
       if (helperNamesSaid.has(line)) continue;
       helperNamesSaid.add(line);
-      console.error(`[dev-server] error: ${line}`);
+      say("components", `error: ${line}`, "error");
     }
   };
   const buildRenderer: BuildRenderer = (registrars, data) => {
@@ -374,7 +374,7 @@ export async function startDevServer(
     setDiscovery(state, dr);
     await surfaceCollisions(dr.collisions, cwd, hotreloader, dr.orphanVariants);
     for (const o of dr.overrides) {
-      console.log(`[dev-server] ${o.id} overrides ${o.shadowedSource}'s component of the same handle ("${o.handle}")`);
+      say("components", `${o.id} overrides ${o.shadowedSource}'s component of the same handle ("${o.handle}")`);
     }
     await surfaceFlattening(dr.discoveryMap, await compositionFor(state, dr, cfg.patternDirs), cwd);
     const allComponentIds = baseComponentIds(dr);

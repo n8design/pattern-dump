@@ -45,13 +45,13 @@ export async function surfaceCollisions(
   hotreloader.retain([...messages, ...orphans]);
   for (const [i, col] of collisions.entries()) {
     hotreloader.push(messages[i]);
-    console.warn(`[dev-server] HANDLE_COLLISION: "${col.handle}" · incumbent: ${col.incumbentPath} · quarantined: ${col.quarantinedPath}`);
+    say("components", `HANDLE_COLLISION: "${col.handle}" · incumbent: ${col.incumbentPath} · quarantined: ${col.quarantinedPath}`, "warn");
   }
   for (const o of orphans) {
     hotreloader.push(o);
-    console.warn(`[dev-server] ${o.variantPath}: a data variant needs ${o.basePath} to overlay, and there is none, so it is left out`);
+    say("components", `${o.variantPath}: a data variant needs ${o.basePath} to overlay, and there is none, so it is left out`, "warn");
   }
-  if (collisions.length > 0) console.warn(`[dev-server] collisions listed in ${join(pdScratchDir(cwd), "CONFLICTS.generated.md")}`);
+  if (collisions.length > 0) say("components", `collisions listed in ${join(pdScratchDir(cwd), "CONFLICTS.generated.md")}`, "warn");
   const md = collisions.length === 0
     ? "# Conflicts\n\nNo handle collisions detected.\n"
     : [
@@ -74,7 +74,7 @@ export async function surfaceCollisions(
     const dir = await ensureScratchDir(cwd);
     await writeFile(join(dir, "CONFLICTS.generated.md"), md, "utf-8");
   } catch (e) {
-    console.warn("[dev-server] Could not write CONFLICTS.generated.md to scratch dir:", e);
+    say("components", "Could not write CONFLICTS.generated.md to scratch dir:", "warn", e);
   }
 }
 
@@ -112,7 +112,7 @@ export async function surfaceFlattening(
 
   if (clusters.length) {
     const members = clusters.reduce((n, c) => n + c.members.length, 0);
-    console.warn(`[dev-server] FLATTENED: ${clusters.length} cluster(s) across ${members} components: see ${join(pdScratchDir(cwd), "FLATTENED.generated.md")}`);
+    say("components", `FLATTENED: ${clusters.length} cluster(s) across ${members} components: see ${join(pdScratchDir(cwd), "FLATTENED.generated.md")}`, "warn");
   }
 
   // Never write into the (possibly read-only) project root — emit to the PD-owned scratch dir. A
@@ -121,7 +121,7 @@ export async function surfaceFlattening(
     const dir = await ensureScratchDir(cwd);
     await writeFile(join(dir, "FLATTENED.generated.md"), md, "utf-8");
   } catch (e) {
-    console.warn("[dev-server] Could not write FLATTENED.generated.md to scratch dir:", e);
+    say("components", "Could not write FLATTENED.generated.md to scratch dir:", "warn", e);
   }
 }
 

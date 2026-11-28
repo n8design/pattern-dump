@@ -84,8 +84,8 @@ describe("startup", () => {
       spy.mockRestore();
     }
     expect(lines.filter(l => l.includes("pattern package"))).toEqual([
-      "[dev-server] pattern package @acme/ds@1.0.0: an installed copy, not watched",
-      "[dev-server] pattern package @acme/ds@1.0.0",
+      "[components] pattern package @acme/ds@1.0.0: an installed copy, not watched",
+      "[components] pattern package @acme/ds@1.0.0",
     ]);
   }, 60_000);
 
@@ -105,6 +105,6 @@ describe("startup", () => {
     } finally {
       spy.mockRestore();
     }
-    expect(lines.filter(l => l.includes("pattern package"))).toEqual(["[dev-server] pattern package @acme/empty@1.0.0: linked, nothing in it to watch"]);
+    expect(lines.filter(l => l.includes("pattern package"))).toEqual(["[components] pattern package @acme/empty@1.0.0: linked, nothing in it to watch"]);
   }, 60_000);
 });

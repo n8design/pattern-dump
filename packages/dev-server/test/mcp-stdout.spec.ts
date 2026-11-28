@@ -58,8 +58,8 @@ describe("pd mcp's stdout", () => {
     // The workbench's start lines have been printed by now, before the server answered, with test-bench's warnings: a
     // handle collision and a flattened cluster.
     expect(stderr).toContain("[dev-server] Ready in");
-    expect(stderr).toContain("[dev-server] HANDLE_COLLISION");
-    expect(stderr).toContain("[dev-server] FLATTENED");
+    expect(stderr).toContain("[components] HANDLE_COLLISION");
+    expect(stderr).toContain("[components] FLATTENED");
 
     // A template saved (a reload line), a stylesheet saved (a CSS line), and a stylesheet that doesn't compile.
     const hbs = join(root, "src/patterns/atoms/button/button.hbs");

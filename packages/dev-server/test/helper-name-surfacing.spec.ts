@@ -34,7 +34,7 @@ describe("a schema field named like a helper", () => {
     server = await startDevServer(validateConfig(defineConfig({ outDir: "./dist" }), "test"), root, { port: 0, live: false });
     for (let i = 0; i < 3; i++) expect((await fetch(`http://127.0.0.1:${server.port}/api/component/atoms/badge`)).status).toBe(200);
     const said = errors.mock.calls.map(c => String(c[0])).filter(l => l.includes("registered helper"));
-    expect(said).toEqual([`[dev-server] error: ${SCHEMA} (#/properties/id): "id" is the name of a registered helper, `
+    expect(said).toEqual([`[components] error: ${SCHEMA} (#/properties/id): "id" is the name of a registered helper, `
       + "so {{id}} would call the helper, not read this field"]);
   });
 
