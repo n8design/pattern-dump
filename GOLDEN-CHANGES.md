@@ -22,7 +22,8 @@ the base doesn't count for a later pull request: each change is recorded by the 
 ## 2026-11-28: The Audit tab refreshes after a stylesheet save
 
 - `_pd/main.js`: an open Audit tab fetches the audit again on `css-link-swap`, so its style couplings follow a
-  stylesheet save. Nothing else in the build changed.
+  stylesheet save. It fetches once per change (by the messages' generation), the newest answer wins, and a
+  refresh keeps the rollup on screen until the new one arrives. Nothing else in the build changed.
 
 ## 2026-11-28: Custom property findings in the audit, and inline styles as API only
 

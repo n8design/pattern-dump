@@ -6,9 +6,11 @@
 // against the CURRENT implementation, deliberately, so they can serve as a characterisation net for
 // the main.ts decomposition: a pure code move must not change any assertion here.
 
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { gotoComponent } from "./helpers.js";
+import { spawn, type ChildProcess } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import path from "path";
 import { fileURLToPath } from "url";
 import { save } from "../../../test-support/save.js";
@@ -23,6 +25,12 @@ const openAuditTab = async (page: import("@playwright/test").Page) => {
 };
 
 const auditPanel = ".panel-content .audit-panel";
+
+/** The facet shows a loaded rollup: no loading placeholder, and the headline. */
+const expectAuditLoaded = async (page: import("@playwright/test").Page): Promise<void> => {
+  await expect(page.locator(`${auditPanel} .audit-loading`)).toHaveCount(0);
+  await expect(page.locator(`${auditPanel} .audit-headline`)).toBeVisible({ timeout: 10_000 });
+};
 
 test.describe("Audit facet — corpus diagnostics", () => {
   test("lists the style couplings as pd audit does: information, after the findings", async ({ page }) => {
@@ -196,40 +204,84 @@ test.describe("Audit facet — corpus diagnostics", () => {
     await expect(page.locator(`${auditPanel} .audit-headline`)).toHaveText(headline!);
   });
 
-  test("a stylesheet save while the facet is open updates the style couplings, without a reload or a re-audit", async ({ page }) => {
+  test("one stylesheet save that changes several components fetches the audit once", async ({ page }) => {
     test.setTimeout(60_000);
-    // Waits until every change made so far is handled and its reload messages are sent (watch.ts settle).
-    const settle = async (): Promise<void> => {
-      const res = await page.request.post("/_pd/__test/settle");
-      expect(res.status(), await res.text()).toBe(204);
+    type Seen = { type: string; generation?: string };
+    type Probe = { __pdAuditFetches: number; __pdHandled: Seen[] };
+    // In the page: count each /api/audit fetch when it is made, and record each socket message once the
+    // shell's own handler has run (a listener added right after its own). The shell starts its audit fetch
+    // before its handler's first await, so when a message is recorded, any fetch it caused is counted.
+    await page.addInitScript(() => {
+      const w = window as unknown as Probe;
+      w.__pdAuditFetches = 0;
+      w.__pdHandled = [];
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        if (new URL(url, location.href).pathname.endsWith("/api/audit")) w.__pdAuditFetches++;
+        return nativeFetch(input, init);
+      };
+      const add = WebSocket.prototype.addEventListener;
+      const recording = new WeakSet<WebSocket>();
+      WebSocket.prototype.addEventListener = function (this: WebSocket, ...args: Parameters<WebSocket["addEventListener"]>) {
+        add.apply(this, args);
+        if (args[0] !== "message" || recording.has(this)) return;
+        recording.add(this);
+        add.call(this, "message", (e: Event) => {
+          try { w.__pdHandled.push(JSON.parse(String((e as MessageEvent).data)) as Seen); } catch { /* not JSON */ }
+        });
+      } as WebSocket["addEventListener"];
+    });
+    // The same messages as the socket carried them, to know how many the page has still to handle.
+    const sent: Seen[] = [];
+    page.on("websocket", ws => ws.on("framereceived", f => {
+      try { sent.push(JSON.parse(String(f.payload)) as Seen); } catch { /* not JSON */ }
+    }));
+    const probe = (): Promise<Probe> => page.evaluate(() => {
+      const w = window as unknown as Probe;
+      return { __pdAuditFetches: w.__pdAuditFetches, __pdHandled: w.__pdHandled };
+    });
+    const swaps = (list: Seen[], from: number): Seen[] => list.slice(from).filter(m => m.type === "css-link-swap");
+    // Waits until the page has handled every css-link-swap the socket carried since `sentFrom`/`handledFrom`,
+    // and at least `least` of them; returns their generations.
+    const handledSwaps = async (sentFrom: number, handledFrom: number, least: number): Promise<Set<string | undefined>> => {
+      await expect.poll(async () => {
+        const handled = swaps((await probe()).__pdHandled, handledFrom).length;
+        const onSocket = swaps(sent, sentFrom).length;
+        return onSocket >= least && handled === onSocket;
+      }, { timeout: 15_000 }).toBe(true);
+      return new Set(swaps(sent, sentFrom).map(m => m.generation));
     };
-    const liveReaudits = async (): Promise<number> =>
-      ((await (await page.request.get("/api/audit")).json()) as { _liveReaudits: number })._liveReaudits;
 
     await gotoComponent(page, "atoms/button");
     await openAuditTab(page);
-    // test-bench's atoms/theme-demo reads --tb-accent, which only the bare themes declare.
-    const row = page.locator(`${auditPanel} .audit-undeclared > .audit-rule`).filter({ hasText: "atoms/theme-demo" });
-    await expect(row).toHaveText("atoms/theme-demo reads --tb-accent without a fallback in .tb-themed, and nothing declares it");
-    const before = await liveReaudits();
-    // Gone after a full load, so it says the page was never reloaded.
-    await page.evaluate(() => { (window as unknown as { __pdSamePage?: true }).__pdSamePage = true; });
+    await expectAuditLoaded(page);
+    const start = await probe();
+    expect(start.__pdAuditFetches).toBe(1);
 
-    const scssPath = path.join(testBench, "src/styles/01-atoms/theme-demo.scss");
-    const original = await readFile(scssPath, "utf8");
+    // Every component that writes $df-color-border (atoms/button, atoms/input, organisms/card, and what
+    // includes them) changes.
+    const tokensPath = path.join(testBench, "src/styles/00-base/_tokens.scss");
+    const original = await readFile(tokensPath, "utf8");
+    expect(original).toContain("$df-color-border: #cccccc;");
+    let sentFrom = sent.length;
+    let handledFrom = start.__pdHandled.length;
     try {
-      await save(scssPath, ".tb-themed { --tb-accent: #0a6d3b; color: var(--tb-accent); }\n");
-      await settle();
-      await expect(row).toHaveCount(0);
-      expect(await page.evaluate(() => (window as unknown as { __pdSamePage?: true }).__pdSamePage)).toBe(true);
-      // Findings ignore CSS: the save re-audited no component.
-      expect(await liveReaudits()).toBe(before);
+      await save(tokensPath, original.replace("$df-color-border: #cccccc;", "$df-color-border: #bbbbbb;"));
+      // Several css-link-swaps, all at one generation (one save), and one audit fetch for all of them.
+      const generations = await handledSwaps(sentFrom, handledFrom, 2);
+      expect(generations.size).toBe(1);
+      expect((await probe()).__pdAuditFetches).toBe(2);
     } finally {
-      await save(scssPath, original);
-      await settle();
-      // The restore refreshes the open tab too, so nothing of this spec leaks into the next.
-      await expect(row).toHaveCount(1);
+      sentFrom = sent.length;
+      handledFrom = (await probe()).__pdHandled.length;
+      await save(tokensPath, original);
     }
+    // The restore is one more save: once its messages are handled, one more fetch. Checked after the finally,
+    // so a failure above is reported as itself.
+    await handledSwaps(sentFrom, handledFrom, 2);
+    expect((await probe()).__pdAuditFetches).toBe(3);
+    await expectAuditLoaded(page);
   });
 
   test("an HMR content change while the facet is open refetches the rollup", async ({ page }) => {
@@ -269,5 +321,105 @@ test.describe("Audit facet — corpus diagnostics", () => {
       // finished, so no handler is still running when the page closes.
       await page.unrouteAll({ behavior: "wait" });
     }
+  });
+});
+
+// A port nobody holds right now. Another process can take it before pd dev binds it, so a start that fails
+// tries again on fresh ones.
+const freePort = (): Promise<number> => new Promise((resolve, reject) => {
+  const s = createServer();
+  s.once("error", reject);
+  s.listen(0, "127.0.0.1", () => {
+    const address = s.address();
+    s.close(() => (address && typeof address === "object" ? resolve(address.port) : reject(new Error("no port"))));
+  });
+});
+
+// This spec waits on the watcher's settle route (POST /_pd/__test/settle, watch.ts settle), which a pd dev serves
+// only with PD_TEST_HOOKS=1. So it runs against a pd dev of its own on test-bench, started here with the flag,
+// and the suite's shared server runs without it.
+test.describe("Audit facet: a stylesheet save, on a server with the settle route", () => {
+  const repo = path.resolve(__dirname, "../../..");
+  let child: ChildProcess | undefined;
+  let origin = "";
+
+  test.beforeAll(async () => {
+    test.setTimeout(90_000);
+    for (let attempt = 1; !child; attempt++) {
+      const [port, wsPort] = [await freePort(), await freePort()];
+      const started = spawn(process.execPath,
+        [path.join(repo, "packages/cli/dist/index.js"), "dev", "--root", "test-bench", "--port", String(port), "--ws-port", String(wsPort)],
+        { cwd: repo, env: { ...process.env, PD_TEST_HOOKS: "1", FORCE_COLOR: "0" }, stdio: ["ignore", "ignore", "pipe"] });
+      let stderr = "";
+      started.stderr?.on("data", (d: Buffer) => { stderr += d.toString(); });
+      const exited = new Promise<number | null>(resolve => started.once("exit", code => resolve(code)));
+      const ready = (async () => {
+        for (;;) {
+          try { if ((await fetch(`http://localhost:${port}/api/version`)).ok) return true; } catch { /* not up yet */ }
+          await new Promise(r => setTimeout(r, 100));
+        }
+      })();
+      // Up, or exited (a port taken between finding and binding it): then again on fresh ports.
+      if (await Promise.race([ready, exited.then(() => false)])) {
+        child = started;
+        origin = `http://localhost:${port}`;
+      } else if (attempt >= 5) {
+        throw new Error(`pd dev did not start: ${stderr}`);
+      }
+    }
+  });
+
+  test.afterAll(async () => {
+    const running = child;
+    if (!running || running.exitCode !== null) return;
+    const exited = new Promise(resolve => running.once("exit", resolve));
+    running.kill();
+    await exited;
+  });
+
+  test("updates the style couplings without a reload or a re-audit", async ({ page }) => {
+    test.setTimeout(60_000);
+    // Waits until every change made so far is handled and its reload messages are sent.
+    const settle = async (): Promise<void> => {
+      const res = await page.request.post(`${origin}/_pd/__test/settle`);
+      expect(res.status(), await res.text()).toBe(204);
+    };
+    const liveReaudits = async (): Promise<number> =>
+      ((await (await page.request.get(`${origin}/api/audit`)).json()) as { _liveReaudits: number })._liveReaudits;
+    // test-bench's atoms/theme-demo reads --tb-accent, which only the bare themes declare.
+    const row = page.locator(`${auditPanel} .audit-undeclared > .audit-rule`).filter({ hasText: "atoms/theme-demo" });
+    // How many such rows a loaded rollup shows; "loading" while the facet shows no loaded rollup.
+    const rowsOnceLoaded = async (p: Page): Promise<number | "loading"> => {
+      if (await p.locator(`${auditPanel} .audit-loading`).count() > 0) return "loading";
+      if (!(await p.locator(`${auditPanel} .audit-headline`).isVisible())) return "loading";
+      return row.count();
+    };
+
+    await page.goto(`${origin}/atoms/button`);
+    await page.waitForSelector("#preview-frame[srcdoc]");
+    await openAuditTab(page);
+    await expect.poll(() => rowsOnceLoaded(page), { timeout: 15_000 }).toBe(1);
+    await expect(row).toHaveText("atoms/theme-demo reads --tb-accent without a fallback in .tb-themed, and nothing declares it");
+    const before = await liveReaudits();
+    // Gone after a full load, so it says the page was never reloaded.
+    await page.evaluate(() => { (window as unknown as { __pdSamePage?: true }).__pdSamePage = true; });
+
+    const scssPath = path.join(testBench, "src/styles/01-atoms/theme-demo.scss");
+    const original = await readFile(scssPath, "utf8");
+    try {
+      await save(scssPath, ".tb-themed { --tb-accent: #0a6d3b; color: var(--tb-accent); }\n");
+      await settle();
+      // The open tab shows a rollup fetched after the save: loaded, and without the row.
+      await expect.poll(() => rowsOnceLoaded(page), { timeout: 15_000 }).toBe(0);
+      expect(await page.evaluate(() => (window as unknown as { __pdSamePage?: true }).__pdSamePage)).toBe(true);
+      // Findings ignore CSS: the save re-audited no component.
+      expect(await liveReaudits()).toBe(before);
+    } finally {
+      await save(scssPath, original);
+    }
+    // The restore refreshes the open tab too, so nothing of this spec leaks into the next. Checked after the
+    // finally, so a failure above is reported as itself, never as this check's.
+    await settle();
+    await expect.poll(() => rowsOnceLoaded(page), { timeout: 15_000 }).toBe(1);
   });
 });

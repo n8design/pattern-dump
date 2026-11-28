@@ -26,8 +26,8 @@ import { routeHref, runtime } from "../core/runtime.js";
 // paying the contract cost.
 
 /** Fetch the graph and build the rollup with the shared builder. Throws on a non-ok response. */
-export async function fetchAuditRollup(): Promise<AuditRollup> {
-  const res = await fetch(PD_ROUTES.audit);
+export async function fetchAuditRollup(signal?: AbortSignal): Promise<AuditRollup> {
+  const res = await fetch(PD_ROUTES.audit, signal ? { signal } : undefined);
   if (!res.ok) throw new Error(`audit fetch failed: ${res.status}`);
   const graph = (await res.json()) as AuditResponse;
   return buildAuditRollup(graph, { ...(graph.subjectSha ? { subjectSha: graph.subjectSha } : {}), ...(graph.style ? { style: graph.style } : {}) });

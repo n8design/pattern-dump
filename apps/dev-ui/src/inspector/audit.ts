@@ -6,32 +6,85 @@
 // state directly as it used to.
 
 import type { AuditRollup } from "@pattern-dump/contracts";
+import { generationBehind } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { fetchAuditRollup, renderAuditView } from "./audit-view.js";
 
 // Selection-independent. Renders from a cached rollup; a `renderPanel()` fired by a selection change
 // re-renders from cache (no refetch). A load is kicked only on first open (idle) and by refreshAudit()
-// (HMR — Commit 5). The state enum keeps a failed fetch from re-triggering a load on every render.
+// (HMR). The state enum keeps a failed fetch from re-triggering a load on every render.
 type AuditState = "idle" | "loading" | "loaded" | "error";
 let auditState: AuditState = "idle";
 let auditRollup: AuditRollup | null = null;
+// The request whose answer may be shown: starting a new one aborts the one before, and an answer that
+// arrives for any other request is dropped, so the newest rollup always wins.
+let inFlight: AbortController | null = null;
+// The newest live-reload generation a refresh was started for (refreshAudit).
+let refreshedFor: string | undefined;
 
 export async function loadAudit(): Promise<void> {
-  auditState = "loading";
-  if (store.local.panelTab === "audit") renderAuditFacet(); // show the loading placeholder now
-  try {
-    auditRollup = await fetchAuditRollup();
-    auditState = "loaded";
-  } catch {
-    auditRollup = null;
-    auditState = "error";
+  inFlight?.abort();
+  const request = new AbortController();
+  inFlight = request;
+  // A refresh of a rollup already on screen keeps it there until the new one arrives: no placeholder, so
+  // the tab keeps its scroll position and focus. Only a first load (or one after an error) shows it.
+  const refreshing = auditState === "loaded" && auditRollup !== null;
+  if (!refreshing) {
+    auditState = "loading";
+    if (store.local.panelTab === "audit") renderAuditFacet(); // show the loading placeholder now
   }
-  if (store.local.panelTab === "audit") renderAuditFacet(); // render result / error
+  let rollup: AuditRollup | null;
+  try {
+    rollup = await fetchAuditRollup(request.signal);
+  } catch {
+    rollup = null; // a failed fetch, or this one aborted for a newer one
+  }
+  if (inFlight !== request) return; // a newer request was started meanwhile: its answer is the one shown
+  inFlight = null;
+  auditRollup = rollup;
+  auditState = rollup ? "loaded" : "error";
+  if (store.local.panelTab !== "audit") return;
+  if (refreshing && rollup) showInPlace(rollup);
+  else renderAuditFacet(); // render result / error
 }
 
-/** Force a reload — facet-open refresh and the HMR hook call this. */
-export function refreshAudit(): void { void loadAudit(); }
+/**
+ * Fetch the audit again: the tab's own refresh, and the HMR hook. `generation` is the live-reload generation
+ * of the message that asked for it. One save sends all its messages at one generation, one per changed
+ * component, so a refresh already started for that generation (or a newer one) covers them: one save, one
+ * request. Without a generation (an error message, or a server without live reload) it always refetches.
+ */
+export function refreshAudit(generation?: string): void {
+  if (generation !== undefined) {
+    if (refreshedFor !== undefined && !generationBehind(refreshedFor, generation)) return;
+    refreshedFor = generation;
+  }
+  void loadAudit();
+}
+
+// The new rollup in place of the one on screen, keeping what the reader had: the scroll position, which
+// collapsible sections were open, and the focused link or summary (found again by its text and target).
+function showInPlace(rollup: AuditRollup): void {
+  const box = dom.panelContent;
+  const { scrollTop, scrollLeft } = box;
+  const active = document.activeElement;
+  const focused = active instanceof HTMLElement && box.contains(active) ? focusKey(active) : null;
+  const open = Array.from(box.querySelectorAll("details"), d => d.open);
+  box.replaceChildren(renderAuditView(rollup));
+  box.querySelectorAll("details").forEach((d, i) => { const was = open[i]; if (was !== undefined) d.open = was; });
+  if (focused) {
+    const again = Array.from(box.querySelectorAll<HTMLElement>(focused.tag)).find(e => focusKey(e).id === focused.id);
+    again?.focus({ preventScroll: true });
+  }
+  box.scrollTop = scrollTop;
+  box.scrollLeft = scrollLeft;
+}
+
+function focusKey(e: HTMLElement): { tag: string; id: string } {
+  const tag = e.tagName.toLowerCase();
+  return { tag, id: `${e.className}|${e.getAttribute("href") ?? ""}|${e.textContent ?? ""}` };
+}
 
 /**
  * Clear a stuck error so the next render retries.
