@@ -173,7 +173,7 @@ export async function surfaceDocumentBase(roots: readonly StyleRoot[], outsideLi
  *  shadowedAssetRoots): their files are never served, which otherwise goes unnoticed. */
 export function surfaceAssetRoots(assetRoots: readonly string[], cwd: string): void {
   for (const { root, by } of shadowedAssetRoots(assetRoots)) {
-    console.warn(`[dev-server] assets: ${relative(cwd, root)} is hidden by ${relative(cwd, by) || "."}, which has the same folder name; its files are not served`);
+    say("images", `assets: ${relative(cwd, root)} is hidden by ${relative(cwd, by) || "."}, which has the same folder name; its files are not served`, "warn");
   }
 }
 

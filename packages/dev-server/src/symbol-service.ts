@@ -4,6 +4,7 @@
 // overrides a package's of the same handle is. pd build asks for all of it at once (report) for its build report.
 
 import { createSymbolIndexer, type SymbolIndex } from "./symbols.js";
+import { say } from "@pattern-dump/config/console";
 
 export interface SymbolReport {
   /** Every symbol that can be used, by stem, in name order. */
@@ -43,8 +44,8 @@ export function createSymbolService(o: {
       const index = await indexer.index(o.assetRoots);
       if (o.live) {
         const r = lines(index);
-        for (const w of r.warnings) if (!said.has(w)) { said.add(w); console.warn(`[dev-server] ${w}`); }
-        for (const i of r.infos) if (!said.has(i)) { said.add(i); console.log(`[dev-server] ${i}`); }
+        for (const w of r.warnings) if (!said.has(w)) { said.add(w); say("images", `${w}`, "warn"); }
+        for (const i of r.infos) if (!said.has(i)) { said.add(i); say("images", `${i}`); }
       }
       return index;
     },

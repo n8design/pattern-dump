@@ -464,7 +464,7 @@ export async function buildAllStyleData(
   componentIds: Set<string>,
   entryOverride?: string[]
 ): Promise<AllStyleData> {
-  if (verboseTiming) console.time("[dev-server:timing] full classOwnerIndex build");
+  if (verboseTiming) console.time("[audit:timing] full classOwnerIndex build");
 
   const styleUsesModules = new Map<string, string[]>();
   const classIndex: ClassOwnerIndex = new Map();
@@ -622,7 +622,7 @@ export async function buildAllStyleData(
     sortedSheets.set(path, { ...sheet, defines: byName(sheet.defines), mentions: byName(mentions), properties: sortedFacts(sheet.properties) });
   }
 
-  if (verboseTiming) console.timeEnd("[dev-server:timing] full classOwnerIndex build");
+  if (verboseTiming) console.timeEnd("[audit:timing] full classOwnerIndex build");
   return {
     stylesheets: sortedSheets,
     scssModuleGraph: { styleUsesModules },

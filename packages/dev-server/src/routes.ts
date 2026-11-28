@@ -84,6 +84,7 @@ import type { SearchRecord } from "./storefront/search.js";
 import { pageBorrowedStyles, pageStylesheets, pageSymbolSets } from "./storefront/page-head.js";
 import type { RenderingHandle } from "./rendering.js";
 import type { SiteValuesHandle } from "./storefront/site-values.js";
+import { say } from "@pattern-dump/config/console";
 
 /** Everything the routes need, handed in explicitly rather than captured from a closure. */
 /** TEST ONLY (PD_TEST_HOOKS=1): where a test asks the watcher to settle. Not part of PD_ROUTES. */
@@ -127,9 +128,9 @@ export async function currentGraph(ctx: RouteContext, taken?: DiscoveryResult): 
       // The themes as compiled at boot and on each save (watch.ts): a theme save moves the watch generation.
       themes: await graphThemes(cfg, name => state.themeCss.get(name)),
     });
-    if (verboseTiming) console.time("[dev-server:timing] graph build");
+    if (verboseTiming) console.time("[audit:timing] graph build");
     const graph = buildGraph(inputs);
-    if (verboseTiming) console.timeEnd("[dev-server:timing] graph build");
+    if (verboseTiming) console.timeEnd("[audit:timing] graph build");
     return graph;
   });
 }
@@ -329,7 +330,7 @@ async function answerMount(req: IncomingMessage, res: ServerResponse, ctx: Route
     if (!seen) mountWarnings.set(ctx, seen = new Set());
     if (seen.has(line)) return;
     seen.add(line);
-    console.warn(`[dev-server] ${line}`);
+    say("site", `${line}`, "warn");
   };
   if (found.kind === "folder") {
     res.writeHead(302, { Location: `${sf.basePath}${found.location.slice(1)}` });
@@ -647,7 +648,7 @@ async function routeRequest(
           const editedDuringSeed = new Set<string>();
           state.auditSeeding = editedDuringSeed;
           try {
-            if (verboseTiming) console.time("[dev-server:timing] diagnostics seed");
+            if (verboseTiming) console.time("[audit:timing] diagnostics seed");
             const inputs = await auditInputs({
               discoveryMap, handleMap: discovery.handleMap, composition: await compositionFor(state, discovery, patternDirs), globalData,
               helperPaths: cfg.helperPaths, quarantine: discovery.quarantineMap,
@@ -669,8 +670,8 @@ async function routeRequest(
               }
             }
             if (verboseTiming) {
-              console.timeEnd("[dev-server:timing] diagnostics seed");
-              console.log(`[dev-server:timing] diagnostics seed: re-audited ${r.reaudited.length}, reused ${r.reused} (of ${r.audited.size})`);
+              console.timeEnd("[audit:timing] diagnostics seed");
+              console.log(`[audit:timing] diagnostics seed: re-audited ${r.reaudited.length}, reused ${r.reused} (of ${r.audited.size})`);
             }
             return r.audited;
           } finally {
@@ -1059,7 +1060,7 @@ async function routeRequest(
     res.end(buildShellHtml({ mode: "live", wsPort }, config.shell?.brand));
 
   } catch (e) {
-    console.error("[dev-server] Unhandled request error:", e);
+    say("pd", "Unhandled request error:", "error", e);
     res.writeHead(500, { "Content-Type": "text/plain" });
     res.end("Internal Server Error");
   }

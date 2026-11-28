@@ -18,6 +18,7 @@ import { parseImageUrl, PD_ROUTE_PREFIX } from "@pattern-dump/contracts";
 import { assetFile } from "./asset-file.js";
 import { pageImageFile } from "./storefront/page-images.js";
 import type { ResolvedConfig } from "./server-config.js";
+import { say } from "@pattern-dump/config/console";
 
 /** The raster formats a variant can be made from, in the order a name's source is looked for. */
 const RASTER = ["jpg", "jpeg", "png", "gif", "webp"] as const;
@@ -73,7 +74,7 @@ export async function serveImageVariant(pathname: string, host: string, res: Ser
     sharp = await loadSharp();
   } catch (e) {
     if (!(e instanceof SharpUnavailableError)) throw e;
-    console.error(`[dev-server] ${e.message}`);
+    say("images", `${e.message}`, "error");
     res.writeHead(500, { "Content-Type": "text/plain" });
     res.end(e.message);
     return;

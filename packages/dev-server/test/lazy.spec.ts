@@ -130,7 +130,7 @@ describe("a lazy cache", () => {
       expect(pending).toHaveLength(2);
       await vi.advanceTimersByTimeAsync(5_000);
       expect(lines).toEqual([
-        "[dev-server] A request has waited 5 s for the component index: built again 1 time(s), because files changed while it was built (a git checkout or a bulk copy does this); it is used as soon as one build finishes with no change during it.",
+        "[audit] A request has waited 5 s for the component index: built again 1 time(s), because files changed while it was built (a git checkout or a bulk copy does this); it is used as soon as one build finishes with no change during it.",
       ]);
       pending[1].resolve(1);
       expect(await caller).toBe(1);
@@ -150,7 +150,7 @@ describe("a lazy cache", () => {
       const { pending, build } = builds<number>();
       const caller = lazy.get(build);
       await vi.advanceTimersByTimeAsync(6_000);
-      expect(lines).toEqual(["[dev-server] A request has waited 5 s for the component index: its build is still running (a large or slow folder)."]);
+      expect(lines).toEqual(["[audit] A request has waited 5 s for the component index: its build is still running (a large or slow folder)."]);
       pending[0].resolve(1);
       expect(await caller).toBe(1);
     } finally {

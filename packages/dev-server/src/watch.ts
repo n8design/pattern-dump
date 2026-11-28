@@ -852,7 +852,7 @@ async function patchStyles(filePath: string): Promise<boolean> {
   // required a page reload to surface a new cross-component class-borrowing edge.
   // See patchClassOwnerIndex for the documented dual-ownership drift case.
   if (state.classOwnerIndex) {
-    if (verboseTiming) console.time("[dev-server:timing] classOwnerIndex patch");
+    if (verboseTiming) console.time("[audit:timing] classOwnerIndex patch");
     for (const recompiledFile of effectiveFiles) {
       const compId = componentOfScss(resolve(recompiledFile), allIds);
       const root = styleRootOf(resolve(recompiledFile));
@@ -862,7 +862,7 @@ async function patchStyles(filePath: string): Promise<boolean> {
         );
       }
     }
-    if (verboseTiming) console.timeEnd("[dev-server:timing] classOwnerIndex patch");
+    if (verboseTiming) console.timeEnd("[audit:timing] classOwnerIndex patch");
   }
 
   const orderedHrefs = await closureHrefs(discovery, timestamp);
@@ -1101,7 +1101,7 @@ async function handlePages(filePath: string, event: "change" | "add" | "unlink" 
   hmr.push({ type: "page-changed", route });
   const why = notFound ? " (the 404 page, shown at every address with no page)"
     : own !== null && route === null ? " (it changed what other pages show of it)" : "";
-  console.log(`[dev-server] Page ${event}: ${rel || "."} → page-changed ${route ?? "(every page)"}${why}`);
+  say("site", `Page ${event}: ${rel || "."} → page-changed ${route ?? "(every page)"}${why}`);
   return true;
 }
 
@@ -1191,7 +1191,7 @@ on("change", async (filePath) => {
             slices.set(id, await auditWithHash(id, render, id === componentId ? undefined : current.quarantineMap.get(id), inputs, slices.get(id)?.includes));
             state.liveReauditCount += 1;
           }
-          if (verboseTiming) console.log(`[dev-server:timing] diagnostics: live re-audit ${componentId} (${1 + stale.length} components; total ${state.liveReauditCount})`);
+          if (verboseTiming) console.log(`[audit:timing] diagnostics: live re-audit ${componentId} (${1 + stale.length} components; total ${state.liveReauditCount})`);
         }
       }
     } catch (e) {

@@ -232,7 +232,7 @@ async function graphPages(model: PageModel, discoveryMap: DiscoveryMap, handleMa
 }
 
 export async function gatherGraphInputs(s: GraphSources): Promise<GraphInputs> {
-  if (verboseTiming) console.time("[dev-server:timing] graph inputs: templates and requires");
+  if (verboseTiming) console.time("[audit:timing] graph inputs: templates and requires");
   const { discoveryMap, handleMap } = s.discovery;
   const files = designFiles(discoveryMap);
   const templates = new Map<string, string>();
@@ -251,11 +251,11 @@ export async function gatherGraphInputs(s: GraphSources): Promise<GraphInputs> {
       } catch { /* no docs */ }
     }
   }
-  if (verboseTiming) console.timeEnd("[dev-server:timing] graph inputs: templates and requires");
+  if (verboseTiming) console.timeEnd("[audit:timing] graph inputs: templates and requires");
   const layouts = await layoutIndex(discoveryMap);
-  if (verboseTiming) console.time("[dev-server:timing] graph inputs: pages");
+  if (verboseTiming) console.time("[audit:timing] graph inputs: pages");
   const pages = s.pages ? await graphPages(s.pages, discoveryMap, handleMap) : [];
-  if (verboseTiming) console.timeEnd("[dev-server:timing] graph inputs: pages");
+  if (verboseTiming) console.timeEnd("[audit:timing] graph inputs: pages");
   return {
     discovery: s.discovery,
     composition: s.composition,
