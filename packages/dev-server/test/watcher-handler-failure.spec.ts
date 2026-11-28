@@ -72,7 +72,7 @@ describe("a watcher handler that fails", () => {
       expect(forced).toHaveLength(1);
       const message = `${FILE} (change) was not handled: failed for a test`;
       expect(failed.messages).toEqual([JSON.stringify({ type: "error", scope: "build", message })]);
-      expect(errors).toContain(`[dev-server] ${message}`);
+      expect(errors).toContain(`[reload] ${message}`);
       // Wait a turn so a rejection nobody handled would have been reported, then: none.
       await new Promise(resolve => setTimeout(resolve, 50));
       expect(lost).toEqual([]);
@@ -106,7 +106,7 @@ describe("a throw after a handler, while its messages go out", () => {
     try {
       await b.step(() => save(b.at(FILE), `<button class="btn">Two</button>\n`), [["change", FILE]]);
       expect(thrown).toBe(true);
-      expect(errors).toContain(`[dev-server] ${FILE} (change): the test hook failed: send failed for a test`);
+      expect(errors).toContain(`[reload] ${FILE} (change): the test hook failed: send failed for a test`);
       const next = await b.step(() => save(b.at(FILE), `<button class="btn">Three</button>\n`), [["change", FILE]]);
       expect(next.messages).toEqual([`{"type":"content-swap","componentId":"atoms/btn"}`]);
       expect(await (await fetch(`${b.origin}/preview/atoms/btn`)).text()).toContain("Three");

@@ -289,7 +289,7 @@ configWatcher?.on("add", path => dispatchers.add?.(path));
 configWatcher?.on("error", (e: unknown) => {
   const message = describeWatchError(e);
   hmr.push({ type: "error", scope: "build", message });
-  console.error(`[dev-server] ${message}`);
+  say("reload", message, "error");
 });
 
 // TEST ONLY, not a feature: when a test has set `globalThis.__testOnly_onWatchStarted`, it is called once
@@ -436,7 +436,7 @@ function reportHandlerFailure(event: string, path: string, e: unknown, step?: st
   const reason = e instanceof Error ? e.message : String(e);
   const message = step ? `${shown(path)} (${event}): ${step} failed: ${reason}` : `${shown(path)} (${event}) was not handled: ${reason}`;
   // The terminal first: the pages' socket may be what failed.
-  console.error(`[dev-server] ${message}`);
+  say("reload", message, "error");
   try { hmr.push({ type: "error", scope: "build", message }); } catch { /* said in the terminal */ }
 }
 
@@ -612,8 +612,8 @@ function startCycle(dir: string): void {
       else why = "fallback-done";
     } else if (Date.now() - began >= NEW_FOLDER_CAP_MS) {
       why = "cap";
-      console.warn(`[dev-server] New folder ${shown(dir)} is still not watched after ${NEW_FOLDER_CAP_MS / 1000} s; `
-        + "a file saved into it from now on may go unseen until pd dev restarts.");
+      say("reload", `New folder ${shown(dir)} is still not watched after ${NEW_FOLDER_CAP_MS / 1000} s; `
+        + "a file saved into it from now on may go unseen until pd dev restarts.", "warn");
     } else next = CHANGE_RECHECK_MS;
     if (next === null) {
       // The last scan also looks for what has left: a file the cycle reported that is gone from disk now was
@@ -688,8 +688,8 @@ const started = new Promise<void>((resolve, reject) => {
       if (watches) newFolders = { mode: "closers", watches };
       else {
         newFolders = { mode: "timed" };
-        console.warn("[dev-server] New-folder detection is degraded: this chokidar does not show which folders it watches, "
-          + `so a new folder is scanned at ${NEW_FOLDER_FALLBACK_MS.join(", ")} ms only, and a file saved into it later may go unseen.`);
+        say("reload", "New-folder detection is degraded: this chokidar does not show which folders it watches, "
+          + `so a new folder is scanned at ${NEW_FOLDER_FALLBACK_MS.join(", ")} ms only, and a file saved into it later may go unseen.`, "warn");
       }
     }
     resolve();
@@ -698,7 +698,7 @@ const started = new Promise<void>((resolve, reject) => {
     const message = describeWatchError(e);
     if (!ready) { reject(new WatchStartError(message)); return; }
     hmr.push({ type: "error", scope: "build", message });
-    console.error(`[dev-server] ${message}`);
+    say("reload", message, "error");
   });
 });
 const close = async (): Promise<void> => {
@@ -720,8 +720,8 @@ const close = async (): Promise<void> => {
     clearTimeout(timer);
     if (!finished && current) {
       const left = queue.length;
-      console.error(`[dev-server] Closing with a handler still running after ${CLOSE_DRAIN_MS / 1000} s: ${shown(current.path)} (${current.event})`
-        + `${left > 0 ? `, and ${left} more event(s) not handled` : ""}; closing anyway.`);
+      say("reload", `Closing with a handler still running after ${CLOSE_DRAIN_MS / 1000} s: ${shown(current.path)} (${current.event})`
+        + `${left > 0 ? `, and ${left} more event(s) not handled` : ""}; closing anyway.`, "error");
     }
   }
   lastHandled.clear();
@@ -1048,21 +1048,21 @@ async function handleConfig(filePath: string): Promise<boolean> {
   } catch (e) {
     const message = `${name} cannot be loaded, so pd dev keeps running with the config it has: ${e instanceof Error ? e.message : String(e)}`;
     hmr.push({ type: "error", scope: "build", message });
-    console.error(`[dev-server] ${message}`);
+    say("pd", message, "error");
     return true;
   }
   const change = classifyConfigChange(runningConfig, next);
-  if (change === "none") { console.log(`[dev-server] Config saved: ${name}, nothing pd dev reads changed`); return true; }
+  if (change === "none") { say("pd", `Config saved: ${name}, nothing pd dev reads changed`); return true; }
   if (change === "other") {
     const message = `${name} changed: restart pd dev to load it (only site.globals is taken without a restart)`;
     hmr.push({ type: "error", scope: "build", message });
-    console.error(`[dev-server] ${message}`);
+    say("pd", message, "error");
     return true;
   }
   runningConfig = next;
   site.replace(next.storefront?.site);
   hmr.push({ type: "page-changed", route: null });
-  console.log(`[dev-server] Config changed: ${name}, site.globals → page-changed (every page)`);
+  say("reload", `Config changed: ${name}, site.globals → page-changed (every page)`);
   return true;
 }
 
@@ -1149,7 +1149,7 @@ on("change", async (filePath) => {
     // Invalidate caches so next request rebuilds with the new file state.
     invalidateDiscovery(state);
     if (!componentId) {
-      console.warn(`[dev-server] Could not resolve component for: ${filePath}`);
+      say("reload", `Could not resolve component for: ${filePath}`, "warn");
       return;
     }
     let rendered = false;

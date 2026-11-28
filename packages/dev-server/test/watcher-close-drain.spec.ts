@@ -99,6 +99,6 @@ describe("closing pd dev while a watcher handler runs", () => {
     } finally {
       spy.mockRestore();
     }
-    expect(errors).toContain(`[dev-server] Closing with a handler still running after ${CLOSE_DRAIN_MS / 1000} s: src/patterns/atoms/zz/zz.hbs (add); closing anyway.`);
+    expect(errors).toContain(`[reload] Closing with a handler still running after ${CLOSE_DRAIN_MS / 1000} s: src/patterns/atoms/zz/zz.hbs (add); closing anyway.`);
   }, 30_000);
 });
