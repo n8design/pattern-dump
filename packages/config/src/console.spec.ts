@@ -157,12 +157,15 @@ describe("themeOf", () => {
 
 describe("backgroundTheme", () => {
   /** A terminal that answers the queries with `answer` (nothing when undefined), or not a terminal at all. */
-  function pair(answer: string | undefined, tty = true) {
+  function pair(answer: string | undefined, tty = true, afterMs = 1) {
     const input = Object.assign(new PassThrough(), { isTTY: tty, isRaw: false, setRawMode: vi.fn(function (this: { isRaw: boolean }, raw: boolean) { input.isRaw = raw; }) });
     const written: string[] = [];
-    const output = { isTTY: tty, write: (s: string) => { written.push(s); if (answer !== undefined) setTimeout(() => input.write(answer), 1); return true; } };
+    const output = { isTTY: tty, write: (s: string) => { written.push(s); if (answer !== undefined) setTimeout(() => input.write(answer), afterMs); return true; } };
     return { input, output, written };
   }
+  /** Resolves once `p`'s input is out of raw mode again (set on, then back off). */
+  const restored = (p: ReturnType<typeof pair>): Promise<void> => vi.waitFor(() => { expect(p.input.setRawMode.mock.calls).toEqual([[true], [false]]); }, { timeout: 2000 });
+  const left = (p: ReturnType<typeof pair>): string => String(p.input.read() ?? "");
 
   it("dark or light from the OSC 11 reply, then DA1; raw mode only while it waits", async () => {
     const dark = pair("\x1b]11;rgb:1e1e/1e1e/1e1e\x07\x1b[?62;22c");
@@ -178,10 +181,34 @@ describe("backgroundTheme", () => {
     expect(Date.now() - started).toBeLessThan(1000);
   });
 
-  it("no reply: undefined after the cap", async () => {
+  it("no reply: undefined after the cap, and raw mode off once the drain after it ends", async () => {
     const p = pair(undefined);
-    expect(await backgroundTheme(p, 50, {})).toBeUndefined();
-    expect(p.input.setRawMode.mock.calls).toEqual([[true], [false]]);
+    expect(await backgroundTheme(p, 50, {}, { drainMs: 50 })).toBeUndefined();
+    await restored(p);
+  });
+
+  it("a reply after the cap: undefined at the cap, then read in raw mode, so none of it is left as input", async () => {
+    const p = pair("\x1b]11;rgb:1e1e/1e1e/1e1e\x07\x1b[?62;22c", true, 150);
+    expect(await backgroundTheme(p, 20, {}, { drainMs: 2000 })).toBeUndefined();
+    expect(p.input.isRaw).toBe(true);
+    await restored(p);
+    expect(left(p)).toBe("");
+  });
+
+  it("Ctrl+C while it waits: raw mode off, then SIGINT, as the terminal would have sent it", async () => {
+    const p = pair("\x03", true, 1);
+    const sent: string[] = [];
+    const signal = vi.fn((s: string) => { sent.push(`${s}, raw ${String(p.input.isRaw)}`); });
+    expect(await backgroundTheme(p, 1000, {}, { signal })).toBeUndefined();
+    expect(sent).toEqual(["SIGINT, raw false"]);
+  });
+
+  it("keys typed while it waits are put back on the input, without the replies", async () => {
+    const p = pair("ls\x1b]11;rgb:ffff/ffff/ffff\x1b\\\x1b[?1;2c");
+    const signal = vi.fn();
+    expect(await backgroundTheme(p, 1000, {}, { signal })).toBe("light");
+    expect(left(p)).toBe("ls");
+    expect(signal).not.toHaveBeenCalled();
   });
 
   it("never asks a pipe, CI or TERM=dumb", async () => {

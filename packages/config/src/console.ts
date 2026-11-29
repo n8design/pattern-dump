@@ -122,14 +122,32 @@ export function themeOf(reply: string): Theme | undefined {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.5 ? "dark" : "light";
 }
 
+/** The keys a terminal in cooked mode turns into a signal; in raw mode they are plain bytes, so the query sends them. */
+const SIGNAL_KEYS: ReadonlyArray<readonly [string, NodeJS.Signals]> = [["\x03", "SIGINT"], ["\x1c", "SIGQUIT"], ["\x1a", "SIGTSTP"]];
+// eslint-disable-next-line no-control-regex -- the replies are escape sequences
+const OSC11_REPLY = /\x1b\]11;[^\x07\x1b]*(?:\x07|\x1b\\)/;
+// eslint-disable-next-line no-control-regex -- the replies are escape sequences
+const DA1_REPLY = /\x1b\[\?[\d;]*c/;
+
+/** What backgroundTheme() does besides the query: how long it keeps reading a reply that comes after the cap, and
+ *  how a signal key pressed meanwhile is sent (to this process, as the terminal would have). */
+export interface QueryOptions {
+  drainMs?: number;
+  signal?: (signal: NodeJS.Signals) => void;
+}
+
 /**
  * Ask the terminal for its background colour (OSC 11), with a DA1 query after it as the sentinel: every terminal
  * answers DA1, so one that ignores OSC 11 is known at once. Only where input and output are both a terminal, and not
- * under CI or TERM=dumb; input is in raw mode for the few ms the answer takes, and `timeoutMs` caps the wait.
- * Undefined when nothing tells: the start line is then bold in the terminal's own colour.
+ * under CI or TERM=dumb; input is in raw mode until DA1's answer has been read. `timeoutMs` caps the wait for the
+ * theme; a reply still coming after it is read for up to `drainMs` more, in raw mode, so it never reaches the shell.
+ * Ctrl+C, Ctrl+\ and Ctrl+Z pressed meanwhile are sent as their signals once the mode is back; other keys typed
+ * meanwhile are put back on the input, without the replies. Undefined when nothing tells: the start line is then bold
+ * in the terminal's own colour.
  */
 export function backgroundTheme(
   pair: TerminalPair = { input: process.stdin, output: process.stdout }, timeoutMs = 200, env: NodeJS.ProcessEnv = process.env,
+  { drainMs = 1000, signal = s => { process.kill(process.pid, s); } }: QueryOptions = {},
 ): Promise<Theme | undefined> {
   const { input, output } = pair;
   if (!input.isTTY || !output.isTTY || typeof input.setRawMode !== "function" || env["CI"] || env["TERM"] === "dumb") {
@@ -138,20 +156,34 @@ export function backgroundTheme(
   const wasRaw = input.isRaw === true;
   return new Promise(resolve => {
     let reply = "";
-    const done = (): void => {
+    let answered = false;
+    let drain: ReturnType<typeof setTimeout> | undefined;
+    const answer = (): void => { if (!answered) { answered = true; resolve(themeOf(reply)); } };
+    const done = (pressed?: NodeJS.Signals): void => {
       clearTimeout(timer);
+      clearTimeout(drain);
       input.off("data", onData);
       input.setRawMode!(wasRaw);
       input.pause();
-      resolve(themeOf(reply));
+      const typed = reply.replace(OSC11_REPLY, "").replace(DA1_REPLY, "");
+      if (typed) input.unshift(Buffer.from(typed));
+      answer();
+      if (pressed) signal(pressed);
     };
     const onData = (d: Buffer | string): void => {
-      reply += String(d);
+      let text = String(d);
+      let pressed: NodeJS.Signals | undefined;
+      for (const [key, sig] of SIGNAL_KEYS) {
+        if (text.includes(key)) { pressed ??= sig; text = text.split(key).join(""); }
+      }
+      reply += text;
       // DA1's answer (ESC [ ? … c) comes after OSC 11's, or alone.
-      // eslint-disable-next-line no-control-regex -- the reply is escape sequences
-      if (/\x1b\[\?[\d;]*c/.test(reply)) done();
+      if (pressed || DA1_REPLY.test(reply)) done(pressed);
     };
-    const timer = setTimeout(done, timeoutMs);
+    const timer = setTimeout(() => {
+      answer();
+      drain = setTimeout(() => done(), drainMs);
+    }, timeoutMs);
     input.setRawMode!(true);
     input.on("data", onData);
     input.resume();
