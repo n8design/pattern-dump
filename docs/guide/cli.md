@@ -105,8 +105,8 @@ reload.
 | `[mcp]` | The MCP address |
 | `[pd]` | The workbench address, `Ready in`, the config, request errors |
 
-On a terminal with colour, `[ts]` is blue, `[sass]` magenta, `[components]` cyan and `[reload]` orange (bright yellow with fewer than 256 colours), and
-`warning:` is yellow. An error's text is red after its label, with `error:` in bold. Node decides whether there is colour, from `FORCE_COLOR`, `NO_COLOR` and the
+On a terminal with colour, `[ts]` is blue, `[sass]` magenta, `[components]` cyan and `[reload]` orange (bright yellow with fewer than 256 colours).
+A warning's text is yellow after its label, and an error's red, with `error:` in bold. Node decides whether there is colour, from `FORCE_COLOR`, `NO_COLOR` and the
 terminal. The 🔥 and the orange appear only on a terminal, not in a pipe that `FORCE_COLOR` colours.
 
 If a port is taken, `pd dev` says which one and exits, with the command to try: another `--port`, or, when the

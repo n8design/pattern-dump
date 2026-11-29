@@ -99,9 +99,10 @@ describe("pd dev into a pipe", () => {
   it("with FORCE_COLOR=1: coloured labels, but no clear, no flame and no OSC query", async () => {
     const { stdout, stderr } = await printed("1");
     const all = stdout + stderr;
-    // The labels take their colour: [components] bold cyan, on the start warning and on the change line.
+    // The labels take their colour: [components] bold cyan, on the change line and on the start warning, whose text
+    // is yellow.
     expect(all).toContain(`${ESC}[1m${ESC}[36m[components]${ESC}[39m${ESC}[22m Component changed: atoms/button`);
-    expect(all).toContain(`${ESC}[1m${ESC}[36m[components]${ESC}[39m${ESC}[22m HANDLE_COLLISION`);
+    expect(all).toContain(`${ESC}[1m${ESC}[36m[components]${ESC}[39m${ESC}[22m ${ESC}[33mHANDLE_COLLISION`);
     // No clear: neither the cursor home nor the erase below it.
     expect(all).not.toContain(`${ESC}[1;1H`);
     expect(all).not.toContain(`${ESC}[0J`);

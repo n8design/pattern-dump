@@ -57,9 +57,12 @@ describe("label and line", () => {
     expect(line("site", "a page says error: x", term(4))).toBe("[site] a page says error: x");
   });
 
-  it("at the error level, the text red whatever its words; plain where colour is off", () => {
+  it("at the error level, the text red whatever its words; at the warn level, yellow; plain where colour is off", () => {
     expect(line("site", "a page could not be stamped", term(4), "error")).toBe("[site] \x1b[31ma page could not be stamped\x1b[39m");
     expect(line("site", "a page could not be stamped", plain, "error")).toBe("[site] a page could not be stamped");
+    expect(line("components", "HANDLE_COLLISION: x", term(4), "warn")).toBe("\x1b[1m\x1b[36m[components]\x1b[39m\x1b[22m \x1b[33mHANDLE_COLLISION: x\x1b[39m");
+    expect(line("pd", "warning: a key", term(4), "warn")).toBe("[pd] \x1b[33mwarning: a key\x1b[39m");
+    expect(line("components", "HANDLE_COLLISION: x", plain, "warn")).toBe("[components] HANDLE_COLLISION: x");
   });
 
   it("plain where colour is off", () => {
@@ -129,14 +132,13 @@ describe("say", () => {
     expect(error.mock.calls).toEqual([["\x1b[1m\x1b[36m[components]\x1b[39m\x1b[22m \x1b[31m\x1b[1merror:\x1b[22m a schema field\x1b[39m"]]);
   });
 
-  it("an error-level line is red after its label, though its text doesn't start with error:", () => {
+  it("an error-level line is red after its label, a warn-level one yellow, though the text names neither", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubEnv("FORCE_COLOR", "1");
     try { say("site", "/about/:\n  - the page has no title", "error"); say("site", "a page without a title", "warn"); } finally { vi.unstubAllEnvs(); }
     expect(error.mock.calls).toEqual([["[site] \x1b[31m/about/:\n  - the page has no title\x1b[39m"]]);
-    // A warning has no colour of its own beyond a leading warning:.
-    expect(warn.mock.calls).toEqual([["[site] a page without a title"]]);
+    expect(warn.mock.calls).toEqual([["[site] \x1b[33ma page without a title\x1b[39m"]]);
   });
 });
 
