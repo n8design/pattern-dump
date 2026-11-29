@@ -50,7 +50,9 @@ const result = await build({
   format: "esm",
   target: "node20",
   splitting: true,
-  chunkNames: "chunks/[name]-[hash]",
+  // Beside the entries, not in a folder of their own: the CLI imports core when a command runs, so the dev server's
+  // code is a chunk, and it finds the dev-ui bundle next to its own module (dev-server/src/assets.ts, `./dev-ui/`).
+  chunkNames: "[name]-[hash]",
   metafile: true,
   logLevel: "warning",
   plugins: [{

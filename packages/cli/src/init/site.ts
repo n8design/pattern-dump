@@ -5,7 +5,6 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
-import { configFileOf, loadConfig } from "@pattern-dump/core";
 import { manifestBlock, manifestOf } from "./manifest.js";
 
 export interface SiteSource {
@@ -65,6 +64,8 @@ export async function resolveSitePackage(input: string, cwd: string, target: str
 async function missingManifest(name: string, dir: string, given: string): Promise<string> {
   const head = `${name} has no "patternDump" field in its package.json yet, so Pattern Dump can't read its patterns, styles `
     + "and themes";
+  // Loaded here, not at the top: run.ts imports this file, and index.ts imports run.ts for every command.
+  const { configFileOf, loadConfig } = await import("@pattern-dump/core");
   if (configFileOf(dir) !== undefined) {
     try {
       const block = manifestBlock(manifestOf(await loadConfig(dir)));
