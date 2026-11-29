@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Component",
+  "description": "A component's page (site.kiosk): Pattern Dump writes the page itself into body; the layout places it beside the component navigation.",
+  "type": "object",
+  "required": ["title"],
+  "properties": {
+    "title": { "type": "string", "description": "The component's title" },
+    "description": { "type": "string", "description": "The component's description, for search results and link previews" },
+    "page": {
+      "type": "object",
+      "description": "What Pattern Dump works out for the page",
+      "properties": {
+        "components": { "description": "The component navigation: each group with its pages, each with its status and whether it is this one" }
+      }
+    }
+  }
+}

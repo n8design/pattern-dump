@@ -1,6 +1,8 @@
 @use "../base/tokens";
 
 .site { max-width: 44rem; margin: 0 auto; padding: tokens.$space-lg tokens.$space-md; }
+// A component page (layouts/component) is wider: its navigation, the page and "On this page" side by side.
+.site:has(.component-layout) { max-width: 96rem; }
 .site-skip { position: absolute; left: -100vw; }
 .site-skip:focus { left: tokens.$space-md; }
 .site-header { display: flex; flex-wrap: wrap; gap: tokens.$space-md; align-items: baseline; justify-content: space-between; }
