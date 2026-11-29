@@ -11,7 +11,7 @@ type Rule =
   | { values: readonly string[]; unsupported?: readonly string[] }
   | { keys: Shape; required?: readonly string[] }
   | "packages" | "logo" | "workbench-url" | "site-url" | "lang" | "asset-path" | "color-token" | "host" | "inset" | "plain-object" | "hbs-file"
-  | "quality" | "effort" | "date-format" | "count" | "feed-path" | "feeds" | "categories" | "tags" | "term-pages" | "skip-checks" | "component-id" | "mounts";
+  | "quality" | "effort" | "date-format" | "count" | "feed-path" | "feeds" | "categories" | "tags" | "term-pages" | "skip-checks" | "component-id" | "mounts" | "kiosk" | "kiosk-sections";
 type Shape = Readonly<Record<string, Rule>>;
 
 /** How responsive image variants are encoded: for the project, and overridden per site. */
@@ -72,7 +72,7 @@ const SHAPE: Shape = {
       categories: "categories", tags: "tags", tagPages: "term-pages", categoryPages: "term-pages", search: "boolean",
       llms: "boolean", socialImages: { keys: { component: "component-id" }, required: ["component"] },
       checks: { keys: { classes: { values: ["warning", "error", "off"] }, allowClasses: "strings", allowProperties: "strings" } },
-      feeds: "feeds", mounts: "mounts",
+      feeds: "feeds", mounts: "mounts", kiosk: "kiosk",
     },
     required: ["pagesDir", "outDir"],
   },
@@ -254,6 +254,31 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
     });
     return;
   }
+  if (rule === "kiosk-sections") {
+    if (!Array.isArray(value)) { fail(`a list of { title, folders }, such as [{ title: "Forms", folders: ["atoms/inputs"] }]`); return; }
+    value.forEach((s, i) => {
+      const here = `${at}[${i}]`;
+      if (!isObject(s)) { problems.push(`"${here}" must be { title, folders }, such as { title: "Forms", folders: ["atoms/inputs"] }`); return; }
+      checkObject(s, KIOSK_SECTION, ["title", "folders"], `${here}.`, problems);
+    });
+    return;
+  }
+  if (rule === "kiosk") {
+    if (!isObject(value)) { fail(`{ path }, such as { path: "/components/" }`); return; }
+    checkObject(value, KIOSK, ["path"], `${at}.`, problems);
+    if (typeof value.path === "string" && (!MOUNT_ROUTE.test(value.path) || value.path === "/")) {
+      problems.push(`"${at}.path" must be a route below the site's root that starts and ends with "/", such as "/components/"`);
+    }
+    if (value.slugs !== undefined) {
+      if (!isObject(value.slugs)) problems.push(`"${at}.slugs" must map a component id to its slug, such as { "atoms/button": "button" }`);
+      else for (const [id, slug] of Object.entries(value.slugs)) {
+        if (typeof slug !== "string" || !KIOSK_SLUG.test(slug)) {
+          problems.push(`"${at}.slugs.${id}" must be one URL segment of lower-case letters, digits and dashes, such as "button"`);
+        }
+      }
+    }
+    return;
+  }
   if (rule === "feed-path") {
     const file = (v: unknown) => typeof v === "string" && FEED_FILE.test(v);
     const ok = file(value) || (isObject(value) && Object.keys(value).every(k => k === "atom" || k === "rss") && file(value.atom) && file(value.rss));
@@ -346,6 +371,13 @@ const FEED_FILE = /^[A-Za-z0-9_-][A-Za-z0-9._-]*\.xml$/;
 const MOUNT: Shape = { from: "string", to: "string", sitemap: "boolean" };
 /** A mount's route: "/", or plain segments, each followed by "/", none of them "." or "..". */
 const MOUNT_ROUTE = /^\/(?:(?!\.{1,2}\/)[A-Za-z0-9._~-]+\/)*$/;
+
+/** site.kiosk; sections, slugs and the path's form are checked by the "kiosk" rule. */
+const KIOSK: Shape = { path: "string", sections: "kiosk-sections", components: "strings", slugs: "plain-object" };
+/** One of site.kiosk.sections. */
+const KIOSK_SECTION: Shape = { title: "string", folders: "strings" };
+/** A component page's URL segment (site.kiosk.slugs, `slug:` in a component's .md). */
+export const KIOSK_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** site.feeds as an object. */
 const FEEDS: Shape = {

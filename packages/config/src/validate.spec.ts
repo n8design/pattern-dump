@@ -290,6 +290,23 @@ describe("configProblems — storefront", () => {
       `"site.mounts[2].to": "/x/" is site.mounts[0]'s route too: publish each folder at a route of its own`]);
   });
 
+  it("takes kiosk: the component pages' path below the root, sections, a list of ids and slugs", () => {
+    const base = { pagesDir: "./pages", outDir: "./www" };
+    const kiosk = (k: unknown) => storefront({ ...base, kiosk: k });
+    expect(kiosk({ path: "/components/", sections: [{ title: "Forms", folders: ["atoms/inputs"] }], components: ["atoms/button"],
+      slugs: { "atoms/button": "button" } })).toEqual([]);
+    expect(kiosk(true)).toEqual([`"site.kiosk" must be { path }, such as { path: "/components/" }`]);
+    expect(kiosk({})).toEqual([`missing required "site.kiosk.path"`]);
+    const pathRule = `"site.kiosk.path" must be a route below the site's root that starts and ends with "/", such as "/components/"`;
+    for (const bad of ["/", "components/", "/components", "/a//b/"]) expect(kiosk({ path: bad }), bad).toEqual([pathRule]);
+    expect(kiosk({ path: "/c/", sections: { title: "x" } })).toEqual([`"site.kiosk.sections" must be a list of { title, folders }, such as [{ title: "Forms", folders: ["atoms/inputs"] }]`]);
+    expect(kiosk({ path: "/c/", sections: [{ title: "x" }] })).toEqual([`missing required "site.kiosk.sections[0].folders"`]);
+    expect(kiosk({ path: "/c/", components: "atoms/button" })).toEqual([`"site.kiosk.components" must be a list of strings`]);
+    expect(kiosk({ path: "/c/", slugs: { "atoms/button": "Button" } })).toEqual([
+      `"site.kiosk.slugs.atoms/button" must be one URL segment of lower-case letters, digits and dashes, such as "button"`]);
+    expect(kiosk({ path: "/c/", layout: "x" })).toEqual([`unknown key "site.kiosk.layout"`]);
+  });
+
   it("refuses a mount at the workbench's path on the site's own host, or under it", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     const tail = `publish the mount at another route, or give the workbench another address`;
