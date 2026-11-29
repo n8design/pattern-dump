@@ -2,11 +2,12 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
 import { WriteStream } from "node:tty";
 import { PassThrough } from "node:stream";
-import { backgroundTheme, brand, clearScreen, flame, label, line, say, severity, terminal, themeOf, type Source, type Terminal } from "./console.js";
+import { backgroundTheme, brand, clearScreen, flame, label, line, say, severity, terminal, themeOf, useBackground, type Source, type Terminal } from "./console.js";
 
 const plain: Terminal = { colour: false, depth: 1, tty: false };
 const term = (depth: Terminal["depth"]): Terminal => ({ colour: true, depth, tty: true });
 const pipe = (depth: Terminal["depth"]): Terminal => ({ colour: true, depth, tty: false });
+const light = (depth: Terminal["depth"]): Terminal => ({ colour: true, depth, tty: true, light: true });
 /** A terminal whose depth Node works out from `env`, as a real one does. */
 const fakeTty = { isTTY: true, getColorDepth: (env?: NodeJS.ProcessEnv) => WriteStream.prototype.getColorDepth.call(undefined, env) };
 const notTty = { isTTY: false };
@@ -103,6 +104,52 @@ describe("flame", () => {
     expect(flame(pipe(24))).toBe("");
     expect(flame(plain)).toBe("");
     expect(flame({ colour: false, depth: 1, tty: true })).toBe("");
+  });
+});
+
+describe("on a light background", () => {
+  const E = "\x1b[";
+  it("24-bit: the four labels, the warning and the error in their darker colours", () => {
+    const t = light(24);
+    expect(label("ts", t)).toBe(`${E}1m${E}38;2;44;103;255m[ts]${E}39m${E}22m`);
+    expect(label("sass", t)).toBe(`${E}1m${E}38;2;206;3;206m[sass]${E}39m${E}22m`);
+    expect(label("components", t)).toBe(`${E}1m${E}38;2;4;130;130m[components]${E}39m${E}22m`);
+    expect(label("reload", t)).toBe(`${E}1;38;2;180;94;1m[reload]${E}39;22m`);
+    expect(line("pd", "HANDLE_COLLISION: x", t, "warn")).toBe(`[pd] ${E}38;2;121;121;2mHANDLE_COLLISION: x${E}39m`);
+    expect(line("pd", "error: x", t, "error")).toBe(`[pd] ${E}38;2;181;3;2m${E}1merror:${E}22m x${E}39m`);
+    expect(severity("warning:", t)).toBe(`${E}38;2;121;121;2mwarning:${E}39m`);
+    expect(severity("error:", t)).toBe(`${E}1m${E}38;2;181;3;2merror:${E}39m${E}22m`);
+  });
+
+  it("256 colours: the nearest of the 256 for each", () => {
+    const t = light(8);
+    expect(label("ts", t)).toBe(`${E}1m${E}38;5;27m[ts]${E}39m${E}22m`);
+    expect(label("sass", t)).toBe(`${E}1m${E}38;5;163m[sass]${E}39m${E}22m`);
+    expect(label("components", t)).toBe(`${E}1m${E}38;5;23m[components]${E}39m${E}22m`);
+    expect(label("reload", t)).toBe(`${E}1;38;5;130m[reload]${E}39;22m`);
+    expect(line("pd", "x", t, "warn")).toBe(`[pd] ${E}38;5;58mx${E}39m`);
+    expect(line("pd", "x", t, "error")).toBe(`[pd] ${E}38;5;124mx${E}39m`);
+  });
+
+  it("16 colours, or the background dark or unknown: the terminal's own colours, as before", () => {
+    for (const t of [light(4), term(24), term(8)]) {
+      expect(label("components", t)).toBe(`${E}1m${E}36m[components]${E}39m${E}22m`);
+      expect(line("pd", "x", t, "warn")).toBe(`[pd] ${E}33mx${E}39m`);
+    }
+  });
+
+  it("terminal() marks a terminal light once useBackground says so; a pipe never", () => {
+    const env = { FORCE_COLOR: "3" };
+    try {
+      expect(terminal(fakeTty, env).light).toBeUndefined();
+      useBackground("light");
+      expect(terminal(fakeTty, env).light).toBe(true);
+      expect(terminal(notTty, env).light).toBeUndefined();
+      useBackground("dark");
+      expect(terminal(fakeTty, env).light).toBeUndefined();
+    } finally {
+      useBackground(undefined);
+    }
   });
 });
 

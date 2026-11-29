@@ -3,18 +3,30 @@
 // labels and the severity words get a colour where the output takes colour. Whether it does is Node's own decision
 // (FORCE_COLOR, NO_COLOR, NODE_DISABLE_COLORS, TERM and the stream), made here from the stream and the environment
 // given, so the line builders are pure and testable with an explicit Terminal. Named colours go through
-// util.styleText; the orange is a raw SGR sequence, since styleText takes no 256-colour code on Node 22.
+// util.styleText; the orange and the darker colours for a light background are raw SGR sequences, since styleText
+// takes no 256-colour or 24-bit code on Node 22.
 import { styleText } from "node:util";
 import { WriteStream } from "node:tty";
 
 /** Where a line comes from. `reload` is a reload with no single source (a config change, the watcher itself). */
 export type Source = "ts" | "sass" | "reload" | "components" | "site" | "images" | "audit" | "mcp" | "pd";
 
-/** What an output stream takes: colour on or off, its colour depth in bits, and whether it is a terminal. */
+/** What an output stream takes: colour on or off, its colour depth in bits, whether it is a terminal, and whether
+ *  that terminal has a light background (useBackground()). */
 export interface Terminal {
   colour: boolean;
   depth: 1 | 4 | 8 | 24;
   tty: boolean;
+  light?: boolean;
+}
+
+// The terminal's background, as pd dev found it at start (backgroundTheme()); unknown until then, and in every
+// other command.
+let background: Theme | undefined;
+
+/** Say what the terminal's background is, for every line printed after: on a light one, the colours are darker. */
+export function useBackground(theme: Theme | undefined): void {
+  background = theme;
 }
 
 type Stream = Pick<NodeJS.WriteStream, "isTTY"> & Partial<Pick<NodeJS.WriteStream, "getColorDepth">>;
@@ -31,15 +43,36 @@ export function terminal(stream: Stream = process.stdout, env: NodeJS.ProcessEnv
   if (tty && typeof stream.getColorDepth === "function") depth = stream.getColorDepth(env);
   else if (tty || forced) depth = WriteStream.prototype.getColorDepth.call(undefined, env);
   const colour = (forced || tty) && depth > 2;
-  return { colour, depth: colour ? (depth as Terminal["depth"]) : 1, tty };
+  return { colour, depth: colour ? (depth as Terminal["depth"]) : 1, tty, ...(tty && background === "light" ? { light: true } : {}) };
 }
 
-type Format = Parameters<typeof styleText>[0];
-const STYLE: Partial<Record<Source, Format>> = {
-  ts: ["bold", "blue"],
-  sass: ["bold", "magenta"],
-  components: ["bold", "cyan"],
+type Named = "blue" | "magenta" | "cyan" | "yellow" | "red";
+const STYLE: Partial<Record<Source, Named>> = { ts: "blue", sass: "magenta", components: "cyan" };
+
+/** On a light background the named colours are too pale: each has a darker one of the same hue, at least 4.5:1 on
+ *  white (the error red 7:1), 24-bit and the nearest of the 256 colours. With 16 colours, the terminal's own. */
+const LIGHT: Record<Named | "orange", { rgb: string; n256: number }> = {
+  blue: { rgb: "44;103;255", n256: 27 }, // #2c67ff 4.68:1; 27 5.15:1
+  magenta: { rgb: "206;3;206", n256: 163 }, // #ce03ce 4.64:1; 163 4.66:1
+  cyan: { rgb: "4;130;130", n256: 23 }, // #048282 4.65:1; 23 7.49:1
+  orange: { rgb: "180;94;1", n256: 130 }, // #b45e01 4.62:1; 130 4.71:1
+  yellow: { rgb: "121;121;2", n256: 58 }, // #797902 4.62:1; 58 6.72:1
+  red: { rgb: "181;3;2", n256: 124 }, // #b50302 7.05:1; 124 7.44:1
 };
+
+/** The SGR foreground for `name`'s light-background colour, where `t` is a light terminal with 256 colours or more. */
+function lightFg(name: keyof typeof LIGHT, t: Terminal): string | undefined {
+  if (!t.colour || !t.light) return undefined;
+  const c = LIGHT[name];
+  return t.depth === 24 ? `38;2;${c.rgb}` : t.depth === 8 ? `38;5;${c.n256}` : undefined;
+}
+
+/** `text` in the named colour: the darker one on a light terminal, else the terminal's own (util.styleText). */
+function hue(name: Named, text: string, t: Terminal): string {
+  const fg = lightFg(name, t);
+  return fg ? `\x1b[${fg}m${text}\x1b[39m` : styleText(name, text, { validateStream: false });
+}
+const bold = (text: string): string => styleText("bold", text, { validateStream: false });
 
 /** `[source]`, bold and coloured for ts, sass, reload and components where `t` takes colour; plain otherwise.
  *  The other labels stay plain: `[site]`, `[images]`, `[audit]`, `[mcp]`, `[pd]`. */
@@ -47,9 +80,13 @@ export function label(source: Source, t: Terminal = terminal()): string {
   const text = `[${source}]`;
   if (!t.colour) return text;
   // Orange (256-colour 208) needs 256 colours and a terminal; else bright yellow.
-  if (source === "reload") return t.tty && t.depth >= 8 ? `\x1b[1;38;5;208m${text}\x1b[39;22m` : styleText(["bold", "yellowBright"], text, { validateStream: false });
+  if (source === "reload") {
+    const fg = lightFg("orange", t);
+    if (fg) return `\x1b[1;${fg}m${text}\x1b[39;22m`;
+    return t.tty && t.depth >= 8 ? `\x1b[1;38;5;208m${text}\x1b[39;22m` : styleText(["bold", "yellowBright"], text, { validateStream: false });
+  }
   const style = STYLE[source];
-  return style ? styleText(style, text, { validateStream: false }) : text;
+  return style ? bold(hue(style, text, t)) : text;
 }
 
 /** One console line: the source's label, then the text; a text that starts with `error:` or `warning:` has that
@@ -59,22 +96,20 @@ export function label(source: Source, t: Terminal = terminal()): string {
 export function line(source: Source, text: string, t: Terminal = terminal(), level: "info" | "warn" | "error" = "info"): string {
   const lead = /^(error:|warning:) /.exec(text)?.[1] as "error:" | "warning:" | undefined;
   if (level === "error" && t.colour) {
-    const body = lead === "error:" ? `${styleText("bold", lead, { validateStream: false })}${text.slice(lead.length)}` : text;
-    return `${label(source, t)} ${styleText("red", body, { validateStream: false })}`;
+    const body = lead === "error:" ? `${bold(lead)}${text.slice(lead.length)}` : text;
+    return `${label(source, t)} ${hue("red", body, t)}`;
   }
-  if (level === "warn" && t.colour) return `${label(source, t)} ${styleText("yellow", text, { validateStream: false })}`;
+  if (level === "warn" && t.colour) return `${label(source, t)} ${hue("yellow", text, t)}`;
   return `${label(source, t)} ${lead ? `${severity(lead, t)}${text.slice(lead.length)}` : text}`;
 }
 
-const SEVERITY: Record<"error:" | "warning:" | "passed", Format> = {
-  "error:": ["bold", "red"],
-  "warning:": "yellow",
-  passed: "green",
-};
-
-/** A severity word, red and bold, yellow or green where `t` takes colour. The word is always there. */
+/** A severity word, red and bold, yellow or green where `t` takes colour (red and yellow darker on a light
+ *  terminal). The word is always there. */
 export function severity(word: "error:" | "warning:" | "passed", t: Terminal = terminal()): string {
-  return t.colour ? styleText(SEVERITY[word], word, { validateStream: false }) : word;
+  if (!t.colour) return word;
+  if (word === "error:") return bold(hue("red", word, t));
+  if (word === "warning:") return hue("yellow", word, t);
+  return styleText("green", word, { validateStream: false });
 }
 
 /** The flame after a line that reloads the preview: only where colour is on and the output is a terminal. */
