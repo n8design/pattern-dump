@@ -132,15 +132,27 @@ Triggers an action. `variant` picks the emphasis.
 |---|---|---|
 | `title` | text | Name in the Nav Rail and Inspector (default: the file name) |
 | `description` | text | One-line summary |
-| `status` | `draft` (default), `stable`, `deprecated` | Shown with the component |
-| `deprecated-use` | text | What to use instead of a deprecated component |
-| `visibility` | `public` (default), `private` | Private components are hidden from the tree until **Show private** is on, and left out of folder galleries |
+| `status` | `draft` (default), `stable`, `deprecated`, `removed` | Where the component is in its lifecycle, see [Status](#status) |
+| `deprecated-use` | text | What to use instead of a deprecated or removed component |
+| `visibility` | `public` (default), `private` | Private components are hidden from the tree until **Show private** is on, and left out of folder galleries and the MCP's component list, with their sub-components. Pattern Lab's `hidden: true` reads as `visibility: private` |
 | `order` | number | Position among its siblings, see [Order](#order) |
 | `preview` | `centered`, `full` | How the Stage frames the preview, see [Preview layout](#preview-layout) |
 | `requireScript` | script id, or a list (`[toggle, menu]`) | Loads behaviour scripts, see [Behaviour scripts](#behaviour-scripts) |
 | `requireAssets` | asset id, or a list | Inlines SVG symbol sets, see [Assets](#assets) |
 
 A value may be quoted (`title: "Button, primary"`); the quotes are not part of it.
+
+### Status
+
+| Value | Meaning |
+|---|---|
+| `draft` | Being worked on. The default, also for a value Pattern Dump doesn't know |
+| `stable` | Ready to use |
+| `deprecated` | Still shipped and rendered; name the replacement in `deprecated-use` |
+| `removed` | No longer shipped, still documented until the component is deleted; name the replacement the same way |
+
+A Pattern Lab `.md` with `state:` and no `status:` keeps its state: `inprogress` and `inreview` read as `draft`,
+`complete` as `stable`.
 
 Raw HTML in Markdown is escaped, and only `http(s)`, `mailto`, `tel`, `pattern:` and relative links are allowed. A
 relative link starts with `.`, `#` or `/` (`./guide/`, `#usage`, `/atoms/button/`); `[x](sibling.md)` is not a link
@@ -197,7 +209,7 @@ The smallest building blocks.
 |---|---|
 | `title` | Folder name in the Nav Rail (default: the folder name, capitalised) |
 | `order` | A list of child names, or the folder's own number among its siblings |
-| `visibility` | `private` hides the folder like a private component |
+| `visibility` | `private` hides the folder and everything in it, like a private component |
 | `overview` | `false` turns off this folder's gallery page |
 | `preview` | Default preview layout for components in this folder (top-level folders only) |
 
