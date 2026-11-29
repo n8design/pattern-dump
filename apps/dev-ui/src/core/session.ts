@@ -39,6 +39,8 @@ interface ComponentMeta {
   title: string;
   category: string;
   visibility?: "public" | "private";
+  /** Its lifecycle status, from the tree. */
+  status?: string;
   /** The pattern package the component comes from; absent for the project's own. */
   source?: string;
   origin?: "local" | { namespace: string };

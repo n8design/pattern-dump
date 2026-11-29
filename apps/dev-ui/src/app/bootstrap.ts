@@ -115,6 +115,7 @@ export async function init(): Promise<void> {
           title: node.title,
           category: node.path.split("/")[0],
           visibility: privateIds.has(node.path) ? "private" : "public",
+          ...(node.status ? { status: node.status } : {}),
           ...(node.source ? { source: node.source } : {}),
         });
       }
@@ -166,6 +167,10 @@ export async function init(): Promise<void> {
     dom.showInternalsCheck.checked = true;
     dom.sidebarTree.classList.add("show-internals");
   }
+  dom.showDeprecatedCheck.checked = store.local.navFilters.showDeprecated;
+  dom.sidebarTree.classList.toggle("hide-deprecated", !store.local.navFilters.showDeprecated);
+  dom.showRemovedCheck.checked = store.local.navFilters.showRemoved;
+  dom.sidebarTree.classList.toggle("show-removed", store.local.navFilters.showRemoved);
   syncPackageControl(session.tree);
   applyPackageFilter(store.local.navFilters.hidePackages);
 

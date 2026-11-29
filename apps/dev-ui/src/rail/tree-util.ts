@@ -107,5 +107,10 @@ export function buildNodeHtml(node: TreeNode, depth: number): string {
   }
 
   const privateBadge = isPrivate ? ` <span class="private-badge">private</span>` : "";
-  return `<li class="tree-node"${privateAttr} data-path="${escapeAttr(node.path)}"><a href="${routeHref(`/${escapeAttr(node.path)}`)}" class="tree-link">${escapeAttr(node.title)}${privateBadge}</a></li>`;
+  // A deprecated or removed component: its status as text (read out, never colour alone), and the hook the status
+  // filters hide it by.
+  const retired = node.status === "deprecated" || node.status === "removed" ? node.status : undefined;
+  const statusAttr = retired ? ` data-status="${retired}"` : "";
+  const statusBadge = retired ? ` <span class="status-badge">${retired}</span>` : "";
+  return `<li class="tree-node"${privateAttr}${statusAttr} data-path="${escapeAttr(node.path)}"><a href="${routeHref(`/${escapeAttr(node.path)}`)}" class="tree-link">${escapeAttr(node.title)}${privateBadge}${statusBadge}</a></li>`;
 }

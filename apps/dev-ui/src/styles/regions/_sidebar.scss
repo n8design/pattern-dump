@@ -255,9 +255,16 @@ details[open] .disclosure-caret {
   display: none;
 }
 
-.private-badge {
+.private-badge,
+.status-badge {
   font-size: 0.75em;
   color: var(--pd-ink-muted);
+}
+
+// The status filters: deprecated shown by default, removed hidden (wiring.ts sets the classes).
+.sidebar-tree.hide-deprecated .tree-node[data-status="deprecated"],
+.sidebar-tree:not(.show-removed) .tree-node[data-status="removed"] {
+  display: none;
 }
 
 // ---- Type hierarchy ----

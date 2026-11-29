@@ -90,6 +90,18 @@ export function mount(): void {
     dom.sidebarTree.classList.toggle("show-internals", checked);
   });
 
+  // The status filters: the tree's classes hide deprecated and removed entries (_sidebar.scss).
+  dom.showDeprecatedCheck.addEventListener("change", () => {
+    const show = dom.showDeprecatedCheck.checked;
+    store.setLocal({ navFilters: { ...store.local.navFilters, showDeprecated: show } });
+    dom.sidebarTree.classList.toggle("hide-deprecated", !show);
+  });
+  dom.showRemovedCheck.addEventListener("change", () => {
+    const show = dom.showRemovedCheck.checked;
+    store.setLocal({ navFilters: { ...store.local.navFilters, showRemoved: show } });
+    dom.sidebarTree.classList.toggle("show-removed", show);
+  });
+
   dom.hidePackagesCheck.addEventListener("change", () => {
     const hide = dom.hidePackagesCheck.checked;
     store.setLocal({ navFilters: { ...store.local.navFilters, hidePackages: hide } });

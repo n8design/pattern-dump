@@ -304,10 +304,19 @@ describe("reconcile: themeOverride write-through", () => {
 
 describe("navFilters.hidePackages persistence", () => {
   it("round-trips through toJSON/fromJSON and defaults to false", () => {
-    const hidden = { ...DEFAULT_LOCAL_STATE, navFilters: { showPrivate: true, hidePackages: true } };
-    expect(fromJSON(toJSON(hidden))?.navFilters).toEqual({ showPrivate: true, hidePackages: true });
+    const hidden = { ...DEFAULT_LOCAL_STATE, navFilters: { ...DEFAULT_LOCAL_STATE.navFilters, showPrivate: true, hidePackages: true } };
+    expect(fromJSON(toJSON(hidden))?.navFilters).toEqual({ showPrivate: true, hidePackages: true, showDeprecated: true, showRemoved: false });
     expect(fromJSON(JSON.stringify({ navFilters: { showPrivate: true } }))?.navFilters)
-      .toEqual({ showPrivate: true, hidePackages: false });
+      .toEqual({ showPrivate: true, hidePackages: false, showDeprecated: true, showRemoved: false });
     expect(fromJSON(JSON.stringify({ navFilters: { hidePackages: "yes" } }))?.navFilters.hidePackages).toBe(false);
+  });
+});
+
+describe("navFilters status filters persistence", () => {
+  it("round-trip, with deprecated shown and removed hidden by default", () => {
+    const flipped = { ...DEFAULT_LOCAL_STATE, navFilters: { ...DEFAULT_LOCAL_STATE.navFilters, showDeprecated: false, showRemoved: true } };
+    expect(fromJSON(toJSON(flipped))?.navFilters).toMatchObject({ showDeprecated: false, showRemoved: true });
+    expect(fromJSON(JSON.stringify({ navFilters: {} }))?.navFilters).toMatchObject({ showDeprecated: true, showRemoved: false });
+    expect(fromJSON(JSON.stringify({ navFilters: { showRemoved: "yes" } }))?.navFilters.showRemoved).toBe(false);
   });
 });
