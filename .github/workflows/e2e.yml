@@ -119,6 +119,9 @@ jobs:
       - name: Run mounts bench E2E tests
         run: npm run e2e:mounts
 
+      - name: Run kiosk bench E2E tests
+        run: npm run e2e:kiosk
+
       - name: Upload Playwright traces and videos on failure
         if: failure()
         uses: actions/upload-artifact@v7
@@ -131,6 +134,7 @@ jobs:
             skins/experimental/test-results/
             package-bench/test-results/
             mounts-bench/test-results/
+            kiosk-bench/test-results/
           retention-days: 7
 
   # Every spec a pull request adds or changes (and the watcher specs, when the harness or the dev-server
@@ -222,4 +226,5 @@ jobs:
             skins/experimental/test-results/
             package-bench/test-results/
             mounts-bench/test-results/
+            kiosk-bench/test-results/
           retention-days: 7

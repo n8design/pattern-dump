@@ -1,0 +1,14 @@
+{
+  "name": "kiosk-bench",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "description": "A few components with component pages (site.kiosk), built with the starter's skin.",
+  "devDependencies": {
+    "@pattern-dump/cli": "*"
+  },
+  "scripts": {
+    "prepare-skin": "node prepare.ts",
+    "e2e": "playwright test --config e2e/playwright.config.ts"
+  }
+}

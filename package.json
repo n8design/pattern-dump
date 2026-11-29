@@ -36,6 +36,7 @@
     "storefront-bench",
     "package-bench",
     "mounts-bench",
+    "kiosk-bench",
     "skins/*"
   ],
   "scripts": {
@@ -56,7 +57,8 @@
     "dev": "npm run dev --workspace test-bench",
     "prepare": "husky",
     "e2e:skin-experimental": "nx run skin-experimental:e2e --outputStyle=static",
-    "e2e:mounts": "nx run mounts-bench:e2e --outputStyle=static"
+    "e2e:mounts": "nx run mounts-bench:e2e --outputStyle=static",
+    "e2e:kiosk": "nx run kiosk-bench:e2e --outputStyle=static"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

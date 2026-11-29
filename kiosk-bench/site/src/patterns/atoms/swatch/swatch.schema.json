@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "required": ["label"],
+  "properties": {
+    "label": { "type": "string", "description": "What the swatch shows" },
+    "size": { "type": "string", "enum": ["medium", "large"], "default": "medium", "description": "How much room it takes" },
+    "note": { "type": "string", "description": "A longer note under the label, which nothing in this bench sets, so the row is long" }
+  }
+}
