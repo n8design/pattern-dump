@@ -136,6 +136,8 @@ Triggers an action. `variant` picks the emphasis.
 | `deprecated-use` | text | What to use instead of a deprecated or removed component |
 | `visibility` | `public` (default), `private` | Private components are hidden from the tree until **Show private** is on, and left out of folder galleries and the MCP's component list, with their sub-components. Pattern Lab's `hidden: true` reads as `visibility: private` |
 | `order` | number | Position among its siblings, see [Order](#order) |
+| `kiosk` | `true`, `false` | Gives the component a component page, or opts it out of its folder's, see [Component pages](storefront.md#component-pages) |
+| `slug` | lower-case letters, digits and dashes | Its component page's URL segment (default: its name) |
 | `preview` | `centered`, `full` | How the Stage frames the preview, see [Preview layout](#preview-layout) |
 | `requireScript` | script id, or a list (`[toggle, menu]`) | Loads behaviour scripts, see [Behaviour scripts](#behaviour-scripts) |
 | `requireAssets` | asset id, or a list | Inlines SVG symbol sets, see [Assets](#assets) |
@@ -161,6 +163,51 @@ and stays text.
 Besides the usual Markdown, docs can hold definition lists: a term on its own line, then each definition on a line
 starting with `:` and a space. They render as plain `<dl>`, `<dt>` and `<dd>`; the site guide shows the syntax
 and the HTML in full.
+
+### Documentation for component pages
+
+A component page (`site.kiosk`, see [storefront.md](storefront.md#component-pages)) shows the hand-written part of
+the component's `.md`: the lead paragraph says what the component is, and up to five sections under fixed headings say
+how to use it. Everything else on the page (the variants, the anatomy, the classes, the data, what it is built from)
+comes from the code, so the `.md` never repeats it.
+
+```md
+---
+title: Facepile
+status: stable
+---
+
+A row of people, each shown by their avatar with presence.
+
+## When to use
+
+- To show who belongs to something, in less space than a list of names.
+
+## When not to use
+
+- When the reader has to pick one person: use a list of personas.
+
+## Do
+
+- Keep one size within a facepile.
+
+## Don't
+
+- Mix sizes in one row.
+
+## Accessibility
+
+- Each avatar carries the person's name as its text alternative.
+```
+
+The headings are matched without case, and each is optional. A page without the lead, "When to use", or "Do" and
+"Don't" shows a notice of what is missing, and `pd build` warns once, naming the pages. A section under any other
+`##` heading is shown after the model's sections, and named in a note. A variant's own `.md` holds one or two sentences
+about it, shown beside its example; `description:` is optional, for the overview and the page's description, and falls back to
+the lead's first sentence.
+
+Don't write facts the code already holds (the classes, the structure, the data, the variants), or values the CSS
+decides (colours, sizes): they drift from the code, and the page shows them from the code anyway.
 
 ### Live examples and source in docs
 
@@ -211,6 +258,7 @@ The smallest building blocks.
 | `order` | A list of child names, or the folder's own number among its siblings |
 | `visibility` | `private` hides the folder and everything in it, like a private component |
 | `overview` | `false` turns off this folder's gallery page |
+| `kiosk` | `true` gives every component beneath the folder a component page; a component's own `kiosk: false` opts it out |
 | `preview` | Default preview layout for components in this folder (top-level folders only) |
 
 `src/patterns/index.md` orders the top-level folders.

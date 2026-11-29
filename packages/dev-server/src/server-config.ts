@@ -129,6 +129,8 @@ export interface ResolvedConfig {
     /** storefront.mounts (mounts.ts): each folder resolved against the root, as the config names it, its route, and
      *  whether its pages are in the sitemap. Empty without mounts. */
     readonly mounts: readonly SiteMountConfig[];
+    /** site.kiosk (storefront/kiosk/): the component pages; undefined when there are none. */
+    readonly kiosk: KioskConfig | undefined;
   } | null;
 
   readonly overviewsEnabled: boolean;
@@ -163,6 +165,14 @@ export function shadowedAssetRoots(assetRoots: readonly string[]): { root: strin
     else if (by !== root) shadowed.push({ root, by });
   }
   return shadowed;
+}
+
+/** site.kiosk with its defaults. */
+export interface KioskConfig {
+  readonly path: string;
+  readonly sections: readonly { readonly title: string; readonly folders: readonly string[] }[];
+  readonly components: readonly string[];
+  readonly slugs: Readonly<Record<string, string>>;
 }
 
 /** One of site.mounts, resolved: `from` against the root, `name` as the config writes it (for messages). */
@@ -311,6 +321,10 @@ export function resolveServerConfig(
       llms: config.storefront.index !== false && config.storefront.llms !== false,
       feeds: feedConfig(config.storefront.feeds),
       mounts: (config.storefront.mounts ?? []).map(m => ({ name: m.from, from: resolve(cwd, m.from), to: m.to, sitemap: m.sitemap === true })),
+      kiosk: config.storefront.kiosk ? {
+        path: config.storefront.kiosk.path, sections: config.storefront.kiosk.sections ?? [],
+        components: config.storefront.kiosk.components ?? [], slugs: config.storefront.kiosk.slugs ?? {},
+      } : undefined,
       checks: {
         classes: config.storefront.checks?.classes ?? "warning",
         allowClasses: config.storefront.checks?.allowClasses ?? [],

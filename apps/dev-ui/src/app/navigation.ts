@@ -81,6 +81,11 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
     dom.showInternalsCheck.checked = true;
     dom.showInternalsCheck.dispatchEvent(new Event("change"));
   }
+  // Likewise a deprecated or removed component opened while its filter hides it.
+  const status = session.componentRegistry.get(detail.id)?.status;
+  for (const [s, box] of [["deprecated", dom.showDeprecatedCheck], ["removed", dom.showRemovedCheck]] as const) {
+    if (status === s && !box.checked) { box.checked = true; box.dispatchEvent(new Event("change")); }
+  }
   // Likewise a package component opened while packages are hidden (a link, the URL, Relationships).
   if (session.componentRegistry.get(detail.id)?.source && dom.hidePackagesCheck.checked) {
     dom.hidePackagesCheck.checked = false;

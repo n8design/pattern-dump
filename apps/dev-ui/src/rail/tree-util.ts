@@ -84,6 +84,11 @@ export function buildNodeHtml(node: TreeNode, depth: number): string {
   const isPrivate = isPrivateNode(node);
   const privateAttr = (isPrivate ? " data-private" : "") + (isEffectivelyPackage(node) ? " data-package" : "");
   const hasChildren = node.children && node.children.length > 0;
+  // A deprecated or removed component: its status as text (read out, never colour alone), and the hook the status
+  // filters hide it by, with its sub-components when it has any, as a hidden private node hides its own.
+  const retired = node.kind === "component" && (node.status === "deprecated" || node.status === "removed") ? node.status : undefined;
+  const statusAttr = retired ? ` data-status="${retired}"` : "";
+  const statusBadge = retired ? ` <span class="status-badge">${retired}</span>` : "";
 
   if (hasChildren) {
     const titleEscaped = escapeAttr(node.title);
@@ -94,18 +99,18 @@ export function buildNodeHtml(node: TreeNode, depth: number): string {
     // Component nodes that also have children (e.g. field molecule) get a link to themselves.
     let firstItem = "";
     if (!node.hasOverview && node.kind === "component") {
-      firstItem = `<li class="tree-node"><a href="${routeHref(`/${pathEscaped}`)}" class="tree-link">${titleEscaped}</a></li>`;
+      firstItem = `<li class="tree-node"><a href="${routeHref(`/${pathEscaped}`)}" class="tree-link">${titleEscaped}${statusBadge}</a></li>`;
     }
     const childrenHtml = buildSidebarHtml(node.children!, depth + 1);
     // The <details> (native toggle) and show-all link share the sticky .tree-folder-row.
     // The <ul> is a sibling of .tree-folder-row; CSS :has() shows it when <details> is open.
     // This keeps the show-all link outside <summary>, avoiding nested-interactive axe violations.
-    return `<li class="tree-node"${privateAttr} data-path="${pathEscaped}">
+    return `<li class="tree-node"${privateAttr}${statusAttr} data-path="${pathEscaped}">
 <div class="tree-folder-row" data-depth="${depth}"><details class="tree-details" data-depth="${depth}"><summary class="tree-folder"><span class="disclosure-caret" aria-hidden="true">${svgIcon("chevron")}</span><span class="tree-folder-label">${titleEscaped}</span></summary></details>${showAllLink}</div>
 <ul role="list">${firstItem}${childrenHtml}</ul>
 </li>`;
   }
 
   const privateBadge = isPrivate ? ` <span class="private-badge">private</span>` : "";
-  return `<li class="tree-node"${privateAttr} data-path="${escapeAttr(node.path)}"><a href="${routeHref(`/${escapeAttr(node.path)}`)}" class="tree-link">${escapeAttr(node.title)}${privateBadge}</a></li>`;
+  return `<li class="tree-node"${privateAttr}${statusAttr} data-path="${escapeAttr(node.path)}"><a href="${routeHref(`/${escapeAttr(node.path)}`)}" class="tree-link">${escapeAttr(node.title)}${privateBadge}${statusBadge}</a></li>`;
 }

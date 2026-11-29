@@ -106,6 +106,9 @@ export interface NavFilters {
   readonly showPrivate: boolean;
   /** Hide components that come from pattern packages (they stay usable in compositions). */
   readonly hidePackages: boolean;
+  /** Show components whose status is deprecated (on by default), and removed ones (off by default). */
+  readonly showDeprecated: boolean;
+  readonly showRemoved: boolean;
   // EXTENSION POINT — future: showStyleGuideOnly?: boolean;
 }
 
@@ -146,7 +149,7 @@ export interface SerializedLocalState {
   readonly panelTab:       unknown;
   readonly dock:           { readonly dockTab?: unknown; readonly sourceFacet?: unknown };
   readonly navOpenPaths:   unknown;  // string[] on disk; validated on read
-  readonly navFilters:     { readonly showPrivate?: unknown; readonly hidePackages?: unknown };
+  readonly navFilters:     { readonly showPrivate?: unknown; readonly hidePackages?: unknown; readonly showDeprecated?: unknown; readonly showRemoved?: unknown };
 }
 
 // ─── Reconcile context ────────────────────────────────────────────────────
@@ -179,7 +182,7 @@ export const DEFAULT_LOCAL_STATE: LocalState = {
   panelTab:       "docs",
   dock:           { dockTab: "source", sourceFacet: "hbs" },
   navOpenPaths:   new Set(),
-  navFilters:     { showPrivate: false, hidePackages: false },
+  navFilters:     { showPrivate: false, hidePackages: false, showDeprecated: true, showRemoved: false },
 };
 
 // ─── Storage key ──────────────────────────────────────────────────────────
@@ -255,6 +258,12 @@ function deserializeLocalState(raw: Partial<SerializedLocalState>): LocalState {
     hidePackages: typeof rawFilters?.hidePackages === "boolean"
       ? rawFilters.hidePackages
       : DEFAULT_LOCAL_STATE.navFilters.hidePackages,
+    showDeprecated: typeof rawFilters?.showDeprecated === "boolean"
+      ? rawFilters.showDeprecated
+      : DEFAULT_LOCAL_STATE.navFilters.showDeprecated,
+    showRemoved: typeof rawFilters?.showRemoved === "boolean"
+      ? rawFilters.showRemoved
+      : DEFAULT_LOCAL_STATE.navFilters.showRemoved,
   };
 
   return { theme, dims, dockVisibility, panelTab, dock, navOpenPaths, navFilters };

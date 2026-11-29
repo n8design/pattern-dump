@@ -41,6 +41,8 @@ export interface Dom {
   railBrandEl: HTMLElement;
   searchInput: HTMLInputElement;
   showInternalsCheck: HTMLInputElement;
+  showDeprecatedCheck: HTMLInputElement;
+  showRemovedCheck: HTMLInputElement;
   hidePackagesCheck: HTMLInputElement;
   hidePackagesLabel: HTMLElement;
   variantSelect: HTMLSelectElement;
@@ -113,6 +115,8 @@ export function initDom(app: HTMLElement): void {
   dom.railBrandEl       = app.querySelector(".rail-brand") as HTMLElement;
   dom.searchInput       = app.querySelector(".sidebar-search input") as HTMLInputElement;
   dom.showInternalsCheck = app.querySelector(".show-internals-check") as HTMLInputElement;
+  dom.showDeprecatedCheck = app.querySelector(".show-deprecated-check") as HTMLInputElement;
+  dom.showRemovedCheck = app.querySelector(".show-removed-check") as HTMLInputElement;
   dom.hidePackagesCheck  = app.querySelector(".hide-packages-check") as HTMLInputElement;
   dom.hidePackagesLabel  = app.querySelector(".hide-packages-label") as HTMLElement;
   dom.variantSelect          = app.querySelector(".variant-select") as HTMLSelectElement;

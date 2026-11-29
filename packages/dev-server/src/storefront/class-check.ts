@@ -14,6 +14,7 @@
 // - A warning by default; storefront.checks.classes: "error" stops the build, "off" skips the check.
 
 import { nameMatcher, readCss } from "./css-vocabulary.js";
+import { COMPONENT_PAGE_CLASSES } from "./kiosk/markup.js";
 
 /** State classes, which JavaScript adds and takes away. */
 export const STATE_CLASSES: readonly string[] = ["is-*", "has-*", "js-*"];
@@ -25,6 +26,8 @@ export const PD_CLASSES: readonly string[] = [
   "shiki", "shiki-*", "__shiki_*", "line", "copy-btn", "pd-*",
   "pattern-link", "pattern-link--unresolved",
   "doc-example", "doc-example-id", "doc-example-variants", "doc-error", "doc-image", "doc-figure",
+  // A component page's own markup (kiosk/).
+  ...COMPONENT_PAGE_CLASSES,
 ];
 
 /** The classes a template writes: each static word of a class="...", and the families it builds from a value, by the

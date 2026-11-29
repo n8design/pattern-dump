@@ -1,0 +1,25 @@
+{{#> partials-base }}
+<div class="component-layout">
+<div class="component-layout-grid">
+  <nav class="component-nav" aria-label="Components">
+    <details class="component-nav-fold">
+      <summary>Components</summary>
+      <p class="component-nav-filter"><input type="checkbox" id="show-deprecated" data-remember="deprecated" checked> <label for="show-deprecated">Show deprecated</label></p>
+      <p class="component-nav-filter"><input type="checkbox" id="show-removed" data-remember="removed"> <label for="show-removed">Show removed</label></p>
+      <ul class="component-nav-groups">
+        {{#each page.components}}
+        <li><a class="component-nav-group" href="{{route}}">{{title}}</a>
+          <ul>
+            {{#each components}}
+            <li><a href="{{route}}" data-status="{{status}}"{{#if current}} aria-current="page"{{/if}}>{{title}}{{#if (eq status "deprecated")}} <span class="component-nav-status">deprecated</span>{{/if}}{{#if (eq status "removed")}} <span class="component-nav-status">removed</span>{{/if}}</a></li>
+            {{/each}}
+          </ul>
+        </li>
+        {{/each}}
+      </ul>
+    </details>
+  </nav>
+  <div class="component-layout-content">{{{body}}}</div>
+</div>
+</div>
+{{/partials-base}}

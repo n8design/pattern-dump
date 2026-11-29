@@ -4,7 +4,9 @@
 // scheduled pages and leaves drafts out (`scheduled: "show"`), so a scheduled page's card is ready on its day.
 
 import { sameHostWorkbenchPath } from "@pattern-dump/config";
-import type { DiscoveryMap } from "@pattern-dump/contracts";
+import type { ComponentTree, DiscoveryMap } from "@pattern-dump/contracts";
+import type { PatternDirs } from "../pattern-dirs.js";
+import { kioskModel } from "./kiosk/index.js";
 import type { ResolvedConfig } from "../server-config.js";
 import { layoutIndex } from "./layout-index.js";
 import { readPages } from "./pages.js";
@@ -13,16 +15,34 @@ type Site = NonNullable<ResolvedConfig["storefront"]>;
 
 /** The cache key and the reading of the site's pages for `today`, with the skin's layouts by name (tag and category
  *  pages are generated through them, terms.ts). */
-export async function sitePagesRead(sf: Site, o: { live: boolean; today: string; discoveryMap?: DiscoveryMap; scheduled?: "show" }): Promise<{
+export async function sitePagesRead(sf: Site, o: {
+  live: boolean; today: string; discoveryMap?: DiscoveryMap; scheduled?: "show";
+  /** The component pages' sources (site.kiosk): given for pd build only, which writes them. */
+  kiosk?: { patternDirs: PatternDirs; tree: () => Promise<ComponentTree> };
+}): Promise<{
   key: string; read: () => ReturnType<typeof readPages>;
 }> {
   const layouts = o.discoveryMap ? [...(await layoutIndex(o.discoveryMap)).names] : undefined;
-  return {
-    key: JSON.stringify([o.today, layouts ?? null]),
-    read: () => readPages(sf.pagesDir, {
+  const pages = (): ReturnType<typeof readPages> => readPages(sf.pagesDir, {
       workbenchPath: sameHostWorkbenchPath(sf), drafts: o.live ? "show" : "leave-out", scheduled: o.live || o.scheduled === "show" ? "show" : "leave-out",
       today: o.today, categories: sf.categories, tags: sf.tags, tagPages: sf.tagPages, categoryPages: sf.categoryPages,
       ...(layouts ? { layouts: new Set(layouts) } : {}),
-    }),
+    });
+  return {
+    key: JSON.stringify([o.today, layouts ?? null]),
+    read: async () => {
+      const model = await pages();
+      // The component pages, after the site's own (and its tag and category pages), checked against all of them.
+      if (!sf.kiosk || !o.kiosk || !o.discoveryMap || !layouts || o.live || model.problems.length) return model;
+      const { kiosk, problems } = await kioskModel({
+        config: sf.kiosk, tree: await o.kiosk.tree(), discoveryMap: o.discoveryMap, patternDirs: o.kiosk.patternDirs,
+        layouts: new Set(layouts), model,
+      });
+      model.problems.push(...problems);
+      if (problems.length) return model;
+      model.components = kiosk;
+      for (const p of kiosk.pages.values()) model.pages.push({ route: p.route, title: p.title, layout: p.layout });
+      return model;
+    },
   };
 }

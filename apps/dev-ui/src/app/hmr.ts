@@ -279,7 +279,7 @@ async function refreshTree(): Promise<void> {
       const privateIds = privateComponentIds(session.tree.roots);
       (function populate(nodes: TreeNode[]): void {
         for (const n of nodes) {
-          if (n.kind === "component") session.componentRegistry.set(n.path, { title: n.title, category: n.path.split("/")[0], visibility: privateIds.has(n.path) ? "private" : "public", ...(n.source ? { source: n.source } : {}) });
+          if (n.kind === "component") session.componentRegistry.set(n.path, { title: n.title, category: n.path.split("/")[0], visibility: privateIds.has(n.path) ? "private" : "public", ...(n.status ? { status: n.status } : {}), ...(n.source ? { source: n.source } : {}) });
           if (n.children) populate(n.children);
         }
       })(session.tree.roots);

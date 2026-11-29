@@ -23,7 +23,7 @@ import type { GitDates } from "./storefront/git-dates.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, extname, join, relative } from "node:path";
 import { readFile } from "node:fs/promises";
-import { PD_GENERATION_HEADER, PD_HOSTS, PD_PROTOCOL_HEADER, PD_PROTOCOL_VERSION, PD_ROUTE_PREFIX, PD_ROUTES, socialImageUrl, type DiscoveryMap, type DiscoveryResult, type ProjectGraphJson, type StorefrontPage } from "@pattern-dump/contracts";
+import { PD_GENERATION_HEADER, PD_HOSTS, PD_PROTOCOL_HEADER, PD_PROTOCOL_VERSION, PD_ROUTE_PREFIX, PD_ROUTES, socialImageUrl, type DiscoveryMap, type DiscoveryResult, type ProjectGraphJson, type StorefrontPage, type TreeNode } from "@pattern-dump/contracts";
 import type {
   ApiError, AuditResponse, ComponentDetailResponse, ComponentTree, DiagnosticsGraph, FolderOverview, ImageLookup,
   RuleTiers, ShellClientConfig, StorefrontPagesResponse, ThemeSummary, VersionInfo,
@@ -108,6 +108,22 @@ function treeNotesFor(ctx: RouteContext): TreeNotes {
   };
 }
 
+/** Each component's title, from the tree of a discovery: what a component page names its parts by. */
+const titleMaps = new WeakMap<DiscoveryMap, Promise<Map<string, string>>>();
+function componentTitles(ctx: RouteContext, discoveryMap: DiscoveryMap): Promise<Map<string, string>> {
+  let titles = titleMaps.get(discoveryMap);
+  if (!titles) {
+    titles = buildComponentTree(ctx.cfg.patternDirs, ctx.cfg.overviewsEnabled, discoveryMap).then(tree => {
+      const out = new Map<string, string>();
+      const walk = (nodes: readonly TreeNode[]): void => { for (const n of nodes) { if (n.kind === "component") out.set(n.path, n.title); walk(n.children ?? []); } };
+      walk(tree.roots);
+      return out;
+    });
+    titleMaps.set(discoveryMap, titles);
+  }
+  return titles;
+}
+
 /** Per server, the storefront's page model as last read (pages-cache.ts). */
 const pagesCaches = new WeakMap<RouteContext, PagesCache>();
 
@@ -115,7 +131,10 @@ const pagesCaches = new WeakMap<RouteContext, PagesCache>();
  *  as if their files weren't there. */
 async function readStorefrontPages(ctx: RouteContext, sf: NonNullable<RouteContext["cfg"]["storefront"]>, discoveryMap?: DiscoveryMap): ReturnType<typeof readPages> {
   const { key, read } = await sitePagesRead(sf, { live: ctx.live, today: ctx.today ?? todayOf(ctx.now()), ...(discoveryMap ? { discoveryMap } : {}),
-    ...(ctx.scheduled ? { scheduled: ctx.scheduled } : {}) });
+    ...(ctx.scheduled ? { scheduled: ctx.scheduled } : {}),
+    // The component pages: pd build writes them, pd dev serves none (storefront/kiosk/).
+    ...(discoveryMap && !ctx.live ? { kiosk: { patternDirs: ctx.cfg.patternDirs,
+      tree: () => buildComponentTree(ctx.cfg.patternDirs, ctx.cfg.overviewsEnabled, discoveryMap) } } : {}) });
   // Not read again for every request (pages-cache.ts): once in pd build, and in pd dev until the folder changes.
   let cache = pagesCaches.get(ctx);
   if (!cache) { cache = createPagesCache(sf.pagesDir, ctx.pagesOnce === true); pagesCaches.set(ctx, cache); }
@@ -991,7 +1010,7 @@ async function routeRequest(
       }
       // /404.html, and every address with no page, is the site's 404 page with status 404, as a static host
       // serves it (a 404 page with problems is a 500 listing them).
-      const target = pathname === PD_ROUTES.notFound || route === null || (!model.problems.length && !model.files.has(route) && !model.generated.has(route))
+      const target = pathname === PD_ROUTES.notFound || route === null || (!model.problems.length && !model.files.has(route) && !model.generated.has(route) && !model.components?.pages.has(route))
         ? PD_ROUTES.notFound : route;
       // In pd dev a page links to the workbench of this same process, whatever the config's build-time
       // URL; pd build passes that URL in, for the built site.
@@ -1003,7 +1022,12 @@ async function routeRequest(
       const configured = ctx.storefrontWorkbenchUrl === false ? undefined : ctx.storefrontWorkbenchUrl;
       const linkWorkbenchUrl = noWorkbench ? undefined : configured ?? ownWorkbench;
       const siteWorkbenchUrl = noWorkbench ? undefined : configured ?? (ctx.live ? ownWorkbench : undefined);
+      const titles = model.components ? await componentTitles(ctx, discoveryMap) : undefined;
       const page = await assemblePage(target, model, {
+        ...(titles ? { kiosk: {
+          graph: () => currentGraph(ctx, discovery), patternDirs, defaultTheme: cfg.defaultTheme, allowProperties: cfg.allowProperties,
+          titleOf: (id: string) => titles.get(id) ?? id.split("/").at(-1)!,
+        } } : {}),
         discoveryMap, handleMap: discovery.handleMap, shown: createDisplayPath(cwd, cfg.packages),
         composition: await compositionFor(state, discovery, patternDirs), render, site: ctx.site.get(),
         ...(linkWorkbenchUrl !== undefined ? { workbenchUrl: linkWorkbenchUrl } : {}),

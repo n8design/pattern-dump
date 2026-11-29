@@ -58,6 +58,9 @@ import { cardOf, checkEntries, readCard } from "./cards.js";
 import { DEFAULT_VIEW_KEY, resolveView } from "./views.js";
 import { termOf, type Category, type Term } from "./categories.js";
 import type { GeneratedPage } from "./terms.js";
+import { COMPONENT_FRAMES, componentPageScript, kioskBody, kioskNav, type KioskPage } from "./kiosk/index.js";
+import type { ProjectGraph } from "../graph/build.js";
+import type { PatternDirs } from "../pattern-dirs.js";
 
 /** Said once (the same text from every page) when JSON-LD leaves git's date out for a shallow clone. */
 export const SHALLOW_SEO_NOTE = "the repository is a shallow clone, so pages without a date of their own have no datePublished "
@@ -135,6 +138,15 @@ export interface PageAssembly {
   /** The project's preview themes and how they switch: a page carries its own data-theme into the previews it
    *  embeds (theme-sync.ts). Without it, or with no themes, the page gets no such script. */
   themes?: { names: readonly string[]; switch: ThemeSwitch };
+  /** What a component page (kiosk/) is made from beyond the page's own: the project graph, the pattern folders, the
+   *  default theme, styles.allowProperties and the components' titles. Without it a component page can't render. */
+  kiosk?: {
+    graph(): Promise<ProjectGraph>;
+    patternDirs: PatternDirs;
+    defaultTheme: string | undefined;
+    allowProperties: readonly string[];
+    titleOf(id: string): string;
+  };
 }
 
 export interface AssembledPage {
@@ -157,10 +169,16 @@ export interface AssembledPage {
 export function fitterScript(): string {
   return `<script>(function(){var createHeightFitter=(${createHeightFitter.toString()});`
     + `var fitter=createHeightFitter({write:function(f,h){f.style.height=h+"px";}});`
-    + `var frames=function(){return document.querySelectorAll("figure.doc-example iframe");};`
+    + `var frames=function(){return document.querySelectorAll("figure.doc-example iframe, ${COMPONENT_FRAMES}");};`
     + `frames().forEach(function(f){if(!f.hasAttribute("height"))f.style.height="1px";});`
     + `addEventListener("message",function(e){var m=fitter.fromMessage(e,frames());if(m)fitter.accept(m.frame,m.height);});`
     + `})();</script>`;
+}
+
+/** A component page's script (kiosk/script.ts), on its own line; empty on any other page. */
+function componentScript(a: PageAssembly, html: string): string {
+  const script = componentPageScript(html, a.themes);
+  return script ? `\n${script}` : "";
 }
 
 /** The theme sync for a page's embedded previews (theme-sync.ts), on its own line; empty when it has none. */
@@ -426,6 +444,19 @@ async function generatedFile(g: GeneratedPage, discoveryMap: DiscoveryMap): Prom
   return { page: { route: g.route, file: "", path: `${g.route.slice(1, -1)} (generated)`, frontmatter: { values, maps: {}, errors: [], lines: {} } }, problems };
 }
 
+/** A component page (kiosk/) as a page file: its layout, its title (a layout that doesn't declare one is a problem) and
+ *  description when the layout declares them, and no body: the body is Pattern Dump's (kioskBody). */
+async function componentPageFile(k: KioskPage, discoveryMap: DiscoveryMap): Promise<{ page: PageFile; problems: string[] }> {
+  const layoutId = (await layoutIndex(discoveryMap)).idOf(k.layout) ?? `layouts/${k.layout}`;
+  const declared = (await readSchema(discoveryMap.get(layoutId)?.schemaPath, designFiles(discoveryMap))).schema?.properties ?? {};
+  const problems: string[] = [];
+  const values: Record<string, string> = { layout: k.layout };
+  if (Object.hasOwn(declared, "title")) values["title"] = k.title;
+  else problems.push(`${layoutId}: a component page's title is the component's, so the layout declares "title"`);
+  if (k.description !== null && Object.hasOwn(declared, "description")) values["description"] = k.description;
+  return { page: { route: k.route, file: "", path: `${k.route.slice(1, -1)} (component page)`, frontmatter: { values, maps: {}, errors: [], lines: {} } }, problems };
+}
+
 /** Every template among `ids` (with what each includes) that writes a tag as text, which an object can't be shown as;
  *  and every schema among them that declares tags as strings, which a page's tags no longer are. */
 async function tagsWrittenAsText(ids: readonly string[], a: PageAssembly): Promise<readonly string[]> {
@@ -473,6 +504,15 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const generatedProblems: string[] = [];
   if (generated) {
     const g = await generatedFile(generated, a.discoveryMap);
+    page = g.page;
+    source = "";
+    generatedProblems.push(...g.problems);
+  }
+  // A component page, or their overview: generated too, its body Pattern Dump's.
+  const componentPage = isNotFound || page ? undefined : model.components?.pages.get(route);
+  if (componentPage) {
+    if (!a.kiosk) return fail([`${route}: a component page needs the project graph, which this render has no access to`]);
+    const g = await componentPageFile(componentPage, a.discoveryMap);
     page = g.page;
     source = "";
     generatedProblems.push(...g.problems);
@@ -551,7 +591,28 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   /** The page's markdown, rendered; its headings' anchors never take one of `takenIds`. */
   /** The components the page's pd- tags placed (the last rendering of its body). */
   const placedIds = new Set<string>();
+  const kioskNotes: string[] = [];
   const renderBody = async (takenIds: string[] = []) => {
+    if (componentPage && a.kiosk && model.components) {
+      const docProblems: string[] = [];
+      const k = a.kiosk;
+      const r = await kioskBody(componentPage, model.components, {
+        discoveryMap: a.discoveryMap, handleMap: a.handleMap, patternDirs: k.patternDirs, graph: k.graph,
+        ...(a.workbenchUrl !== undefined ? { workbenchUrl: a.workbenchUrl } : {}),
+        allowProperties: k.allowProperties, titleOf: k.titleOf, shown: a.shown, takenIds,
+        themes: a.themes && k.defaultTheme !== undefined ? { ...a.themes, default: k.defaultTheme } : undefined,
+        markdown: async (markdown, taken) => {
+          const headings: PageHeading[] = [];
+          const html = await renderDoc(markdown, (id, variant) => a.render({ component: id, variant }).then(x => x.html), a.discoveryMap,
+            { embed: "frame", ...(a.workbenchUrl !== undefined ? { workbenchUrl: a.workbenchUrl } : {}), problems: docProblems, headings, takenIds: taken });
+          return { html, headings };
+        },
+      });
+      kioskNotes.splice(0, kioskNotes.length, ...r.notes);
+      return { body: r.html, headings: r.headings, docProblems: docProblems.map(p => `${componentPage.component?.id ?? "the overview"}'s .md: ${p}`),
+        placedProblems: [] as PlacedProblem[], imageProblems: [] as Array<{ line: number; message: string }>, symbols: [] as SymbolSource[],
+        regions: { choose: () => ({ to: "problem" as const, message: "" }), filled: new Map<string, string[]>(), toc: false, tocAnchors: [] } as DocRegions };
+    }
     const prose: ProseImages | undefined = imageLookup ? {
       layoutId: checked.layoutId, lookup: imageLookup, lineOffset: frontmatterBodyOffset(source), problems: [],
       // A page from the pages folder: its relative images are the ones beside it (page-images.ts).
@@ -644,7 +705,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   }
   // A listing's entries, and the page's own date and tags (collections.ts), for a layout that shows them.
   const listing: { children?: Entry[]; date?: string | null; dateText?: string | null; updated?: string | null; updatedText?: string | null; tags?: Term[]; categories?: Category[]; listing?: string | null;
-    term?: GeneratedPage["term"] | null; terms?: GeneratedPage["terms"] | null } = {};
+    term?: GeneratedPage["term"] | null; terms?: GeneratedPage["terms"] | null; components?: DerivedPage["components"] } = {};
   // The layout's card for them (x-pd-card on page.children): every page of the listing is checked against it.
   const layoutCard = cardOf(layoutSchema?.properties?.["page"]?.properties?.["children"]);
   if (declares("children")) {
@@ -719,6 +780,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   if (declares("categories")) listing.categories = model.entries.get(route)?.categories ?? (checked.build.categories ?? []).map(k => termOf(model.categories, k));
   if (declares("term")) listing.term = generated?.term ?? null;
   if (declares("terms")) listing.terms = generated?.terms ?? null;
+  if (declares("components")) listing.components = componentPage && model.components ? kioskNav(model.components, route) : null;
   // The collections the skin lists (site.collections), on every page.
   const collections = site.collections.length ? await resolveCollections(site.collections, model, { dates: a.dates, mode, dateFormat }) : undefined;
   if (collections) {
@@ -760,7 +822,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     }
     queryValues[q.name] = { entries: q.entries, listing: html };
   }
-  notes.push(...checked.notes);
+  notes.push(...checked.notes, ...kioskNotes);
   // pd dev shows drafts and scheduled pages; each is said once, whichever page is open.
   if (a.live) {
     notes.push(...model.drafts.map(d => `${d} is a draft: pd build leaves it out`));
@@ -1008,11 +1070,11 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // symbols first, then the symbol sets its components need, hidden by size as the image sprite is.
   const sprite = (finalSymbols.length ? `${spriteMarkup(finalSymbols)}\n` : "")
     + iconSets.sets.map(s => `${hideSvgBySize(s.svg.trim())}\n`).join("");
-  const search: SearchRecord | undefined = isNotFound || generated || checked.build.index === false ? undefined : {
+  const search: SearchRecord | undefined = isNotFound || generated || componentPage || checked.build.index === false ? undefined : {
     route, title, body: finalBody, section: collectionOf(route, model), tags: (entry?.tags ?? []).map(t => t.label),
     categories: (entry?.categories ?? []).map(c => c.label), teaser: entry?.description ?? null, lang: a.lang ?? "en",
   };
-  return { status: isNotFound ? 404 : 200, html: document(head, `${sprite}${html}\n${fitterScript()}${themeSync(a, html)}${html.includes(`class="shiki-container"`) ? `\n${copyScript()}` : ""}`, a.live, a.lang, a.basePath ?? "/",
+  return { status: isNotFound ? 404 : 200, html: document(head, `${sprite}${html}\n${fitterScript()}${themeSync(a, html)}${componentScript(a, html)}${html.includes(`class="shiki-container"`) ? `\n${copyScript()}` : ""}`, a.live, a.lang, a.basePath ?? "/",
     regionDecl.regions.length ? regionDecl.regions.filter(r => currentRegions.get(r)?.length) : undefined), problems: [], notes,
     ...(search ? { search } : {}) };
 }

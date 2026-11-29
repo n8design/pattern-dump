@@ -26,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /** The Playwright suites: the folder that holds `e2e/` and `playwright.config.ts`. */
-const PLAYWRIGHT = ["apps/dev-ui", "storefront-bench", "package-bench", "mounts-bench", "skins/experimental"];
+const PLAYWRIGHT = ["apps/dev-ui", "storefront-bench", "package-bench", "mounts-bench", "kiosk-bench", "skins/experimental"];
 
 /**
  * Changes that are not specs but that every spec of a kind stands on. A changed file that matches `when`
@@ -52,11 +52,16 @@ export const DEPENDENTS = [
       /^mounts-bench\/e2e\/[^/]*\.spec\.ts$/,
     ],
   },
+  {
+    // The kiosk bench: its components, and the starter's skin and the component pages it builds them with.
+    when: [/^kiosk-bench\/(?!e2e\/)/, /^packages\/cli\/templates\/storefront\//, /^packages\/dev-server\/src\/storefront\/kiosk\//],
+    specs: [/^kiosk-bench\/e2e\/[^/]*\.spec\.ts$/],
+  },
 ];
 
 const SPEC = /\.(spec|test)\.ts$/;
 /** A workspace's folder (the root package.json's workspaces). */
-const WORKSPACE = /^((?:packages|apps|skins)\/[^/]+|package-bench|storefront-bench|mounts-bench|test-bench)\//;
+const WORKSPACE = /^((?:packages|apps|skins)\/[^/]+|package-bench|storefront-bench|mounts-bench|kiosk-bench|test-bench)\//;
 
 /**
  * Where a spec runs: Playwright in its suite (its `e2e/` folder); vitest in its workspace, wherever the

@@ -1,0 +1,13 @@
+{
+  "title": "Button",
+  "site": { "title": __PD_BRAND_JSON__, "footer": "Made with Pattern Dump." },
+  "body": "<article class=\"component-page\"><header class=\"component-intro\"><div class=\"component-title\"><h1>Button</h1></div></header></article>",
+  "page": {
+    "components": [
+      { "title": "Atoms", "route": "/components/#atoms", "components": [
+        { "title": "Button", "route": "/components/button/", "status": "stable", "current": true },
+        { "title": "Old button", "route": "/components/old-button/", "status": "deprecated", "current": false }
+      ] }
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 // Load and validate pattern-dump.config (.ts/.json, TS wins). Shared config types.
 import type { ShellBrandConfig, SwatchSlots, ThemeSwitch } from "@pattern-dump/contracts";
 export type { ShellBrandConfig, SwatchSlots, ThemeSwitch };
-export { ConfigError, configProblems, configWarnings, legacyKeys, sameHostWorkbenchPath, storefrontBasePath, suggest, validateConfig, withSourceDefaults } from "./validate.js";
+export { ConfigError, configProblems, configWarnings, KIOSK_SLUG, legacyKeys, sameHostWorkbenchPath, storefrontBasePath, suggest, validateConfig, withSourceDefaults } from "./validate.js";
 export { withOwnManifest } from "./own-manifest.js";
 
 export interface AssetsConfig {
@@ -351,6 +351,37 @@ export interface StorefrontConfig {
    * build never makes: the other tool's build runs first.
    */
   mounts?: SiteMount[];
+  /**
+   * Generated documentation pages: one per curated component, and an overview of them, written by `pd build` as pages
+   * of the site, through the skin's layouts `component` and `components`. A component is curated by `kiosk: true` in
+   * its `.md` (or a folder's `index.md`, for everything beneath it; `kiosk: false` opts one out), or by
+   * `components` here. Private components never get a page. Left out, there are none.
+   */
+  kiosk?: SiteKiosk;
+}
+
+/** site.kiosk: where the component pages go, how they are grouped, and which components get one. */
+export interface SiteKiosk {
+  /** The overview's route, which each page's sits under: starts and ends with "/", such as "/components/". A page's
+   *  route is the path, then the component's slug (its name, the id's last segment, unless `slug:` in its `.md` or
+   *  `slugs` here says otherwise). */
+  path: string;
+  /** The groups the overview and the navigation show, in this order, each with the folders (component id prefixes,
+   *  such as "atoms" or "organisms/cards") whose components it holds; readers see the title, never a folder name. A
+   *  component in no section goes to its top-level folder's group, after the sections. Default: one group per
+   *  top-level folder, titled as the Nav Rail titles it. */
+  sections?: SiteKioskSection[];
+  /** More components to curate, by id, beside the `kiosk: true` in `.md` files: for a design system whose files
+   *  can't be changed, such as a pattern package. */
+  components?: string[];
+  /** A slug per component id, for a component whose `.md` can't carry `slug:` (a pattern package's). */
+  slugs?: Record<string, string>;
+}
+
+/** One group of site.kiosk.sections. */
+export interface SiteKioskSection {
+  title: string;
+  folders: string[];
 }
 
 /** A folder published at a route of the site (site.mounts). */

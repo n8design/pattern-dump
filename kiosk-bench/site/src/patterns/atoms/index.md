@@ -1,0 +1,4 @@
+---
+title: Atoms
+kiosk: true
+---

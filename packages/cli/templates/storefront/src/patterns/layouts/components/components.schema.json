@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Components",
+  "description": "The overview of the component pages (site.kiosk): Pattern Dump writes it into body, every group with its components.",
+  "type": "object",
+  "required": ["title"],
+  "properties": {
+    "title": { "type": "string", "description": "The overview's title" }
+  }
+}
