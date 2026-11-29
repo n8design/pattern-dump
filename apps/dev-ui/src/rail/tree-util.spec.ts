@@ -33,6 +33,10 @@ describe("a deprecated or removed component in the rail", () => {
     expect(buildNodeHtml(leaf("x", "Old", { status: "deprecated" }), 0)).toContain(`data-status="deprecated"`);
     expect(buildNodeHtml(leaf("x", "Old", { status: "deprecated" }), 0)).toContain(`Old <span class="status-badge">deprecated</span></a>`);
     expect(buildNodeHtml(leaf("x", "Gone", { status: "removed" }), 0)).toContain(`<span class="status-badge">removed</span>`);
+    // A component with sub-components: the hook on its whole entry, the words on its own link.
+    const owner = buildNodeHtml(leaf("m/field", "Field", { status: "deprecated", children: [leaf("m/field/input", "Input")] }), 0);
+    expect(owner).toMatch(/^<li class="tree-node" data-status="deprecated" data-path="m\/field">/);
+    expect(owner).toContain(`Field <span class="status-badge">deprecated</span></a></li>`);
     const stable = buildNodeHtml(leaf("x", "Fine", { status: "stable" }), 0);
     expect(stable).not.toContain("data-status");
     expect(stable).not.toContain("status-badge");
