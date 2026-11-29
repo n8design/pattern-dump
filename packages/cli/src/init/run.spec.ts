@@ -411,6 +411,7 @@ describe("runInit --site", () => {
     expect(logs).toEqual(expect.arrayContaining([expect.stringMatching(/^ {2}! @acme-web\/styleguide has no "patternDump" field/)]));
   }, 60_000);
 
+  // Reaches the same import of core: run on its own (`-t`), this test pays for it, so it has the same 60 s.
   it("a style guide with a config but without the field: the block to add, indented under the warning", async () => {
     root = await mkdtemp(join(tmpdir(), "pd-init-"));
     await styleguide({ patternDump: undefined });
@@ -421,7 +422,7 @@ describe("runInit --site", () => {
     const at = logs.findIndex(l => l.startsWith("  ! @acme-web/styleguide has no"));
     expect(logs[at]).toMatch(/Add this to styleguide\/package\.json \(the folders of its config\):$/);
     expect(logs.slice(at + 1, at + 4)).toEqual(['    "patternDump": {', '      "patterns": "src/patterns",', '      "styles": {']);
-  });
+  }, 60_000);
 });
 
 describe("dependencySpec", () => {
