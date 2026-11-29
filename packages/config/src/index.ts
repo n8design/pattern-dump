@@ -366,10 +366,11 @@ export interface SiteKiosk {
    *  route is the path, then the component's slug (its name, the id's last segment, unless `slug:` in its `.md` or
    *  `slugs` here says otherwise). */
   path: string;
-  /** The groups the overview and the navigation show, in this order, each with the folders (component id prefixes,
-   *  such as "atoms" or "organisms/cards") whose components it holds; readers see the title, never a folder name. A
-   *  component in no section goes to its top-level folder's group, after the sections. Default: one group per
-   *  top-level folder, titled as the Nav Rail titles it. */
+  /** The groups the overview and the navigation show, in this order: each holds the components it lists by id and
+   *  those under its folders (component id prefixes, such as "atoms" or "organisms/cards"); readers see the title,
+   *  never a folder name. A component's `kiosk-section:` in its `.md` places it when no section here holds it, in a
+   *  section of that title after these. A component in two sections, or in none while there are sections, stops
+   *  the build. Without any section, every page is in one group, "Components". Each group lists its pages A to Z. */
   sections?: SiteKioskSection[];
   /** More components to curate, by id, beside the `kiosk: true` in `.md` files: for a design system whose files
    *  can't be changed, such as a pattern package. */
@@ -381,7 +382,10 @@ export interface SiteKiosk {
 /** One group of site.kiosk.sections. */
 export interface SiteKioskSection {
   title: string;
-  folders: string[];
+  /** Component id prefixes: every component beneath them. */
+  folders?: string[];
+  /** Component ids, so a section can cut across folders. A section lists folders, components or both. */
+  components?: string[];
 }
 
 /** A folder published at a route of the site (site.mounts). */

@@ -257,11 +257,13 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
     return;
   }
   if (rule === "kiosk-sections") {
-    if (!Array.isArray(value)) { fail(`a list of { title, folders }, such as [{ title: "Forms", folders: ["atoms/inputs"] }]`); return; }
+    if (!Array.isArray(value)) { fail(`a list of { title, folders?, components? }, such as [{ title: "Forms", folders: ["atoms/inputs"] }]`); return; }
     value.forEach((s, i) => {
       const here = `${at}[${i}]`;
-      if (!isObject(s)) { problems.push(`"${here}" must be { title, folders }, such as { title: "Forms", folders: ["atoms/inputs"] }`); return; }
-      checkObject(s, KIOSK_SECTION, ["title", "folders"], `${here}.`, problems);
+      const example = `{ title: "Forms", folders: ["atoms/inputs"], components: ["molecules/field"] }`;
+      if (!isObject(s)) { problems.push(`"${here}" must be { title, folders?, components? }, such as ${example}`); return; }
+      checkObject(s, KIOSK_SECTION, ["title"], `${here}.`, problems);
+      if (s.folders === undefined && s.components === undefined) problems.push(`"${here}" must list folders, components or both, such as ${example}`);
     });
     return;
   }
@@ -377,7 +379,7 @@ const MOUNT_ROUTE = /^\/(?:(?!\.{1,2}\/)[A-Za-z0-9._~-]+\/)*$/;
 /** site.kiosk; sections, slugs and the path's form are checked by the "kiosk" rule. */
 const KIOSK: Shape = { path: "string", sections: "kiosk-sections", components: "strings", slugs: "plain-object" };
 /** One of site.kiosk.sections. */
-const KIOSK_SECTION: Shape = { title: "string", folders: "strings" };
+const KIOSK_SECTION: Shape = { title: "string", folders: "strings", components: "strings" };
 /** A component page's URL segment (site.kiosk.slugs, `slug:` in a component's .md). */
 export const KIOSK_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

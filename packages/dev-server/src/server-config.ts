@@ -170,7 +170,7 @@ export function shadowedAssetRoots(assetRoots: readonly string[]): { root: strin
 /** site.kiosk with its defaults. */
 export interface KioskConfig {
   readonly path: string;
-  readonly sections: readonly { readonly title: string; readonly folders: readonly string[] }[];
+  readonly sections: readonly { readonly title: string; readonly folders: readonly string[]; readonly components: readonly string[] }[];
   readonly components: readonly string[];
   readonly slugs: Readonly<Record<string, string>>;
 }
@@ -322,7 +322,7 @@ export function resolveServerConfig(
       feeds: feedConfig(config.storefront.feeds),
       mounts: (config.storefront.mounts ?? []).map(m => ({ name: m.from, from: resolve(cwd, m.from), to: m.to, sitemap: m.sitemap === true })),
       kiosk: config.storefront.kiosk ? {
-        path: config.storefront.kiosk.path, sections: config.storefront.kiosk.sections ?? [],
+        path: config.storefront.kiosk.path, sections: (config.storefront.kiosk.sections ?? []).map(s => ({ title: s.title, folders: s.folders ?? [], components: s.components ?? [] })),
         components: config.storefront.kiosk.components ?? [], slugs: config.storefront.kiosk.slugs ?? {},
       } : undefined,
       checks: {

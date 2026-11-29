@@ -6,8 +6,11 @@
 // - The route is site.kiosk.path, then the slug: `slug:` in the component's .md, else site.kiosk.slugs, else its
 //   name (the id's last segment, without an ordering prefix). Two components with one slug, or a slug that is a page of
 //   the site, stop the build, naming both: the fix is a slug, never a rename.
-// - Groups: site.kiosk.sections in their order, each with the components under its folders; a component in none goes
-//   to its top-level folder's group (titled as the Nav Rail titles it), after the sections.
+// - Groups by purpose, never by folder (FEAT-KIOSK decision 21): a component's section is the one of site.kiosk.sections
+//   that lists its id or a folder it is in, else `kiosk-section:` in its .md (a section of that title, after the
+//   configured ones, A to Z); its own `kiosk: false` keeps it off every page, whatever the config lists. In two
+//   configured sections, or in none while there are sections, stops the build, naming it. Without any section, one
+//   group, "Components". Every group lists its pages A to Z by title.
 //
 // From the discovery and the .md files alone, so the pages are known before anything renders (pages.ts).
 
@@ -67,6 +70,12 @@ export interface CurateInput {
   taken(route: string): string | undefined;
 }
 
+/** The one group when nothing names a section. */
+export const DEFAULT_SECTION = "Components";
+
+/** Titles A to Z, the same on every machine; ids break a tie. */
+const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+
 const flag = (fm: Record<string, FrontmatterValue>): boolean | undefined => {
   const v = frontmatterString(fm, "kiosk");
   return v === "true" ? true : v === "false" ? false : undefined;
@@ -88,12 +97,11 @@ export async function curate(input: CurateInput): Promise<Curation> {
     return md ? await files.text(md).catch(() => "") : "";
   };
 
-  // Every component in tree order, with its top-level group and whether it is curated.
+  // Every curated component, in tree order.
   const listed = new Set(config.components);
-  const found: Array<{ node: TreeNode; root: TreeNode; fm: Record<string, FrontmatterValue>; text: string }> = [];
-  const walk = async (nodes: readonly TreeNode[], root: TreeNode | undefined, inherited: boolean): Promise<void> => {
+  const found: Array<{ node: TreeNode; fm: Record<string, FrontmatterValue>; text: string }> = [];
+  const walk = async (nodes: readonly TreeNode[], inherited: boolean): Promise<void> => {
     for (const n of nodes) {
-      const top = root ?? n;
       let on = inherited;
       if (n.kind === "group") {
         const index = await readFolderFile(patternDirs, join(n.path, "index.md"));
@@ -102,23 +110,28 @@ export async function curate(input: CurateInput): Promise<Curation> {
       if (n.kind === "component") {
         const text = await textOf(n.path);
         const fm = readFrontmatter(text);
-        const own = flag(fm) ?? on;
-        if ((own || listed.has(n.path)) && !privateIds.has(n.path)) found.push({ node: n, root: top, fm, text });
+        const own = flag(fm);
+        // Its own `kiosk: false` wins over the folder's flag and the config's list.
+        if (own !== false && ((own ?? on) || listed.has(n.path)) && !privateIds.has(n.path)) found.push({ node: n, fm, text });
       }
       // A folder's flag reaches everything beneath it; a component's is its own (its sub-components have theirs).
-      await walk(n.children ?? [], top, on);
+      await walk(n.children ?? [], on);
     }
   };
-  await walk(tree.roots, undefined, false);
+  await walk(tree.roots, false);
 
   const ids = [...discoveryMap.keys()].filter(id => !id.includes("~"));
+  const noComponent = (at: string, id: string): void => {
+    const near = suggest(id, ids);
+    problems.push(`${at} lists "${id}", which is no component${near ? `: did you mean "${near}"?` : ""}`);
+  };
   for (const id of config.components) {
     if (privateIds.has(id)) problems.push(`site.kiosk.components lists "${id}", which is private: a private component gets no page`);
-    else if (!discoveryMap.has(id) || id.includes("~")) {
-      const near = suggest(id, ids);
-      problems.push(`site.kiosk.components lists "${id}", which is no component${near ? `: did you mean "${near}"?` : ""}`);
-    }
+    else if (!discoveryMap.has(id) || id.includes("~")) noComponent("site.kiosk.components", id);
   }
+  config.sections.forEach((s, i) => {
+    for (const id of s.components) if (!discoveryMap.has(id) || id.includes("~")) noComponent(`site.kiosk.sections[${i}].components`, id);
+  });
   for (const id of Object.keys(config.slugs)) {
     if (!found.some(f => f.node.path === id)) problems.push(`site.kiosk.slugs names "${id}", which has no page (it isn't curated)`);
   }
@@ -127,9 +140,12 @@ export async function curate(input: CurateInput): Promise<Curation> {
   const path = config.path;
   const bySlug = new Map<string, string>();
   const byId = new Map<string, CuratedComponent>();
-  const sectionOf = (id: string): string | undefined =>
-    config.sections.find(s => s.folders.map(f => f.replace(/\/+$/, "")).some(f => id === f || id.startsWith(`${f}/`)))?.title;
-  for (const { node, root, fm, text } of found) {
+  // The configured sections that hold an id: by the id itself, or a folder it is in.
+  const configuredOf = (id: string): string[] => [...new Set(config.sections.filter(s => s.components.includes(id)
+    || s.folders.map(f => f.replace(/\/+$/, "")).some(f => id === f || id.startsWith(`${f}/`))).map(s => s.title))];
+  const grouped = config.sections.length > 0 || found.some(f => frontmatterString(f.fm, "kiosk-section") !== undefined);
+  const ownSections = new Set<string>();
+  for (const { node, fm, text } of found) {
     const id = node.path;
     const own = frontmatterString(fm, "slug");
     if (own !== undefined && !KIOSK_SLUG.test(own)) {
@@ -144,8 +160,20 @@ export async function curate(input: CurateInput): Promise<Curation> {
       continue;
     }
     bySlug.set(slug, id);
+    const configured = configuredOf(id);
+    const named = frontmatterString(fm, "kiosk-section");
+    if (configured.length > 1) {
+      problems.push(`${id} is in two sections, ${configured.map(t => `"${t}"`).join(" and ")}: list it in one (site.kiosk.sections)`);
+      continue;
+    }
+    if (grouped && !configured.length && named === undefined) {
+      problems.push(`${id} has a component page but no section: list it in one of site.kiosk.sections, or give its .md a kiosk-section`);
+      continue;
+    }
+    const section = configured[0] ?? named ?? DEFAULT_SECTION;
+    if (!configured.length && named !== undefined) ownSections.add(named);
     byId.set(id, {
-      id, title: node.title, status: statusOf(fm), slug, route: `${path}${slug}/`, section: sectionOf(id) ?? root.title,
+      id, title: node.title, status: statusOf(fm), slug, route: `${path}${slug}/`, section,
       description: frontmatterString(fm, "description") ?? firstSentence(docParts(frontmatterBody(text)).lead), deprecatedUse: frontmatterString(fm, "deprecated-use") ?? null,
     });
   }
@@ -157,10 +185,12 @@ export async function curate(input: CurateInput): Promise<Curation> {
     if (there !== undefined) problems.push(`${what} would be at ${route}, which is ${there}: move that, or give the component pages another path (site.kiosk.path)`);
   }
 
-  // Groups: the sections in their order, then the top-level folders in tree order.
-  const titles = [...config.sections.map(s => s.title), ...tree.roots.map(r => r.title)];
+  // Groups: the configured sections in their order, then those only a .md names, A to Z; the default one without any.
+  const configuredTitles = config.sections.map(s => s.title);
+  const titles = grouped ? [...configuredTitles, ...[...ownSections].filter(t => !configuredTitles.includes(t)).sort(collator.compare)] : [DEFAULT_SECTION];
+  const byTitle = (a: CuratedComponent, b: CuratedComponent): number => collator.compare(a.title, b.title) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const slugger = new Slugger();
-  const sections = [...new Set(titles)].map(title => ({ title, components: [...byId.values()].filter(c => c.section === title) }))
+  const sections = [...new Set(titles)].map(title => ({ title, components: [...byId.values()].filter(c => c.section === title).sort(byTitle) }))
     .filter(s => s.components.length > 0).map(s => ({ ...s, anchor: slugger.slug(s.title) }));
   return { path, sections, byId, problems };
 }
