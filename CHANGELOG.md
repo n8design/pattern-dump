@@ -4,6 +4,13 @@
 
 ### Added
 
+- **`pd build` can write a documentation page for every curated component, and an overview.** Turn it on with
+  `site.kiosk`; see [Component pages](docs/guide/storefront.md#component-pages).
+- **A component's `.md` has a model for its documentation: a lead and five fixed sections.** See
+  [Documentation for component pages](docs/guide/authoring.md#documentation-for-component-pages).
+- **The starter's skin has the layouts for component pages.** Its config names `site.kiosk`, commented out.
+- **The Nav Rail can hide deprecated components, and shows removed ones only when asked.** Both entries say their
+  status in words.
 - **`pd audit` lists the custom properties nothing declares, with their own total.** They stay out of the defect
   count; see [`pd audit`](docs/guide/cli.md#pd-audit).
 - **A template's `style` attribute that sets more than custom properties is a warning.** `INLINE_STYLE` names the
