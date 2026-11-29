@@ -137,6 +137,7 @@ Triggers an action. `variant` picks the emphasis.
 | `visibility` | `public` (default), `private` | Private components are hidden from the tree until **Show private** is on, and left out of folder galleries and the MCP's component list, with their sub-components. Pattern Lab's `hidden: true` reads as `visibility: private` |
 | `order` | number | Position among its siblings, see [Order](#order) |
 | `kiosk` | `true`, `false` | Gives the component a component page, or opts it out of its folder's, see [Component pages](storefront.md#component-pages) |
+| `kiosk-section` | text | The section its component page is listed in, when `site.kiosk.sections` doesn't place it, see [Component pages](storefront.md#component-pages) |
 | `slug` | lower-case letters, digits and dashes | Its component page's URL segment (default: its name) |
 | `preview` | `centered`, `full` | How the Stage frames the preview, see [Preview layout](#preview-layout) |
 | `requireScript` | script id, or a list (`[toggle, menu]`) | Loads behaviour scripts, see [Behaviour scripts](#behaviour-scripts) |

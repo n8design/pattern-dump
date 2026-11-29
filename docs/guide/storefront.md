@@ -1196,10 +1196,14 @@ the folder, and a component's own `kiosk: false` opts it out. A private componen
   prefix), or `slug:` in its `.md`.
 
 `site.kiosk.sections`
-: A list of `{ title, folders }`, in the order the overview and the navigation show them. A component belongs to the
-  first section with a folder (an id prefix, such as `"atoms/inputs"`) it is in. Readers see the title, never a folder
-  name. A component in no section goes to its top-level folder's group, after the sections; left out, every group is a
-  top-level folder, titled as the Nav Rail titles it.
+: A list of `{ title, folders?, components? }`, in the order the overview and the navigation show them. Each section
+  lists folders (id prefixes, such as `"atoms/inputs"`), component ids, or both, so a section can group by purpose
+  across folders. Readers see the title, never a folder name.
+: Left out, and with no `kiosk-section` in any `.md`, every page is in one group, "Components". Each group lists its
+  pages A to Z by title.
+: A component a section doesn't hold goes to the section its `.md` names with `kiosk-section:`, which may be one the
+  config doesn't list: such sections come after the configured ones, A to Z. A section here wins over the `.md`, and a
+  component's own `kiosk: false` wins over both. Once any section exists, every page must be in exactly one.
 
 `site.kiosk.components`
 : A list of component ids to curate beside the `.md` flags, for a design system whose files you can't change, such as
@@ -1264,10 +1268,18 @@ A page's route is the site's already
 : `the component page of atoms/a would be at /components/a/, which is the page /components/a/ (components/a.md): move that, or give the component pages another path (site.kiosk.path)`
 
 A listed id is no component
-: `site.kiosk.components lists "atoms/buton", which is no component: did you mean "atoms/button"?`
+: `site.kiosk.components lists "atoms/buton", which is no component: did you mean "atoms/button"?` A section's
+  `components` are checked the same way, named as `site.kiosk.sections[<n>].components`, where `<n>` counts the
+  sections from 0.
 
 A listed component is private
 : `site.kiosk.components lists "atoms/secret", which is private: a private component gets no page`
+
+A page is in two sections
+: `atoms/tooltip is in two sections, "Forms" and "Overlays": list it in one (site.kiosk.sections)`
+
+A page is in no section while there are sections
+: `atoms/badge has a component page but no section: list it in one of site.kiosk.sections, or give its .md a kiosk-section`
 
 Missing documentation never stops the build. `pd build` names the pages without it in one warning, and the pages with
 headings outside the documentation model in one note.
