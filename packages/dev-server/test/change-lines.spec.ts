@@ -65,4 +65,19 @@ describe("change lines", () => {
     expect(lines.filter(l => l.includes("Component changed"))).toEqual([`${COMPONENTS} Component changed: atoms/btn`]);
     expect(lines.join("\n")).not.toContain(FLAME);
   }, 60_000);
+
+  it("a stylesheet that doesn't compile: one red error line naming it", async () => {
+    const problems: string[] = [];
+    for (const m of ["warn", "error"] as const) {
+      vi.spyOn(console, m).mockImplementation((...a: unknown[]) => { problems.push(a.map(String).join(" ")); });
+    }
+    const scss = b.at("src/styles/atoms/btn.scss");
+    try {
+      await printed(true, () => save(scss, `.btn { color: ; }\n`), [["change", "src/styles/atoms/btn.scss"]]);
+      expect(problems.filter(l => l.includes("btn.scss") && l.includes("error:")))
+        .toEqual([`${SASS} \x1b[31m\x1b[1merror:\x1b[22m btn.scss: Expected expression.\x1b[39m`]);
+    } finally {
+      await b.step(() => save(scss, `.btn { color: blue; }\n`), [["change", "src/styles/atoms/btn.scss"]]);
+    }
+  });
 });
