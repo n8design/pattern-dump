@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 // @pattern-dump/cli — the `pd` binary. Parsing is pure (./args.ts); this file only runs the result.
-import { checkSitePages, runDev, runAudit, runBuild, runExport, runGraph, runDescribe, runAffected, runMcp, runSocial } from "@pattern-dump/core";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -10,6 +9,10 @@ import { detectLocalBuild } from "./init/local-build.js";
 import { PD_PACKAGE_NAME, PD_VERSION } from "./distribution.js";
 
 const command = parseCommand(process.argv.slice(2), process.cwd());
+
+/** Core (and with it the dev server) is loaded only by the commands that run it: `pd -v` and `pd help` print
+ *  and exit without it. Loading it takes most of a cold start (about 0.75 s of 0.83 s idle, measured on Node 22). */
+const core = () => import("@pattern-dump/core");
 
 /** What to print for a failed command. A config problem is written for the person editing the
  *  config, so it gets its message alone; anything else keeps its stack trace. Matched by name, not
@@ -36,7 +39,7 @@ switch (command.kind) {
         return answer === "" ? fallback : answer.startsWith("y");
       },
       log: message => console.log(message),
-      checkSite: root => checkSitePages(root),
+      checkSite: async root => (await core()).checkSitePages(root),
       run: (cmd, args, cwd, onStderr) => new Promise(resolve => {
         const quiet = cmd === "git" && args[0] === "rev-parse";
         const stdio = quiet ? "ignore" : onStderr ? ["inherit", "inherit", "pipe"] as const : "inherit";
@@ -53,11 +56,11 @@ switch (command.kind) {
   }
 
   case "dev":
-    runDev(command.root, {
+    core().then(({ runDev }) => runDev(command.root, {
       version: PD_VERSION,
       ...(command.port !== undefined ? { port: command.port } : {}),
       ...(command.wsPort !== undefined ? { wsPort: command.wsPort } : {}),
-    }, command.configPath, command.clearScreen !== undefined ? { clearScreen: command.clearScreen } : {}).catch((e: unknown) => {
+    }, command.configPath, command.clearScreen !== undefined ? { clearScreen: command.clearScreen } : {})).catch((e: unknown) => {
       // A port conflict is an everyday situation with a known fix: say so, without a stack trace.
       if (typeof e === "object" && e !== null && (e as { code?: unknown }).code === "EADDRINUSE" && e instanceof Error) {
         console.error(`[pd] ${e.message}`);
@@ -74,14 +77,14 @@ switch (command.kind) {
     // cut `pd audit --format json | …` off at the first 512 bytes. An empty write's callback runs
     // after every write queued before it.
     // It fails (exit code 1) when it found an error, or with --strict any finding, as pd build fails on its checks.
-    runAudit(command.root, command.configPath, command.format, { strict: command.strict === true })
+    core().then(({ runAudit }) => runAudit(command.root, command.configPath, command.format, { strict: command.strict === true }))
       .then(({ failed }) => process.stdout.write("", () => process.exit(failed ? 1 : 0)))
       .catch((e) => { console.error("[pd] Error:", describeError(e)); process.exit(1); });
     break;
 
   case "build":
     // Explicit exit once written: the headless server's renderer may leave handles open.
-    runBuild(command.root, command.configPath, {
+    core().then(({ runBuild }) => runBuild(command.root, command.configPath, {
       ...(command.out !== undefined ? { out: command.out } : {}),
       ...(command.base !== undefined ? { base: command.base } : {}),
       ...(command.audit !== undefined ? { audit: command.audit } : {}),
@@ -89,14 +92,14 @@ switch (command.kind) {
       ...(command.checkWorkers !== undefined ? { checkWorkers: command.checkWorkers } : {}),
       ...(command.skipChecks !== undefined ? { skipChecks: command.skipChecks } : {}),
       pdVersion: PD_VERSION,
-    })
+    }))
       .then(() => process.stdout.write("", () => process.exit(0)))
       .catch((e) => { console.error("[pd] Error:", e instanceof Error ? e.message : e); process.exit(1); });
     break;
 
   case "social":
     // Explicit exit once written, as for build: the headless server's renderer may leave handles open.
-    runSocial(command.root, command.configPath, PD_VERSION)
+    core().then(({ runSocial }) => runSocial(command.root, command.configPath, PD_VERSION))
       .then(() => process.stdout.write("", () => process.exit(0)))
       .catch((e) => { console.error("[pd] Error:", e instanceof Error ? e.message : e); process.exit(1); });
     break;
@@ -105,7 +108,7 @@ switch (command.kind) {
     // Set exitCode rather than process.exit(0): export's stdout IS its report, and process.exit can
     // truncate buffered stdout on large output before it flushes. runExport leaves no open handles,
     // so Node exits cleanly once the report has drained.
-    runExport(command.root, command.configPath, command.out)
+    core().then(({ runExport }) => runExport(command.root, command.configPath, command.out))
       .then(() => { process.exitCode = 0; })
       .catch((e) => { console.error("[pd] Error:", describeError(e)); process.exitCode = 1; });
     break;
@@ -115,9 +118,9 @@ switch (command.kind) {
   case "affected": {
     // Printed whole, then an explicit exit once stdout has drained (as for audit: a pipe writes asynchronously).
     // An unknown id is exit code 1, with the nearest ids.
-    const run = command.kind === "graph" ? runGraph(command.root, command.configPath, command.json)
-      : command.kind === "describe" ? runDescribe(command.root, command.configPath, command.id, command.json)
-        : runAffected(command.root, command.configPath, command.targets, command.json, process.cwd());
+    const run = core().then(c => command.kind === "graph" ? c.runGraph(command.root, command.configPath, command.json)
+      : command.kind === "describe" ? c.runDescribe(command.root, command.configPath, command.id, command.json)
+        : c.runAffected(command.root, command.configPath, command.targets, command.json, process.cwd()));
     run.then(out => process.stdout.write(`${out}\n`, () => process.exit(0)))
       .catch((e) => { console.error("[pd] Error:", describeError(e)); process.exit(1); });
     break;
@@ -125,7 +128,7 @@ switch (command.kind) {
 
   case "mcp":
     // Runs until the client closes stdin; then the server is closed and the process exits.
-    runMcp(command.root, command.configPath, PD_VERSION)
+    core().then(({ runMcp }) => runMcp(command.root, command.configPath, PD_VERSION))
       .then(() => process.exit(0))
       .catch((e) => { console.error("[pd] Error:", describeError(e)); process.exit(1); });
     break;

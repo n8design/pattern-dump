@@ -34,6 +34,8 @@
 - **`pd dev` labels each line by its source, such as `[sass]` or `[components]`, not `[dev-server]`.** Four labels
   and `error:` and `warning:` are coloured where Node gives colour; see [What `pd dev` prints](docs/guide/cli.md#what-pd-dev-prints).
 - **On a terminal, a change line ends with 🔥 when the open pages reload.**
+- **`pd -v` and `pd help` answer at once, without loading the dev server.** The rest of Pattern Dump loads only
+  for the commands that run it.
 - **A `var()` with a fallback no longer warns that its property is undeclared.** `var(--x, 30rem)` is an API
   property with a default; the graph keeps the fallback. See [Custom properties](docs/guide/authoring.md#custom-properties).
 

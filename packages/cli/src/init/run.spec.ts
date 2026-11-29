@@ -399,14 +399,19 @@ describe("runInit --site", () => {
     }
   });
 
+  // The first test to reach site.ts's missingManifest, which imports @pattern-dump/core (the whole dev server) on first
+  // use, so the CLI doesn't load it for `pd -v`. That import is this test's start-up: 0.55 to 1 s alone (the next test,
+  // with core loaded, takes 20 ms), and over 5 s in 5 of 20 full `npm test` runs on the Mac, with the other packages'
+  // suites in parallel. So it gets the 60 s the process-starting specs have.
   it("a folder without the patternDump field: written, with the warning", async () => {
     root = await mkdtemp(join(tmpdir(), "pd-init-"));
     await styleguide({ patternDump: undefined });
     const { io, logs } = fakeIO({ cwd: join(root, "acme-web") });
     expect(await runInit(init(join(root, "acme-web", "site"), { yes: true, install: false, git: false, site: "./styleguide" }), io)).toBe(0);
     expect(logs).toEqual(expect.arrayContaining([expect.stringMatching(/^ {2}! @acme-web\/styleguide has no "patternDump" field/)]));
-  });
+  }, 60_000);
 
+  // Reaches the same import of core: run on its own (`-t`), this test pays for it, so it has the same 60 s.
   it("a style guide with a config but without the field: the block to add, indented under the warning", async () => {
     root = await mkdtemp(join(tmpdir(), "pd-init-"));
     await styleguide({ patternDump: undefined });
@@ -417,7 +422,7 @@ describe("runInit --site", () => {
     const at = logs.findIndex(l => l.startsWith("  ! @acme-web/styleguide has no"));
     expect(logs[at]).toMatch(/Add this to styleguide\/package\.json \(the folders of its config\):$/);
     expect(logs.slice(at + 1, at + 4)).toEqual(['    "patternDump": {', '      "patterns": "src/patterns",', '      "styles": {']);
-  });
+  }, 60_000);
 });
 
 describe("dependencySpec", () => {
