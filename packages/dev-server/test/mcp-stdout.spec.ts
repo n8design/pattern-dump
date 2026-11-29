@@ -58,6 +58,9 @@ describe("pd mcp's stdout", () => {
     // The workbench's start lines have been printed by now, before the server answered, with test-bench's warnings: a
     // handle collision and a flattened cluster.
     expect(stderr).toContain("[pd] Ready in");
+    // pd dev's <pd> start line is pd dev's own: pd mcp says where its server listens.
+    expect(stderr).toContain("[pd] Listening at http://127.0.0.1:");
+    expect(stderr).not.toContain("<pd>");
     expect(stderr).toContain("[components] HANDLE_COLLISION");
     expect(stderr).toContain("[components] FLATTENED");
 

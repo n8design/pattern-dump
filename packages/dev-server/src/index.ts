@@ -122,7 +122,7 @@ export { ensureScratchDir, pdScratchDir } from "./scratch.js";
 export {
   planExport, writeExport, writeThreadedIncluders,
 } from "./export-io.js";
-import { say } from "@pattern-dump/config/console";
+import { brand, say, terminal, type Theme } from "@pattern-dump/config/console";
 export type { DeferredFamily, ThreadedFamily, SkippedFamily, ExportPlan } from "./export-io.js";
 // The Nav Rail tree, rebuilt from the DiscoveryMap so tree and graphs share one identity.
 // Preview-document composition — owns the honest-UA-page contract (CONTRIBUTING.md, "The preview is an honest page").
@@ -144,8 +144,13 @@ export type { AuditRollup, AuditRuleRollup, AuditComponentRollup } from "@patter
 
 export interface DevServerOptions {
   port?: number;
-  /** Pattern Dump's version, as the MCP server names itself in `initialize`. Default: "0.0.0-dev". */
+  /** Pattern Dump's version, as the MCP server names itself in `initialize` and the start line says. Default: "0.0.0-dev". */
   version?: string;
+  /** The terminal's background, for the start line's brand colour (backgroundTheme(), asked by pd dev at start). */
+  theme?: Theme;
+  /** true = pd dev's start line, `<pd> pattern-dump <version> · <address>`, in place of `Listening at`. Set by pd
+   *  dev only: pd mcp, pd build and pd social say where their server listens. */
+  startLine?: boolean;
   wsPort?: number;
   /** false = headless: no live-reload socket and no file watcher. Used by `pd build`, which only
    *  reads the routes once. Default true. */
@@ -231,6 +236,11 @@ export async function startDevServer(
     themesDir, defaultTheme,
     swatchSlots,
   } = cfg;
+  // pd dev's start line comes first, before what the start finds (packages, SCSS, collisions): with the port it asks
+  // for, which it binds or stops on. A server asked for any free port (0) knows its address only once bound.
+  const startLine = opts.live !== false && opts.startLine === true;
+  const startLineNow = startLine && port !== 0;
+  if (startLineNow) console.log(brand(opts.version ?? "0.0.0-dev", `http://127.0.0.1:${port}`, terminal(process.stdout), opts.theme));
   // Said from what the watcher will watch (watch-roots.ts), so the line cannot claim what it does not do.
   const watchedFolders = Object.values(watchedRoots(cfg)).flat().map(r => typeof r === "string" ? r : "dir" in r ? r.dir : r.scope);
   for (const p of cfg.packages) {
@@ -442,7 +452,10 @@ export async function startDevServer(
   });
   const actualPort = (httpServer.address() as import("node:net").AddressInfo).port;
   httpPort = actualPort;
-  say("pd", `Listening at http://127.0.0.1:${actualPort}`);
+  // pd dev's start line names PD, its version and the address, `<pd>` in the brand colour on a terminal (above, or
+  // here for port 0); pd mcp, pd build and pd social run this server too, and say where it listens.
+  if (startLine && !startLineNow) console.log(brand(opts.version ?? "0.0.0-dev", `http://127.0.0.1:${actualPort}`, terminal(process.stdout), opts.theme));
+  else if (!startLine) say("pd", `Listening at http://127.0.0.1:${actualPort}`);
   // Where to open it, for a person reading the terminal (pd dev only; pd build runs this server too). The
   // storefront and the workbench are told apart by host name, so these are the addresses to use, not 127.0.0.1.
   if (live) {
@@ -466,7 +479,6 @@ export async function startDevServer(
   }
   const startupDiscovery = await cachedDiscovery(state);
   const componentCount = startupDiscovery ? [...startupDiscovery.discoveryMap.keys()].filter(id => !id.includes("~")).length : 0;
-  say("pd", `Ready in ${Math.round(performance.now() - startTime)}ms, ${componentCount} components`);
 
   // ---- File watcher ----
 
@@ -489,6 +501,9 @@ export async function startDevServer(
       throw e;
     }
   }
+  // Ready only once the watcher has taken in the files: a save made right after this line is seen. Scripts wait
+  // for it, so it stays the last start line.
+  say("pd", `Ready in ${Math.round(performance.now() - startTime)}ms, ${componentCount} components`);
 
   return {
     port: actualPort,

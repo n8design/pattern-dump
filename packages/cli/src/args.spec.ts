@@ -22,6 +22,13 @@ describe("pd dev", () => {
       .toEqual({ kind: "dev", root: cwd, port: 4100, wsPort: 4101 });
   });
 
+  it("dev: --clear-screen / --no-clear-screen, not both", () => {
+    expect(parseCommand(["dev", "--no-clear-screen"], cwd)).toEqual({ kind: "dev", root: cwd, clearScreen: false });
+    expect(parseCommand(["dev", "--clear-screen"], cwd)).toEqual({ kind: "dev", root: cwd, clearScreen: true });
+    expect(parseCommand(["dev", "--clear-screen", "--no-clear-screen"], cwd))
+      .toEqual({ kind: "error", message: "--clear-screen and --no-clear-screen cannot both be given" });
+  });
+
   it("takes the last value of a repeated flag, as before", () => {
     expect(parseCommand(["dev", "--port", "1", "--port", "2"], cwd)).toMatchObject({ port: 2 });
   });

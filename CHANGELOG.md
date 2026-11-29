@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Upgrading from 0.10.1
+
+- **A script that waits for `[dev-server]` lines must wait for the new labels.** `Ready in` is now `[pd] Ready in`.
+- **`pd dev` no longer prints `Listening at`.** Its start line is now `<pd> pattern-dump <version> · <address>`; a
+  script that reads the port from it should wait for `[pd] Ready in` and read the `<pd>` line.
+
 ### Added
 
 - **`pd audit` lists the custom properties nothing declares, with their own total.** They stay out of the defect
@@ -24,8 +30,14 @@
 - **Pattern Lab's `hidden: true` hides a component, as `visibility: private` does.** Pattern Dump says once that
   `visibility` is its name for it.
 
+- **`pd dev` starts on a clean screen with a `<pd> pattern-dump <version>` line.** Earlier output stays in the
+  scrollback. `--no-clear-screen` or `dev.clearScreen: false` keeps it; see [`pd dev`](docs/guide/cli.md#pd-dev).
+
 ### Changed
 
+- **`pd dev` labels each line by its source, such as `[sass]` or `[components]`, not `[dev-server]`.** Four labels
+  and `error:` and `warning:` are coloured where Node gives colour; see [What `pd dev` prints](docs/guide/cli.md#what-pd-dev-prints).
+- **On a terminal, a change line ends with 🔥 when the open pages reload.**
 - **A private component's sub-components are left out of folder galleries too.** The Nav Rail and the MCP already
   hid them; one rule now answers "is this private?" everywhere.
 - **`pd -v` and `pd help` answer at once, without loading the dev server.** The rest of Pattern Dump loads only
@@ -47,6 +59,8 @@
 
 - **The workbench's Audit tab now updates its style couplings when a stylesheet is saved.** Custom properties
   declared nowhere no longer stay listed until a reload.
+- **A file saved right after `pd dev` prints `Ready in` is now always seen.** The line came before the watcher
+  had started.
 
 ## 0.10.1 (2026-11-26)
 

@@ -11,6 +11,7 @@ import type { ResolvedConfig } from "./server-config.js";
 import type { DevCardRenderer } from "./social-dev.js";
 import type { SocialCard } from "./storefront/social-images.js";
 import { cardFile, socialDir } from "./storefront/social-images.js";
+import { say } from "@pattern-dump/config/console";
 
 /** Where a project's cards are looked for: its cache, and the committed folder of its site. */
 export function cardDirs(cfg: ResolvedConfig): { cache: string; committed: string } | undefined {
@@ -30,7 +31,7 @@ export async function serveSocialImage(pathname: string, res: ServerResponse, cf
     if (!dev.cardRenderer || named?.hash !== card.hash) return notFound();
     const made = await dev.cardRenderer.render(named);
     if ("problems" in made) {
-      console.error(`[site] ${card.route}:\n${made.problems.map(p => `  - ${p}`).join("\n")}`);
+      say("site", `${card.route}:\n${made.problems.map(p => `  - ${p}`).join("\n")}`, "error");
       res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
       res.end(made.problems.join("\n"));
       return;

@@ -60,7 +60,7 @@ switch (command.kind) {
       version: PD_VERSION,
       ...(command.port !== undefined ? { port: command.port } : {}),
       ...(command.wsPort !== undefined ? { wsPort: command.wsPort } : {}),
-    }, command.configPath)).catch((e: unknown) => {
+    }, command.configPath, command.clearScreen !== undefined ? { clearScreen: command.clearScreen } : {})).catch((e: unknown) => {
       // A port conflict is an everyday situation with a known fix: say so, without a stack trace.
       if (typeof e === "object" && e !== null && (e as { code?: unknown }).code === "EADDRINUSE" && e instanceof Error) {
         console.error(`[pd] ${e.message}`);

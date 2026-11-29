@@ -82,6 +82,33 @@ Starts the workbench with live reload.
 |---|---|
 | `--port <n>` | HTTP port. Default `4000`, or the `PD_PORT` environment variable |
 | `--ws-port <n>` | Live-reload WebSocket port. Default: the HTTP port + 1, or `PD_WS_PORT` |
+| `--no-clear-screen` | Don't clear the terminal at start. Default: `dev.clearScreen` in the config, which is `true`; `--clear-screen` turns the clear back on |
+
+`pd dev` clears the terminal once when it starts, then prints its start line: `<pd> pattern-dump <version>` and
+the address it listens at. Only the visible screen is cleared: earlier output stays in the scrollback. It clears
+only on a terminal, never in a pipe, in CI or with `TERM=dumb`.
+
+### What `pd dev` prints
+
+Each line starts with the label of its source. A change is one line, and it ends with 🔥 when the open pages
+reload.
+
+| Label | Lines |
+|---|---|
+| `[ts]` | Scripts, `globalScripts` and `requireScript`, a package's skipped TypeScript helpers |
+| `[sass]` | Stylesheets, themes, the base layer, `documentBase` |
+| `[components]` | Templates, data, docs, helpers, pattern packages, collisions, render errors |
+| `[reload]` | The watcher itself, a reload with no single source, a config change |
+| `[site]` | Mounts, pages, search, the Website address |
+| `[images]` | Images, symbols, hidden asset folders |
+| `[audit]` | A request that waited; `[audit:timing]` for the verbose timings |
+| `[mcp]` | The MCP address |
+| `[pd]` | The workbench address, `Ready in`, the config, request errors |
+
+On a terminal with colour, `[ts]` is blue, `[sass]` magenta, `[components]` cyan and `[reload]` orange (bright yellow with fewer than 256 colours).
+A warning's text is yellow after its label, and an error's red, with `error:` in bold. On a light background, with 256
+colours or more, each of these colours is a darker one of the same hue, readable on white. Node decides whether there
+is colour, from `FORCE_COLOR`, `NO_COLOR` and the terminal. The 🔥 and the orange appear only on a terminal, not in a pipe that `FORCE_COLOR` colours.
 
 If a port is taken, `pd dev` says which one and exits, with the command to try: another `--port`, or, when the
 live-reload port you chose with `--ws-port` (or `PD_WS_PORT`) is the taken one, another `--ws-port`.

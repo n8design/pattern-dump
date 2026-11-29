@@ -768,6 +768,8 @@ async function handleComponentScss(filePath: string): Promise<void> {
 // Non-fatal by design, so report and carry on rather than returning early.
 function pushCompileErrors(compileErrors: Array<{ file: string; message: string }>): void {
   for (const { file, message } of compileErrors) {
+    // In the terminal as on the Console: the tracker passes the failure up rather than printing it.
+    say("sass", `error: ${basename(file)}: ${message.split("\n")[0]}`, "error");
     hmr.push({
       type: "error",
       scope: "build",

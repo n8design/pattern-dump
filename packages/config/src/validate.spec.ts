@@ -12,6 +12,7 @@ const valid = {
   shell: { brand: { title: "T", logo: { light: "/a.svg", dark: "/b.svg" }, logoAlt: "T", href: "/" } },
   packages: ["pkg-a", { name: "pkg-b", exclude: ["x/**"] }, { name: "pkg-c", styles: false }], exclude: ["drafts/**"],
   build: { outDir: "./site", basePath: "/docs/", audit: false, skipChecks: ["a11y"], workbench: true },
+  dev: { clearScreen: false },
   images: { quality: 75, effort: 4 },
   storefront: {
     pagesDir: "./pages", outDir: "./site-www", host: "docs.localhost", workbenchUrl: "https://workbench.example.com/",
@@ -25,6 +26,12 @@ const storefront = (sf: Record<string, unknown>) => configProblems({ ...valid, s
 describe("configProblems", () => {
   it("accepts every documented option", () => {
     expect(configProblems(valid)).toEqual([]);
+  });
+
+  it("dev.clearScreen: true or false", () => {
+    expect(configProblems({ ...valid, dev: { clearScreen: true } })).toEqual([]);
+    expect(configProblems({ ...valid, dev: { clearScreen: "no" } })).toEqual([expect.stringContaining("dev.clearScreen")]);
+    expect(configProblems({ ...valid, dev: { clear: false } })).toEqual([expect.stringContaining('unknown key "dev.clear"')]);
   });
 
   it("build.skipChecks: a list of the checks pd build may skip", () => {
