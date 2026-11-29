@@ -75,7 +75,13 @@ export function syncPreviewThemes(doc: Document, names: readonly string[], mode:
   const away = !!select && select.value !== select.getAttribute("data-default");
   doc.querySelectorAll<HTMLIFrameElement>(frames).forEach(frame => {
     if (away) frame.style.visibility = "hidden";
-    frame.addEventListener("load", () => apply(frame));
+    frame.addEventListener("load", () => {
+      apply(frame);
+      // A frame whose document is no preview (an error page, say) can't be themed: shown as it is, never left hidden.
+      let preview: Document | null = null;
+      try { preview = frame.contentDocument; } catch { /* not readable */ }
+      if (select && !preview?.body?.hasAttribute("data-component-id")) frame.style.visibility = "";
+    });
     apply(frame);
   });
   if (select) { select.addEventListener("change", all); return; }

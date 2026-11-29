@@ -125,9 +125,11 @@ function dataTable(d: ComponentData, title: string): string {
       + `<thead role="rowgroup"><tr role="row">${head}</tr></thead><tbody role="rowgroup">${rows}</tbody></table></div>`;
   }
   if (!d.columns.length) return `<p>No schema and no sample data.</p>`;
-  const caption = d.columns.length > 1
-    ? `No schema. Sample data from <code>${e(d.file ?? "its data file")}</code> and each variant's data file.`
-    : `No schema. Sample data from <code>${e(d.file ?? "its data file")}</code>.`;
+  // The base's data file, when it has one, and the variants' files that have data.
+  const variantsWithData = d.columns.length - (d.file !== null ? 1 : 0);
+  const caption = d.file === null ? `No schema. Sample data from its variants' data files.`
+    : variantsWithData > 0 ? `No schema. Sample data from <code>${e(d.file)}</code> and each variant's data file.`
+    : `No schema. Sample data from <code>${e(d.file)}</code>.`;
   const head = `<th scope="col" role="columnheader">Key</th>${d.columns.map(c => `<th scope="col" role="columnheader">${e(c.name)}</th>`).join("")}`;
   const rows = d.keys.map(k => `<tr role="row"><th scope="row" role="rowheader"><code>${e(k)}</code></th>${d.columns.map(c =>
     `<td role="cell"><span class="component-cell-label" aria-hidden="true">${e(c.name)}</span> ${k in c.data

@@ -62,6 +62,8 @@ const FILES: Record<string, string> = {
   "src/patterns/molecules/index.md": md({ kiosk: "true" }),
   "src/patterns/molecules/card/card.hbs": `<article class="card card-{{modifier}}"><h2 class="card-title">{{title}}</h2>{{#if action}}{{> atoms-button label=action }}{{/if}}</article>`,
   "src/patterns/molecules/card/card.json": `{ "title": "A card", "action": "Open" }`,
+  "src/patterns/molecules/note/note.hbs": `<p class="note">{{text}}</p>`,
+  "src/patterns/molecules/note/note~alert.json": `{ "text": "Careful" }`,
   "src/patterns/molecules/plain/plain.hbs": `<p class="plain">plain</p>`,
   "src/patterns/molecules/plain/plain.md": md({ kiosk: "false" }),
   "src/patterns/templates/shell/shell.hbs": `<div class="shell">shell</div>`,
@@ -98,7 +100,7 @@ describe("component pages in pd build", () => {
   it("writes the overview, by section, with the coverage line", async () => {
     const html = await out("components");
     expect(html).toContain(`<h1>Components</h1>`);
-    expect(html).toMatch(/5 components have a page: 3 with documentation, 1 with a schema\. 1 of 2 variants have a text of their own\./);
+    expect(html).toMatch(/6 components have a page: 3 with documentation, 1 with a schema\. 1 of 3 variants have a text of their own\./);
     const order = ["Basics", "Molecules", "Templates"].map(t => html.indexOf(`>${t}</h2>`));
     expect(order.every(i => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -147,6 +149,8 @@ describe("component pages in pd build", () => {
     const card = await out("components/card");
     // No schema: the sample data. The included button by its root class, linked to its page.
     expect(card).toContain(`No schema. Sample data from <code>card.json</code>.`);
+    // Data only a variant has: the caption names no data file of the base's.
+    expect(await out("components/note")).toContain(`No schema. Sample data from its variants' data files.`);
     expect(card).toMatch(/<li class="component-anatomy-include"><code class="component-anatomy-class">\.button<\/code> <a href="\/components\/button\/">Button<\/a><\/li>/);
     expect(card).toContain(`<a href="/components/button/">Button</a>`);
   });

@@ -99,5 +99,5 @@ export async function dataOf(id: string, schema: Record<string, unknown> | undef
     const own = await read(discoveryMap.get(vid)?.jsonPath);
     if (own) columns.push({ name: vid.slice(id.length + 1), data: own });
   }
-  return { kind: "sample", file: fileName(entry?.jsonPath), columns, keys: [...new Set(columns.flatMap(c => Object.keys(c.data)))] };
+  return { kind: "sample", file: base ? fileName(entry?.jsonPath) : null, columns, keys: [...new Set(columns.flatMap(c => Object.keys(c.data)))] };
 }
