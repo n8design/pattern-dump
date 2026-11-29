@@ -369,8 +369,9 @@ export interface SiteKiosk {
   /** The groups the overview and the navigation show, in this order: each holds the components it lists by id and
    *  those under its folders (component id prefixes, such as "atoms" or "organisms/cards"); readers see the title,
    *  never a folder name. A component's `kiosk-section:` in its `.md` places it when no section here holds it, in a
-   *  section of that title after these. A component in two sections, or in none while there are sections, stops
-   *  the build. Without any section, every page is in one group, "Components". Each group lists its pages A to Z. */
+   *  section of that title after these. A component in more than one section stops the build; one in none is
+   *  listed last, under "Components" (with sections here, a warning names it). Without any section, that is the
+   *  only group. Each group lists its pages A to Z. */
   sections?: SiteKioskSection[];
   /** More components to curate, by id, beside the `kiosk: true` in `.md` files: for a design system whose files
    *  can't be changed, such as a pattern package. */

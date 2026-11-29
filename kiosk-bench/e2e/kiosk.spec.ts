@@ -53,6 +53,16 @@ test.describe("the navigation", () => {
     await expect(page.locator(".component-crumbs")).not.toContainText(/Atoms|Templates/);
   });
 
+  test("with only the default group, has no group level: one breadcrumb step, no h2 in the overview, links to the overview", async ({ page }) => {
+    await page.goto("/components/swatch/");
+    await expect(page.locator(".component-crumbs li")).toHaveText(["Components"]);
+    await expect(page.locator("a.component-nav-group")).toHaveAttribute("href", "/components/");
+    await page.goto("/components/");
+    await expect(page.locator("h1")).toHaveText("Components");
+    await expect(page.locator(".component-overview h2")).toHaveCount(0);
+    await expect(page.locator(".component-overview .component-list a")).toHaveText(["frame", "Gone", "Old swatch", "Swatch"]);
+  });
+
   test("is a column on a wide page, its summary no control; folded and closed on a narrow one", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/components/swatch/");

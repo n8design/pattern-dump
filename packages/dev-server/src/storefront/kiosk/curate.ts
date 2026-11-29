@@ -9,8 +9,9 @@
 // - Groups by purpose, never by folder (FEAT-KIOSK decision 21): a component's section is the one of site.kiosk.sections
 //   that lists its id or a folder it is in, else `kiosk-section:` in its .md (a section of that title, after the
 //   configured ones, A to Z); its own `kiosk: false` keeps it off every page, whatever the config lists. In two
-//   configured sections, or in none while there are sections, stops the build, naming it. Without any section, one
-//   group, "Components". Every group lists its pages A to Z by title.
+//   configured sections stops the build, naming it. A page in no section is listed last, in a group "Components"
+//   (with sections in the config, a warning names it); without any section that is the only group, and the pages
+//   show no group level (`flat`). Every group lists its pages A to Z by title.
 //
 // From the discovery and the .md files alone, so the pages are known before anything renders (pages.ts).
 
@@ -58,7 +59,11 @@ export interface Curation {
   sections: CuratedSection[];
   /** Every curated component, by id. */
   byId: Map<string, CuratedComponent>;
+  /** The default group is the only one: the overview and the breadcrumb show no group level. */
+  flat: boolean;
   problems: string[];
+  /** What the build says once, without stopping (a `warning: ` prefix for a warning). */
+  notes: string[];
 }
 
 export interface CurateInput {
@@ -143,8 +148,8 @@ export async function curate(input: CurateInput): Promise<Curation> {
   // The configured sections that hold an id: by the id itself, or a folder it is in.
   const configuredOf = (id: string): string[] => [...new Set(config.sections.filter(s => s.components.includes(id)
     || s.folders.map(f => f.replace(/\/+$/, "")).some(f => id === f || id.startsWith(`${f}/`))).map(s => s.title))];
-  const grouped = config.sections.length > 0 || found.some(f => frontmatterString(f.fm, "kiosk-section") !== undefined);
   const ownSections = new Set<string>();
+  const unsectioned: string[] = [];
   for (const { node, fm, text } of found) {
     const id = node.path;
     const own = frontmatterString(fm, "slug");
@@ -167,10 +172,7 @@ export async function curate(input: CurateInput): Promise<Curation> {
       problems.push(`${id} is in more than one section, ${titles.slice(0, -1).join(", ")} and ${titles.at(-1)}: list it in one (site.kiosk.sections)`);
       continue;
     }
-    if (grouped && !configured.length && named === undefined) {
-      problems.push(`${id} has a component page but no section: list it in one of site.kiosk.sections, or give its .md a kiosk-section`);
-      continue;
-    }
+    if (config.sections.length > 0 && !configured.length && named === undefined) unsectioned.push(id);
     const section = configured[0] ?? named ?? DEFAULT_SECTION;
     if (!configured.length && named !== undefined) ownSections.add(named);
     byId.set(id, {
@@ -186,12 +188,15 @@ export async function curate(input: CurateInput): Promise<Curation> {
     if (there !== undefined) problems.push(`${what} would be at ${route}, which is ${there}: move that, or give the component pages another path (site.kiosk.path)`);
   }
 
-  // Groups: the configured sections in their order, then those only a .md names, A to Z; the default one without any.
+  // Groups: the configured sections in their order, then those only a .md names, A to Z, then the default one.
   const configuredTitles = config.sections.map(s => s.title);
-  const titles = grouped ? [...configuredTitles, ...[...ownSections].filter(t => !configuredTitles.includes(t)).sort(collator.compare)] : [DEFAULT_SECTION];
+  const titles = [...configuredTitles, ...[...ownSections].filter(t => !configuredTitles.includes(t)).sort(collator.compare), DEFAULT_SECTION];
   const byTitle = (a: CuratedComponent, b: CuratedComponent): number => collator.compare(a.title, b.title) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const slugger = new Slugger();
   const sections = [...new Set(titles)].map(title => ({ title, components: [...byId.values()].filter(c => c.section === title).sort(byTitle) }))
     .filter(s => s.components.length > 0).map(s => ({ ...s, anchor: slugger.slug(s.title) }));
-  return { path, sections, byId, problems };
+  const notes = unsectioned.length ? [`warning: ${unsectioned.length === 1 ? "1 component page is" : `${unsectioned.length} component pages are`} `
+    + `in no section of site.kiosk.sections, so ${unsectioned.length === 1 ? "it is" : "they are"} listed last, under "${DEFAULT_SECTION}": ${unsectioned.join(", ")}`] : [];
+  const flat = sections.length === 1 && sections[0]!.title === DEFAULT_SECTION;
+  return { path, sections, byId, flat, problems, notes };
 }

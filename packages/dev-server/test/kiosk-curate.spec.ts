@@ -97,7 +97,9 @@ describe("curate", () => {
       "molecules/index.md": "---\nkiosk: true\ntitle: Molecules\n---\n", "molecules/kiwi/kiwi.hbs": "<i>k</i>",
     });
     expect(c.sections.map(s => [s.title, s.anchor, s.components.map(x => x.title)])).toEqual([["Components", "components", ["kiwi", "Mango", "zebra"]]]);
+    expect(c.flat).toBe(true);
     expect(c.problems).toEqual([]);
+    expect(c.notes).toEqual([]);
   });
 
   it("groups by sections of folders, component ids or both, in their order, each A to Z", async () => {
@@ -113,10 +115,9 @@ describe("curate", () => {
     expect(groups(c)).toEqual([["Overlays", ["molecules/dialog", "atoms/tooltip"]], ["Forms", ["atoms/forms/check", "molecules/field", "atoms/forms/input"]]]);
   });
 
-  it("stops at a component in two sections, and at a page in none while sections exist, naming it", async () => {
+  it("stops at a component in more than one section, naming it", async () => {
     const c = await curated({
       "atoms/index.md": "---\nkiosk: true\n---\n", "atoms/forms/input/input.hbs": "<i>i</i>", "atoms/tooltip/tooltip.hbs": "<i>t</i>",
-      "atoms/badge/badge.hbs": "<i>b</i>",
     }, { sections: [
       { title: "Basics", folders: ["atoms/forms"], components: [] },
       { title: "Forms", folders: [], components: ["atoms/forms/input", "atoms/tooltip"] },
@@ -125,10 +126,21 @@ describe("curate", () => {
     ] });
     expect(c.problems).toEqual([
       `site.kiosk.sections[2].components lists "atoms/tooltp", which is no component: did you mean "atoms/tooltip"?`,
-      `atoms/badge has a component page but no section: list it in one of site.kiosk.sections, or give its .md a kiosk-section`,
       `atoms/forms/input is in more than one section, "Basics" and "Forms": list it in one (site.kiosk.sections)`,
       `atoms/tooltip is in more than one section, "Forms", "Overlays" and "Hints": list it in one (site.kiosk.sections)`,
     ]);
+  });
+
+  it("lists the pages in no section last, under Components, and warns naming them when the config has sections", async () => {
+    const c = await curated({
+      "atoms/index.md": "---\nkiosk: true\n---\n", "atoms/input/input.hbs": "<i>i</i>", "atoms/zebra/zebra.hbs": "<i>z</i>",
+      "atoms/badge/badge.hbs": "<i>b</i>", "atoms/dialog/dialog.hbs": "<i>d</i>", "atoms/dialog/dialog.md": "---\nkiosk-section: Overlays\n---\n",
+    }, { sections: [{ title: "Forms", folders: [], components: ["atoms/input"] }] });
+    expect(c.problems).toEqual([]);
+    expect(groups(c)).toEqual([["Forms", ["atoms/input"]], ["Overlays", ["atoms/dialog"]], ["Components", ["atoms/badge", "atoms/zebra"]]]);
+    expect(c.flat).toBe(false);
+    expect(c.notes).toEqual([`warning: 2 component pages are in no section of site.kiosk.sections, so they are listed last, `
+      + `under "Components": atoms/badge, atoms/zebra`]);
   });
 
   it("takes kiosk-section from a component's .md, a new one after the configured; the config wins, and its own kiosk: false over both", async () => {
@@ -147,13 +159,15 @@ describe("curate", () => {
     expect(c.byId.has("atoms/off")).toBe(false);
   });
 
-  it("with only kiosk-section in .md files, stops at a page without one", async () => {
+  it("with only kiosk-section in .md files, lists a page without one last, under Components, without a warning", async () => {
     const c = await curated({
       "atoms/index.md": "---\nkiosk: true\n---\n",
       "atoms/dialog/dialog.hbs": "<i>d</i>", "atoms/dialog/dialog.md": "---\nkiosk-section: Overlays\n---\n",
       "atoms/badge/badge.hbs": "<i>b</i>",
     });
-    expect(c.problems).toEqual([`atoms/badge has a component page but no section: list it in one of site.kiosk.sections, or give its .md a kiosk-section`]);
+    expect(c.problems).toEqual([]);
+    expect(groups(c)).toEqual([["Overlays", ["atoms/dialog"]], ["Components", ["atoms/badge"]]]);
+    expect(c.notes).toEqual([]);
   });
 
   it("asks for both layouts, naming the one the skin lacks", async () => {
