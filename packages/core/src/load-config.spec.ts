@@ -1,10 +1,10 @@
 // loadConfig validates what it loads, for a .json and a .ts config alike.
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadConfig } from "./index.js";
+import { loadConfig, runDev } from "./index.js";
 import { save } from "../../../test-support/save.js";
 
 let dir = "";
@@ -87,5 +87,21 @@ describe("loadConfig", () => {
     const root = await project("no-manifest", "pattern-dump.config.ts", `export default { outDir: "./dist" };`);
     await save(join(root, "package.json"), JSON.stringify({ name: "site" }));
     expect((await loadConfig(root)).patternsDir).toBe("./src/patterns");
+  });
+});
+
+describe("runDev with a config that fails validation", () => {
+  it("prints the config's warnings before the error, as they often explain it", async () => {
+    // storefront.title gives a warning (its new name is site.title); the unknown key then fails validation.
+    const root = await project("warn-then-fail", "pattern-dump.config.json",
+      JSON.stringify({ outDir: "o", storefront: { title: "T" }, overview: false }));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(runDev(root, {}, undefined, { clearScreen: false })).rejects.toMatchObject({ name: "ConfigError" });
+      expect(warn.mock.calls.map(c => String(c[0])))
+        .toEqual(["[pd] warning: pattern-dump.config.json: storefront.title is now site.title"]);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

@@ -24,8 +24,15 @@ export async function runDev(
 ): Promise<void> {
   // pd dev starts on a clean screen (on a terminal only; earlier output stays in the scrollback), unless
   // --no-clear-screen or dev.clearScreen: false says not to. The config decides, so its warnings wait for the clear.
+  // A config that fails validation never clears: its warnings are printed before the error, which they often explain.
   const warnings: string[] = [];
-  const config = await loadConfig(root, configPath, line => { warnings.push(line); });
+  let config: PatternDumpConfig;
+  try {
+    config = await loadConfig(root, configPath, line => { warnings.push(line); });
+  } catch (e) {
+    for (const line of warnings) sayWarning(line);
+    throw e;
+  }
   if (dev.clearScreen ?? config.dev?.clearScreen ?? true) clearScreen();
   for (const line of warnings) sayWarning(line);
   // The start line's brand colour needs the terminal's background: asked once, of a terminal with colour only.
