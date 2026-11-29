@@ -236,6 +236,11 @@ export async function startDevServer(
     themesDir, defaultTheme,
     swatchSlots,
   } = cfg;
+  // pd dev's start line comes first, before what the start finds (packages, SCSS, collisions): with the port it asks
+  // for, which it binds or stops on. A server asked for any free port (0) knows its address only once bound.
+  const startLine = opts.live !== false && opts.startLine === true;
+  const startLineNow = startLine && port !== 0;
+  if (startLineNow) console.log(brand(opts.version ?? "0.0.0-dev", `http://127.0.0.1:${port}`, terminal(process.stdout), opts.theme));
   // Said from what the watcher will watch (watch-roots.ts), so the line cannot claim what it does not do.
   const watchedFolders = Object.values(watchedRoots(cfg)).flat().map(r => typeof r === "string" ? r : "dir" in r ? r.dir : r.scope);
   for (const p of cfg.packages) {
@@ -447,10 +452,10 @@ export async function startDevServer(
   });
   const actualPort = (httpServer.address() as import("node:net").AddressInfo).port;
   httpPort = actualPort;
-  // pd dev's start line names PD, its version and the address, `<pd>` in the brand colour on a terminal; pd mcp,
-  // pd build and pd social run this server too, and say where it listens.
-  if (live && opts.startLine) console.log(brand(opts.version ?? "0.0.0-dev", `http://127.0.0.1:${actualPort}`, terminal(process.stdout), opts.theme));
-  else say("pd", `Listening at http://127.0.0.1:${actualPort}`);
+  // pd dev's start line names PD, its version and the address, `<pd>` in the brand colour on a terminal (above, or
+  // here for port 0); pd mcp, pd build and pd social run this server too, and say where it listens.
+  if (startLine && !startLineNow) console.log(brand(opts.version ?? "0.0.0-dev", `http://127.0.0.1:${actualPort}`, terminal(process.stdout), opts.theme));
+  else if (!startLine) say("pd", `Listening at http://127.0.0.1:${actualPort}`);
   // Where to open it, for a person reading the terminal (pd dev only; pd build runs this server too). The
   // storefront and the workbench are told apart by host name, so these are the addresses to use, not 127.0.0.1.
   if (live) {
