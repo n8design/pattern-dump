@@ -25,6 +25,10 @@
   [Declared navigations](docs/guide/storefront.md#declared-navigations).
 - **Skin authors: such an entry has both `route` and `children`.** A template that treats "has children" as "a group
   without a link" shows it without its link.
+- **A component can be marked `status: removed`: no longer shipped, still documented.** Pattern Lab's `state:` is read
+  into `status:`; see [Status](docs/guide/authoring.md#status).
+- **Pattern Lab's `hidden: true` hides a component, as `visibility: private` does.** Pattern Dump says once that
+  `visibility` is its name for it.
 
 - **`pd dev` starts on a clean screen with a `<pd> pattern-dump <version>` line.** Earlier output stays in the
   scrollback. `--no-clear-screen` or `dev.clearScreen: false` keeps it; see [`pd dev`](docs/guide/cli.md#pd-dev).
@@ -34,6 +38,8 @@
 - **`pd dev` labels each line by its source, such as `[sass]` or `[components]`, not `[dev-server]`.** Four labels
   and `error:` and `warning:` are coloured where Node gives colour; see [What `pd dev` prints](docs/guide/cli.md#what-pd-dev-prints).
 - **On a terminal, a change line ends with 🔥 when the open pages reload.**
+- **A private component's sub-components are left out of folder galleries too.** The Nav Rail and the MCP already
+  hid them; one rule now answers "is this private?" everywhere.
 - **`pd -v` and `pd help` answer at once, without loading the dev server.** The rest of Pattern Dump loads only
   for the commands that run it.
 - **A `var()` with a fallback no longer warns that its property is undeclared.** `var(--x, 30rem)` is an API

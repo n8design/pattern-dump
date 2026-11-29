@@ -4,8 +4,8 @@
 // the point of this file, not a formality.
 
 import { describe, it, expect } from "vitest";
-import type { TreeNode } from "@pattern-dump/contracts";
-import { extractFolderPaths, buildSidebarHtml, isEffectivelyPrivate, buildNodeHtml, isEffectivelyPackage, hasPackageComponents, buildRailHtml, splitSiteRoots } from "./tree-util.js";
+import { isPrivateNode, type TreeNode } from "@pattern-dump/contracts";
+import { extractFolderPaths, buildSidebarHtml, buildNodeHtml, isEffectivelyPackage, hasPackageComponents, buildRailHtml, splitSiteRoots } from "./tree-util.js";
 
 const leaf = (path: string, title = path, extra: Partial<TreeNode> = {}): TreeNode =>
   ({ path, title, kind: "component", ...extra }) as TreeNode;
@@ -28,9 +28,9 @@ describe("extractFolderPaths", () => {
   });
 });
 
-describe("isEffectivelyPrivate", () => {
+describe("isPrivateNode, as the rail evaluates each node", () => {
   it("is true for an explicitly private node", () => {
-    expect(isEffectivelyPrivate(leaf("x", "x", { visibility: "private" }))).toBe(true);
+    expect(isPrivateNode(leaf("x", "x", { visibility: "private" }))).toBe(true);
   });
 
   it("is true for a group whose every descendant is private — empty-parent hiding", () => {
@@ -38,12 +38,12 @@ describe("isEffectivelyPrivate", () => {
       leaf("g/a", "a", { visibility: "private" }),
       leaf("g/b", "b", { visibility: "private" }),
     ]);
-    expect(isEffectivelyPrivate(g)).toBe(true);
+    expect(isPrivateNode(g)).toBe(true);
   });
 
   it("is false for a group with even one public descendant", () => {
     const g = folder("g", [leaf("g/a", "a", { visibility: "private" }), leaf("g/b")]);
-    expect(isEffectivelyPrivate(g)).toBe(false);
+    expect(isPrivateNode(g)).toBe(false);
   });
 
   // A public component that OWNS only private sub-components is itself public. It used to inherit
@@ -54,8 +54,8 @@ describe("isEffectivelyPrivate", () => {
     const owner = leaf("molecules/search-field", "Search field", {
       children: [leaf("molecules/search-field/input", "Input", { visibility: "private" })],
     });
-    expect(isEffectivelyPrivate(owner)).toBe(false);
-    expect(isEffectivelyPrivate(folder("molecules", [owner]))).toBe(false);
+    expect(isPrivateNode(owner)).toBe(false);
+    expect(isPrivateNode(folder("molecules", [owner]))).toBe(false);
   });
 });
 

@@ -27,6 +27,7 @@ import type { ProjectGraph } from "./graph/build.js";
 import { relationshipsOf } from "./graph/queries.js";
 import { aggregateRequires } from "./requires.js";
 import { frontmatterString, readFrontmatter } from "./frontmatter.js";
+import { statusOf } from "./component-meta.js";
 
 /** A component's title as the Inspector shows it: its .md `title:`, else `name` (the last segment of its id). */
 export function titleFromMd(rawMd: string, name: string): string {
@@ -74,8 +75,7 @@ export async function buildComponentDetail(
       const fm = readFrontmatter(rawMd);
       title = frontmatterString(fm, "title") ?? name;
       description = frontmatterString(fm, "description") ?? "";
-      const sv = frontmatterString(fm, "status");
-      if (sv === "stable" || sv === "deprecated" || sv === "draft") status = sv;
+      status = statusOf(fm);
       deprecatedUse = frontmatterString(fm, "deprecated-use");
     } catch { /* no .md */ }
   }

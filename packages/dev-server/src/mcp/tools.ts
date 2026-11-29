@@ -4,9 +4,9 @@
 
 import { isAbsolute, resolve } from "node:path";
 import {
-  COMPONENT_ROLES, GRAPH_VERSION, buildAuditRollup,
+  COMPONENT_ROLES, GRAPH_VERSION, buildAuditRollup, privateComponentIds,
   type ChecksAnswer, type ComponentTree, type ComponentsAnswer, type ComponentNode, type DiagnosticsGraph, type DiscoveryMap,
-  type McpToolName, type TreeNode,
+  type McpToolName,
 } from "@pattern-dump/contracts";
 import type { ProjectGraph } from "../graph/build.js";
 import { affectedOf, blastRadiusOf, contractOf, ownershipOf, usageOf } from "../graph/answers.js";
@@ -117,20 +117,6 @@ function stringsArg(args: Record<string, unknown>, key: string): string[] {
   return v as string[];
 }
 
-/** Every component id the workbench hides: one marked private, and everything in a private folder. */
-function privateIds(tree: ComponentTree): Set<string> {
-  const out = new Set<string>();
-  const walk = (nodes: TreeNode[], hidden: boolean): void => {
-    for (const n of nodes) {
-      const h = hidden || n.visibility === "private";
-      if (n.kind === "component" && h) out.add(n.path);
-      walk(n.children ?? [], h);
-    }
-  };
-  walk(tree.roots, false);
-  return out;
-}
-
 /** Answer tool `name` with `args`. An unknown id throws UnknownIdError, wrong arguments McpParamsError. */
 export async function callTool(name: string, args: Record<string, unknown>, source: McpSource): Promise<unknown> {
   const unknownKeys = (allowed: string[]): void => {
@@ -144,7 +130,7 @@ export async function callTool(name: string, args: Record<string, unknown>, sour
       const origin = stringArg(args, "origin", false);
       if (role !== undefined && !(COMPONENT_ROLES as readonly string[]).includes(role)) throw new McpParamsError(`"role" must be one of ${COMPONENT_ROLES.join(", ")}`);
       const [graph, tree] = await Promise.all([source.graph(), source.tree()]);
-      const hidden = privateIds(tree);
+      const hidden = privateComponentIds(tree.roots);
       const variants = new Map<string, string[]>();
       for (const n of graph.nodes.values()) if (n.kind === "variant") variants.set(n.of, [...variants.get(n.of) ?? [], n.id.slice("variant:".length)]);
       const components = [...graph.nodes.values()].filter((n): n is ComponentNode => n.kind === "component")

@@ -7,7 +7,7 @@
 
 // ---- Component model (renderer-internal types) ----
 export type Visibility = "public" | "private";
-export type Status = "draft" | "stable" | "deprecated";
+export type Status = "draft" | "stable" | "deprecated" | "removed";
 
 /** Flat partial reference used in templates: `<category>-<name>`, e.g. "atoms-button". */
 export type FlatPartialName = string;

@@ -43,7 +43,7 @@ import { handleMcpHttp, mcpEndpoint } from "./mcp/http.js";
 /** A script with no entry point: a 404 that names where it was looked for, never stored. */
 import { buildShellHtml, json, mimeType, serveFile, servesShell, workbenchTitle } from "./http-utils.js";
 import { auditedComponentIds, baseComponentIds } from "./discovery-index.js";
-import { buildComponentTree } from "./component-tree.js";
+import { buildComponentTree, type TreeNotes } from "./component-tree.js";
 import { buildComponentDetail, previewTitle } from "./detail.js";
 import { buildFolderOverview } from "./overview.js";
 import { buildPreviewDocument, normalizeAssetRefs } from "./preview-document.js";
@@ -92,6 +92,21 @@ export const TEST_SETTLE_ROUTE = "/_pd/__test/settle";
 
 /** The storefront notes a server has printed (pd dev), so each is printed once. */
 const printedNotes = new WeakMap<RouteContext, Set<string>>();
+
+/** The servers that have said `hidden: true` is read as `visibility: private`: once per server, for the project. */
+const hiddenSaid = new WeakSet<RouteContext>();
+
+/** What a tree build of this server reports (component-tree.ts, TreeNotes): the first Pattern Lab `hidden: true`. */
+function treeNotesFor(ctx: RouteContext): TreeNotes {
+  return {
+    patternLabHidden: mdPath => {
+      if (hiddenSaid.has(ctx)) return;
+      hiddenSaid.add(ctx);
+      say("components", `${createDisplayPath(ctx.cfg.cwd, ctx.cfg.packages)(mdPath)}: "hidden: true" is read as `
+        + `"visibility: private", Pattern Dump's name for it (said once for the project, other files may use it too).`);
+    },
+  };
+}
 
 /** Per server, the storefront's page model as last read (pages-cache.ts). */
 const pagesCaches = new WeakMap<RouteContext, PagesCache>();
@@ -155,7 +170,7 @@ export function mcpHandlerFor(ctx: RouteContext): McpHandler {
     return {
       graph: async () => currentGraph(ctx, await discovery()),
       discoveryMap: async () => (await discovery()).discoveryMap,
-      tree: async () => buildComponentTree(cfg.patternDirs, cfg.overviewsEnabled, (await discovery()).discoveryMap),
+      tree: async () => buildComponentTree(cfg.patternDirs, cfg.overviewsEnabled, (await discovery()).discoveryMap, treeNotesFor(ctx)),
       audit: async () => {
         const slices = await state.audit.peek();
         if (slices) return { graph: assembleGraph([...slices.values()].map(s => s.audit)), from: "workbench" as const };
@@ -624,7 +639,7 @@ async function routeRequest(
     // --- JSON API ---
     if (pathname === PD_ROUTES.tree) {
       const discovery = await currentDiscovery(state, patternRoots);
-      const tree = await buildComponentTree(patternDirs, overviewsEnabled, discovery.discoveryMap);
+      const tree = await buildComponentTree(patternDirs, overviewsEnabled, discovery.discoveryMap, treeNotesFor(ctx));
       json(res, 200, tree satisfies ComponentTree);
       return;
     }

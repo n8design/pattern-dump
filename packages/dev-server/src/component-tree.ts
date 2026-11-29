@@ -9,12 +9,13 @@
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type {
-  ComponentStatus, ComponentTree, DiscoveryMap, LayoutMode, TreeNode,
+import {
+  privateComponentIds, type ComponentStatus, type ComponentTree, type DiscoveryMap, type LayoutMode, type TreeNode,
 } from "@pattern-dump/contracts";
 import { resolveLayoutMode } from "./layout-mode.js";
 import { readFolderFile, type PatternDirs } from "./pattern-dirs.js";
-import { frontmatterString, readFrontmatter, type FrontmatterValue } from "./frontmatter.js";
+import { frontmatterString, readFrontmatter } from "./frontmatter.js";
+import { componentVisibilityOf, statusOf, visibilityOf } from "./component-meta.js";
 import { orderSiblings, parseOrder, type Orderable, type OrderSpec } from "./tree-order.js";
 
 /** Return all direct child path strings for a given parent path from a flat id list. */
@@ -49,43 +50,45 @@ function orderOf(md: string | null): OrderSpec | undefined {
   return md === null ? undefined : parseOrder(readFrontmatter(md)["order"]);
 }
 
-/** `visibility:` from a file's frontmatter, when it is one of the two values. */
-function visibilityOf(fm: Record<string, FrontmatterValue>): "public" | "private" | undefined {
-  const v = frontmatterString(fm, "visibility");
-  return v === "public" || v === "private" ? v : undefined;
-}
-
-/** True when this node or anything beneath it is a component not marked private, and not inside a private
- *  folder. The same set a folder overview lists (publicComponents), so the two cannot disagree. */
+/** True when this node or anything beneath it is a public component (isPrivateNode, contracts). The same set a
+ *  folder overview lists (publicComponents), so the two cannot disagree. */
 export function hasPublicComponent(node: TreeNode): boolean {
   return publicComponents(node, false).length > 0;
 }
 
-/** The public components in a node's subtree, in tree order (pre-order). A private component is left out (its
- *  own sub-components are not), and so is everything in a private folder beneath `node`; `node` itself counts as
- *  open (unless `open` is false), so a private folder's own gallery lists its components. */
+/** The public components in a node's subtree, in tree order (pre-order), by the one private rule (isPrivateNode,
+ *  contracts): a private component is left out with its sub-components, and so is everything in a private folder
+ *  beneath `node`. A group `node` itself counts as open (unless `open` is false), so a private folder's own gallery
+ *  lists its components. */
 export function publicComponents(node: TreeNode, open = true): TreeNode[] {
+  const hidden = open && node.kind === "group" ? privateComponentIds(node.children ?? []) : privateComponentIds([node]);
   const out: TreeNode[] = [];
-  const walk = (n: TreeNode, top: boolean): void => {
-    if (n.kind === "group" && n.visibility === "private" && !top) return;
-    if (n.kind === "component" && n.visibility !== "private") out.push(n);
-    n.children?.forEach(c => walk(c, false));
+  const walk = (n: TreeNode): void => {
+    if (n.kind === "component" && !hidden.has(n.path)) out.push(n);
+    n.children?.forEach(walk);
   };
-  walk(node, open);
+  walk(node);
   return out;
+}
+
+/** What the tree build reports as it reads: each component `.md` whose `hidden: true` (Pattern Lab's) was read as
+ *  `visibility: private`. */
+export interface TreeNotes {
+  patternLabHidden?: (mdPath: string) => void;
 }
 
 export async function buildComponentTree(
   patternsDir: PatternDirs,
   overviewsEnabled: boolean,
-  discoveryMap: DiscoveryMap
+  discoveryMap: DiscoveryMap,
+  notes: TreeNotes = {}
 ): Promise<ComponentTree> {
   const baseIds = [...discoveryMap.keys()].filter(id => !id.includes("~"));
   const categories = [...new Set(baseIds.map(id => id.split("/")[0]))];
   const built: BuiltNode[] = [];
   for (const cat of categories) {
     const catIds = baseIds.filter(id => id === cat || id.startsWith(`${cat}/`));
-    const node = await buildTreeNodeFromMap(cat, catIds, patternsDir, overviewsEnabled, discoveryMap);
+    const node = await buildTreeNodeFromMap(cat, catIds, patternsDir, overviewsEnabled, discoveryMap, notes);
     if (node) built.push(node);
   }
   const rootOrder = orderOf(await readFolderFile(patternsDir, "index.md"));
@@ -102,7 +105,7 @@ export async function buildSubtree(
   const ids = [...discoveryMap.keys()]
     .filter(id => !id.includes("~") && (id === folderPath || id.startsWith(`${folderPath}/`)));
   if (ids.length === 0) return null;
-  return (await buildTreeNodeFromMap(folderPath, ids, patternsDir, true, discoveryMap))?.node ?? null;
+  return (await buildTreeNodeFromMap(folderPath, ids, patternsDir, true, discoveryMap, {}))?.node ?? null;
 }
 
 interface BuiltNode extends Orderable {
@@ -114,7 +117,8 @@ async function buildTreeNodeFromMap(
   idsUnderPath: string[],
   patternsDir: PatternDirs,
   overviewsEnabled: boolean,
-  discoveryMap: DiscoveryMap
+  discoveryMap: DiscoveryMap,
+  notes: TreeNotes
 ): Promise<BuiltNode | null> {
   const name = nodePath.split("/").pop()!;
   if (name.startsWith(".")) return null;
@@ -132,9 +136,10 @@ async function buildTreeNodeFromMap(
     if (md !== null) {
       const fm = readFrontmatter(md);
       title = frontmatterString(fm, "title") ?? title;
-      const sv = frontmatterString(fm, "status");
-      if (sv === "stable" || sv === "deprecated" || sv === "draft") status = sv;
-      visibility = visibilityOf(fm);
+      status = statusOf(fm);
+      const seen = componentVisibilityOf(fm);
+      visibility = seen.visibility;
+      if (seen.fromHidden) notes.patternLabHidden?.(entry.mdPath);
       const o = parseOrder(fm["order"]);
       if (o && "weight" in o) weight = o.weight;
     }
@@ -147,7 +152,7 @@ async function buildTreeNodeFromMap(
   const built: BuiltNode[] = [];
   for (const childPath of directChildPaths(nodePath, idsUnderPath)) {
     const childIds = idsUnderPath.filter(id => id === childPath || id.startsWith(`${childPath}/`));
-    const child = await buildTreeNodeFromMap(childPath, childIds, patternsDir, overviewsEnabled, discoveryMap);
+    const child = await buildTreeNodeFromMap(childPath, childIds, patternsDir, overviewsEnabled, discoveryMap, notes);
     if (child) built.push(child);
   }
   const children = orderSiblings(built, folderOrder && "list" in folderOrder ? folderOrder.list : undefined)
