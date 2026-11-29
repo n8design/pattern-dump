@@ -226,8 +226,9 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
 
   // The intro: breadcrumb, title and status, theme control, default example, notices, lead.
   const sectionAnchor = curation.sections.find(s => s.title === cur.section)?.anchor ?? "";
+  // With only the default group there is no group level: the overview is the one step.
   const crumbs = `<nav class="component-crumbs" aria-label="Breadcrumb"><ol><li><a href="${a(curation.path)}">Components</a></li>`
-    + `<li><a href="${a(`${curation.path}#${sectionAnchor}`)}">${e(cur.section)}</a></li></ol></nav>`;
+    + `${curation.flat ? "" : `<li><a href="${a(`${curation.path}#${sectionAnchor}`)}">${e(cur.section)}</a></li>`}</ol></nav>`;
   const notices: string[] = [];
   if (cur.status === "deprecated" || cur.status === "removed") {
     const what = cur.status === "removed" ? "Removed: no longer shipped, documented until it is deleted." : "Deprecated: it still works, but don't use it in new work.";
@@ -259,7 +260,8 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
 /** What the overview's coverage line counts (decision 4, FEAT-KIOSK "Overview"). */
 export interface Coverage { components: number; withMd: number; withSchema: number; variants: number; variantsWithMd: number }
 
-/** The overview: its h1, the coverage line, then each group with its components (FINDINGS-kiosk-1.0 item 10). */
+/** The overview: its h1, the coverage line, then each group with its components (FINDINGS-kiosk-1.0 item 10); with only
+ *  the default group, its list without a heading. */
 export function overviewMarkup(curation: Curation, coverage: Coverage, describe: (c: CuratedComponent) => string | null): { html: string; headings: PageHeading[] } {
   const headings: PageHeading[] = [];
   const n = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
@@ -267,14 +269,15 @@ export function overviewMarkup(curation: Curation, coverage: Coverage, describe:
     + `${coverage.withSchema} with a schema. ${coverage.variantsWithMd} of ${n(coverage.variants, "variant has", "variants have")} a text of their own.`;
   const groups = curation.sections.map(s => {
     const anchor = s.anchor;
-    headings.push({ level: 2, text: s.title, anchor });
+    if (!curation.flat) headings.push({ level: 2, text: s.title, anchor });
     const items = s.components.map(c => {
       const d = describe(c);
       return `<li><a href="${a(c.route)}" data-status="${a(c.status)}">${e(c.title)}</a> `
         + `<span class="component-status"><span class="component-visually-hidden">Status: </span>${e(STATUS_TEXT[c.status] ?? c.status)}</span>`
         + `${d ? ` <span class="component-description">${e(d)}</span>` : ""}</li>`;
     }).join("");
-    return `<section><h2 id="${a(anchor)}">${e(s.title)}</h2><ul class="component-list">${items}</ul></section>`;
+    const list = `<ul class="component-list">${items}</ul>`;
+    return curation.flat ? list : `<section><h2 id="${a(anchor)}">${e(s.title)}</h2>${list}</section>`;
   }).join("");
   return { html: `<article class="component-overview"><h1>Components</h1><p class="component-coverage">${e(line)}</p>${groups}</article>`, headings };
 }

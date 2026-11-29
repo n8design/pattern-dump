@@ -87,14 +87,87 @@ describe("curate", () => {
     expect(c.byId.size).toBe(0);
   });
 
-  it("groups by the configured sections, then the rest by top-level folder, each with its anchor", async () => {
+  // FEAT-KIOSK decision 21: the navigation groups by purpose, never by folder.
+  const groups = (c: Awaited<ReturnType<typeof curated>>) => c.sections.map(s => [s.title, s.components.map(x => x.id)]);
+
+  it("without sections, puts every page in one Components group, A to Z by title, with no folder name", async () => {
     const c = await curated({
-      "atoms/index.md": "---\nkiosk: true\ntitle: Atoms\n---\n", "atoms/a/a.hbs": "<i>a</i>", "atoms/forms/f/f.hbs": "<i>f</i>",
-      "molecules/index.md": "---\nkiosk: true\n---\n", "molecules/m/m.hbs": "<i>m</i>",
-    }, { sections: [{ title: "Forms", folders: ["atoms/forms/"] }] });
-    expect(c.sections.map(s => [s.title, s.anchor, s.components.map(x => x.id)])).toEqual([
-      ["Forms", "forms", ["atoms/forms/f"]], ["Atoms", "atoms", ["atoms/a"]], ["Molecules", "molecules", ["molecules/m"]],
+      "atoms/index.md": "---\nkiosk: true\ntitle: Atoms\n---\n",
+      "atoms/zebra/zebra.hbs": "<i>z</i>", "atoms/apple/apple.hbs": "<i>a</i>", "atoms/apple/apple.md": "---\ntitle: Mango\n---\n",
+      "molecules/index.md": "---\nkiosk: true\ntitle: Molecules\n---\n", "molecules/kiwi/kiwi.hbs": "<i>k</i>",
+    });
+    expect(c.sections.map(s => [s.title, s.anchor, s.components.map(x => x.title)])).toEqual([["Components", "components", ["kiwi", "Mango", "zebra"]]]);
+    expect(c.flat).toBe(true);
+    expect(c.problems).toEqual([]);
+    expect(c.notes).toEqual([]);
+  });
+
+  it("groups by sections of folders, component ids or both, in their order, each A to Z", async () => {
+    const c = await curated({
+      "atoms/index.md": "---\nkiosk: true\n---\n", "atoms/forms/input/input.hbs": "<i>i</i>", "atoms/forms/check/check.hbs": "<i>c</i>",
+      "atoms/tooltip/tooltip.hbs": "<i>t</i>",
+      "molecules/index.md": "---\nkiosk: true\n---\n", "molecules/dialog/dialog.hbs": "<i>d</i>", "molecules/field/field.hbs": "<i>f</i>",
+    }, { sections: [
+      { title: "Overlays", folders: [], components: ["molecules/dialog", "atoms/tooltip"] },
+      { title: "Forms", folders: ["atoms/forms/"], components: ["molecules/field"] },
+    ] });
+    expect(c.problems).toEqual([]);
+    expect(groups(c)).toEqual([["Overlays", ["molecules/dialog", "atoms/tooltip"]], ["Forms", ["atoms/forms/check", "molecules/field", "atoms/forms/input"]]]);
+  });
+
+  it("stops at a component in more than one section, naming it", async () => {
+    const c = await curated({
+      "atoms/index.md": "---\nkiosk: true\n---\n", "atoms/forms/input/input.hbs": "<i>i</i>", "atoms/tooltip/tooltip.hbs": "<i>t</i>",
+    }, { sections: [
+      { title: "Basics", folders: ["atoms/forms"], components: [] },
+      { title: "Forms", folders: [], components: ["atoms/forms/input", "atoms/tooltip"] },
+      { title: "Overlays", folders: [], components: ["atoms/tooltip", "atoms/tooltp"] },
+      { title: "Hints", folders: ["atoms/tooltip"], components: [] },
+    ] });
+    expect(c.problems).toEqual([
+      `site.kiosk.sections[2].components lists "atoms/tooltp", which is no component: did you mean "atoms/tooltip"?`,
+      `atoms/forms/input is in more than one section, "Basics" and "Forms": list it in one (site.kiosk.sections)`,
+      `atoms/tooltip is in more than one section, "Forms", "Overlays" and "Hints": list it in one (site.kiosk.sections)`,
     ]);
+  });
+
+  it("lists the pages in no section last, under Components, and warns naming them when the config has sections", async () => {
+    const c = await curated({
+      "atoms/index.md": "---\nkiosk: true\n---\n", "atoms/input/input.hbs": "<i>i</i>", "atoms/zebra/zebra.hbs": "<i>z</i>",
+      "atoms/badge/badge.hbs": "<i>b</i>", "atoms/dialog/dialog.hbs": "<i>d</i>", "atoms/dialog/dialog.md": "---\nkiosk-section: Overlays\n---\n",
+    }, { sections: [{ title: "Forms", folders: [], components: ["atoms/input"] }] });
+    expect(c.problems).toEqual([]);
+    expect(groups(c)).toEqual([["Forms", ["atoms/input"]], ["Overlays", ["atoms/dialog"]], ["Components", ["atoms/badge", "atoms/zebra"]]]);
+    expect(c.flat).toBe(false);
+    expect(c.notes).toEqual([`warning: 2 component pages are in no section of site.kiosk.sections, so they are listed last, `
+      + `under "Components": atoms/badge, atoms/zebra`]);
+  });
+
+  it("takes kiosk-section from a component's .md, a new one after the configured; the config wins, and its own kiosk: false over both", async () => {
+    const c = await curated({
+      "atoms/index.md": "---\nkiosk: true\n---\n",
+      "atoms/dialog/dialog.hbs": "<i>d</i>", "atoms/dialog/dialog.md": "---\nkiosk-section: Overlays\n---\n",
+      "atoms/input/input.hbs": "<i>i</i>", "atoms/input/input.md": "---\nkiosk-section: Forms\n---\n",
+      "atoms/tooltip/tooltip.hbs": "<i>t</i>", "atoms/tooltip/tooltip.md": "---\nkiosk-section: Text\n---\n",
+      "atoms/badge/badge.hbs": "<i>b</i>", "atoms/badge/badge.md": "---\nkiosk-section: Data\n---\n",
+      "atoms/hidden/hidden.hbs": "<i>h</i>", "atoms/hidden/hidden.md": "---\nkiosk: false\nkiosk-section: Forms\n---\n",
+      "atoms/off/off.hbs": "<i>o</i>", "atoms/off/off.md": "---\nkiosk: false\n---\n",
+    }, { components: ["atoms/off"], sections: [{ title: "Forms", folders: [], components: ["atoms/tooltip", "atoms/hidden", "atoms/off"] }] });
+    expect(c.problems).toEqual([]);
+    expect(groups(c)).toEqual([["Forms", ["atoms/input", "atoms/tooltip"]], ["Data", ["atoms/badge"]], ["Overlays", ["atoms/dialog"]]]);
+    expect(c.byId.has("atoms/hidden")).toBe(false);
+    expect(c.byId.has("atoms/off")).toBe(false);
+  });
+
+  it("with only kiosk-section in .md files, lists a page without one last, under Components, without a warning", async () => {
+    const c = await curated({
+      "atoms/index.md": "---\nkiosk: true\n---\n",
+      "atoms/dialog/dialog.hbs": "<i>d</i>", "atoms/dialog/dialog.md": "---\nkiosk-section: Overlays\n---\n",
+      "atoms/badge/badge.hbs": "<i>b</i>",
+    });
+    expect(c.problems).toEqual([]);
+    expect(groups(c)).toEqual([["Overlays", ["atoms/dialog"]], ["Components", ["atoms/badge"]]]);
+    expect(c.notes).toEqual([]);
   });
 
   it("asks for both layouts, naming the one the skin lacks", async () => {

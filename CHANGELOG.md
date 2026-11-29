@@ -14,6 +14,10 @@
   `site.kiosk`; see [Component pages](docs/guide/storefront.md#component-pages).
 - **A component's `.md` has a model for its documentation: a lead and five fixed sections.** See
   [Documentation for component pages](docs/guide/authoring.md#documentation-for-component-pages).
+- **Component pages group by purpose, never by folder.** Without `site.kiosk.sections` they are one "Components"
+  list, A to Z; see [Component pages](docs/guide/storefront.md#component-pages).
+- **A section lists folders, component ids or both, and a component's `.md` can name its own.** `kiosk-section:`
+  places it. A page in more than one section stops `pd build`; one in none is listed last, under "Components".
 - **The starter's skin has the layouts for component pages.** Its config names `site.kiosk`, commented out.
 - **The Nav Rail can hide deprecated components, and shows removed ones only when asked.** Both entries say their
   status in words.

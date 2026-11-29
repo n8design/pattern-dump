@@ -75,7 +75,8 @@ const CONFIG = {
   themes: { dir: "./themes", default: "light" },
   site: {
     pagesDir: "./pages", outDir: "./site", url: "https://kiosk.example.test/", workbenchUrl: "https://workbench.example.test/",
-    kiosk: { path: "/components/", sections: [{ title: "Basics", folders: ["atoms"] }], components: ["templates/shell"] },
+    kiosk: { path: "/components/", sections: [{ title: "Basics", folders: ["atoms"] }, { title: "Patterns", folders: ["molecules"], components: ["templates/shell"] }],
+      components: ["templates/shell"] },
   },
 };
 
@@ -101,7 +102,7 @@ describe("component pages in pd build", () => {
     const html = await out("components");
     expect(html).toContain(`<h1>Components</h1>`);
     expect(html).toMatch(/6 components have a page: 3 with documentation, 1 with a schema\. 1 of 3 variants have a text of their own\./);
-    const order = ["Basics", "Molecules", "Templates"].map(t => html.indexOf(`>${t}</h2>`));
+    const order = ["Basics", "Patterns"].map(t => html.indexOf(`>${t}</h2>`));
     expect(order.every(i => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     // A description falls back to the lead's first sentence.
@@ -169,6 +170,10 @@ describe("component pages in pd build", () => {
     expect(html).toContain(`<li><a href="/components/#basics">Basics</a>`);
     expect(html).toContain(`<a href="/components/badge/" data-status="deprecated" aria-current="page">Badge</a>`);
     expect(html).toContain(`<a href="/components/gone/" data-status="removed">Gone</a>`);
+    // Grouped by the sections, never by folder (FEAT-KIOSK decision 21).
+    const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
+    expect([...nav.matchAll(/<li><a href="[^"]+#[^"]+">([^<]+)<\/a>/g)].map(m => m[1])).toEqual(["Basics", "Patterns"]);
+    expect(nav).not.toMatch(/>(Atoms|Molecules|Templates)</);
   });
 
   it("draws a full-width component at desktop width, with a link to it at full width", async () => {

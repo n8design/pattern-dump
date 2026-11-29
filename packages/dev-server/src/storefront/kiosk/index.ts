@@ -73,10 +73,11 @@ export async function kioskModel(input: {
 export interface NavComponent { title: string; route: string; status: string; current: boolean }
 export interface NavGroup { title: string; route: string; components: NavComponent[] }
 
-/** The navigation a layout writes (page.components): each group, linked to its place in the overview, with its pages. */
+/** The navigation a layout writes (page.components): each group, linked to its place in the overview (the overview itself when
+ *  the default group is the only one), with its pages. */
 export function kioskNav(kiosk: KioskModel, route: string): NavGroup[] {
   return kiosk.curation.sections.map(s => ({
-    title: s.title, route: `${kiosk.curation.path}#${s.anchor}`,
+    title: s.title, route: kiosk.curation.flat ? kiosk.curation.path : `${kiosk.curation.path}#${s.anchor}`,
     components: s.components.map(c => ({ title: c.title, route: c.route, status: c.status, current: c.route === route })),
   }));
 }
@@ -116,7 +117,7 @@ export async function kioskBody(page: KioskPage, kiosk: KioskModel, deps: BodyDe
       if (doc.other.length) outside.push(c.route);
     }
     // Missing docs never block (decision 12); the build says it once, with the pages (decision 19).
-    const notes: string[] = [];
+    const notes: string[] = [...kiosk.curation.notes];
     if (undocumented.length) notes.push(`warning: ${undocumented.length} component ${undocumented.length === 1 ? "page has" : "pages have"} no documentation yet (what it is, when to use it, do's and don'ts): ${undocumented.join(", ")}`);
     if (outside.length) notes.push(`${outside.length} component ${outside.length === 1 ? "page has" : "pages have"} headings outside the documentation model (When to use, When not to use, Do, Don't, Accessibility), shown after it: ${outside.join(", ")}`);
     const o = overviewMarkup(kiosk.curation, cov, c => c.description);

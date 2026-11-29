@@ -42,6 +42,27 @@ test("the examples fit their content", async ({ page }) => {
 });
 
 test.describe("the navigation", () => {
+  test("without sections, is one Components list, A to Z, with no folder name (FEAT-KIOSK decision 21)", async ({ page }) => {
+    await page.goto("/components/swatch/");
+    const nav = page.locator(".component-nav-groups");
+    await expect(nav.locator(":scope > li > a.component-nav-group")).toHaveText(["Components"]);
+    // The removed page is hidden by its filter, so read every entry's own text, not what is shown.
+    const titles = await nav.locator(":scope > li > ul > li > a").evaluateAll(links => links.map(a => a.firstChild?.textContent?.trim()));
+    expect(titles).toEqual(["frame", "Gone", "Old swatch", "Swatch"]);
+    await expect(page.locator(".component-nav")).not.toContainText(/Atoms|Templates/);
+    await expect(page.locator(".component-crumbs")).not.toContainText(/Atoms|Templates/);
+  });
+
+  test("with only the default group, has no group level: one breadcrumb step, no h2 in the overview, links to the overview", async ({ page }) => {
+    await page.goto("/components/swatch/");
+    await expect(page.locator(".component-crumbs li")).toHaveText(["Components"]);
+    await expect(page.locator("a.component-nav-group")).toHaveAttribute("href", "/components/");
+    await page.goto("/components/");
+    await expect(page.locator("h1")).toHaveText("Components");
+    await expect(page.locator(".component-overview h2")).toHaveCount(0);
+    await expect(page.locator(".component-overview .component-list a")).toHaveText(["frame", "Gone", "Old swatch", "Swatch"]);
+  });
+
   test("is a column on a wide page, its summary no control; folded and closed on a narrow one", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/components/swatch/");
@@ -102,4 +123,23 @@ test("the data table stacks at a phone's width, one labelled value a line, and n
   await page.setViewportSize({ width: 1280, height: 900 });
   expect(await table.evaluate(t => getComputedStyle(t).display)).toBe("table");
   await expect(table.locator(".component-cell-label").first()).toBeHidden();
+});
+
+test("on a skin without dark, the page stays light when the viewer asks for dark (FEAT-KIOSK decision 22)", async ({ browser }) => {
+  const paint = async (colorScheme: "light" | "dark") => {
+    const context = await browser.newContext({ colorScheme });
+    const page = await context.newPage();
+    await page.goto("/components/swatch/");
+    const painted = await page.evaluate(() => {
+      const body = getComputedStyle(document.body), root = getComputedStyle(document.documentElement);
+      return { scheme: matchMedia("(prefers-color-scheme: dark)").matches, background: body.backgroundColor, color: body.color, colorScheme: root.colorScheme };
+    });
+    await context.close();
+    return painted;
+  };
+  const light = await paint("light"), dark = await paint("dark");
+  // The emulation took: the dark context does ask for dark.
+  expect([light.scheme, dark.scheme]).toEqual([false, true]);
+  expect({ ...dark, scheme: false }).toEqual(light);
+  expect(light.colorScheme).not.toMatch(/dark/);
 });
