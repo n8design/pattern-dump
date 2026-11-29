@@ -19,6 +19,15 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-11-29: Component pages, and the Nav Rail's status filters
+
+- `_pd/main.js`: the Nav Rail has "Show deprecated" (on) and "Show removed" (off) beside "Show private", stored with
+  the other filters; a deprecated or removed entry carries `data-status` and its status in words. test-bench has no
+  such component, so no entry changes.
+- `_pd/main.css`: the rules that hide a deprecated or removed entry while its filter is off, and the status's text
+  styled as the "private" badge. Component pages are site output (`site.kiosk`), which the golden doesn't build:
+  nothing else in the build changed.
+
 ## 2026-11-29: One private rule
 
 - `_pd/main.js`: the workbench asks the private rule in contracts (`isPrivateNode`, `privateComponentIds`) instead of
