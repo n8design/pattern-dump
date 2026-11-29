@@ -121,12 +121,13 @@ describe("curate", () => {
       { title: "Basics", folders: ["atoms/forms"], components: [] },
       { title: "Forms", folders: [], components: ["atoms/forms/input", "atoms/tooltip"] },
       { title: "Overlays", folders: [], components: ["atoms/tooltip", "atoms/tooltp"] },
+      { title: "Hints", folders: ["atoms/tooltip"], components: [] },
     ] });
     expect(c.problems).toEqual([
       `site.kiosk.sections[2].components lists "atoms/tooltp", which is no component: did you mean "atoms/tooltip"?`,
       `atoms/badge has a component page but no section: list it in one of site.kiosk.sections, or give its .md a kiosk-section`,
-      `atoms/forms/input is in two sections, "Basics" and "Forms": list it in one (site.kiosk.sections)`,
-      `atoms/tooltip is in two sections, "Forms" and "Overlays": list it in one (site.kiosk.sections)`,
+      `atoms/forms/input is in more than one section, "Basics" and "Forms": list it in one (site.kiosk.sections)`,
+      `atoms/tooltip is in more than one section, "Forms", "Overlays" and "Hints": list it in one (site.kiosk.sections)`,
     ]);
   });
 

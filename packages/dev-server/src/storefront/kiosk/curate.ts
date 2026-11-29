@@ -163,7 +163,8 @@ export async function curate(input: CurateInput): Promise<Curation> {
     const configured = configuredOf(id);
     const named = frontmatterString(fm, "kiosk-section");
     if (configured.length > 1) {
-      problems.push(`${id} is in two sections, ${configured.map(t => `"${t}"`).join(" and ")}: list it in one (site.kiosk.sections)`);
+      const titles = configured.map(t => `"${t}"`);
+      problems.push(`${id} is in more than one section, ${titles.slice(0, -1).join(", ")} and ${titles.at(-1)}: list it in one (site.kiosk.sections)`);
       continue;
     }
     if (grouped && !configured.length && named === undefined) {

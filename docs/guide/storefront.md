@@ -1275,8 +1275,8 @@ A listed id is no component
 A listed component is private
 : `site.kiosk.components lists "atoms/secret", which is private: a private component gets no page`
 
-A page is in two sections
-: `atoms/tooltip is in two sections, "Forms" and "Overlays": list it in one (site.kiosk.sections)`
+A page is in more than one section
+: `atoms/tooltip is in more than one section, "Forms" and "Overlays": list it in one (site.kiosk.sections)`
 
 A page is in no section while there are sections
 : `atoms/badge has a component page but no section: list it in one of site.kiosk.sections, or give its .md a kiosk-section`
