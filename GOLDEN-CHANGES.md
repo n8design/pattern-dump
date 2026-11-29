@@ -19,6 +19,13 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-11-29: One private rule
+
+- `_pd/main.js`: the workbench asks the private rule in contracts (`isPrivateNode`, `privateComponentIds`) instead of
+  its own copy. The Nav Rail marks the same nodes as before; the component list behind navigation and Relationships
+  now counts a component inside a private folder, or beneath a private component, as private. test-bench has
+  neither, so nothing else in the build changed.
+
 ## 2026-11-28: The Audit tab refreshes after a stylesheet save
 
 - `_pd/main.js`: an open Audit tab fetches the audit again on `css-link-swap`, so its style couplings follow a

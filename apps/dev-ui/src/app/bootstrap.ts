@@ -12,7 +12,7 @@
 // The HMR socket is opened LAST, so no push can arrive while the shell is still half-built.
 
 import type { ComponentTree, RuleTiers, ShellClientConfig, ThemeSummary, TreeNode } from "@pattern-dump/contracts";
-import { PD_ROUTES } from "@pattern-dump/contracts";
+import { PD_ROUTES, privateComponentIds } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { session } from "../core/session.js";
 import { brandTitle } from "../core/title.js";
@@ -105,13 +105,16 @@ export async function init(): Promise<void> {
 
   // Build the component registry and nav category order from the tree.
   // /api/tree returns ALL components including private ones; visibility is present in the payload.
+  // `visibility` here is the one rule's answer (privateComponentIds), so a component inside a private folder or
+  // under a private owner counts as private too.
+  const privateIds = privateComponentIds(session.tree.roots);
   function walkTree(nodes: TreeNode[]): void {
     for (const node of nodes) {
       if (node.kind === "component") {
         session.componentRegistry.set(node.path, {
           title: node.title,
           category: node.path.split("/")[0],
-          visibility: node.visibility as "public" | "private" | undefined,
+          visibility: privateIds.has(node.path) ? "private" : "public",
           ...(node.source ? { source: node.source } : {}),
         });
       }

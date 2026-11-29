@@ -69,3 +69,47 @@ describe("a private folder", () => {
     expect(find(tree.roots, "molecules/internals")!.visibility).toBe("private");
   });
 });
+
+// The one private rule (isPrivateNode, contracts): a private component hides its sub-components as a private folder
+// hides its contents, as the Nav Rail always did. The gallery used to list them.
+describe("a private component", () => {
+  const OWNED = {
+    "molecules/card/card.hbs": "<div>card</div>",
+    "molecules/picker/picker.hbs": "<div>picker</div>",
+    "molecules/picker/picker.md": "---\nvisibility: private\n---\n",
+    "molecules/picker/option/option.hbs": "<span>option</span>",
+  };
+
+  it("keeps its sub-components out of an ancestor's gallery", async () => {
+    const dir = await patterns(OWNED);
+    const { discoveryMap } = await buildDiscoveryMap(dir);
+    const overview = await buildFolderOverview("molecules", dir, noRender, discoveryMap);
+    expect(overview.components.map(i => i.id)).toEqual(["molecules/card"]);
+  });
+
+  it("gives no gallery to a folder whose only other components are beneath it", async () => {
+    const dir = await patterns({ "outer/owner/owner.hbs": "<i>o</i>", "outer/owner/owner.md": "---\nvisibility: private\n---\n", "outer/owner/part/part.hbs": "<i>p</i>" });
+    const { discoveryMap } = await buildDiscoveryMap(dir);
+    const tree = await buildComponentTree(dir, true, discoveryMap);
+    expect(find(tree.roots, "outer")!.hasOverview).toBe(false);
+  });
+});
+
+// Pattern Lab marks a pattern hidden with `hidden: true` in its .md; Pattern Dump reads it as `visibility: private`
+// and says so once, through the tree build's notes (the server prints it, routes.ts).
+describe("Pattern Lab's hidden: true", () => {
+  it("reads as visibility: private, and is reported for each file it is read from", async () => {
+    const dir = await patterns({
+      "atoms/a/a.hbs": "<i>a</i>", "atoms/a/a.md": "---\nhidden: true\n---\n",
+      "atoms/b/b.hbs": "<i>b</i>", "atoms/b/b.md": "---\nhidden: true\nvisibility: public\n---\n",
+      "atoms/c/c.hbs": "<i>c</i>", "atoms/c/c.md": "---\nhidden: false\n---\n",
+    });
+    const { discoveryMap } = await buildDiscoveryMap(dir);
+    const said: string[] = [];
+    const tree = await buildComponentTree(dir, true, discoveryMap, { patternLabHidden: p => said.push(p) });
+    expect(find(tree.roots, "atoms/a")!.visibility).toBe("private");
+    expect(find(tree.roots, "atoms/b")!.visibility).toBe("public");
+    expect(find(tree.roots, "atoms/c")!.visibility).toBeUndefined();
+    expect(said).toEqual([join(dir, "atoms/a/a.md")]);
+  });
+});
