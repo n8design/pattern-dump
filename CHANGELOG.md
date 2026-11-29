@@ -22,6 +22,8 @@
 
 ### Changed
 
+- **`pd -v` and `pd help` answer at once, without loading the dev server.** The rest of Pattern Dump loads only
+  for the commands that run it.
 - **A `var()` with a fallback no longer warns that its property is undeclared.** `var(--x, 30rem)` is an API
   property with a default; the graph keeps the fallback. See [Custom properties](docs/guide/authoring.md#custom-properties).
 
