@@ -10,7 +10,7 @@
 // motivation for the `html` tag that replaces these string builders later, which makes escaping the
 // default rather than something a human must remember at each site.
 
-import type { TreeNode } from "@pattern-dump/contracts";
+import { isPrivateNode, type TreeNode } from "@pattern-dump/contracts";
 import { svgIcon } from "../icons/index.js";
 import { escapeAttr } from "../core/html-util.js";
 import { routeHref } from "../core/runtime.js";
@@ -65,19 +65,8 @@ export function buildRailHtml(nodes: TreeNode[], hasSite: boolean): string {
 }
 
 
-// A node should be hidden with "Show private" off if:
-// - it is explicitly private, OR
-// - it is a GROUP whose every descendant is effectively private (empty parent hiding).
-// A component is never private by inheritance: a public owner of private sub-components stays visible.
-export function isEffectivelyPrivate(node: TreeNode): boolean {
-  if (node.visibility === "private") return true;
-  if (node.kind === "component") return false;
-  if (!node.children || node.children.length === 0) return false;
-  return node.children.every(isEffectivelyPrivate);
-}
-
 /** A node counts as a package's when it is a component from a pattern package, or a group whose
- *  every descendant is — the same empty-parent rule as privacy, so a category shared by the project
+ *  every descendant is: the same empty-parent rule as privacy (isPrivateNode), so a category shared by the project
  *  and a package stays visible when packages are hidden. */
 export function isEffectivelyPackage(node: TreeNode): boolean {
   if (node.kind === "component") return node.source !== undefined;
@@ -91,7 +80,8 @@ export function hasPackageComponents(nodes: TreeNode[]): boolean {
 }
 
 export function buildNodeHtml(node: TreeNode, depth: number): string {
-  const isPrivate = isEffectivelyPrivate(node);
+  // Each node on its own (isPrivateNode, the one rule): a hidden private node hides its whole subtree with it.
+  const isPrivate = isPrivateNode(node);
   const privateAttr = (isPrivate ? " data-private" : "") + (isEffectivelyPackage(node) ? " data-package" : "");
   const hasChildren = node.children && node.children.length > 0;
 

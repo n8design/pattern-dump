@@ -19,7 +19,19 @@ export type ComponentId = string;
 /** Top-level atomic category — the first path segment. */
 export type Category = string; // "atoms" | "molecules" | … — derived, not enumerated here
 
-export type ComponentStatus = "draft" | "stable" | "deprecated";
+/**
+ * A component's lifecycle, from `status:` in its `.md` (`draft` when absent or not one of these):
+ *  - "draft":      being worked on (the default)
+ *  - "stable":     ready to use
+ *  - "deprecated": still shipped and rendered, with a replacement (`deprecated-use`)
+ *  - "removed":    no longer shipped, still documented until someone deletes it; names its replacement the same way
+ * Pattern Lab's `state:` is read into it when `status:` is absent: `inprogress` and `inreview` are "draft",
+ * `complete` is "stable".
+ */
+export type ComponentStatus = "draft" | "stable" | "deprecated" | "removed";
+
+/** Every status, in lifecycle order. */
+export const COMPONENT_STATUSES: readonly ComponentStatus[] = ["draft", "stable", "deprecated", "removed"];
 
 /**
  * Preview layout mode (M4.2). How the component sits in the stage. The preview document is the same
@@ -82,7 +94,8 @@ export interface TreeNode {
   status?: ComponentStatus;
   /** Resolved layout mode; present when kind === "component". */
   layout?: LayoutMode;
-  /** Lineage marker. Private components are nested under their owner and hidden by default in the tree. */
+  /** As marked in the node's own `.md` or `index.md` (Pattern Lab's `hidden: true` reads as "private"). Whether
+   *  the node counts as private, with what is above it, is isPrivateNode's answer. */
   visibility?: "public" | "private";
   /** The pattern package (npm name) this component comes from; absent for the project's own. Present
    *  only on component nodes — a group's source follows from its components. */
@@ -94,6 +107,36 @@ export interface TreeNode {
   hasOverview: boolean;
   /** Sub-folders / sub-components; absent or empty for a leaf. */
   children?: TreeNode[];
+}
+
+/**
+ * "Is this private?", the one answer for the tree, the folder galleries, the workbench, the MCP and the site.
+ *  - A node marked `visibility: private` (a folder's `index.md`, a component's `.md`) is private, and so is
+ *    everything beneath it: the contents of a private folder and the sub-components of a private component.
+ *  - A group whose every descendant is private counts as private (an empty parent is hidden with its contents).
+ *  - A public component with private sub-components stays public.
+ * `inPrivate` says the node sits beneath a private node; privateComponentIds works that out over a whole tree.
+ */
+export function isPrivateNode(node: TreeNode, inPrivate = false): boolean {
+  if (inPrivate || node.visibility === "private") return true;
+  if (node.kind === "component") return false;
+  const children = node.children ?? [];
+  return children.length > 0 && children.every(c => isPrivateNode(c));
+}
+
+/** The ids of every private component in `nodes` and beneath them (isPrivateNode). `inPrivate`: the nodes sit
+ *  beneath a private node. */
+export function privateComponentIds(nodes: readonly TreeNode[], inPrivate = false): Set<ComponentId> {
+  const out = new Set<ComponentId>();
+  const walk = (list: readonly TreeNode[], inside: boolean): void => {
+    for (const n of list) {
+      const hidden = inside || n.visibility === "private";
+      if (n.kind === "component" && hidden) out.add(n.path);
+      walk(n.children ?? [], hidden);
+    }
+  };
+  walk(nodes, inPrivate);
+  return out;
 }
 
 // ---- Diagnostics (M4.9) ----

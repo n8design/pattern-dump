@@ -19,9 +19,15 @@
   [Declared navigations](docs/guide/storefront.md#declared-navigations).
 - **Skin authors: such an entry has both `route` and `children`.** A template that treats "has children" as "a group
   without a link" shows it without its link.
+- **A component can be marked `status: removed`: no longer shipped, still documented.** Pattern Lab's `state:` is read
+  into `status:`; see [Status](docs/guide/authoring.md#status).
+- **Pattern Lab's `hidden: true` hides a component, as `visibility: private` does.** Pattern Dump says once that
+  `visibility` is its name for it.
 
 ### Changed
 
+- **A private component's sub-components are left out of folder galleries too.** The Nav Rail and the MCP already
+  hid them; one rule now answers "is this private?" everywhere.
 - **`pd -v` and `pd help` answer at once, without loading the dev server.** The rest of Pattern Dump loads only
   for the commands that run it.
 - **A `var()` with a fallback no longer warns that its property is undeclared.** `var(--x, 30rem)` is an API
