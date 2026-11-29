@@ -574,6 +574,7 @@ keys below, at any depth.
 | `term` | On a tag or category page: the tag or category, `{ key, label, description, route, count }` (see [Tag and category pages](#tag-and-category-pages)), else `null` |
 | `terms` | On the index of the tags or the categories: every one with a page, by label, each as `term`, else `null` |
 | `listing` | On a folder's `index.md`: the folder's pages rendered through the view its `view:` names, as HTML for `{{{page.listing}}}` (see [Listing views](#listing-views)); `null` on any other page |
+| `components` | On a component page: the component navigation, each group `{ title, route, components }` with each page `{ title, route, status, current }` (see [Component pages](#the-layouts)), else `null` |
 
 ```hbs
 {{#each page.headings}}<a href="#{{anchor}}">{{text}}</a>{{/each}}
@@ -1169,6 +1170,107 @@ The starter (`pd init --with-site`) has a search page with a plain, accessible c
 `2 results for "grid".`), and the results as a list of links with their section and the passage that matched. It searches as you
 type, keeps the words in the address (`?q=`), and adds a section list once the index is loaded. Without JavaScript
 the form still submits and the page says that search needs JavaScript.
+
+## Component pages
+
+With `site.kiosk`, `pd build` writes a documentation page for every curated component, and an overview of them, as
+pages of the site. Pattern Dump writes each page from the style guide: the component's live examples, the
+hand-written part of its `.md`, its anatomy from the template, its styles and custom properties, what it accepts, and
+what it is built from and used in. The skin's layouts place it, so the pages look like the rest of the site. `pd dev`
+serves none of them: they are what readers get, not a view to work in.
+
+```ts
+export default defineConfig({
+  site: {
+    kiosk: { path: "/components/" },
+  },
+});
+```
+
+A component gets a page with `kiosk: true` in its `.md`. In a folder's `index.md` it curates every component beneath
+the folder, and a component's own `kiosk: false` opts it out. A private component never gets a page.
+
+`site.kiosk.path`
+: Required. The overview's route, which every page sits under: it starts and ends with `/`, such as `"/components/"`.
+  A page's route is the path, then the component's slug: its name (the id's last segment, without an ordering
+  prefix), or `slug:` in its `.md`.
+
+`site.kiosk.sections`
+: A list of `{ title, folders }`, in the order the overview and the navigation show them. A component belongs to the
+  first section with a folder (an id prefix, such as `"atoms/inputs"`) it is in. Readers see the title, never a folder
+  name. A component in no section goes to its top-level folder's group, after the sections; left out, every group is a
+  top-level folder, titled as the Nav Rail titles it.
+
+`site.kiosk.components`
+: A list of component ids to curate beside the `.md` flags, for a design system whose files you can't change, such as
+  a pattern package.
+
+`site.kiosk.slugs`
+: A slug per component id, for a component whose `.md` can't carry `slug:`. A slug is one URL segment of lower-case
+  letters, digits and dashes.
+
+### What a component page shows
+
+Every page has one structure, so a skin arranges it and never rewrites it. The component's name is the only `h1`,
+each section an `h2`, each variant an `h3`, and every heading has an anchor.
+
+1. The intro: a breadcrumb, the name with its status as text, the examples' theme control, the default example, a
+   notice when the component is deprecated or removed (with its `deprecated-use` replacement), a notice when its
+   documentation is missing, and the lead paragraph.
+2. "On this page": every `h2` and the `h3`s beneath it, before the body in the source.
+3. The hand-written sections of the `.md`, then Variants, Anatomy, Adjust with, Data, and Built from and used in.
+
+Each variant shows its own text, or "No text of its own yet." when it has no `.md` of its own (the overview counts it
+as not documented). A component whose layout is `full` (a template, a page, or `preview: full` in its `.md`) is drawn
+at a desktop width of 80em and scaled to its column, with an "Open full width" link. With two or more themes, the theme
+control changes every example on the page, never the page itself, and the next component page opens in the same theme
+for the rest of the visit. Without script, the examples show the default theme and the control isn't shown.
+
+Anatomy is the template's elements and their classes, down to each included component, shown by its own root class
+and linked to its page (or to the style guide). Adjust with lists the custom properties a user sets: no stylesheet or
+theme declares them, or `styles.allowProperties` lists them, each with the default its `var()` gives. Data is the
+schema as a table, or the sample data of the data files when there is no schema.
+
+How to write the hand-written part is in [authoring.md](authoring.md#documentation-for-component-pages).
+
+### The layouts
+
+| Route | Layout | What the layout gets |
+|---|---|---|
+| `<path><slug>/` | `layouts/component` | `title`, `description` (when declared), the page in `body`, `page.components` |
+| `<path>` | `layouts/components` | `title` ("Components"), the overview in `body` |
+
+`page.components` is the component navigation: each group as `{ title, route, components }`, its `route` the group's
+place in the overview, and each page as `{ title, route, status, current }`. The layout writes the navigation. Put
+`data-status="{{status}}"` on each link and the status in words for a deprecated or removed one: a strikethrough alone
+isn't read out. A checkbox with `data-remember="<name>"` keeps its state for the rest of the visit; the starter uses two
+for its "Show deprecated" and "Show removed" filters, which its stylesheet applies with `:has()`, so they work without
+script.
+
+The starter (`pd init --with-site`) has both layouts: the navigation on the left, which folds above the content on a
+narrow page, and "On this page" on the right where the page is wide enough.
+
+### Problems
+
+Each of these stops `pd build`, naming what to change:
+
+The skin has no layout for the pages
+: `site.kiosk asks for component pages, but the skin has no layout "component" (each component's page): add layouts/component, or mark a page or template pattern with "x-pd-layout": "component"`
+
+Two components have one slug
+: `atoms/card and molecules/card would both have the component page /components/card/: give one of them a slug (slug: in its .md, or site.kiosk.slugs for a pattern package's component)`
+
+A page's route is the site's already
+: `the component page of atoms/a would be at /components/a/, which is the page /components/a/ (components/a.md): move that, or give the component pages another path (site.kiosk.path)`
+
+A listed id is no component
+: `site.kiosk.components lists "atoms/buton", which is no component: did you mean "atoms/button"?`
+
+A listed component is private
+: `site.kiosk.components lists "atoms/secret", which is private: a private component gets no page`
+
+Missing documentation never stops the build. `pd build` names the pages without it in one warning, and the pages with
+headings outside the documentation model in one note.
 
 ## Images
 
