@@ -32,7 +32,7 @@ async function withStatuses(page: Page): Promise<void> {
   });
 }
 
-test.describe("Nav Rail — status filters", () => {
+test.describe("Nav Rail · status filters", () => {
   test.beforeEach(async ({ page }) => { await withStatuses(page); });
 
   test("deprecated is shown and says so; removed is hidden until asked for", async ({ page }) => {

@@ -167,7 +167,6 @@ export function shadowedAssetRoots(assetRoots: readonly string[]): { root: strin
   return shadowed;
 }
 
-/** One of site.mounts, resolved: `from` against the root, `name` as the config writes it (for messages). */
 /** site.kiosk with its defaults. */
 export interface KioskConfig {
   readonly path: string;
@@ -176,6 +175,7 @@ export interface KioskConfig {
   readonly slugs: Readonly<Record<string, string>>;
 }
 
+/** One of site.mounts, resolved: `from` against the root, `name` as the config writes it (for messages). */
 export interface SiteMountConfig { readonly name: string; readonly from: string; readonly to: string; readonly sitemap: boolean }
 
 /** site.feeds, with its defaults (Atom, 20 pages, every dated collection, the site feed at feed.xml). */

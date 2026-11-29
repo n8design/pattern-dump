@@ -128,7 +128,7 @@ export async function curate(input: CurateInput): Promise<Curation> {
   const bySlug = new Map<string, string>();
   const byId = new Map<string, CuratedComponent>();
   const sectionOf = (id: string): string | undefined =>
-    config.sections.find(s => s.folders.some(f => id === f || id.startsWith(`${f}/`)))?.title;
+    config.sections.find(s => s.folders.map(f => f.replace(/\/+$/, "")).some(f => id === f || id.startsWith(`${f}/`)))?.title;
   for (const { node, root, fm, text } of found) {
     const id = node.path;
     const own = frontmatterString(fm, "slug");

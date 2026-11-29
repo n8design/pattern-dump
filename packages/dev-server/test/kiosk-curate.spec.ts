@@ -91,7 +91,7 @@ describe("curate", () => {
     const c = await curated({
       "atoms/index.md": "---\nkiosk: true\ntitle: Atoms\n---\n", "atoms/a/a.hbs": "<i>a</i>", "atoms/forms/f/f.hbs": "<i>f</i>",
       "molecules/index.md": "---\nkiosk: true\n---\n", "molecules/m/m.hbs": "<i>m</i>",
-    }, { sections: [{ title: "Forms", folders: ["atoms/forms"] }] });
+    }, { sections: [{ title: "Forms", folders: ["atoms/forms/"] }] });
     expect(c.sections.map(s => [s.title, s.anchor, s.components.map(x => x.id)])).toEqual([
       ["Forms", "forms", ["atoms/forms/f"]], ["Atoms", "atoms", ["atoms/a"]], ["Molecules", "molecules", ["molecules/m"]],
     ]);
