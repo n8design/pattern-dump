@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Upgrading from 0.10.1
+
+- **A script that waits for `[dev-server]` lines must wait for the new labels.** `Ready in` is now `[pd] Ready in`.
+- **`pd dev` no longer prints `Listening at`.** Its start line is now `<pd> pattern-dump <version> · <address>`; a
+  script that reads the port from it should wait for `[pd] Ready in` and read the `<pd>` line.
+
 ### Added
 
 - **`pd audit` lists the custom properties nothing declares, with their own total.** They stay out of the defect
@@ -28,7 +34,6 @@
 - **`pd dev` labels each line by its source, such as `[sass]` or `[components]`, not `[dev-server]`.** Four labels
   and `error:` and `warning:` are coloured where Node gives colour; see [What `pd dev` prints](docs/guide/cli.md#what-pd-dev-prints).
 - **On a terminal, a change line ends with 🔥 when the open pages reload.**
-- **A script that waits for `[dev-server]` lines must wait for the new labels.** `Ready in` is now `[pd] Ready in`.
 - **A `var()` with a fallback no longer warns that its property is undeclared.** `var(--x, 30rem)` is an API
   property with a default; the graph keeps the fallback. See [Custom properties](docs/guide/authoring.md#custom-properties).
 
@@ -46,6 +51,8 @@
 
 - **The workbench's Audit tab now updates its style couplings when a stylesheet is saved.** Custom properties
   declared nowhere no longer stay listed until a reload.
+- **A file saved right after `pd dev` prints `Ready in` is now always seen.** The line came before the watcher
+  had started.
 
 ## 0.10.1 (2026-11-26)
 
