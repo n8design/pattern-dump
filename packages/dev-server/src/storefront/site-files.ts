@@ -18,6 +18,8 @@ export function sitemapEntries(model: PageModel, siteUrl: string): SitemapEntry[
     // A tag or category page, or an index of them: its newest page's change.
     const generated = model.generated.get(p.route);
     if (generated) return [{ url: new URL(p.route.slice(1), siteUrl).href, lastmod: generated.lastmod }];
+    // A component page, or their overview (kiosk/): no date of its own.
+    if (model.components?.pages.has(p.route)) return [{ url: new URL(p.route.slice(1), siteUrl).href, lastmod: null }];
     const file = model.files.get(p.route);
     if (!file || file.frontmatter.values["index"] === "false") return [];
     const e = model.entries.get(p.route);

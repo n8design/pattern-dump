@@ -1,0 +1,123 @@
+// Which components get a component page, and every problem that stops the build: two with one slug, a slug that is a
+// page of the site, a listed id that is no component or is private, a missing layout. Plus the .md's split into the
+// documentation model and the overview's description fallback. Fixtures are throwaway, as in private-folder.spec.ts.
+import { afterEach, describe, expect, it } from "vitest";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { buildDiscoveryMap } from "@pattern-dump/discovery";
+import { buildComponentTree } from "../src/component-tree.js";
+import { curate, slugOfName } from "../src/storefront/kiosk/curate.js";
+import { docParts } from "../src/storefront/kiosk/content.js";
+import { firstSentence, kioskModel } from "../src/storefront/kiosk/index.js";
+import type { PageModel } from "../src/storefront/pages.js";
+import type { KioskConfig } from "../src/server-config.js";
+import { save } from "../../../test-support/save.js";
+
+let root = "";
+afterEach(async () => { if (root) await rm(root, { recursive: true, force: true }); root = ""; });
+
+async function patterns(files: Record<string, string>): Promise<string> {
+  root = await mkdtemp(join(tmpdir(), "pd-kiosk-curate-"));
+  for (const [rel, text] of Object.entries(files)) {
+    await mkdir(dirname(join(root, rel)), { recursive: true });
+    await save(join(root, rel), text);
+  }
+  return root;
+}
+
+const config = (o: Partial<KioskConfig> = {}): KioskConfig => ({ path: "/components/", sections: [], components: [], slugs: {}, ...o });
+
+async function curated(files: Record<string, string>, o: Partial<KioskConfig> = {}, taken: (route: string) => string | undefined = () => undefined) {
+  const dir = await patterns(files);
+  const { discoveryMap } = await buildDiscoveryMap(dir);
+  const tree = await buildComponentTree(dir, true, discoveryMap);
+  return curate({ config: config(o), tree, discoveryMap, patternDirs: dir, taken });
+}
+
+describe("curate", () => {
+  it("takes a folder's kiosk: true for everything beneath it, a component's own flag over it, and the config's list", async () => {
+    const c = await curated({
+      "atoms/index.md": "---\nkiosk: true\n---\n",
+      "atoms/a/a.hbs": "<i>a</i>",
+      "atoms/b/b.hbs": "<i>b</i>", "atoms/b/b.md": "---\nkiosk: false\n---\n",
+      "molecules/c/c.hbs": "<i>c</i>",
+      "molecules/d/d.hbs": "<i>d</i>",
+    }, { components: ["molecules/d"] });
+    expect([...c.byId.keys()].sort()).toEqual(["atoms/a", "molecules/d"]);
+    expect(c.problems).toEqual([]);
+  });
+
+  it("names its slug from the component's name without an ordering prefix, unless slug: or site.kiosk.slugs says otherwise", async () => {
+    expect(slugOfName("01-atoms/02-Primary_Button")).toBe("primary-button");
+    const c = await curated({
+      "atoms/index.md": "---\nkiosk: true\n---\n",
+      "atoms/a/a.hbs": "<i>a</i>", "atoms/a/a.md": "---\nslug: alpha\n---\n",
+      "atoms/b/b.hbs": "<i>b</i>",
+    }, { slugs: { "atoms/b": "beta" } });
+    expect(c.byId.get("atoms/a")?.route).toBe("/components/alpha/");
+    expect(c.byId.get("atoms/b")?.route).toBe("/components/beta/");
+  });
+
+  it("stops at two components with one slug, naming both and the fix", async () => {
+    const c = await curated({
+      "atoms/index.md": "---\nkiosk: true\n---\n",
+      "atoms/card/card.hbs": "<i>a</i>",
+      "molecules/index.md": "---\nkiosk: true\n---\n",
+      "molecules/card/card.hbs": "<i>b</i>",
+    });
+    expect(c.problems).toEqual([`atoms/card and molecules/card would both have the component page /components/card/: give one of them a slug `
+      + `(slug: in its .md, or site.kiosk.slugs for a pattern package's component)`]);
+  });
+
+  it("stops at a page the site already has at a component page's route", async () => {
+    const c = await curated({ "atoms/index.md": "---\nkiosk: true\n---\n", "atoms/a/a.hbs": "<i>a</i>" }, {},
+      route => route === "/components/a/" ? "the page /components/a/ (components/a.md)" : undefined);
+    expect(c.problems).toEqual([`the component page of atoms/a would be at /components/a/, which is the page /components/a/ (components/a.md): `
+      + `move that, or give the component pages another path (site.kiosk.path)`]);
+  });
+
+  it("names a listed id that is no component, with the nearest, and one that is private", async () => {
+    const c = await curated({ "atoms/button/button.hbs": "<i>a</i>", "atoms/secret/secret.hbs": "<i>s</i>", "atoms/secret/secret.md": "---\nvisibility: private\n---\n" },
+      { components: ["atoms/buton", "atoms/secret"] });
+    expect(c.problems).toEqual([
+      `site.kiosk.components lists "atoms/buton", which is no component: did you mean "atoms/button"?`,
+      `site.kiosk.components lists "atoms/secret", which is private: a private component gets no page`,
+    ]);
+    expect(c.byId.size).toBe(0);
+  });
+
+  it("groups by the configured sections, then the rest by top-level folder, each with its anchor", async () => {
+    const c = await curated({
+      "atoms/index.md": "---\nkiosk: true\ntitle: Atoms\n---\n", "atoms/a/a.hbs": "<i>a</i>", "atoms/forms/f/f.hbs": "<i>f</i>",
+      "molecules/index.md": "---\nkiosk: true\n---\n", "molecules/m/m.hbs": "<i>m</i>",
+    }, { sections: [{ title: "Forms", folders: ["atoms/forms"] }] });
+    expect(c.sections.map(s => [s.title, s.anchor, s.components.map(x => x.id)])).toEqual([
+      ["Forms", "forms", ["atoms/forms/f"]], ["Atoms", "atoms", ["atoms/a"]], ["Molecules", "molecules", ["molecules/m"]],
+    ]);
+  });
+
+  it("asks for both layouts, naming the one the skin lacks", async () => {
+    const dir = await patterns({ "atoms/index.md": "---\nkiosk: true\n---\n", "atoms/a/a.hbs": "<i>a</i>" });
+    const { discoveryMap } = await buildDiscoveryMap(dir);
+    const tree = await buildComponentTree(dir, true, discoveryMap);
+    const model = { pages: [], files: new Map(), images: [] } as unknown as PageModel;
+    const { problems } = await kioskModel({ config: config(), tree, discoveryMap, patternDirs: dir, layouts: new Set(["component"]), model });
+    expect(problems).toEqual([`site.kiosk asks for component pages, but the skin has no layout "components" (the overview of the component pages): `
+      + `add layouts/components, or mark a page or template pattern with "x-pd-layout": "components"`]);
+  });
+});
+
+describe("the documentation model in a .md", () => {
+  it("splits the lead from the model's sections, matched without case, and keeps the rest in order", () => {
+    const d = docParts("# Button\n\nTriggers an action.\n\n## When to use\n\n- A.\n\n## History\n\nOld.\n\n```md\n## Do\n```\n\n## don't\n\n- B.\n");
+    expect(d.lead).toBe("Triggers an action.");
+    expect(d.model).toEqual({ "when to use": "- A.", "don't": "- B." });
+    expect(d.other).toEqual([{ heading: "History", markdown: "Old.\n\n```md\n## Do\n```" }]);
+  });
+
+  it("describes a component by its lead's first sentence, as plain text", () => {
+    expect(firstSentence("A [row](/x) of *people*. Each one shown.\n\nMore.")).toBe("A row of people.");
+    expect(firstSentence("")).toBeNull();
+  });
+});

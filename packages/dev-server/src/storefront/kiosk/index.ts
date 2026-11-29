@@ -1,0 +1,135 @@
+// Component pages (site.kiosk): one read-only documentation page per curated component and an overview of them,
+// generated from the style guide and written by `pd build` as pages of the site, through the skin's layouts
+// `component` and `components` (FEAT-KIOSK, FEAT-KIOSK-1.0, FINDINGS-kiosk-1.0). pd dev serves none: they are the
+// published result, not a view to edit in.
+//
+//   kioskModel    which pages there are (curate.ts), checked against everything else the site writes
+//   kioskBody     a page's markup (content.ts, markup.ts), for the layout's body slot
+//   kioskNav      the navigation the layout writes (page.components): groups, each page with its status
+
+import type { ComponentTree, DiscoveryMap, HandleMap, ThemeSwitch } from "@pattern-dump/contracts";
+import { frontmatterBody } from "../../frontmatter.js";
+import type { ProjectGraph } from "../../graph/build.js";
+import type { PatternDirs } from "../../pattern-dirs.js";
+import type { KioskConfig } from "../../server-config.js";
+import type { PageHeading } from "../derived.js";
+import { designFiles } from "../design-files.js";
+import type { PageModel } from "../pages.js";
+import { claimsOf, collisionOf, describeClaim } from "../site-output.js";
+import { componentContent, docParts } from "./content.js";
+export { firstSentence } from "./content.js";
+import { COMPONENT_LAYOUT, curate, OVERVIEW_LAYOUT, type CuratedComponent, type Curation } from "./curate.js";
+import { componentMarkup, overviewMarkup, type RenderMarkdown } from "./markup.js";
+
+export { COMPONENT_LAYOUT, OVERVIEW_LAYOUT } from "./curate.js";
+export { componentPageScript, COMPONENT_FRAMES } from "./script.js";
+
+export interface KioskPage {
+  route: string;
+  role: "component" | "overview";
+  layout: string;
+  title: string;
+  description: string | null;
+  component?: CuratedComponent;
+}
+
+export interface KioskModel {
+  curation: Curation;
+  /** Every page, by route: the overview first, then each component's in navigation order. */
+  pages: Map<string, KioskPage>;
+}
+
+/** The overview's title. */
+const OVERVIEW_TITLE = "Components";
+
+export async function kioskModel(input: {
+  config: KioskConfig; tree: ComponentTree; discoveryMap: DiscoveryMap; patternDirs: PatternDirs;
+  layouts: ReadonlySet<string>; model: PageModel;
+}): Promise<{ kiosk: KioskModel; problems: string[] }> {
+  const claims = claimsOf(input.model);
+  const taken = (route: string): string | undefined => {
+    const file = input.model.files.get(route);
+    if (file) return `the page ${route} (${file.path})`;
+    const c = collisionOf(claims, `${route}index.html`);
+    return c ? describeClaim(c) : undefined;
+  };
+  const curation = await curate({ config: input.config, tree: input.tree, discoveryMap: input.discoveryMap, patternDirs: input.patternDirs, taken });
+  const problems = [...curation.problems];
+  for (const [layout, what] of [[COMPONENT_LAYOUT, "each component's page"], [OVERVIEW_LAYOUT, "the overview of the component pages"]] as const) {
+    if (!input.layouts.has(layout)) {
+      problems.push(`site.kiosk asks for component pages, but the skin has no layout "${layout}" (${what}): add layouts/${layout}, `
+        + `or mark a page or template pattern with "x-pd-layout": "${layout}"`);
+    }
+  }
+  const pages = new Map<string, KioskPage>();
+  pages.set(curation.path, { route: curation.path, role: "overview", layout: OVERVIEW_LAYOUT, title: OVERVIEW_TITLE, description: null });
+  for (const s of curation.sections) for (const c of s.components) {
+    pages.set(c.route, { route: c.route, role: "component", layout: COMPONENT_LAYOUT, title: c.title, description: c.description, component: c });
+  }
+  return { kiosk: { curation, pages }, problems };
+}
+
+/** One entry of the component navigation. */
+export interface NavComponent { title: string; route: string; status: string; current: boolean }
+export interface NavGroup { title: string; route: string; components: NavComponent[] }
+
+/** The navigation a layout writes (page.components): each group, linked to its place in the overview, with its pages. */
+export function kioskNav(kiosk: KioskModel, route: string): NavGroup[] {
+  return kiosk.curation.sections.map(s => ({
+    title: s.title, route: `${kiosk.curation.path}#${s.anchor}`,
+    components: s.components.map(c => ({ title: c.title, route: c.route, status: c.status, current: c.route === route })),
+  }));
+}
+
+export interface BodyDeps {
+  discoveryMap: DiscoveryMap;
+  handleMap: HandleMap;
+  patternDirs: PatternDirs;
+  graph: () => Promise<ProjectGraph>;
+  workbenchUrl?: string;
+  allowProperties: readonly string[];
+  themes: { names: readonly string[]; default: string; switch: ThemeSwitch } | undefined;
+  titleOf(id: string): string;
+  shown(path: string): string;
+  markdown: RenderMarkdown;
+  takenIds: readonly string[];
+}
+
+/** A page's markup and headings, and what the build says about it. */
+export async function kioskBody(page: KioskPage, kiosk: KioskModel, deps: BodyDeps): Promise<{ html: string; headings: PageHeading[]; notes: string[] }> {
+  const files = designFiles(deps.discoveryMap);
+  if (page.role === "overview") {
+    const cov = { components: 0, withMd: 0, withSchema: 0, variants: 0, variantsWithMd: 0 };
+    const undocumented: string[] = [], outside: string[] = [];
+    for (const s of kiosk.curation.sections) for (const c of s.components) {
+      const entry = deps.discoveryMap.get(c.id);
+      cov.components++;
+      if (entry?.mdPath) cov.withMd++;
+      if (entry?.schemaPath) cov.withSchema++;
+      for (const [vid, ve] of deps.discoveryMap) {
+        if (!vid.startsWith(`${c.id}~`)) continue;
+        cov.variants++;
+        if (ve.mdPath) cov.variantsWithMd++;
+      }
+      const doc = docParts(frontmatterBody(entry?.mdPath ? await files.text(entry.mdPath).catch(() => "") : ""));
+      if (!doc.lead || doc.model["when to use"] === undefined || (doc.model["do"] === undefined && doc.model["don't"] === undefined)) undocumented.push(c.route);
+      if (doc.other.length) outside.push(c.route);
+    }
+    // Missing docs never block (decision 12); the build says it once, with the pages (decision 19).
+    const notes: string[] = [];
+    if (undocumented.length) notes.push(`warning: ${undocumented.length} component ${undocumented.length === 1 ? "page has" : "pages have"} no documentation yet (what it is, when to use it, do's and don'ts): ${undocumented.join(", ")}`);
+    if (outside.length) notes.push(`${outside.length} component ${outside.length === 1 ? "page has" : "pages have"} headings outside the documentation model (When to use, When not to use, Do, Don't, Accessibility), shown after it: ${outside.join(", ")}`);
+    const o = overviewMarkup(kiosk.curation, cov, c => c.description);
+    return { ...o, notes };
+  }
+  const content = await componentContent(page.component!, {
+    discoveryMap: deps.discoveryMap, handleMap: deps.handleMap, patternDirs: deps.patternDirs, graph: await deps.graph(),
+    curation: kiosk.curation, ...(deps.workbenchUrl !== undefined ? { workbenchUrl: deps.workbenchUrl } : {}),
+    allowProperties: deps.allowProperties, titleOf: deps.titleOf, shown: deps.shown,
+  });
+  const m = await componentMarkup(content, kiosk.curation, {
+    markdown: deps.markdown, takenIds: deps.takenIds,
+    themes: deps.themes ? { names: deps.themes.names, default: deps.themes.default } : null,
+  });
+  return { html: m.html, headings: m.headings, notes: [] };
+}

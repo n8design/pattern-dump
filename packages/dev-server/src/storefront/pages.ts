@@ -34,6 +34,7 @@ import { readChildLayout, readDate, readDraft, readSort, readTerms, readUpdated,
 import { termIndex, termOf, type Category, type CategoryIndex, type Term, type TermIndex } from "./categories.js";
 import type { StorefrontCategory, StorefrontTermPages } from "@pattern-dump/config";
 import { termPages, type GeneratedPage } from "./terms.js";
+import type { KioskModel } from "./kiosk/index.js";
 import { applyFolderDefaults, type DefaultOrigin } from "./folder-defaults.js";
 import { teaserOf } from "./teaser.js";
 import { isImageName, isValidImageName, PAGE_IMAGE_FORMATS, isRelativePath, reservedPrefixOf, resolvePageImage, suggestImageName, URL_NAME } from "./page-images.js";
@@ -125,6 +126,9 @@ export interface PageModel extends StorefrontPagesResponse {
   tags: TermIndex;
   /** The tag and category pages (terms.ts), by route: in `pages` too, never in `files`, the nav or a listing. */
   generated: Map<string, GeneratedPage>;
+  /** The component pages (kiosk/), in `pages` too, never in `files`, the nav or a listing: pd build only, with
+   *  site.kiosk. Absent otherwise. */
+  components?: KioskModel;
   /** The images beside the pages (page-images.ts), by their path in the pages folder, sorted. */
   images: string[];
   /** Problems with the folder as a whole, one line each. Empty when it is a sound site. */
