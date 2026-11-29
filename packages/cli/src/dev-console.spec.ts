@@ -61,14 +61,12 @@ async function printed(forceColor: string): Promise<{ stdout: string; stderr: st
   delete env["CI"]; // the clear is left out for a pipe, not because of CI
   let stdout = "";
   let stderr = "";
-  /** Until `test` holds, calling `poke` every 1.5 s meanwhile when given. */
-  const until = async (test: () => boolean, what: string, poke?: () => Promise<void>): Promise<void> => {
+  /** Until `test` holds, or pd dev exits, or 45 s have passed. */
+  const until = async (test: () => boolean, what: string): Promise<void> => {
     const deadline = Date.now() + 45_000;
-    let next = 0;
     while (!test()) {
       if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}\nstdout:\n${stdout}\nstderr:\n${stderr}`);
       if (child!.exitCode !== null) throw new Error(`pd dev exited ${child!.exitCode} before ${what}\nstdout:\n${stdout}\nstderr:\n${stderr}`);
-      if (poke && Date.now() >= next) { next = Date.now() + 1_500; await poke(); }
       await new Promise(r => setTimeout(r, 50));
     }
   };
@@ -88,13 +86,10 @@ async function printed(forceColor: string): Promise<{ stdout: string; stderr: st
       if (attempt >= 5 || !stderr.includes("is already in use")) throw e;
     }
   }
-  // "Ready in" can come before the watcher has taken in the files, so a save made at once may go unseen: saved
-  // again, a line longer each time, until its change line is printed.
+  // "Ready in" comes once the watcher has taken in the files: one save, made at once, is seen.
   const hbs = join(b.root, "src/patterns/atoms/button/button.hbs");
-  const original = await readFile(hbs, "utf8");
-  let saves = 0;
-  await until(() => stdout.includes("Component changed: atoms/button"), "the change line",
-    () => save(hbs, `${original}${"\n".repeat(++saves)}`));
+  await save(hbs, `${await readFile(hbs, "utf8")}\n`);
+  await until(() => stdout.includes("Component changed: atoms/button"), "the change line");
   return { stdout, stderr };
 }
 

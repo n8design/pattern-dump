@@ -471,7 +471,6 @@ export async function startDevServer(
   }
   const startupDiscovery = await cachedDiscovery(state);
   const componentCount = startupDiscovery ? [...startupDiscovery.discoveryMap.keys()].filter(id => !id.includes("~")).length : 0;
-  say("pd", `Ready in ${Math.round(performance.now() - startTime)}ms, ${componentCount} components`);
 
   // ---- File watcher ----
 
@@ -494,6 +493,9 @@ export async function startDevServer(
       throw e;
     }
   }
+  // Ready only once the watcher has taken in the files: a save made right after this line is seen. Scripts wait
+  // for it, so it stays the last start line.
+  say("pd", `Ready in ${Math.round(performance.now() - startTime)}ms, ${componentCount} components`);
 
   return {
     port: actualPort,
