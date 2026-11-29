@@ -74,14 +74,20 @@ test("a full-width component is drawn at desktop width and scaled to its column"
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/components/frame/");
   const frame = page.locator(".component-example-wide iframe").first();
-  const stage = page.locator(".component-example-wide .component-example-stage").first();
   const [frameWidth, em, stageWidth] = await frame.evaluate(f => [f.offsetWidth, parseFloat(getComputedStyle(f).fontSize), f.parentElement!.clientWidth]);
   expect(frameWidth).toBe(80 * em);
   expect(stageWidth).toBeLessThan(frameWidth);
-  // The drawn box is the column's width, and the stage is as tall as the scaled frame.
+  // The drawn box is the column's width.
   await expect.poll(async () => Math.round((await frame.boundingBox())!.width)).toBe(stageWidth);
-  const scaledHeight = (await frame.boundingBox())!.height;
-  expect(Math.abs((await stage.boundingBox())!.height - scaledHeight)).toBeLessThanOrEqual(1);
+  // Once the frame has its content's height (the fitter sets it when the preview reports it), the stage is as tall as
+  // the scaled frame. The page's ResizeObserver follows the frame a frame later, so both are read in one pass, and
+  // the outcome is waited for, never one moment of it.
+  await expect.poll(() => frame.evaluate(f => {
+    const content = (f as HTMLIFrameElement).contentDocument?.documentElement.scrollHeight ?? 0;
+    if (content <= 1 || Math.abs(f.offsetHeight - content) > 1) return "not fitted yet";
+    const off = Math.abs(f.parentElement!.getBoundingClientRect().height - f.getBoundingClientRect().height);
+    return off <= 1 ? "stage as tall as the scaled frame" : `stage off by ${off}`;
+  })).toBe("stage as tall as the scaled frame");
   await expect(page.getByRole("link", { name: "Open full width" }).first()).toHaveAttribute("href", "/preview/templates/frame");
 });
 
