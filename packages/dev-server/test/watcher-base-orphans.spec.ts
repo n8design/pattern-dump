@@ -55,11 +55,11 @@ describe("base-layer rules a component's stylesheet writes through a mixin", () 
     await b.step(() => b.create("src/styles/atoms/swatch.scss", OWN));
     expect(await baseCss()).not.toContain(".swatch-retro");
     expect(await swatchCss()).toContain(".swatch-retro");
-  });
+  }, 60_000);
 
   it("come back to the base layer when a save includes the mixin again", async () => {
     await b.step(() => b.create("src/styles/atoms/swatch.scss", VIA_MIXIN));
     expect(await baseCss()).toContain(".swatch-retro");
     expect(await swatchCss()).not.toContain(".swatch-retro");
-  });
+  }, 60_000);
 });

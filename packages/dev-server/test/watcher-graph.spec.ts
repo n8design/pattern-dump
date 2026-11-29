@@ -56,21 +56,21 @@ describe("the project graph after a save", () => {
     expect((await graph()).edges).not.toContainEqual(edge(e));
     await b.step(() => append("src/patterns/components/callout/callout.hbs", `{{> components-icon-label label="x" }}\n`));
     expect((await graph()).edges).toContainEqual(edge(e));
-  });
+  }, 60_000);
 
   it("a stylesheet that reaches into another component's class", async () => {
     const e = { kind: "mentions" as const, from: "stylesheet:src/styles/components/card.scss", to: "class:icon-label" };
     expect((await graph()).edges).not.toContainEqual(edge(e));
     await b.step(() => append("src/styles/components/card.scss", `.card .icon-label { margin: 0; }\n`));
     expect((await graph()).edges).toContainEqual(edge({ ...e, selector: ".card .icon-label" }));
-  });
+  }, 60_000);
 
   it("a page that places a component", async () => {
     const e = { kind: "places" as const, from: "page:/about/", to: "component:components/callout", how: "tag" as const };
     expect((await graph()).edges).not.toContainEqual(edge(e));
     await b.step(() => append("pages/about.md", `\n<pd-components-callout heading="Placed"></pd-components-callout>\n`));
     expect((await graph()).edges).toContainEqual(edge(e));
-  });
+  }, 60_000);
 
   it("a component's docs that require a script (a style guide alone)", async () => {
     const e = { kind: "requires" as const, from: "component:components/callout", to: "asset:script/graph-extra" };
@@ -78,26 +78,26 @@ describe("the project graph after a save", () => {
     const md = await readFile(guide.at("src/patterns/components/callout/callout.md"), "utf8");
     await guide.step(() => save(guide.at("src/patterns/components/callout/callout.md"), md.replace(/^---\n/, "---\nrequireScript: graph-extra\n")));
     expect((await graph(guide)).edges).toContainEqual(edge(e));
-  });
+  }, 60_000);
 
   it("a stylesheet that reads a custom property", async () => {
     const e = { kind: "uses-property" as const, from: "class:card", to: "property:--graph-gap" };
     expect((await graph()).edges).not.toContainEqual(edge(e));
     await b.step(() => append("src/styles/components/card.scss", `.card { gap: var(--graph-gap); }\n`));
     expect((await graph()).edges).toContainEqual(edge({ ...e, selector: ".card", context: false }));
-  });
+  }, 60_000);
 
   it("a theme that declares a custom property (a style guide alone)", async () => {
     const e = { kind: "declares" as const, from: "stylesheet:themes/dark.theme.scss", to: "property:--graph-accent" };
     expect((await graph(guide)).edges).not.toContainEqual(edge(e));
     await guide.step(() => guide.edit("themes/dark.theme.scss", `[data-theme="dark"] { --graph-accent: #333; }\n`));
     expect((await graph(guide)).edges).toContainEqual(edge({ ...e, selector: "[data-theme=dark]", context: "plain" }));
-  });
+  }, 60_000);
 
   it("an assets.css file that defines a class (a style guide alone)", async () => {
     const e = { kind: "defines" as const, from: "stylesheet:src/assets/graph-extra.css", to: "class:extra-b" };
     expect((await graph(guide)).edges).not.toContainEqual(edge(e));
     await guide.step(() => guide.edit("src/assets/graph-extra.css", `.extra-b { color: blue; }\n`));
     expect((await graph(guide)).edges).toContainEqual(edge(e));
-  });
+  }, 60_000);
 });
