@@ -57,6 +57,11 @@ describe("label and line", () => {
     expect(line("site", "a page says error: x", term(4))).toBe("[site] a page says error: x");
   });
 
+  it("at the error level, the text red whatever its words; plain where colour is off", () => {
+    expect(line("site", "a page could not be stamped", term(4), "error")).toBe("[site] \x1b[31ma page could not be stamped\x1b[39m");
+    expect(line("site", "a page could not be stamped", plain, "error")).toBe("[site] a page could not be stamped");
+  });
+
   it("plain where colour is off", () => {
     for (const s of sources) expect(line(s, "text", plain)).toBe(`[${s}] text`);
   });
@@ -121,7 +126,17 @@ describe("say", () => {
     vi.stubEnv("FORCE_COLOR", "1");
     try { say("sass", "CSS updated"); say("components", "error: a schema field", "error"); } finally { vi.unstubAllEnvs(); }
     expect(log.mock.calls).toEqual([["\x1b[1m\x1b[35m[sass]\x1b[39m\x1b[22m CSS updated"]]);
-    expect(error.mock.calls).toEqual([["\x1b[1m\x1b[36m[components]\x1b[39m\x1b[22m \x1b[1m\x1b[31merror:\x1b[39m\x1b[22m a schema field"]]);
+    expect(error.mock.calls).toEqual([["\x1b[1m\x1b[36m[components]\x1b[39m\x1b[22m \x1b[31m\x1b[1merror:\x1b[22m a schema field\x1b[39m"]]);
+  });
+
+  it("an error-level line is red after its label, though its text doesn't start with error:", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("FORCE_COLOR", "1");
+    try { say("site", "/about/:\n  - the page has no title", "error"); say("site", "a page without a title", "warn"); } finally { vi.unstubAllEnvs(); }
+    expect(error.mock.calls).toEqual([["[site] \x1b[31m/about/:\n  - the page has no title\x1b[39m"]]);
+    // A warning has no colour of its own beyond a leading warning:.
+    expect(warn.mock.calls).toEqual([["[site] a page without a title"]]);
   });
 });
 

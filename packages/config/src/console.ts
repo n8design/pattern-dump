@@ -53,9 +53,14 @@ export function label(source: Source, t: Terminal = terminal()): string {
 }
 
 /** One console line: the source's label, then the text; a text that starts with `error:` or `warning:` has that
- *  word in its severity's colour. */
-export function line(source: Source, text: string, t: Terminal = terminal()): string {
+ *  word in its severity's colour. At the error level the whole text is red (a leading `error:` bold too), whatever
+ *  its words: an error stands out though its text doesn't name it one. The label keeps its own colour. */
+export function line(source: Source, text: string, t: Terminal = terminal(), level: "info" | "warn" | "error" = "info"): string {
   const lead = /^(error:|warning:) /.exec(text)?.[1] as "error:" | "warning:" | undefined;
+  if (level === "error" && t.colour) {
+    const body = lead === "error:" ? `${styleText("bold", lead, { validateStream: false })}${text.slice(lead.length)}` : text;
+    return `${label(source, t)} ${styleText("red", body, { validateStream: false })}`;
+  }
   return `${label(source, t)} ${lead ? `${severity(lead, t)}${text.slice(lead.length)}` : text}`;
 }
 
@@ -82,8 +87,8 @@ export function flame(t: Terminal = terminal()): string {
  */
 export function say(source: Source, text: string, level: "info" | "warn" | "error" = "info", ...rest: unknown[]): void {
   if (level === "info") console.log(line(source, text, terminal(process.stdout)), ...rest);
-  else if (level === "warn") console.warn(line(source, text, terminal(process.stderr)), ...rest);
-  else console.error(line(source, text, terminal(process.stderr)), ...rest);
+  else if (level === "warn") console.warn(line(source, text, terminal(process.stderr), "warn"), ...rest);
+  else console.error(line(source, text, terminal(process.stderr), "error"), ...rest);
 }
 
 /** The brand colour on dark terminals (lime) and light ones (berry): 24-bit, and the nearest of the 256 colours. */
