@@ -68,6 +68,8 @@
 
 ### Fixed
 
+- **A quick second save on macOS is no longer lost.** When macOS reported a save twice, a save right after
+  it could be missed, and the open page kept the old content.
 - **The workbench's Audit tab now updates its style couplings when a stylesheet is saved.** Custom properties
   declared nowhere no longer stay listed until a reload.
 - **A file saved right after `pd dev` prints `Ready in` is now always seen.** The line came before the watcher

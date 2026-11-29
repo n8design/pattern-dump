@@ -4,6 +4,13 @@
 // real edit (on a file system with coarse timestamps, a same-size edit in the same second keeps its stamp)
 // and is handled. The duplicate is delivered with the test-only hook `__testOnly_onWatchStarted`, and the
 // same stamp is forced with `__testOnly_watchStamp`, so neither depends on timing.
+//
+// A skipped repeat still starts chokidar's 50 ms window for the file (`_throttle(EV_CHANGE, path, 50)`), so a
+// real write inside it is never reported: the watcher looks at the file again after the skip, as after a
+// handled change, and handles that write. The window is made with `__testOnly_dropEvent`, dropping chokidar's
+// reports of the file for 50 ms after the repeat, as chokidar does; a write that lands later is reported, as
+// it would be. A skip is also told to the test hook, flagged skipped, so a barrier waiting for no handler
+// still running is not left waiting on a turn that ended without a word (#145).
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,11 +19,16 @@ import { defineConfig } from "@pattern-dump/config";
 import { Bench, closeAll, handled } from "./watch-harness.js";
 import { save } from "../../../test-support/save.js";
 
-type Deliver = (event: "change", path: string) => void;
+type Deliver = (event: "change" | "add", path: string) => void;
+type EventHandled = (event: string, path: string, stillRunning: number, stamp: string | null, skipped: boolean) => void;
 const hooks = globalThis as {
   __testOnly_onWatchStarted?: (deliver: Deliver) => void;
   __testOnly_watchStamp?: (path: string, stamp: string) => string;
+  __testOnly_dropEvent?: (event: string, path: string) => boolean;
+  __testOnly_onEventHandled?: EventHandled;
 };
+/** chokidar's window: a `change` to a path within 50 ms of the last one it reported is dropped. */
+const THROTTLE_MS = 50;
 
 const config = defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
@@ -43,7 +55,7 @@ async function project(): Promise<{ b: Bench; deliver: Deliver }> {
 }
 
 beforeAll(async () => { tmp = await mkdtemp(join(tmpdir(), "pd-duplicate-change-")); });
-afterEach(() => { delete hooks.__testOnly_watchStamp; });
+afterEach(() => { delete hooks.__testOnly_watchStamp; delete hooks.__testOnly_dropEvent; });
 afterAll(async () => {
   await closeAll();
   if (tmp) await rm(tmp, { recursive: true, force: true });
@@ -98,5 +110,46 @@ describe("a change reported twice", () => {
     // A real edit is still handled.
     const edited = await b.step(() => save(b.at(NEW), `<p class="fresh">Two</p>\n`), [["change", NEW]]);
     expect(edited.events).toEqual([["change", NEW]]);
+  }, 60_000);
+
+  it("then a real write inside chokidar's window: the write is not reported, and is handled all the same", async () => {
+    const { b, deliver } = await project();
+    const from = handled.length;
+    await b.step(() => save(b.at(FILE), `<button class="btn">Two</button>\n`), [["change", FILE]]);
+    const path = handled.slice(from).find(h => b.owns(h.path) && b.rel(h.path) === FILE)!.path;
+
+    // From the late repeat on, chokidar drops its reports of the file for 50 ms: the repeat itself is let through.
+    let repeatedAt: number | undefined;
+    hooks.__testOnly_dropEvent = (event, p) =>
+      (event === "change" || event === "add") && p === path && repeatedAt !== undefined && Date.now() - repeatedAt < THROTTLE_MS;
+    const write = await b.step(async () => {
+      deliver("change", path);
+      repeatedAt = Date.now();
+      await save(b.at(FILE), `<button class="btn">Three</button>\n`);
+    });
+    expect(write.events).toEqual([["change", FILE]]);
+    expect(write.messages).toEqual(RELOAD);
+    expect(await (await fetch(`${b.origin}/api/component/atoms/btn`)).text()).toContain("Three");
+  }, 60_000);
+
+  it("ends its turn like a handled one: the test hook is told, flagged skipped, for a change and for an add", async () => {
+    const { b, deliver } = await project();
+    const from = handled.length;
+    await b.step(() => save(b.at(FILE), `<button class="btn">Two</button>\n`), [["change", FILE]]);
+    const path = handled.slice(from).find(h => b.owns(h.path) && b.rel(h.path) === FILE)!.path;
+
+    const harness = hooks.__testOnly_onEventHandled!;
+    const skips: string[][] = [];
+    hooks.__testOnly_onEventHandled = (event, p, stillRunning, stamp, skipped) => {
+      harness(event, p, stillRunning, stamp, skipped);
+      if (skipped && p === path) skips.push([event, b.rel(p)]);
+    };
+    try {
+      // Each a repeat of the file as its last handling saw it.
+      expect(await b.step(async () => { deliver("change", path); deliver("add", path); }, [])).toEqual({ messages: [], events: [] });
+    } finally {
+      hooks.__testOnly_onEventHandled = harness;
+    }
+    expect(skips).toEqual([["change", FILE], ["add", FILE]]);
   }, 60_000);
 });

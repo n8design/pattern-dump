@@ -89,7 +89,7 @@ describe("a watcher handler that fails", () => {
 // waited without a word. Forced with the hook the harness itself listens on, made to throw once after it has
 // recorded the event: the same place in the queue as the send.
 describe("a throw after a handler, while its messages go out", () => {
-  type Handled = (event: string, path: string, stillRunning: number, stamp: string | null) => void;
+  type Handled = (event: string, path: string, stillRunning: number, stamp: string | null, skipped: boolean) => void;
   const tap = globalThis as { __testOnly_onEventHandled?: Handled };
 
   it("is reported, and pd dev handles the next change", async () => {
@@ -97,9 +97,9 @@ describe("a throw after a handler, while its messages go out", () => {
     lost.length = 0;
     const harness = tap.__testOnly_onEventHandled!;
     let thrown = false;
-    tap.__testOnly_onEventHandled = (event, path, stillRunning, stamp) => {
-      harness(event, path, stillRunning, stamp);
-      if (!thrown && event === "change" && path.endsWith(FILE)) { thrown = true; throw new Error("send failed for a test"); }
+    tap.__testOnly_onEventHandled = (event, path, stillRunning, stamp, skipped) => {
+      harness(event, path, stillRunning, stamp, skipped);
+      if (!thrown && !skipped && event === "change" && path.endsWith(FILE)) { thrown = true; throw new Error("send failed for a test"); }
     };
     const errors: string[] = [];
     const spy = vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { errors.push(a.map(String).join(" ")); });

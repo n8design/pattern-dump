@@ -31,13 +31,19 @@ import { observeSaves, save } from "../../../test-support/save.js";
 /** The barrier's file: in every watched folder, reported by the watcher and never handled. */
 const BARRIER = ".__testOnly_barrier";
 
-// Every watcher event handled, from every server in this process, as the hook reports it.
+// Every watcher event handled, from every server in this process, as the hook reports it. An event the
+// watcher skipped as a repeat of the last one handled is not in it: nothing was handled. It is in `turns`.
 type Handled = { event: string; path: string; stillRunning: number; stamp: string | null };
 export const handled: Handled[] = [];
+// Every event whose turn is over, handled or skipped, in order: what the barrier's "no handler still running"
+// is read from, since a skip ends a turn too.
+type Turn = Handled & { skipped: boolean };
+const turns: Turn[] = [];
 let waiters: Array<() => void> = [];
-(globalThis as { __testOnly_onEventHandled?: (event: string, path: string, stillRunning: number, stamp: string | null) => void })
-  .__testOnly_onEventHandled = (event, path, stillRunning, stamp) => {
-    handled.push({ event, path, stillRunning, stamp });
+(globalThis as { __testOnly_onEventHandled?: (event: string, path: string, stillRunning: number, stamp: string | null, skipped: boolean) => void })
+  .__testOnly_onEventHandled = (event, path, stillRunning, stamp, skipped) => {
+    turns.push({ event, path, stillRunning, stamp, skipped: skipped === true });
+    if (skipped !== true) handled.push({ event, path, stillRunning, stamp });
     const ws = waiters; waiters = []; ws.forEach(w => w());
   };
 
@@ -172,17 +178,18 @@ export class Bench {
 
   /** Until every event so far is handled and every message sent so far has arrived. */
   async barrier(): Promise<void> {
-    const from = handled.length;
+    const from = turns.length;
     for (const file of this.barriers) await appendFile(file, ".");
     const mine = (h: Handled) => this.owns(h.path);
     const wanted = this.barriers.map(f => this.rel(f));
     await whenHandled(() => {
-      const after = handled.slice(from);
-      // The last barrier file handled, then a moment with no handler running.
-      const seen = wanted.map(rel => after.findIndex(h => mine(h) && this.rel(h.path) === rel));
+      const after = turns.slice(from);
+      // The last barrier file handled (a skipped one is a late repeat of an earlier append, not this one), then
+      // a moment with no handler running, at the end of any turn, a skipped one too.
+      const seen = wanted.map(rel => after.findIndex(h => !h.skipped && mine(h) && this.rel(h.path) === rel));
       if (seen.some(i => i < 0)) return false;
       return after.slice(Math.max(...seen)).some(h => mine(h) && h.stillRunning === 0);
-    }, () => `barrier: ${JSON.stringify(wanted)} each handled, then no handler still running; handled since: ${JSON.stringify(handled.slice(from).filter(mine).map(h => [h.event, this.rel(h.path), h.stillRunning]))}`);
+    }, () => `barrier: ${JSON.stringify(wanted)} each handled, then no handler still running; turns since: ${JSON.stringify(turns.slice(from).filter(mine).map(h => [h.event, this.rel(h.path), h.stillRunning, ...(h.skipped ? ["skipped"] : [])]))}`);
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error(`latch: no pong within ${LATCH_MS} ms`)), LATCH_MS);
       this.ws.once("pong", () => { clearTimeout(timer); resolve(); });

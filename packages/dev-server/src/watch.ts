@@ -330,9 +330,11 @@ type TestOnlyHoldHandler = (event: string, path: string) => Promise<void> | unde
 // for a folder. A step that must not return before the last write of a file is handled compares it with
 // the file's stamp on disk. Tests
 // use it as a barrier ("every event so far has been handled") instead of waiting for quiet; a file named
-// `.__testOnly_barrier`, which a test puts in every watched folder, is reported but never handled. Unset,
-// it costs a counter and a name check. Not exported, not part of any contract.
-type TestOnlyEventHandled = (event: string, path: string, stillRunning: number, stamp: string | null) => void;
+// `.__testOnly_barrier`, which a test puts in every watched folder, is reported but never handled. An event
+// skipped as a repeat (a change or an add of the file as it was last handled) is reported too, with `skipped`
+// true: its turn is over, so a barrier waiting for no handler still running sees it, but nothing was handled.
+// Unset, it costs a counter and a name check. Not exported, not part of any contract.
+type TestOnlyEventHandled = (event: string, path: string, stillRunning: number, stamp: string | null, skipped: boolean) => void;
 
 // TEST ONLY, not a feature: when a test has set `globalThis.__testOnly_hideChokidarWatches` to true before the
 // watcher is ready, chokidar's `_closers` is treated as not readable, so a test can see the fallback for new
@@ -451,6 +453,25 @@ function reportHandlerFailure(event: string, path: string, e: unknown, step?: st
 
 function on(event: "add" | "addDir" | "change" | "unlink" | "unlinkDir", handler: (path: string) => unknown): void {
   // The event's turn: resolves once its handler has finished (or it was skipped).
+  // The test hook, told that this event's turn is over. A throw in it is reported and stops nothing.
+  const tellHook = (path: string, stamp: string | null, skipped: boolean): void => {
+    try {
+      (globalThis as { __testOnly_onEventHandled?: TestOnlyEventHandled }).__testOnly_onEventHandled?.(event, path, queue.length, stamp, skipped);
+    } catch (e) {
+      reportHandlerFailure(event, path, e, "the test hook");
+    }
+  };
+  // Look at a changed file again past chokidar's window, replacing a pending look: still as `seen`, done; gone,
+  // its unlink is on its way; otherwise a write chokidar dropped, handled as a change (which looks again after it).
+  const recheck = (path: string, seen: Seen): void => {
+    clearTimeout(rechecks.get(path));
+    rechecks.set(path, setTimeout(() => {
+      rechecks.delete(path);
+      if (closed) return;
+      const now = seenNow(path);
+      if (now !== null && !unchanged(now, seen)) dispatch(path, true);
+    }, CHANGE_RECHECK_MS));
+  };
   const start = (path: string, fromRecheck: boolean): Promise<void> => new Promise<void>(finish => {
     // A change: the file as the handler is about to read it. A newer event for the same file replaces
     // the pending recheck, since it is handled with whatever the file holds by then.
@@ -459,7 +480,15 @@ function on(event: "add" | "addDir" | "change" | "unlink" | "unlinkDir", handler
     let readStamp: string | null = null;
     if (event === "change") {
       seen = seenNow(path);
-      if (!fromRecheck && unchanged(seen, lastHandled.get(path))) { finish(); return; }
+      // A repeat of the last change handled (macOS can report a write again, late) is not handled again. It
+      // still starts chokidar's 50 ms window for this file, so a real write inside it is never reported: the
+      // recheck is armed as after a handled change, and it reads that write.
+      if (!fromRecheck && seen !== null && unchanged(seen, lastHandled.get(path))) {
+        tellHook(path, seen.real, true);
+        finish();
+        if (!closed) recheck(path, seen);
+        return;
+      }
       if (seen) lastHandled.set(path, seen); else lastHandled.delete(path);
       readStamp = seen?.real ?? null;
       clearTimeout(rechecks.get(path));
@@ -472,7 +501,8 @@ function on(event: "add" | "addDir" | "change" | "unlink" | "unlinkDir", handler
       // it is in (chokidar can miss the unlinks of a folder moved away and back), so an add of the same
       // content after either is handled.
       const added = seenNow(path);
-      if (unchanged(added, lastHandled.get(path))) { finish(); return; }
+      // No recheck after a skipped add: chokidar throttles only `change`.
+      if (added !== null && unchanged(added, lastHandled.get(path))) { tellHook(path, added.real, true); finish(); return; }
       if (added) lastHandled.set(path, added); else lastHandled.delete(path);
       readStamp = added?.real ?? null;
     } else if (event === "unlink") {
@@ -496,20 +526,12 @@ function on(event: "add" | "addDir" | "change" | "unlink" | "unlinkDir", handler
       outbox = null;
       // A throw here (a socket that fails to send, the test hook) is reported and stops nothing: finish() always
       // runs, so the next event is handled.
-      const guarded = (step: string, f: () => void): void => { try { f(); } catch (e) { reportHandlerFailure(event, path, e, step); } };
-      guarded("sending its reload messages", () => { if (sending && sending.length > 0) hotreloader.pushChange(sending); });
+      try { if (sending && sending.length > 0) hotreloader.pushChange(sending); } catch (e) { reportHandlerFailure(event, path, e, "sending its reload messages"); }
       // Still to finish after this one: the ones waiting.
-      guarded("the test hook", () => (globalThis as { __testOnly_onEventHandled?: TestOnlyEventHandled }).__testOnly_onEventHandled?.(event, path, queue.length, readStamp));
+      tellHook(path, readStamp, false);
       finish();
       if (event !== "change" || closed || seen === null) return;
-      rechecks.set(path, setTimeout(() => {
-        rechecks.delete(path);
-        if (closed) return;
-        const now = seenNow(path);
-        // Still as the handler read it: done. Gone: its unlink is on its way. Otherwise a write chokidar
-        // dropped, handled as a change (which looks again after it).
-        if (now !== null && !unchanged(now, seen ?? undefined)) dispatch(path, true);
-      }, CHANGE_RECHECK_MS));
+      recheck(path, seen);
     };
     if (basename(path) === BARRIER) { barrierWaiters.forEach(w => w(path)); done(); return; }
     outbox = [];
