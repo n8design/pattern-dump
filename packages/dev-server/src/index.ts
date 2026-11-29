@@ -148,6 +148,9 @@ export interface DevServerOptions {
   version?: string;
   /** The terminal's background, for the start line's brand colour (backgroundTheme(), asked by pd dev at start). */
   theme?: Theme;
+  /** true = pd dev's start line, `<pd> pattern-dump <version> · <address>`, in place of `Listening at`. Set by pd
+   *  dev only: pd mcp, pd build and pd social say where their server listens. */
+  startLine?: boolean;
   wsPort?: number;
   /** false = headless: no live-reload socket and no file watcher. Used by `pd build`, which only
    *  reads the routes once. Default true. */
@@ -444,9 +447,9 @@ export async function startDevServer(
   });
   const actualPort = (httpServer.address() as import("node:net").AddressInfo).port;
   httpPort = actualPort;
-  // pd dev's start line names PD, its version and the address, `<pd>` in the brand colour on a terminal; pd build
-  // runs this server too, and says where it listens.
-  if (live) console.log(brand(opts.version ?? "0.0.0-dev", `http://127.0.0.1:${actualPort}`, terminal(process.stdout), opts.theme));
+  // pd dev's start line names PD, its version and the address, `<pd>` in the brand colour on a terminal; pd mcp,
+  // pd build and pd social run this server too, and say where it listens.
+  if (live && opts.startLine) console.log(brand(opts.version ?? "0.0.0-dev", `http://127.0.0.1:${actualPort}`, terminal(process.stdout), opts.theme));
   else say("pd", `Listening at http://127.0.0.1:${actualPort}`);
   // Where to open it, for a person reading the terminal (pd dev only; pd build runs this server too). The
   // storefront and the workbench are told apart by host name, so these are the addresses to use, not 127.0.0.1.

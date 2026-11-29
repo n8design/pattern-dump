@@ -40,7 +40,7 @@ export async function runDev(
   const theme = out.colour && out.tty ? await backgroundTheme() : undefined;
   // The config file is watched: a change to storefront.site alone is taken live (DevServerOptions.configPath).
   const file = configFileOf(root, configPath);
-  await startDevServer(config, root, { ...opts, ...(theme ? { theme } : {}), configPath: file, reloadConfig: () => loadConfig(root, configPath) });
+  await startDevServer(config, root, { ...opts, ...(theme ? { theme } : {}), startLine: true, configPath: file, reloadConfig: () => loadConfig(root, configPath) });
   // dev-server runs indefinitely; do not close unless signalled.
 }
 

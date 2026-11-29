@@ -35,7 +35,7 @@ async function startupLines(...args: Parameters<typeof startDevServer>): Promise
 describe("pd dev's startup addresses", () => {
   it("with a storefront: the website on its host, the workbench on pd.localhost, at the bound port, before Ready", async () => {
     const config = validateConfig({ ...benchConfig, site: { ...benchConfig.site!, host: "docs.localhost" } }, "test");
-    const { lines, port } = await startupLines(config, storefrontBench, { port: 0, wsPort: 0 });
+    const { lines, port } = await startupLines(config, storefrontBench, { port: 0, wsPort: 0, startLine: true });
     expect(port).toBeGreaterThan(0);
     const at = lines.findIndex(l => l.startsWith("<pd> "));
     expect(lines.slice(at, at + 3)).toEqual([
@@ -63,6 +63,11 @@ describe("pd dev's startup addresses", () => {
     const { lines } = await startupLines(validateConfig(benchConfig, "storefront-bench"), storefrontBench, { port: 0, wsPort: 0, live: false });
     expect(lines.filter(l => /\] (Website|Workbench):/.test(l))).toEqual([]);
     // No start line: pd build says where its server listens.
+    expect(lines.filter(l => /^<pd>|Listening at/.test(l))).toEqual([expect.stringMatching(/^\[pd\] Listening at http:\/\/127\.0\.0\.1:\d+$/)]);
+  }, 60_000);
+
+  it("a live server without pd dev's start line (pd mcp's) says where it listens, with no <pd> line", async () => {
+    const { lines } = await startupLines(plain, testBench, { port: 0, wsPort: 0 });
     expect(lines.filter(l => /^<pd>|Listening at/.test(l))).toEqual([expect.stringMatching(/^\[pd\] Listening at http:\/\/127\.0\.0\.1:\d+$/)]);
   }, 60_000);
 });
