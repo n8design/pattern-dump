@@ -1203,7 +1203,12 @@ the folder, and a component's own `kiosk: false` opts it out. A private componen
   pages A to Z by title.
 : A component a section doesn't hold goes to the section its `.md` names with `kiosk-section:`, which may be one the
   config doesn't list: such sections come after the configured ones, A to Z. A section here wins over the `.md`, and a
-  component's own `kiosk: false` wins over both. Once any section exists, every page must be in exactly one.
+  component's own `kiosk: false` wins over both. A component in more than one section here stops the build.
+: A page in no section is listed last, under "Components". With sections here, `pd build` names those pages in one
+  warning: `warning: 2 component pages are in no section of site.kiosk.sections, so they are listed last, under
+  "Components": atoms/badge, atoms/zebra`.
+: When "Components" is the only group, the pages show no group level: the overview lists the pages under its `h1`
+  without an `h2`, and a page's breadcrumb has the one step "Components".
 
 `site.kiosk.components`
 : A list of component ids to curate beside the `.md` flags, for a design system whose files you can't change, such as
@@ -1245,7 +1250,7 @@ How to write the hand-written part is in [authoring.md](authoring.md#documentati
 | `<path>` | `layouts/components` | `title` ("Components"), the overview in `body` |
 
 `page.components` is the component navigation: each group as `{ title, route, components }`, its `route` the group's
-place in the overview, and each page as `{ title, route, status, current }`. The layout writes the navigation. Put
+place in the overview (the overview itself when "Components" is the only group), and each page as `{ title, route, status, current }`. The layout writes the navigation. Put
 `data-status="{{status}}"` on each link and the status in words for a deprecated or removed one: a strikethrough alone
 isn't read out. A checkbox with `data-remember="<name>"` keeps its state for the rest of the visit; the starter uses two
 for its "Show deprecated" and "Show removed" filters, which its stylesheet applies with `:has()`, so they work without
@@ -1277,9 +1282,6 @@ A listed component is private
 
 A page is in more than one section
 : `atoms/tooltip is in more than one section, "Forms" and "Overlays": list it in one (site.kiosk.sections)`
-
-A page is in no section while there are sections
-: `atoms/badge has a component page but no section: list it in one of site.kiosk.sections, or give its .md a kiosk-section`
 
 Missing documentation never stops the build. `pd build` names the pages without it in one warning, and the pages with
 headings outside the documentation model in one note.
