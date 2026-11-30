@@ -27,7 +27,8 @@ const PROJECT: Record<string, string> = {
   "pages/tags.md": md({ title: "Tags" }, "<pd-atoms-tag></pd-atoms-tag>\n"),
   // Bare elements too, unlayered, as hTWOo's base sets them (p, with a size): on a regular page the skin's own `p` must
   // still win, and where the page has no component of the design system's, its base never reaches the page at all.
-  "src/styles/base/ground.scss": `body { background: var(--ds-ground); color: var(--ds-text); } p { margin: 0.5em 0; font-size: 0.75rem; }`,
+  // It declares a token whose name the skin's base declares too (--shared), which the skin's layout reads.
+  "src/styles/base/ground.scss": `:root { --shared: navy; } body { background: var(--ds-ground); color: var(--ds-text); } p { margin: 0.5em 0; font-size: 0.75rem; }`,
   // It reads a token whose name the skin's base declares too: the skin's base still never reaches its example.
   "src/styles/atoms/button.scss": `.button { color: var(--ds-text); border-color: var(--site-ink); }`,
   // A component of the project's that reads a token another package's base declares, and includes nothing of it.
@@ -49,11 +50,12 @@ const SKIN: Record<string, string> = {
     themes: { dir: "themes", default: "site", switch: "attribute" },
   } }),
   // The skin sets the text's size on body alone, by inheritance, as htwoo.io's skin does.
-  "styles/document/site.scss": `:root { --site-ink: #222; } body { font-family: SkinFont, sans-serif; font-size: 1.125rem; background: radial-gradient(white, silver); } p { margin: 1.5em 0; }`,
+  "styles/document/site.scss": `:root { --site-ink: #222; --shared: #222; } body { font-family: SkinFont, sans-serif; font-size: 1.125rem; background: radial-gradient(white, silver); } p { margin: 1.5em 0; }`,
   // A component of the skin's own, which reads the skin's token.
   "styles/components/note.scss": `.note { color: var(--site-ink); }`,
   "patterns/components/note/note.hbs": `<p class="note">note</p>`,
-  "styles/layouts/page.scss": `.site-main { margin: 0 auto; }`,
+  // The skin's layout reads a token its own base declares, and so does the design system's base (review finding 1).
+  "styles/layouts/page.scss": `.site-main { margin: 0 auto; color: var(--shared); }`,
   "themes/site.theme.scss": `:root { color-scheme: light; }`,
   "patterns/layouts/page/page.hbs": `<main class="site-main"><h1>{{title}}</h1>{{{body}}}</main>`,
   "patterns/layouts/page/page.schema.json": LAYOUT_SCHEMA(),
@@ -159,6 +161,7 @@ describe("component pages with the skin and the design system in different roots
 
   it("gives a regular page with no design-system component no design system's base: its `p` size never meets the skin's inherited one", async () => {
     const { hrefs, css } = await bases(await readFile(site("about/index.html"), "utf8"));
+    // Its layout reads --shared, which the design system's base declares as well as the skin's: the skin's provides it.
     expect(hrefs).toEqual(["/_pd/base/@acme/reset.css", "/_pd/base/@acme/skin.css"]);
     // The skin sizes text on body alone; a design system's element rule on `p` would beat that inherited value in any
     // order, so it must not be linked at all.

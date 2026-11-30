@@ -87,7 +87,7 @@ its own, which turns the layer on too.
   `/_pd/base/<package name>.css`. A site page links the base layer of the skin (the source of the site's `page`
   layout), of every source with no components, and of every source whose components the page renders (its layout and
   what that includes, the components it places, and the owners of the classes its markup uses), with the sources whose
-  base declares a custom property those components read. So a design system's base reaches only a page that shows one
+  base declares a custom property those components read, unless the skin's base declares it too. So a design system's base reaches only a page that shows one
   of its components. The skin's comes last, the others in cascade order, packages first. A component page and their
   overview link only the sources their layout and what they place come from, so the design system's base never reaches
   them.

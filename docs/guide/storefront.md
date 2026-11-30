@@ -1073,7 +1073,7 @@ folder's pages with it. The build's report names what it left out:
 
 The page's `<head>` links the stylesheets of the layout and everything it includes, and the base layers
 (`documentBase`) of the skin, of every source with no components, and of every source whose components the page
-renders, with the sources whose base declares a custom property they read. A design system's base, whose rules on
+renders, with the sources whose base declares a custom property they read and the skin's doesn't. A design system's base, whose rules on
 `p` or `h1` beat what the skin sets on `body` whatever the order, never reaches a page that shows none of its
 components. Where it does, the skin's comes last, so on the same element the skin's base rules win. A component page
 and their overview link only the base layers of the sources their layout and what they place come from

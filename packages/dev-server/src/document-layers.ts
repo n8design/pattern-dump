@@ -216,7 +216,9 @@ export function pageBaseRoots(
   ids: readonly string[], discoveryMap: DiscoveryMap, bySource: ReadonlyMap<string, string>,
   context: { tokens: TokenIndex; skin: string | undefined },
 ): string[] {
-  const roots = renderedBaseRoots(ids, discoveryMap, bySource, context.tokens);
+  // A token the skin's base declares is the skin's on a page (its base is always linked): it brings no other root's
+  // base, as a token name the skin shares never brings the skin's base to an example (review finding 1).
+  const roots = renderedBaseRoots(ids, discoveryMap, bySource, context.tokens, context.skin);
   const skin = context.skin;
   if (skin === undefined || !(skin === "" || (bySource.get(skin) ?? "") !== "")) return roots;
   return [...roots.filter(source => source !== skin), skin];
@@ -224,14 +226,19 @@ export function pageBaseRoots(
 
 /**
  * The base roots of what a document renders (`ids`): each closureBaseRoots gives (the roots the components come from,
- * and roots with no components), plus every root whose base layer declares a custom property their stylesheets read.
- * In the cascade order of `bySource`, a package's only when it has base rules.
+ * and roots with no components), plus every root whose base layer declares a custom property their stylesheets read,
+ * unless `provider`'s base (one the document links anyway) declares it. In the cascade order of `bySource`, a package's
+ * only when it has base rules.
  */
-function renderedBaseRoots(ids: readonly string[], discoveryMap: DiscoveryMap, bySource: ReadonlyMap<string, string>, tokens: TokenIndex): string[] {
+function renderedBaseRoots(
+  ids: readonly string[], discoveryMap: DiscoveryMap, bySource: ReadonlyMap<string, string>, tokens: TokenIndex, provider?: string,
+): string[] {
   const fromTokens = new Set<string>();
   for (const id of ids) {
     for (const name of tokens.readsOf.get(id.split("~")[0]!) ?? []) {
-      for (const source of tokens.declaredIn.get(name) ?? []) fromTokens.add(source);
+      const declaring = tokens.declaredIn.get(name) ?? new Set<string>();
+      if (provider !== undefined && declaring.has(provider)) continue;
+      for (const source of declaring) fromTokens.add(source);
     }
   }
   const roots = new Set(closureBaseRoots(ids, discoveryMap, bySource));
