@@ -13,9 +13,10 @@ import { save } from "../../../test-support/save.js";
 const testBench = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../test-bench");
 const ICON = path.join(testBench, "src/patterns/atoms/icon/icon.hbs");
 const BUTTON = path.join(testBench, "src/patterns/atoms/button/button.json");
+const CHIP = path.join(testBench, "src/patterns/atoms/chip/chip.hbs");
 const originals = new Map<string, string>();
 
-test.beforeEach(async () => { for (const f of [ICON, BUTTON]) originals.set(f, await readFile(f, "utf8")); });
+test.beforeEach(async () => { for (const f of [ICON, BUTTON, CHIP]) originals.set(f, await readFile(f, "utf8")); });
 test.afterEach(async ({ page }) => {
   const before = await serverGeneration(page);
   for (const [f, text] of originals) await save(f, text);
@@ -27,7 +28,7 @@ const serverGeneration = async (page: Page) => (await page.request.get("/api/ver
 const srcdoc = (page: Page) => page.locator("#preview-frame").getAttribute("srcdoc");
 
 /** Hold the first response to `pattern`, after the server has produced it, until released. */
-async function holdFirst(page: Page, pattern: string) {
+async function holdFirst(page: Page, pattern: Parameters<Page["route"]>[0]) {
   let release = (): void => {};
   let produced = (_generation: string): void => {};
   const gate = new Promise<void>(resolve => { release = resolve; });
@@ -103,6 +104,46 @@ test.describe("with View Transitions", () => {
     expect(await srcdoc(page)).toContain("changed while opening");
     await page.unrouteAll({ behavior: "wait" });
   });
+});
+
+// The refetch above is of the default variant's document. A variant picked while it is in flight is what the frame
+// shows, and the default arriving after it never replaces it.
+test("a variant picked while the default preview is fetched again stays: the default arrives after it, and is dropped", async ({ page }) => {
+  const isDefault = (url: URL) => url.pathname === "/preview/atoms/chip" && !url.searchParams.has("variant");
+  // Set once the shell has read the default refetch's body and acted on it: the flag is set in a task after the
+  // body's promise resolves, so the shell's own continuation of it has run by then.
+  await page.addInitScript(() => {
+    const text = Response.prototype.text;
+    Response.prototype.text = function (this: Response) {
+      const body = text.call(this);
+      const url = new URL(this.url);
+      if (url.pathname === "/preview/atoms/chip" && !url.searchParams.has("variant")) {
+        void body.then(() => setTimeout(() => { (window as unknown as { pdDefaultHandled: boolean }).pdDefaultHandled = true; }, 0));
+      }
+      return body;
+    };
+  });
+  await gotoComponent(page, "atoms/button");
+  const detail = await holdFirst(page, "**/api/component/atoms/chip");
+  await page.locator('.sidebar-tree a.tree-link[href="/atoms/chip"]').click();
+  const generation = await detail.fetched;
+  await save(CHIP, `${originals.get(CHIP)}<b class="zz-generation">changed while opening</b>\n`);
+  await expect.poll(async () => generationBehind(generation, await serverGeneration(page)), { timeout: 10_000 }).toBe(true);
+
+  // The held detail is applied; it is behind the change, so the default preview is fetched again, and held.
+  const refetch = await holdFirst(page, isDefault);
+  detail.release();
+  await refetch.fetched;
+
+  // Meanwhile the user picks a variant, and the frame shows it.
+  await page.locator(".variant-select").selectOption("danger");
+  await expect.poll(() => srcdoc(page), { timeout: 10_000 }).toContain("Danger Chip");
+
+  // The default's refetch arrives last: the variant stays.
+  refetch.release();
+  await page.waitForFunction(() => (window as unknown as { pdDefaultHandled?: boolean }).pdDefaultHandled === true);
+  expect(await srcdoc(page)).toContain("Danger Chip");
+  await page.unrouteAll({ behavior: "wait" });
 });
 
 test("an older preview response never replaces a newer one: two quick saves, the first resolving last", async ({ page }) => {
