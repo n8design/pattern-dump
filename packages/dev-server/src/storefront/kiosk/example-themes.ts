@@ -35,5 +35,5 @@ export async function exampleThemes(input: ExampleThemesInput): Promise<ExampleT
   const rootDefault = input.roots.find(r => (r.source ?? "") === input.source)?.default;
   const pick = [input.defaultTheme, rootDefault].find((n): n is string => n !== undefined && names.includes(n)) ?? names[0]!;
   const swatches = Object.fromEntries(names.map(n => [n, Object.values(input.tokens?.(n) ?? {}).filter((v): v is string => typeof v === "string" && v !== "")]));
-  return { names, default: pick, swatches };
+  return { names, default: pick, swatches, ...(input.defaultTheme !== undefined && input.defaultTheme !== pick ? { built: input.defaultTheme } : {}) };
 }

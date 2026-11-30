@@ -147,7 +147,11 @@ function dataTable(d: ComponentData, title: string): string {
 }
 
 /** The examples' themes (kiosk/example-themes.ts): the names in order, the default, each theme's swatch colours. */
-export interface ExampleThemes { names: readonly string[]; default: string; swatches?: Readonly<Record<string, readonly string[]>> }
+export interface ExampleThemes {
+  names: readonly string[]; default: string; swatches?: Readonly<Record<string, readonly string[]>>;
+  /** The theme the previews are built with (the project's default), when it isn't `default`. */
+  built?: string;
+}
 
 /**
  * The theme control for the examples (decision 18, FIX-KIOSK-REAL 8): a radio group, one radio per theme with its name
@@ -163,7 +167,8 @@ function themeControl(themes: MarkupDeps["themes"]): string {
     return `<label class="component-theme-option"><input type="radio" name="component-theme" value="${a(n)}"${n === themes.default ? " checked" : ""}>`
       + ` <span class="component-theme-swatch" aria-hidden="true">${bands}</span> <span class="component-theme-name">${e(n)}</span></label>`;
   }).join(" ");
-  return `<fieldset class="component-theme" id="component-theme" data-default="${a(themes.default)}" hidden>`
+  const built = themes.built !== undefined && themes.built !== themes.default ? ` data-built="${a(themes.built)}"` : "";
+  return `<fieldset class="component-theme" id="component-theme" data-default="${a(themes.default)}"${built} hidden>`
     + `<legend>Theme of the examples</legend> ${options}</fieldset>`;
 }
 

@@ -137,7 +137,8 @@ export async function kioskBody(page: KioskPage, kiosk: KioskModel, deps: BodyDe
   }
   const m = await componentMarkup(content, kiosk.curation, {
     markdown: deps.markdown, takenIds: deps.takenIds, closedDialogs,
-    themes: deps.themes ? { names: deps.themes.names, default: deps.themes.default, ...(deps.themes.swatches ? { swatches: deps.themes.swatches } : {}) } : null,
+    themes: deps.themes ? { names: deps.themes.names, default: deps.themes.default, ...(deps.themes.swatches ? { swatches: deps.themes.swatches } : {}),
+      ...(deps.themes.built !== undefined ? { built: deps.themes.built } : {}) } : null,
   });
   return { html: m.html, headings: m.headings, notes: [] };
 }

@@ -75,7 +75,9 @@ export function syncPreviewThemes(doc: Document, names: readonly string[], mode:
   };
 
   const all = (): void => { doc.querySelectorAll<HTMLIFrameElement>(frames).forEach(apply); };
-  const away = !!select && chosen() !== select.getAttribute("data-default");
+  // Away when the chosen theme isn't the one the previews were built with: the control's default, or `data-built`
+  // when the previews were built with another theme (the project's default isn't among the control's themes).
+  const away = !!select && chosen() !== (select.getAttribute("data-built") ?? select.getAttribute("data-default"));
   doc.querySelectorAll<HTMLIFrameElement>(frames).forEach(frame => {
     if (away) frame.style.visibility = "hidden";
     frame.addEventListener("load", () => {
