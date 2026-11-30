@@ -1270,6 +1270,33 @@ of its own; the control that switches the examples stays the one in the page's b
 The starter (`pd init --with-site`) has both layouts: the navigation on the left, which folds above the content on a
 narrow page, and "On this page" on the right where the page is wide enough.
 
+### The page's markup
+
+Pattern Dump writes a component page's body and the overview in one fixed markup, and its classes are part of the
+API: a skin styles them with its own CSS, wherever its stylesheets are, and never needs to change a template for it.
+Every class starts with `component-`. The markup and the classes stay as they are within a major version; a new part
+gets classes of its own. Replacing a part with a component of the skin's comes later.
+
+| Part | Markup and classes |
+|---|---|
+| The page | `article.component-page`, holding the intro, "On this page" and `div.component-body` |
+| Intro | `header.component-intro`: the breadcrumb `nav.component-crumbs`, then `div.component-title` with the `h1` and `p.component-status` |
+| Theme control | `fieldset.component-theme` (`#component-theme`) with a `legend`; each theme a `label.component-theme-option` with a radio, `span.component-theme-swatch` (one `span` per colour) and `span.component-theme-name` |
+| Example | `figure.component-example` with the `iframe`; a full-width one adds `.component-example-wide` and wraps the frame in `div.component-example-stage`; `span.component-example-closed` in the `figcaption` for a closed dialog |
+| Notices | `p.component-notice` with `.component-notice-deprecated`, `.component-notice-removed` or `.component-notice-missing` |
+| Lead | `div.component-lead` |
+| On this page | `nav.component-toc`, its title `p.component-toc-title`, then nested `ol` lists |
+| Sections | a `section` per `h2`; side-by-side pairs in `div.component-pair` |
+| Variants | `div.component-variants`, each variant a `section.component-variant`; `p.component-fallback` where it has no text of its own |
+| Anatomy | `div.component-anatomy` and `div.component-styles`; in the tree `code.component-anatomy-tag`, `code.component-anatomy-class`, `span.component-anatomy-note`, `span.component-anatomy-block` and `li.component-anatomy-include` |
+| Adjust with | `dl.component-api` |
+| Data | `div.component-data-wrap` around `table.component-data`; each cell's label `span.component-cell-label`, an empty value `span.component-none` |
+| Style guide | `p.component-styleguide-link`; a part linked into the style guide carries `span.component-where` |
+| Overview | `article.component-overview` with `p.component-coverage` and `ul.component-list`, each entry with `span.component-status` and `span.component-description` |
+
+Text only for screen readers is in `span.component-visually-hidden`: the skin hides it visually, as the starter's
+stylesheets do. The navigation is the layout's own markup, from `page.components`.
+
 ### Problems
 
 Each of these stops `pd build`, naming what to change:
