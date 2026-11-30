@@ -16,7 +16,7 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
-import type { CollisionEntry, CollisionMessage, DiscoveryMap, OrphanVariantEntry, OrphanVariantMessage } from "@pattern-dump/contracts";
+import type { CollisionEntry, CollisionMessage, DiscoveryMap, HmrMessage, OrphanVariantEntry, OrphanVariantMessage } from "@pattern-dump/contracts";
 import type { HotReloader } from "@pattern-dump/hotreloader";
 import { detectFlattening, renderFlatteningReport, type FlatteningInput } from "./flattening.js";
 import type { CompositionRegistry } from "./composition.js";
@@ -24,6 +24,23 @@ import { ensureScratchDir, pdScratchDir } from "./scratch.js";
 import { shadowedAssetRoots, type StyleRoot } from "./server-config.js";
 import { missingDocumentBase } from "./style-index.js";
 import { say } from "@pattern-dump/config/console";
+
+/** The messages every new connection gets after `hello`, kept in parts that each owner replaces whole: the
+ *  components' (collisions, orphan variants) and the stylesheets' (the ones that fail to compile now). The hotreloader
+ *  holds one set, so each part's update sends all of them. */
+export interface Standing {
+  retain(part: "components" | "styles", messages: HmrMessage[]): void;
+}
+
+export function createStanding(hotreloader: Pick<HotReloader, "retain">): Standing {
+  const parts = new Map<string, HmrMessage[]>([["components", []], ["styles", []]]);
+  return {
+    retain(part, messages) {
+      parts.set(part, messages);
+      hotreloader.retain([...parts.values()].flat());
+    },
+  };
+}
 
 /** Emit CollisionMessage and OrphanVariantMessage events to the hotreloader and write CONFLICTS.generated.md
  *  (collisions only: an orphan variant is no conflict, it is named in the terminal and on the Console).

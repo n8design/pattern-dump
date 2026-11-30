@@ -50,7 +50,7 @@ import { createGraphCache, type GraphCache } from "./graph/current.js";
 import { buildCompositionRegistry, type CompositionRegistry } from "./composition.js";
 import type { AuditedSlice } from "./diagnostics.js";
 import type {
-  AllStyleData, ScssModuleGraph, ClassOwnerIndex, BaseProvenanceIndex,
+  AllStyleData, ScssModuleGraph, ClassOwnerIndex, BaseProvenanceIndex, LastGoodCompiles,
 } from "./style-index.js";
 
 export interface ServerState {
@@ -105,6 +105,13 @@ export interface ServerState {
   /** The project graph, kept under the inputs it was built from (graph/current.ts; routes.ts `currentGraph`). */
   readonly graph: GraphCache;
 
+  /** Each entry stylesheet's last compile that succeeded (style-index.ts): a full build keeps a broken entry's last
+   *  good CSS. Mutated, never replaced. */
+  readonly lastGoodStyles: LastGoodCompiles;
+  /** The stylesheets that fail to compile now, by absolute path, with the first line of the error: retained as build
+   *  errors (watch.ts), so a page opened or reloaded while one is broken still shows it. */
+  readonly styleErrors: Map<string, string>;
+
   /** themeName → compiled CSS. Mutated, never replaced. */
   readonly themeCss: Map<string, string>;
   /** themeName → { "--slot": value | null }. Populated at startup and on HMR recompile. */
@@ -133,6 +140,8 @@ export function createServerState(): ServerState {
     liveReauditCount: 0,
     watchGeneration: 0,
     graph: createGraphCache(),
+    lastGoodStyles: new Map(),
+    styleErrors: new Map(),
     themeCss: new Map<string, string>(),
     themeTokens: new Map<string, Record<string, string | null>>(),
     scripts: new Map<string, Lazy<string>>(),

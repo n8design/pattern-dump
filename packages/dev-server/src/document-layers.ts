@@ -138,7 +138,7 @@ export async function resolveDocumentAssets(
     ? exampleBaseRoots(ids, discoveryMap, state.baseCssBySource, {
       // Built when a save has dropped it (a stylesheet's patch leaves it stale), never read as missing: the same preview
       // links the same base layers whichever request came first.
-      tokens: tokenIndex(await state.style.get(() => buildAllStyleData(cfg.styleRoots, new Set([...discoveryMap.keys()].filter(id => !id.includes("~"))))), cfg.styleRoots),
+      tokens: tokenIndex(await state.style.get(() => buildAllStyleData(cfg.styleRoots, new Set([...discoveryMap.keys()].filter(id => !id.includes("~"))), undefined, state.lastGoodStyles)), cfg.styleRoots),
       skin: cfg.storefront ? await skinSource(discoveryMap) : undefined,
     })
     : closureBaseRoots(ids, discoveryMap, state.baseCssBySource);

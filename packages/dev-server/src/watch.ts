@@ -35,11 +35,11 @@ import { baseComponentIds, resolveComponentForFile } from "./discovery-index.js"
 import {
   computeCssClosure, linkableClosure, recomputeComponentCss, withRenderedClassOwners,
 } from "./css-closure.js";
-import { buildAllStyleData, patchClassOwnerIndex } from "./style-index.js";
+import { buildAllStyleData, patchClassOwnerIndex, type LastGoodCompile } from "./style-index.js";
 import { rootMatchers, watchedRoots, within, type WatchedRoots } from "./watch-roots.js";
 import { auditInputs, auditWithHash, componentContentHash } from "./diagnostics.js";
 import { extractThemeTokens, reorderThemes } from "./themes.js";
-import { surfaceCollisions, surfaceFlattening } from "./surfacing.js";
+import { surfaceCollisions, surfaceFlattening, type Standing } from "./surfacing.js";
 import { verboseTiming } from "./timing.js";
 import { sameHostWorkbenchPath, type PatternDumpConfig } from "@pattern-dump/config";
 import { classifyConfigChange } from "./config-change.js";
@@ -60,6 +60,8 @@ export interface WatchContext {
   readonly rendering: RenderingHandle;
   readonly tracker: Awaited<ReturnType<typeof import("@pattern-dump/build").createSassDependencyTracker>>;
   readonly hotreloader: HotReloader;
+  /** The messages a page that connects later still gets (surfacing.ts): the watcher keeps the stylesheets' part. */
+  readonly standing: Standing;
   /** storefront.site as the server holds it: replaced when the config file changes only it. */
   readonly site: SiteValuesHandle;
   /** The storefront pages' dates from git, when there is a storefront: a page change re-reads git status. */
@@ -196,7 +198,7 @@ const unchanged = (now: Seen | null, before: Seen | undefined): boolean =>
  * Console, never silent.
  */
 export async function startWatching(ctx: WatchContext): Promise<WatchHandle> {
-  const { cfg, state, render, rendering, tracker, hotreloader, site, configFile, dates } = ctx;
+  const { cfg, state, render, rendering, tracker, hotreloader, standing, site, configFile, dates } = ctx;
   // Destructured so the body below reads exactly as it did inside startDevServer.
   const { patternsDir, styleRoots, patternRoots, patternDirs, swatchSlots, cwd } = cfg;
   // The source roots watched, by kind: the project's, and every linked package's (watch-roots.ts). Each
@@ -788,7 +790,8 @@ async function handleComponentScss(filePath: string): Promise<void> {
 // Per-file compile failures. Until now these were only console.warn'ed inside the tracker, so a
 // broken .scss produced NOTHING in the workbench — the one place a design-system author looks.
 // Non-fatal by design, so report and carry on rather than returning early.
-function pushCompileErrors(compileErrors: Array<{ file: string; message: string }>): void {
+function pushCompileErrors(compileErrors: Array<{ file: string; message: string }>, recompiled: string[], removed?: string): void {
+  standStyleErrors(compileErrors, recompiled, removed);
   for (const { file, message } of compileErrors) {
     // In the terminal as on the Console: the tracker passes the failure up rather than printing it.
     say("sass", `error: ${basename(file)}: ${message.split("\n")[0]}`, "error");
@@ -800,21 +803,40 @@ function pushCompileErrors(compileErrors: Array<{ file: string; message: string 
   }
 }
 
+/** The stylesheets that fail now, kept as build errors every page that connects later gets, until each compiles:
+ *  a reloaded page keeps the last good CSS (style-index.ts), and without this it would look like a success. A file the
+ *  tracker recompiled without an error, and a removed one, leave the set. */
+function standStyleErrors(compileErrors: Array<{ file: string; message: string }>, recompiled: string[] = [], removed?: string): void {
+  for (const file of recompiled) state.styleErrors.delete(resolve(file));
+  if (removed) state.styleErrors.delete(resolve(removed));
+  for (const { file, message } of compileErrors) state.styleErrors.set(resolve(file), message.split("\n")[0]);
+  retainStyleErrors();
+}
+
+function retainStyleErrors(): void {
+  standing.retain("styles", [...state.styleErrors].map(([file, first]) => (
+    { type: "error", scope: "build", message: `SCSS ${basename(file)}: ${first}` }
+  )));
+}
+
 /** A stylesheet removed: the tracker drops it (a stylesheet that loaded it recompiles and shows its error), then
  *  the style data is rebuilt from disk, so its CSS leaves the preview as a change would update it. */
 async function handleRemovedScss(filePath: string): Promise<void> {
   const release = state.style.fence();
+  // Gone: a file created later at the same path starts with no last good CSS of its own.
+  state.lastGoodStyles.delete(resolve(filePath));
   let stale = true;
   try {
     let compileErrors: Array<{ file: string; message: string }>;
+    let recompiledFiles: string[];
     try {
-      ({ errors: compileErrors } = await tracker.update(filePath));
+      ({ errors: compileErrors, recompiledFiles } = await tracker.update(filePath));
     } catch (e) {
       hmr.push({ type: "error", scope: "build", message: `SCSS error: ${String(e)}` });
       say("sass", "SCSS error:", "error", e);
       return;
     }
-    pushCompileErrors(compileErrors);
+    pushCompileErrors(compileErrors, recompiledFiles, filePath);
     stale = !(await restyleAll(await currentDiscovery(state, patternRoots), Date.now(), [resolve(filePath)], compileErrors.length > 0));
   } finally {
     release({ stale });
@@ -836,7 +858,7 @@ async function patchStyles(filePath: string): Promise<boolean> {
     return false;
   }
 
-  pushCompileErrors(compileErrors);
+  pushCompileErrors(compileErrors, recompiledFiles);
   const discovery = await currentDiscovery(state, patternRoots);
   const allIds = baseComponentIds(discovery);
   const timestamp = Date.now();
@@ -868,8 +890,10 @@ async function patchStyles(filePath: string): Promise<boolean> {
     const root = styleRootOf(resolve(recompiledFile));
     if (compId && root) {
       // Recompile with source map to get updated per-origin CSS for this component.
-      const out: { baseRules?: string } = {};
+      const out: { baseRules?: string; compiled?: LastGoodCompile } = {};
       const newCss = await recomputeComponentCss(recompiledFile, compId, root.dir, allIds, root.inBase, out);
+      // This compile is the last good one now, so a reload after a later failed save keeps this CSS, not older.
+      if (out.compiled) state.lastGoodStyles.set(resolve(recompiledFile), out.compiled);
       // Its base-layer rules changed (a mixin's partial stopped or started writing rules into it): the base
       // layer is everyone's, so the whole style data is rebuilt, as for a file no component owns.
       if (newCss !== null && (out.baseRules ?? "") !== (state.entryBaseRules.get(resolve(recompiledFile)) ?? "")) {
@@ -935,7 +959,18 @@ async function restyleAll(
   }
   // A request's full build in flight started before this change: it is never installed over this one.
   state.style.invalidate();
-  const data = await buildAllStyleData(styleRoots, allIds);
+  const kept = new Map(state.lastGoodStyles);
+  const data = await buildAllStyleData(styleRoots, allIds, undefined, state.lastGoodStyles);
+  // A failing stylesheet this build compiled is fixed, also when the save was to a file the tracker doesn't follow
+  // (a partial it loads, created after it failed): its error leaves the set every page that connects gets.
+  const fixed = [...state.styleErrors.keys()].filter(file => {
+    const now = state.lastGoodStyles.get(file);
+    return now !== undefined && now !== kept.get(file);
+  });
+  if (fixed.length > 0) {
+    for (const file of fixed) state.styleErrors.delete(file);
+    retainStyleErrors();
+  }
   // The map before: applyStyleData installs a new one.
   const before = state.perComponentCss;
   const changes = applyStyleData(state, data);
@@ -1285,7 +1320,7 @@ async function rebuildAndSignalTree(label: string): Promise<void> {
   // slice cache so the next /api/audit re-seeds (still a hash-delta vs disk — only genuinely-changed
   // components re-audit). Not surgical, but adds/removes are rare and reshape the graph.
   state.audit.invalidate();
-  await surfaceCollisions(dr.collisions, cwd, hotreloader, dr.orphanVariants);
+  await surfaceCollisions(dr.collisions, cwd, { push: m => hotreloader.push(m), retain: m => standing.retain("components", m) }, dr.orphanVariants);
   // Re-derive the flattening artifact — the node set changed — from the new discovery's registry, which
   // the next request then reuses.
   await surfaceFlattening(dr.discoveryMap, await compositionFor(state, dr, patternDirs), cwd);

@@ -20,7 +20,7 @@
 //   *                            — SPA shell
 import { createSymbolService, type SymbolReport } from "./symbol-service.js";
 import { ConfigError, suggest, type PatternDumpConfig } from "@pattern-dump/config";
-import { PD_HOSTS, type Diagnostic, type DiscoveryResult, type Render } from "@pattern-dump/contracts";
+import { PD_HOSTS, type Diagnostic, type DiscoveryResult, type HmrMessage, type Render } from "@pattern-dump/contracts";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 // Re-exported so the export/CLI orchestration (core) can key its report on the SAME handle derivation
 // as discovery/export, without core depending on discovery directly.
@@ -62,7 +62,7 @@ import { baseComponentIds } from "./discovery-index.js";
 // Project helper/data loaders — one bad file is isolated and logged, never fatal.
 import { loadHelperRegistrars, loadGlobalData } from "./project-loaders.js";
 // Set-level findings surfaced as generated side artifacts (collisions, flattening).
-import { surfaceAssetRoots, surfaceCollisions, surfaceDefaultTheme, surfaceDocumentBase, surfaceFlattening, surfaceThemeNotes } from "./surfacing.js";
+import { createStanding, surfaceAssetRoots, surfaceCollisions, surfaceDefaultTheme, surfaceDocumentBase, surfaceFlattening, surfaceThemeNotes } from "./surfacing.js";
 // Headless `pd audit`. Re-exported: packages/core imports it.
 export { runDiagnosticsAudit } from "./audit.js";
 // The project graph and its answers, for pd graph, pd describe and pd affected (packages/core).
@@ -348,6 +348,9 @@ export async function startDevServer(
   // lastComponentId back-channel, the in-place classOwnerIndex patch, the perComponentCss
   // reassignment).
   const state = createServerState();
+  // What a page that connects later still gets: the components' collisions, and the stylesheets that fail now.
+  const standing = createStanding(hotreloader);
+  const surfaced = { push: (m: HmrMessage) => hotreloader.push(m), retain: (m: HmrMessage[]) => standing.retain("components", m) };
 
 
 
@@ -382,13 +385,13 @@ export async function startDevServer(
       throw new ConfigError(`"shell.start": there is no component "${start}"${near ? `: did you mean "${near}"?` : ""}`);
     }
     setDiscovery(state, dr);
-    await surfaceCollisions(dr.collisions, cwd, hotreloader, dr.orphanVariants);
+    await surfaceCollisions(dr.collisions, cwd, surfaced, dr.orphanVariants);
     for (const o of dr.overrides) {
       say("components", `${o.id} overrides ${o.shadowedSource}'s component of the same handle ("${o.handle}")`);
     }
     await surfaceFlattening(dr.discoveryMap, await compositionFor(state, dr, cfg.patternDirs), cwd);
     const allComponentIds = baseComponentIds(dr);
-    const styleData = await buildAllStyleData(styleRoots, allComponentIds);
+    const styleData = await buildAllStyleData(styleRoots, allComponentIds, undefined, state.lastGoodStyles);
     applyStyleData(state, styleData);
     state.style.set(styleData);
     await surfaceDocumentBase(styleRoots, styleData.baseOutsideList, cwd);
@@ -488,7 +491,7 @@ export async function startDevServer(
   if (live) {
     try {
       watcher = await startWatching({
-        cfg, state, render, rendering, tracker, hotreloader, site, config, ...(dates ? { dates } : {}),
+        cfg, state, render, rendering, tracker, hotreloader, standing, site, config, ...(dates ? { dates } : {}),
         ...(opts.configPath && opts.reloadConfig ? { configFile: { path: opts.configPath, reload: opts.reloadConfig } } : {}),
       });
       settleWatcher = watcher.settle;
@@ -510,7 +513,7 @@ export async function startDevServer(
     mcp: mcpHandlerFor(routeCtx),
     async styleGuide() {
       const discovery = await currentDiscovery(state, patternRoots);
-      await state.style.get(() => buildAllStyleData(styleRoots, baseComponentIds(discovery)));
+      await state.style.get(() => buildAllStyleData(styleRoots, baseComponentIds(discovery), undefined, state.lastGoodStyles));
       const templates = await Promise.all([...discovery.discoveryMap.values()].filter(e => e.hbsPath !== "")
         .map(e => readFile(e.hbsPath, "utf8").catch(() => "")));
       return { stylesheets: [...state.perComponentCss.values(), state.baseCss, ...state.themeCss.values()], templates };
