@@ -1238,7 +1238,9 @@ as not documented). A component whose layout is `full` (a template, a page, or `
 at a desktop width of 80em and scaled to its column, with an "Open full width" link. With two or more themes, the theme
 control changes every example on the page, never the page itself. It offers the themes of the source the component
 comes from (the design system's, never a skin package's); an example links that source's base layer and none of the
-skin's. The next component page opens in the same theme for the rest of the visit. Without script, the examples show the default theme and the control isn't shown.
+skin's. The control is a radio group, one radio per theme with its name and its swatch (the colours the workbench's
+theme picker shows, from `themes.swatch.slots`), so a theme is never told by colour alone; the arrow keys choose within
+the group. The next component page opens in the same theme for the rest of the visit. Without script, the examples show the default theme and the control isn't shown.
 
 Anatomy is the template's elements and their classes, down to each included component, shown by its own root class
 and linked to its page (or to the style guide). Adjust with lists the custom properties a user sets: no stylesheet or

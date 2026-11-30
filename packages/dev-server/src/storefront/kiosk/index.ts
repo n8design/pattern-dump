@@ -19,7 +19,8 @@ import { claimsOf, collisionOf, describeClaim } from "../site-output.js";
 import { componentContent, docParts } from "./content.js";
 export { firstSentence } from "./content.js";
 import { COMPONENT_LAYOUT, curate, OVERVIEW_LAYOUT, type CuratedComponent, type Curation } from "./curate.js";
-import { componentMarkup, overviewMarkup, type RenderMarkdown } from "./markup.js";
+import { componentMarkup, overviewMarkup, type ExampleThemes, type RenderMarkdown } from "./markup.js";
+export type { ExampleThemes } from "./markup.js";
 
 export { COMPONENT_LAYOUT, OVERVIEW_LAYOUT } from "./curate.js";
 export { componentPageScript, COMPONENT_FRAMES } from "./script.js";
@@ -89,7 +90,7 @@ export interface BodyDeps {
   graph: () => Promise<ProjectGraph>;
   workbenchUrl?: string;
   allowProperties: readonly string[];
-  themes: { names: readonly string[]; default: string; switch: ThemeSwitch } | undefined;
+  themes: (ExampleThemes & { switch: ThemeSwitch }) | undefined;
   titleOf(id: string): string;
   shown(path: string): string;
   markdown: RenderMarkdown;
@@ -130,7 +131,7 @@ export async function kioskBody(page: KioskPage, kiosk: KioskModel, deps: BodyDe
   });
   const m = await componentMarkup(content, kiosk.curation, {
     markdown: deps.markdown, takenIds: deps.takenIds,
-    themes: deps.themes ? { names: deps.themes.names, default: deps.themes.default } : null,
+    themes: deps.themes ? { names: deps.themes.names, default: deps.themes.default, ...(deps.themes.swatches ? { swatches: deps.themes.swatches } : {}) } : null,
   });
   return { html: m.html, headings: m.headings, notes: [] };
 }

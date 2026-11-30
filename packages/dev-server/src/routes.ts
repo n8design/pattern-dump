@@ -1034,6 +1034,7 @@ async function routeRequest(
           themesOf: (id: string, layoutId: string) => exampleThemes({
             source: discoveryMap.get(id)?.source ?? "", layoutSource: discoveryMap.get(layoutId)?.source ?? "",
             roots: cfg.themeRoots, order: cfg.themeOrder, known: themesDir ? [...state.themeCss.keys()] : [], defaultTheme: cfg.defaultTheme,
+            tokens: name => state.themeTokens.get(name),
           }),
         } } : {}),
         discoveryMap, handleMap: discovery.handleMap, shown: createDisplayPath(cwd, cfg.packages),

@@ -1,6 +1,6 @@
 // The script of a component page and the overview, written by Pattern Dump after the layout (never the skin's):
 //
-//   - The examples' theme (decision 18): the control is shown, set to the theme kept in sessionStorage (so the next
+//   - The examples' theme (decision 18): the control (a radio group) is shown, set to the theme kept in sessionStorage (so the next
 //     component opens in the same theme, and a new visit starts with the default), and every example follows it
 //     (theme-sync.ts, with the control as the theme's source). An example whose theme isn't the control's yet stays
 //     hidden until it is. Without script the control stays hidden and the examples show the default theme.
@@ -26,12 +26,16 @@ function componentPage(doc: Document, sync: ((names: string[]) => void) | null):
   });
   const store = storeIn("sessionStorage");
   const remembered = storeIn("localStorage");
-  const control = doc.querySelector<HTMLSelectElement>("#component-theme");
+  const control = doc.querySelector<HTMLElement>("#component-theme");
   if (control && sync) {
+    const radios = [...control.querySelectorAll<HTMLInputElement>("input[type=radio]")];
+    const names = radios.map(r => r.value);
     const kept = store.get("pd-component-theme");
-    const names = [...control.options].map(o => o.value);
-    if (kept !== null && names.includes(kept)) control.value = kept;
-    control.addEventListener("change", () => store.set("pd-component-theme", control.value));
+    if (kept !== null && names.includes(kept)) radios.forEach(r => { r.checked = r.value === kept; });
+    control.addEventListener("change", () => {
+      const chosen = radios.find(r => r.checked);
+      if (chosen) store.set("pd-component-theme", chosen.value);
+    });
     const wrap = control.closest("[hidden]");
     if (wrap) wrap.removeAttribute("hidden");
     sync(names);

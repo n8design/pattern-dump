@@ -27,7 +27,8 @@ export const COMPONENT_PAGE_CLASSES: readonly string[] = [
   "component-example", "component-example-stage", "component-example-wide", "component-fallback", "component-intro",
   "component-lead", "component-list", "component-none", "component-notice", "component-notice-deprecated",
   "component-notice-removed", "component-notice-missing", "component-overview", "component-page", "component-pair",
-  "component-status", "component-styleguide-link", "component-styles", "component-theme", "component-title",
+  "component-status", "component-styleguide-link", "component-styles", "component-theme", "component-theme-name",
+  "component-theme-option", "component-theme-swatch", "component-title",
   "component-toc", "component-toc-title", "component-variant", "component-variants", "component-visually-hidden",
   "component-where",
 ];
@@ -37,8 +38,9 @@ export type RenderMarkdown = (markdown: string, takenIds: string[]) => Promise<{
 
 export interface MarkupDeps {
   markdown: RenderMarkdown;
-  /** The design system's themes, with the default first: a control when there are two or more. */
-  themes: { names: readonly string[]; default: string } | null;
+  /** The design system's themes and the default: a control when there are two or more. `swatches`: each theme's
+   *  swatch colours, as the workbench's theme picker reads them (themes.swatch.slots), the undefined ones left out. */
+  themes: ExampleThemes | null;
   /** Ids the layout has: no heading takes one. */
   takenIds: readonly string[];
 }
@@ -138,12 +140,25 @@ function dataTable(d: ComponentData, title: string): string {
     + `<thead role="rowgroup"><tr role="row">${head}</tr></thead><tbody role="rowgroup">${rows}</tbody></table></div>`;
 }
 
-/** The theme control for the examples (decision 18): shown by the page's script, so without script there is none. */
+/** The examples' themes (kiosk/example-themes.ts): the names in order, the default, each theme's swatch colours. */
+export interface ExampleThemes { names: readonly string[]; default: string; swatches?: Readonly<Record<string, readonly string[]>> }
+
+/**
+ * The theme control for the examples (decision 18, FIX-KIOSK-REAL 8): a radio group, one radio per theme with its name
+ * and its swatch, so a theme is never told by colour alone. Native radios: the group is one tab stop, the arrow keys
+ * move and choose within it, and each radio's checked state is announced. The swatch's colours are the theme's own
+ * values, written on each band; how the group looks is the skin's. Shown by the page's script, so without script there
+ * is none.
+ */
 function themeControl(themes: MarkupDeps["themes"]): string {
   if (!themes || themes.names.length < 2) return "";
-  const options = themes.names.map(n => `<option value="${a(n)}"${n === themes.default ? " selected" : ""}>${e(n)}</option>`).join("");
-  return `<p class="component-theme" hidden><label for="component-theme">Theme of the examples</label> `
-    + `<select id="component-theme" data-default="${a(themes.default)}">${options}</select></p>`;
+  const options = themes.names.map(n => {
+    const bands = (themes.swatches?.[n] ?? []).map(c => `<span style="background-color: ${a(c)}"></span>`).join("");
+    return `<label class="component-theme-option"><input type="radio" name="component-theme" value="${a(n)}"${n === themes.default ? " checked" : ""}>`
+      + ` <span class="component-theme-swatch" aria-hidden="true">${bands}</span> <span class="component-theme-name">${e(n)}</span></label>`;
+  }).join(" ");
+  return `<fieldset class="component-theme" id="component-theme" data-default="${a(themes.default)}" hidden>`
+    + `<legend>Theme of the examples</legend> ${options}</fieldset>`;
 }
 
 const list = (items: string[], empty: string): string => items.length ? `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>` : `<p>${empty}</p>`;

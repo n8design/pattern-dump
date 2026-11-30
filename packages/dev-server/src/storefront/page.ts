@@ -58,7 +58,7 @@ import { cardOf, checkEntries, readCard } from "./cards.js";
 import { DEFAULT_VIEW_KEY, resolveView } from "./views.js";
 import { termOf, type Category, type Term } from "./categories.js";
 import type { GeneratedPage } from "./terms.js";
-import { COMPONENT_FRAMES, componentPageScript, kioskBody, kioskNav, type KioskPage } from "./kiosk/index.js";
+import { COMPONENT_FRAMES, componentPageScript, kioskBody, kioskNav, type ExampleThemes, type KioskPage } from "./kiosk/index.js";
 import type { ProjectGraph } from "../graph/build.js";
 import type { PatternDirs } from "../pattern-dirs.js";
 
@@ -148,7 +148,7 @@ export interface PageAssembly {
     titleOf(id: string): string;
     /** The themes a component's examples are offered (kiosk/example-themes.ts): its own root's, never the skin's, the
      *  root of `layoutId`. Without it, every theme. */
-    themesOf?(id: string, layoutId: string): Promise<{ names: string[]; default: string } | undefined>;
+    themesOf?(id: string, layoutId: string): Promise<ExampleThemes | undefined>;
   };
 }
 

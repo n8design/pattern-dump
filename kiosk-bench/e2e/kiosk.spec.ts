@@ -13,11 +13,11 @@ const loaded = (): string[] => [...document.styleSheets].map(sh => sh.href ? new
 
 test("the theme control changes every example, never the page, and the next page opens in the same theme", async ({ page }) => {
   await page.goto("/components/swatch/");
-  const control = page.getByLabel("Theme of the examples");
+  const control = page.getByRole("group", { name: "Theme of the examples" });
   await expect(control).toBeVisible();
-  await expect(control).toHaveValue("light");
+  await expect(control.getByRole("radio", { name: "light" })).toBeChecked();
   const pageBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  await control.selectOption("dark");
+  await control.getByRole("radio", { name: "dark" }).check();
   for (const src of ["/preview/atoms/swatch", "/preview/atoms/swatch~large"]) {
     await expect(frameTheme(page, src)).toHaveAttribute("data-pd-theme", "dark");
   }
@@ -27,19 +27,38 @@ test("the theme control changes every example, never the page, and the next page
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(pageBackground);
 
   await page.goto("/components/old-swatch/");
-  await expect(page.getByLabel("Theme of the examples")).toHaveValue("dark");
+  await expect(page.getByRole("radio", { name: "dark" })).toBeChecked();
   await expect(frameTheme(page, "/preview/atoms/old-swatch")).toHaveAttribute("data-pd-theme", "dark");
   await expect(page.locator(`iframe[src="/preview/atoms/old-swatch"]`)).toBeVisible();
 });
 
 test("offers the design system's themes for the examples, never the skin's (FIX-KIOSK-REAL 3)", async ({ page }) => {
   await page.goto("/components/swatch/");
-  await expect(page.locator("#component-theme option")).toHaveText(["dark", "light"]);
+  await expect(page.locator("#component-theme .component-theme-name")).toHaveText(["dark", "light"]);
+});
+
+test("the theme control is a radio group of swatches, each named, chosen with the arrow keys (FIX-KIOSK-REAL 8)", async ({ page }) => {
+  await page.goto("/components/swatch/");
+  const group = page.getByRole("group", { name: "Theme of the examples" });
+  await expect(group.getByRole("radio")).toHaveCount(2);
+  // Each swatch shows its theme's own colours, as the workbench's picker reads them: the dark one's surface first.
+  const firstBand = (name: string) => group.locator(".component-theme-option").filter({ hasText: name }).locator(".component-theme-swatch > span").first();
+  await expect.poll(() => firstBand("dark").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(22, 24, 29)");
+  await expect.poll(() => firstBand("light").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+  // One tab stop; the arrow keys move the choice, and the examples follow it.
+  await group.getByRole("radio", { name: "light" }).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(group.getByRole("radio", { name: "dark" })).toBeChecked();
+  await expect(group.getByRole("radio", { name: "dark" })).toBeFocused();
+  await expect(frameTheme(page, "/preview/atoms/swatch")).toHaveAttribute("data-pd-theme", "dark");
+  await page.keyboard.press("ArrowDown");
+  await expect(group.getByRole("radio", { name: "light" })).toBeChecked();
+  await expect(frameTheme(page, "/preview/atoms/swatch")).toHaveAttribute("data-pd-theme", "light");
 });
 
 test("an example is the design system alone, on its own ground; the page is the skin alone (FIX-KIOSK-REAL 2)", async ({ page }) => {
   await page.goto("/components/swatch/");
-  await page.getByLabel("Theme of the examples").selectOption("dark");
+  await page.getByRole("radio", { name: "dark" }).check();
   const frame = page.frameLocator(`iframe[src="/preview/atoms/swatch"]`);
   await expect(frameTheme(page, "/preview/atoms/swatch")).toHaveAttribute("data-pd-theme", "dark");
   // The design system's ground under its dark theme: its own font, surface and text, nothing of the skin's.
@@ -66,7 +85,7 @@ test("the overview describes a component in text, never a heading (FIX-KIOSK-REA
 test("a new visit starts with the default theme", async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
   await page.goto("/components/swatch/");
-  await expect(page.getByLabel("Theme of the examples")).toHaveValue("light");
+  await expect(page.getByRole("radio", { name: "light" })).toBeChecked();
   await page.context().close();
 });
 

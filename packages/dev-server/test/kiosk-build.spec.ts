@@ -184,7 +184,10 @@ describe("component pages in pd build", () => {
 
   it("offers the examples' theme control, hidden until the page's script shows it, and writes that script", async () => {
     const html = await out("components/button");
-    expect(html).toContain(`<p class="component-theme" hidden><label for="component-theme">Theme of the examples</label>`);
+    expect(html).toContain(`<fieldset class="component-theme" id="component-theme" data-default="light" hidden><legend>Theme of the examples</legend>`);
+    // One radio per theme, named in words beside its swatch; the default checked.
+    expect(html).toMatch(/<label class="component-theme-option"><input type="radio" name="component-theme" value="light" checked> <span class="component-theme-swatch" aria-hidden="true">.*?<\/span> <span class="component-theme-name">light<\/span><\/label>/);
+    expect(html).toContain(`<input type="radio" name="component-theme" value="dark">`);
     expect(html).toContain(`pd-component-theme`);
   });
 

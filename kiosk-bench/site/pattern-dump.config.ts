@@ -11,7 +11,7 @@ export default {
   packages: ["pd-kiosk-skin"],
   // Two themes, bare `:root` sets as hTWOo's: the component pages offer a control for the examples' theme, and pd build
   // writes both stylesheets.
-  themes: { dir: "./themes", default: "light", switch: "stylesheet" },
+  themes: { dir: "./themes", default: "light", switch: "stylesheet", swatch: { slots: ["--ds-surface", "--ds-text"] } },
   assets: { strategy: "central", dir: "./assets" },
   site: {
     pagesDir: "./pages",

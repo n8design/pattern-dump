@@ -72,7 +72,12 @@ $measure: 44rem;
 .component-title { display: flex; flex-wrap: wrap; gap: tokens.$space-xs tokens.$space-md; align-items: baseline; }
 .component-title h1 { margin: 0; line-height: 1.2; }
 .component-status { margin: 0; color: var(--color-text-muted, #4b5563); }
-.component-theme { display: flex; flex-wrap: wrap; gap: tokens.$space-sm; align-items: baseline; margin-block: tokens.$space-md 0; }
+// The examples' theme: a radio group, each theme with its swatch and its name. The swatch's colours are the theme's own.
+.component-theme { display: flex; flex-wrap: wrap; gap: tokens.$space-sm tokens.$space-md; align-items: center; margin: tokens.$space-md 0 0; padding: 0; border: 0; }
+.component-theme legend { float: inline-start; margin-inline-end: tokens.$space-sm; padding: 0; }
+.component-theme-option { display: inline-flex; gap: tokens.$space-xs; align-items: center; }
+.component-theme-swatch { display: inline-flex; border: $hairline; }
+.component-theme-swatch > span { inline-size: 0.75em; block-size: 1.25em; }
 .component-lead { font-size: 1.1875rem; max-inline-size: $measure; margin-block: tokens.$space-md 0; }
 .component-lead > :first-child { margin-block-start: 0; }
 .component-notice { max-inline-size: $measure; margin-block: tokens.$space-md 0; padding-block: tokens.$space-md; border-block: $hairline; }

@@ -125,7 +125,7 @@ describe("component pages with the skin and the design system in different roots
 
   it("offers the design system's themes for the examples, never the skin's", async () => {
     const html = await readFile(site("components/button/index.html"), "utf8");
-    const control = html.match(/<p class="component-theme"[\s\S]*?<\/p>/)?.[0] ?? "";
+    const control = html.match(/<fieldset class="component-theme"[\s\S]*?<\/fieldset>/)?.[0] ?? "";
     expect(control).toContain(`value="blue"`);
     expect(control).toContain(`value="night"`);
     expect(control).not.toContain(`value="site"`);
