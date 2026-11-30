@@ -13,9 +13,9 @@ built from `helpers/skin.ts` by `npm run build`), so an installed copy can load 
 ```ts
 export default defineConfig({
   packages: ["@pattern-dump/skin-experimental"],
-  storefront: {
+  site: {
     pagesDir: "./pages",
-    site: { title: "My site", tagline: "…", href: "/", year: "2026", footer: "…" },
+    globals: { title: "My site", tagline: "…", href: "/", year: "2026", footer: "…" },
   },
 });
 ```

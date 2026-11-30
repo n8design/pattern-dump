@@ -173,9 +173,8 @@ Defaults for `pd build`; the command line overrides each, except `build.workbenc
 ### site
 
 A website of real HTML pages, written from markdown, beside the workbench. Before 0.8.0 this object was called
-`storefront`, and `site.globals` was `storefront.site`. The old names still load until 1.0, with a warning for each key
-(`storefront.pagesDir is now site.pagesDir`, `storefront.site is now site.globals`); setting both `site` and
-`storefront` is a config problem. Rename them when you next edit the config. `pd dev` serves it on its own
+`storefront`, and `site.globals` was `storefront.site`. Since 1.0 a config with the old names fails, naming the new
+one for each key ([Upgrading to 1.0](upgrade.md)). `pd dev` serves it on its own
 host and the workbench on `pd.localhost`, both from `/`; `pd build` writes it to its own folder. A page
 renders with the layout `layouts/<name>` from your patterns (`layout:` in its frontmatter, `page` when
 it has none). `site.pagesDir`, `patternsDir` and `site.outDir` must be three separate folders:
@@ -208,7 +207,7 @@ in [storefront.md](storefront.md).
 | `site.checks.classes` | `"warning"`, `"error"` or `"off"` | `"warning"` | The class check: a class on a page that no component or style of the style guide defines is listed in the report, stops the build, or isn't checked ([storefront.md](storefront.md#the-class-check)) |
 | `site.checks.allowClasses` | list of strings | `[]` | Classes a page may carry anyway: names, or a prefix ending in `*` (`"chart-*"`) |
 | `site.checks.allowProperties` | list of strings | `[]` | Custom properties JavaScript sets, which the skin's `var()` may read with no definition in CSS: names, or a prefix ending in `*` (`"--chart-*"`). Any other `var()` without a fallback and without a definition stops the build ([storefront.md](storefront.md#custom-properties-nothing-defines)) |
-| `site.globals` | object | (none) | Values every page shares, such as the site's title or footer line. Every layout gets them as `site`, and a page cannot set them. Their keys and types are what the `site` property of `partials/base`'s schema declares, and they are checked against it. One key is Pattern Dump's: `navigations`, named lists of links ([storefront.md](storefront.md#declared-navigations)) |
+| `site.globals` | object | (none) | Values every page shares, such as the site's title or footer line. Every layout gets them as `site`, and a page cannot set them. Their keys and types are what the `site` property of `partials/document`'s schema declares, and they are checked against it. One key is Pattern Dump's: `navigations`, named lists of links ([storefront.md](storefront.md#declared-navigations)) |
 
 ## When changes take effect
 
