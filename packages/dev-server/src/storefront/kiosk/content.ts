@@ -79,21 +79,42 @@ function plainInline(line: string): string {
     .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, "$1");
 }
 
+/** A source path in a lead: a package path (`@n8d/htwoo-core/components/base`), a relative one (`./x.scss`), or a path to
+ *  a style, template or data file (`atoms/button.scss`). A reader's description never shows one. Prose with slashes
+ *  ("small/medium/large", "React/Vue.js", a web address) is no source path (review finding 1). */
+const SOURCE_PATH = /^(?:@[\w.-]+\/\S+|\.{1,2}\/\S*|[\w.-]+(?:\/[\w.-]+)+\.(?:s?css|sass|less|hbs|json|md))$/;
+function withoutSourcePaths(text: string): string {
+  const words: string[] = [];
+  for (const word of text.split(" ")) {
+    const [, bare, end] = /^(.*?)([.,;:!?)]*)$/.exec(word)!;
+    if (bare!.includes("://") || !SOURCE_PATH.test(bare!)) words.push(word);
+    // The path goes; a sentence's end after it stays, on the word before.
+    else if (end && words.length) words[words.length - 1] += end;
+  }
+  return words.join(" ");
+}
+
+/** A paragraph's lines as plain text, its source paths taken off; empty when nothing is left. */
+const paragraphText = (lines: readonly string[]): string =>
+  withoutSourcePaths(plainInline(lines.join(" ")).replace(/\s+/g, " ").trim()).trim();
+
 /**
  * The first sentence of a lead, as plain text: the overview's description of a component without one (decision 19).
  * Headings (ATX and setext), fenced code, tables and thematic breaks are skipped, never read as the description;
- * the first paragraph left is taken, with list and quote markers and inline Markdown taken off.
+ * the first paragraph with text left is taken, with list and quote markers, hard breaks, inline Markdown and source
+ * paths taken off (hTWOo's `**Main Component**\` over a package path).
  */
 export function firstSentence(markdown: string): string | null {
   const lines = markdown.split("\n");
   let fence: string | null = null;
-  const paragraph: string[] = [];
-  for (let i = 0; i < lines.length; i++) {
+  let paragraph: string[] = [];
+  let text = "";
+  for (let i = 0; i < lines.length && !text; i++) {
     const line = lines[i]!;
     const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
     if (f) {
       // A code block ends the paragraph, as a heading does.
-      if (fence === null && paragraph.length) break;
+      if (fence === null && paragraph.length) { text = paragraphText(paragraph); paragraph = []; if (text) break; }
       fence = fence === null ? f[1]![0]! : fence === f[1]![0] ? null : fence;
       continue;
     }
@@ -102,10 +123,15 @@ export function firstSentence(markdown: string): string | null {
     const skipped = /^\s{0,3}#{1,6}(\s|$)/.test(line) || /^\s{0,3}(=+|-+|\*{3,}|_{3,})\s*$/.test(line) || /^\s*\|/.test(line)
       // A setext heading's text: the line before its underline.
       || (i + 1 < lines.length && /^\s{0,3}(=+|-+)\s*$/.test(lines[i + 1]!) && !blank);
-    if (blank || skipped) { if (paragraph.length) break; continue; }
-    paragraph.push(line.replace(/^\s*(?:>\s?)+/, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ""));
+    if (blank || skipped) {
+      // A paragraph that is only a path (review finding 2) gives way to the next one.
+      if (paragraph.length) { text = paragraphText(paragraph); paragraph = []; }
+      continue;
+    }
+    // A backslash that ends a line is a hard break, not text (an escaped backslash, `\\`, stays one).
+    paragraph.push(line.replace(/^\s*(?:>\s?)+/, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").replace(/(?<!\\)((?:\\\\)*)\\\s*$/, "$1"));
   }
-  const text = plainInline(paragraph.join(" ")).replace(/\s+/g, " ").trim();
+  if (!text && paragraph.length) text = paragraphText(paragraph);
   if (!text) return null;
   const m = /^(.+?[.!?])(\s|$)/.exec(text);
   return m ? m[1]! : text;

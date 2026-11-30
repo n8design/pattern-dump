@@ -21,7 +21,8 @@ const LAYOUT_SCHEMA = (page: string[] = []): string => JSON.stringify({
 const PROJECT: Record<string, string> = {
   // A regular page that places a component of the design system's in itself.
   "pages/index.md": md({ title: "Home" }, "The home page.\n\n<pd-atoms-button label=\"Go\"></pd-atoms-button>\n"),
-  "src/styles/base/ground.scss": `body { background: var(--ds-ground); color: var(--ds-text); }`,
+  // Bare elements too, unlayered, as hTWOo's base sets them: on a regular page the skin's own `p` must still win.
+  "src/styles/base/ground.scss": `body { background: var(--ds-ground); color: var(--ds-text); } p { margin: 0.5em 0; }`,
   // It reads a token whose name the skin's base declares too: the skin's base still never reaches its example.
   "src/styles/atoms/button.scss": `.button { color: var(--ds-text); border-color: var(--site-ink); }`,
   // A component of the project's that reads a token another package's base declares, and includes nothing of it.
@@ -41,7 +42,7 @@ const SKIN: Record<string, string> = {
     patterns: "patterns", styles: { dir: "styles", documentBase: ["document"] },
     themes: { dir: "themes", default: "site", switch: "attribute" },
   } }),
-  "styles/document/site.scss": `:root { --site-ink: #222; } body { font-family: SkinFont, sans-serif; background: radial-gradient(white, silver); }`,
+  "styles/document/site.scss": `:root { --site-ink: #222; } body { font-family: SkinFont, sans-serif; background: radial-gradient(white, silver); } p { margin: 1.5em 0; }`,
   // A component of the skin's own, which reads the skin's token.
   "styles/components/note.scss": `.note { color: var(--site-ink); }`,
   "patterns/components/note/note.hbs": `<p class="note">note</p>`,
@@ -139,10 +140,13 @@ describe("component pages with the skin and the design system in different roots
     }
   });
 
-  it("gives any other site page every source's base layer, the project's last, as the one base layer was", async () => {
+  it("gives any other site page every source's base layer, the skin's last, so a design system's `p` never beats the skin's", async () => {
     const { hrefs, css } = await bases(await readFile(site("index.html"), "utf8"));
-    expect(hrefs).toEqual(["/_pd/base/@acme/brand.css", "/_pd/base/@acme/skin.css", "/_pd/base.css"]);
-    expect(css.indexOf("SkinFont")).toBeLessThan(css.indexOf("var(--ds-ground)"));
+    expect(hrefs).toEqual(["/_pd/base/@acme/brand.css", "/_pd/base.css", "/_pd/base/@acme/skin.css"]);
+    // Both unlayered, one specificity: the rule linked last is the one the page gets.
+    const pRules = [...css.matchAll(/(?:^|[}\s])p\s*\{([^}]*)\}/g)].map(m => m[1]!.replace(/\s+/g, " ").trim());
+    expect(pRules.at(-1)).toBe("margin: 1.5em 0;");
+    expect(css).not.toMatch(/@layer/);
   });
 
   it("writes each package's base layer into the workbench's snapshot as well", async () => {

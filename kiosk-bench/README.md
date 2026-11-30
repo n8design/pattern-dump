@@ -7,8 +7,8 @@ different roots, so what one's base layer or themes reach is tested from both si
   with a schema and a variant of its own; `atoms/old-swatch` is deprecated, and its lead starts with a heading;
   `atoms/gone` is removed; `atoms/sheet` is a closed dialog; `templates/frame` is a full-width template, curated
   through `site.kiosk.components`. Its two themes are bare `:root` sets switched by stylesheet, as hTWOo's are, and
-  paint the ground under every example; its base layer (`src/styles/base`) has no ground, so it leaves the skin's
-  regular pages alone. Its tokens are `--ds-*`, apart from the skin's.
+  paint the ground under every example; its base layer (`src/styles/base`) has no ground, and its bare `p` loses to
+  the skin's on regular pages, where the skin's base is linked last. Its tokens are `--ds-*`, apart from the skin's.
 - `skin/` is the site's skin as a pattern package (`pd-kiosk-skin`, a `file:` dependency): the starter's layouts,
   partials, styles and navigation script, which `prepare.ts` copies from `packages/cli/templates` before every run
   (never committed, so they never drift), and a base layer and theme of its own (`src/styles/document`, `themes`). Its

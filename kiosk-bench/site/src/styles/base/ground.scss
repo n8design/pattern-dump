@@ -1,8 +1,12 @@
 // The design system's base layer, under every example and on the site's regular pages (a component page never gets
-// it). Its ground and font are its themes': they paint only where a theme is linked, so this layer leaves the skin's
-// pages as they are.
+// it). Its ground and font are its themes': they paint only where a theme is linked. Its bare `p`, unlayered as hTWOo's
+// base sets one, loses to the skin's on a regular page, where the skin's base is linked last.
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+p {
+  margin-block: 0.25rem;
 }

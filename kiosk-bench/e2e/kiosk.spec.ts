@@ -42,9 +42,9 @@ test("the theme control is a radio group of swatches, each named, chosen with th
   const group = page.getByRole("group", { name: "Theme of the examples" });
   await expect(group.getByRole("radio")).toHaveCount(2);
   // Each swatch shows its theme's own colours, as the workbench's picker reads them: the dark one's surface first.
-  const firstBand = (name: string) => group.locator(".component-theme-option").filter({ hasText: name }).locator(".component-theme-swatch > span").first();
-  await expect.poll(() => firstBand("dark").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(22, 24, 29)");
-  await expect.poll(() => firstBand("light").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+  const firstBand = (name: string) => group.locator(".component-theme-option").filter({ hasText: name }).locator(".component-theme-swatch rect").first();
+  await expect.poll(() => firstBand("dark").evaluate(el => getComputedStyle(el).fill)).toBe("rgb(22, 24, 29)");
+  await expect.poll(() => firstBand("light").evaluate(el => getComputedStyle(el).fill)).toBe("rgb(255, 255, 255)");
   // One tab stop; the arrow keys move the choice, and the examples follow it.
   await group.getByRole("radio", { name: "light" }).focus();
   await page.keyboard.press("ArrowUp");
@@ -54,6 +54,35 @@ test("the theme control is a radio group of swatches, each named, chosen with th
   await page.keyboard.press("ArrowDown");
   await expect(group.getByRole("radio", { name: "light" })).toBeChecked();
   await expect(frameTheme(page, "/preview/atoms/swatch")).toHaveAttribute("data-pd-theme", "light");
+});
+
+test("a swatch shows its theme's colour with no CSS from the skin at all; the skin only restyles it", async ({ page }) => {
+  await page.goto("/components/swatch/");
+  const group = page.getByRole("group", { name: "Theme of the examples" });
+  await expect(group).toBeVisible();
+  // Every stylesheet off: the skin's rules for the control are gone, and each band still has a box and its colour.
+  await page.evaluate(() => { for (const sheet of document.styleSheets) sheet.disabled = true; });
+  const bands = group.locator(".component-theme-option").filter({ hasText: "dark" }).locator(".component-theme-swatch svg");
+  await expect(bands).toHaveCount(2);
+  for (const [i, colour] of [[0, "rgb(22, 24, 29)"], [1, "rgb(236, 238, 242)"]] as const) {
+    const box = (await bands.nth(i).boundingBox())!;
+    expect(box.width, `band ${i}`).toBeGreaterThan(0);
+    expect(box.height, `band ${i}`).toBeGreaterThan(0);
+    expect(await bands.nth(i).locator("rect").evaluate(el => getComputedStyle(el).fill)).toBe(colour);
+  }
+  // A skin's rule wins over the band's own size: its attributes have no specificity.
+  await page.addStyleTag({ content: ".component-theme-swatch svg { width: 2em; }" });
+  const em = await bands.first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  expect(Math.round((await bands.first().boundingBox())!.width)).toBe(Math.round(2 * em));
+});
+
+test("a regular page gets the skin's base last: the design system's `p` never beats the skin's (the htwoo.io preview's Kiosk 4)", async ({ page }) => {
+  await page.goto("/");
+  const sheets = (await page.evaluate(loaded)).filter(h => h.startsWith("/_pd/base"));
+  expect(sheets).toEqual(["/_pd/base.css", "/_pd/base/pd-kiosk-skin.css"]);
+  // The skin's 1.5rem, never the design system's 0.25rem.
+  const [margin, rem] = await page.locator("p").first().evaluate(p => [parseFloat(getComputedStyle(p).marginBlockStart), parseFloat(getComputedStyle(document.documentElement).fontSize)]);
+  expect(margin).toBe(1.5 * rem);
 });
 
 test("an example is the design system alone, on its own ground; the page is the skin alone (FIX-KIOSK-REAL 2)", async ({ page }) => {
@@ -80,6 +109,9 @@ test("the overview describes a component in text, never a heading (FIX-KIOSK-REA
   await page.goto("/components/");
   const item = page.locator(".component-list li").filter({ has: page.getByRole("link", { name: "Old swatch" }) });
   await expect(item.locator(".component-description")).toHaveText("The first swatch, before it had a label.");
+  // hTWOo's shape: a bold label, a hard break and a package path. Text only: no backslash, no path.
+  const gone = page.locator(".component-list li").filter({ has: page.getByRole("link", { name: "Gone" }) });
+  await expect(gone.locator(".component-description")).toHaveText("Main Component");
 });
 
 test("an example of a closed dialog says it shows nothing; Pattern Dump never opens it (FIX-KIOSK-REAL 6)", async ({ page }) => {

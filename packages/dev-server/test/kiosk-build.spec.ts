@@ -196,6 +196,18 @@ describe("component pages in pd build", () => {
     expect(html).toContain(`pd-component-theme`);
   });
 
+  it("shows each theme's colour in its swatch with no swatch rules in the skin: each band sized and filled by its own attributes", async () => {
+    // This project's skin has no rule for the control at all; a presentation attribute has no specificity, so a skin
+    // that has one still wins.
+    const html = await out("components/button");
+    const swatch = (name: string): string => html.match(new RegExp(`value="${name}"[^>]*> <span class="component-theme-swatch" aria-hidden="true">(.*?)</span>`))?.[1] ?? "";
+    const band = (fill: string): string => `<svg width="0.75em" height="1.25em" focusable="false"><rect width="100%" height="100%" fill="${fill}"/></svg>`;
+    expect(swatch("light")).toBe(band("#fff"));
+    expect(swatch("dark")).toBe(band("#111"));
+    // No inline style anywhere in the control (review finding 4).
+    expect(html.match(/<fieldset class="component-theme"[\s\S]*?<\/fieldset>/)?.[0]).not.toContain("style=");
+  });
+
   it("gives the layout the examples' themes as data: each with its swatch, the default marked", async () => {
     const html = await out("components/button");
     expect(html).toContain(`<ul class="skin-themes"><li data-default="false">dark: #111</li><li data-default="true">light: #fff</li></ul>`);
