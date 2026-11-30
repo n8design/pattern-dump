@@ -180,8 +180,8 @@ describe("the starter project with a website (--with-site, no examples)", () => 
   it("has a config that validates: a same-host workbench at /workbench/, built for that path", async () => {
     const config = await loadConfig(siteDir);
     // lang written out, though it is the default: it decides how dates are written, so it is where people look.
-    expect(config.storefront).toMatchObject({ pagesDir: "./pages", outDir: "./site", workbenchUrl: "/workbench/", lang: "en",
-      site: { title: "Starter Check", footer: "Made with Pattern Dump." } });
+    expect(config.site).toMatchObject({ pagesDir: "./pages", outDir: "./site", workbenchUrl: "/workbench/", lang: "en",
+      globals: { title: "Starter Check", footer: "Made with Pattern Dump." } });
     expect(config.build?.basePath).toBe("/workbench/");
   });
 
@@ -192,7 +192,7 @@ describe("the starter project with a website (--with-site, no examples)", () => 
     expect(graph.components.map(c => [c.id, c.render]).sort()).toEqual(
       [["components/compact-card", "ok"], ["components/feature-card", "ok"], ["components/grid-card", "ok"], ["components/listing-card", "ok"], ["components/note", "ok"], ["components/note~warning", "ok"], ["components/search", "ok"], ["components/toc", "ok"],
         ["layouts/article", "ok"], ["layouts/categories", "ok"], ["layouts/category", "ok"], ["layouts/component", "ok"], ["layouts/components", "ok"], ["layouts/doc", "ok"], ["layouts/home", "ok"], ["layouts/listing", "ok"], ["layouts/page", "ok"],
-        ["layouts/tag", "ok"], ["layouts/tags", "ok"], ["partials/base", "ok"], ["partials/head", "ok"],
+        ["layouts/tag", "ok"], ["layouts/tags", "ok"], ["partials/document", "ok"], ["partials/head", "ok"],
         ["partials/term-index", "ok"], ["partials/term-listing", "ok"], ["views/compact", "ok"], ["views/featured", "ok"], ["views/grid", "ok"], ["views/list", "ok"]]);
   }, 120_000);
 

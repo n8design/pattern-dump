@@ -185,7 +185,7 @@ export interface DevServerOptions {
   /** `pd build` only: receives what each storefront page gives the search index (search.ts), as it is served. */
   onSearchRecord?: (record: SearchRecord) => void;
   /** `pd dev` only: the config file, watched, and how to load it again (core owns config loading). A change
-   *  to `storefront.site` alone is taken live and every storefront page reloads; any other change asks for a
+   *  to `site.globals` alone is taken live and every storefront page reloads; any other change asks for a
    *  restart. Without them the config is read once, at start. */
   configPath?: string;
   reloadConfig?: () => Promise<PatternDumpConfig>;

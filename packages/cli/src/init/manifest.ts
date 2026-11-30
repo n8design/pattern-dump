@@ -1,6 +1,6 @@
 // The `patternDump` field of a style guide's package.json: what makes it a pattern package a website can use. Written
 // from the folders of its config, so the two can't disagree (a folder named in both must be the same in both:
-// @pattern-dump/config's withOwnManifest). `pd init` writes it into a package.json it creates; `pd init --site` on a
+// @pattern-dump/config's withOwnManifest). `pd init` writes it into a package.json it creates; `pd init --styleguide` on a
 // style guide without it prints this block to add.
 
 import type { PackageManifest, ThemeSwitch } from "@pattern-dump/contracts";

@@ -29,7 +29,7 @@ export interface InitIO {
   run(command: string, args: string[], cwd: string, onStderr?: (chunk: string) => void): Promise<number | null>;
   /** Set when this `pd` runs from a Pattern Dump source checkout (see local-build.ts). */
   localBuild?: LocalBuild | null;
-  /** `--site`, once installed: the problems of the site's pages with the style guide (core's checkSitePages). */
+  /** `--styleguide`, once installed: the problems of the site's pages with the style guide (core's checkSitePages). */
   checkSite?(root: string): Promise<string[]>;
 }
 
@@ -51,7 +51,6 @@ async function insideGitRepo(target: string, io: InitIO): Promise<boolean> {
 
 export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
   const target = cmd.target;
-  for (const w of cmd.warnings ?? []) io.log(`! ${w}`);
 
   // Settle where PD installs from FIRST, so a dead end is reported before any question or write.
   let dependency: string;
@@ -84,7 +83,7 @@ export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
   }
 
   const prompt = io.interactive && !cmd.yes;
-  // --site: a website on an existing style guide package, with nothing of a design system (site.ts). Asked first,
+  // --styleguide: a website on an existing style guide package, with nothing of a design system (site.ts). Asked first,
   // unless a flag already chose a design system.
   const designFlags = ([["--examples", cmd.examples], ["--with-site", cmd.storefront], ["--system-theme", cmd.systemTheme]] as const)
     .filter(([, v]) => v !== undefined)
@@ -95,7 +94,7 @@ export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
   let siteSource: Awaited<ReturnType<typeof resolveSitePackage>> | undefined;
   if (siteInput !== undefined) {
     if (designFlags.length) {
-      io.log(`✗ --site writes a website on an existing style guide, so ${designFlags.join(" and ")} has nothing to choose. Nothing was written.`);
+      io.log(`✗ --styleguide writes a website on an existing style guide, so ${designFlags.join(" and ")} has nothing to choose. Nothing was written.`);
       return 1;
     }
     siteSource = await resolveSitePackage(siteInput, io.cwd, target);
@@ -104,7 +103,7 @@ export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
       return 1;
     }
   } else if (cmd.workbenchUrl !== undefined) {
-    io.log("✗ --workbench-url is where a style guide's workbench is published, for a site on it: add --site. Nothing was written.");
+    io.log("✗ --workbench-url is where a style guide's workbench is published, for a site on it: add --styleguide. Nothing was written.");
     return 1;
   }
   const site = siteSource?.ok ? siteSource.site : undefined;
@@ -215,7 +214,7 @@ export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
 }
 
 /**
- * After the install, for `--site`: a style guide named without a version is pinned to the one installed (npm writes
+ * After the install, for `--styleguide`: a style guide named without a version is pinned to the one installed (npm writes
  * package.json and the lockfile together), then every page is asked for (InitIO.checkSite). A problem is reported,
  * not failed: the site is written, and the fix is in the style guide.
  */
@@ -237,7 +236,7 @@ async function settleSite(site: { name: string; spec: string }, target: string, 
   }
   io.log(`  ! The pages don't render with ${site.name} yet:`);
   for (const p of problems) io.log(`    ${p.startsWith("  - ") ? p.trim() : `- ${p}`}`);
-  io.log("  A style guide for a website brings its skin: layouts/page and partials/base, as pd init --with-site writes them.");
+  io.log("  A style guide for a website brings its skin: layouts/page and partials/document, as pd init --with-site writes them.");
   io.log("  The site is in place; once the style guide has them, npm run dev shows its pages.");
 }
 

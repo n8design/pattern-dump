@@ -66,7 +66,7 @@ const SHAPE: Shape = {
   images: IMAGES,
   // The MCP server of pd dev (and pd mcp): the host name it answers on.
   mcp: { keys: { host: "host" } },
-  // The website. Written `storefront` before 0.8.0, with `globals` as `site` (legacyKeys reads the old names).
+  // The website. Written `storefront` before 0.8.0; that name is a problem now (storefrontProblems).
   site: {
     keys: {
       pagesDir: "string", outDir: "string", host: "host", workbenchUrl: "workbench-url", globals: "plain-object",
@@ -549,50 +549,30 @@ function checkFeeds(feeds: unknown, problems: string[]): void {
 }
 
 /**
- * The config with the website under its own name, `site`, whichever name it was written with: before 0.8.0 it was
- * `storefront`, and its `site` (the values every page shares) is now `site.globals`. The old names still load, each
- * old key with a warning; both names at once is a problem. Nothing else is changed.
+ * The problems of a config that still names the website `storefront`, its name before 0.8.0 (loaded with a warning
+ * until 1.0): the key, then each key under it with its name under `site` (`storefront.site` is `site.globals`), or, for
+ * a key `site` doesn't take, where such a value goes.
  */
-export function legacyKeys(raw: Record<string, unknown>): { raw: Record<string, unknown>; warnings: string[]; problems: string[] } {
-  if (raw["storefront"] === undefined) return { raw, warnings: [], problems: [] };
-  if (raw["site"] !== undefined) {
-    return { raw, warnings: [], problems: ["both \"site\" and \"storefront\" are set: storefront is the old name of site, keep site only"] };
-  }
-  const { storefront, ...rest } = raw;
-  if (!isObject(storefront)) return { raw: { ...rest, site: storefront }, warnings: ["storefront is now site"], problems: [] };
-  const warnings = Object.keys(storefront).map(k => k === "site" ? "storefront.site is now site.globals" : `storefront.${k} is now site.${k}`);
-  if (Object.hasOwn(storefront, "globals")) {
-    return { raw, warnings, problems: ["\"storefront.globals\" is not a key of the old storefront: write the website under site, and its globals there"] };
-  }
-  const { site: globals, ...keys } = storefront;
-  return { raw: { ...rest, site: { ...keys, ...(globals !== undefined ? { globals } : {}) } }, warnings: warnings.length ? warnings : ["storefront is now site"], problems: [] };
+function storefrontProblems(raw: Record<string, unknown>): string[] {
+  if (raw["storefront"] === undefined) return [];
+  const keys = isObject(raw["storefront"]) ? Object.keys(raw["storefront"]) : [];
+  return ["storefront is now site: rename the key", ...keys.map(k => k === "site" ? "storefront.site is now site.globals"
+    : SITE_KEYS.has(k) ? `storefront.${k} is now site.${k}`
+      : `storefront.${k} is no key of site: a value every page shares goes under site.globals`)];
 }
 
-/** The warnings a loaded config gives: each key written with its old name (legacyKeys). */
-export function configWarnings(raw: unknown): string[] {
-  return isObject(raw) ? legacyKeys(raw).warnings : [];
-}
+/** The keys `site` takes (SHAPE). */
+const SITE_KEYS = new Set(Object.keys((SHAPE["site"] as { keys: Shape }).keys));
 
 /** The problems with a loaded config, one line each; empty when it is valid. */
 export function configProblems(raw: unknown): string[] {
   if (!isObject(raw)) return ["the config must be an object (a .ts config must `export default defineConfig({ … })`)"];
-  const legacy = legacyKeys(raw);
-  if (legacy.problems.length) return legacy.problems;
+  const renamed = storefrontProblems(raw);
+  if (renamed.length) return renamed;
   const problems: string[] = [];
-  checkObject(legacy.raw, SHAPE, REQUIRED, "", problems);
-  if (problems.length === 0) checkRelations(legacy.raw, problems);
+  checkObject(raw, SHAPE, REQUIRED, "", problems);
+  if (problems.length === 0) checkRelations(raw, problems);
   return problems;
-}
-
-/** The website as the code reads it: `storefront`, with the values every page shares as `site` (its name before
- *  0.8.0, kept inside Pattern Dump until its own names change). */
-function internalShape(raw: Record<string, unknown>): Record<string, unknown> {
-  // Written with the old name, or with no website: already the shape the code reads, returned as it is.
-  if (raw["site"] === undefined) return raw;
-  const { site, ...rest } = raw;
-  if (!isObject(site)) return rest;
-  const { globals, ...keys } = site;
-  return { ...rest, storefront: { ...keys, ...(globals !== undefined ? { site: globals } : {}) } };
 }
 
 /** A URL that other paths are appended to: exactly one trailing slash. */
@@ -620,18 +600,18 @@ export function validateConfig(raw: unknown, source: string): PatternDumpConfig 
   if (problems.length > 0) {
     throw new ConfigError(`${source}: invalid config\n${problems.map(p => `  - ${p}`).join("\n")}`);
   }
-  const config = withSourceDefaults(internalShape(raw as Record<string, unknown>) as PatternDumpConfigInput);
+  const config = withSourceDefaults(raw as PatternDumpConfigInput);
   // Normalized here, once, so every reader gets the same form: links are `<workbenchUrl><path>`.
   // The input is never changed: a config that needs no normalizing is returned as it is, one that does
   // is returned as a copy.
-  const sf = config.storefront;
+  const sf = config.site;
   if (!sf) return config;
   const workbenchUrl = sf.workbenchUrl !== undefined ? withOneTrailingSlash(sf.workbenchUrl) : undefined;
   // The site URL's one form is its origin and path with one trailing slash: "https://example.com" →
   // "https://example.com/", "https://example.github.io/project" → "https://example.github.io/project/".
   const url = sf.url !== undefined ? siteUrlForm(sf.url) : undefined;
   if (workbenchUrl === sf.workbenchUrl && url === sf.url) return config;
-  return { ...config, storefront: {
+  return { ...config, site: {
     ...sf, ...(workbenchUrl !== undefined ? { workbenchUrl } : {}), ...(url !== undefined ? { url } : {}),
   } };
 }

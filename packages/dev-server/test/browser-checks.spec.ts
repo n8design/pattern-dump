@@ -38,7 +38,7 @@ describe("pd build --browser without a browser", () => {
   });
 
   it("stops the build before anything is built or written", async () => {
-    const config = validateConfig(defineConfig({ outDir: "./.out/wb", storefront: { pagesDir: "./pages", outDir: "./.out/site", workbenchUrl: "https://wb.test/" } }), "test");
+    const config = validateConfig(defineConfig({ outDir: "./.out/wb", site: { pagesDir: "./pages", outDir: "./.out/site", workbenchUrl: "https://wb.test/" } }), "test");
     await expect(buildStaticSite(config, root, { outDir: join(root, ".out", "wb"), pdVersion: "0.0.0-test", browser: true }))
       .rejects.toThrow("pd build --browser needs Playwright in this project");
     expect(existsSync(join(root, ".out"))).toBe(false);
@@ -72,7 +72,7 @@ describe("who closes the browser", () => {
     expect(counts.closed).toBe(0);
   });
 
-  const config = () => validateConfig(defineConfig({ outDir: "./.out/wb", storefront: { pagesDir: "./pages", outDir: "./.out/site", workbenchUrl: "https://wb.test/" } }), "test");
+  const config = () => validateConfig(defineConfig({ outDir: "./.out/wb", site: { pagesDir: "./pages", outDir: "./.out/site", workbenchUrl: "https://wb.test/" } }), "test");
 
   it("the build launches it once and closes it once", async () => {
     const { playwright, counts } = fakePlaywright();

@@ -36,7 +36,7 @@ describe("pd build and image variants", () => {
     await buildStaticSite(defineConfig({
       sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
       styles: { strategy: "parallel", dir: "./src/styles" }, assets: { dir: "./src/assets" },
-      storefront: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/" },
+      site: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/" },
     }), root, { outDir: join(root, "workbench"), pdVersion: "0.0.0-test" });
     expect(await readdir(join(root, "site", "_pd", "images", "images"))).toEqual([`harbour.${key}.240.webp`]);
     expect(await readdir(join(root, "node_modules", ".cache", "pattern-dump", "images"))).toEqual([`${key}.webp`]);

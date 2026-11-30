@@ -17,9 +17,9 @@ import { FLOW } from "./symbol-fixtures.js";
 const config = defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" }, assets: { dir: ["./src/assets", "./pkg/assets"] },
-  storefront: { pagesDir: "./pages", outDir: "./site" },
+  site: { pagesDir: "./pages", outDir: "./site" },
 });
-const SITE = config.storefront!.host ?? PD_HOSTS.storefront;
+const SITE = config.site!.host ?? PD_HOSTS.storefront;
 const json = (v: unknown) => JSON.stringify(v);
 const set = (...ids: string[]) => `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" style="display:none">`
   + ids.map(id => `<symbol id="${id}" viewBox="0 0 16 16"><path d="M0 0h16v16H0z"/></symbol>`).join("") + `</svg>\n`;

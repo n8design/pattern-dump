@@ -18,7 +18,7 @@ import { save } from "../../../test-support/save.js";
 
 const bench = fileURLToPath(new URL("../../../storefront-bench/", import.meta.url));
 const config = validateConfig({ ...benchConfig, scriptsDir: "./src/scripts" }, "storefront-bench");
-const SITE = config.storefront!.host ?? PD_HOSTS.storefront;
+const SITE = config.site!.host ?? PD_HOSTS.storefront;
 const SECRET = "outside the project: never read\n";
 // The assets folder is <tmp>/site/src/assets. The sentinel is in the project's own folder (outside the assets,
 // two levels up) and above the project (three up): each path reaches one of them if containment fails.

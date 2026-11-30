@@ -71,7 +71,7 @@ describe("pd dev's live-reload socket", () => {
   const servers: DevServer[] = [];
   const config = (storefront: boolean, host?: string): PatternDumpConfig => validateConfig(defineConfig({
     sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist", styles: { strategy: "parallel", dir: "./src/styles" },
-    ...(storefront ? { storefront: { pagesDir: "./pages", outDir: "./.out/storefront", ...(host ? { host } : {}) } } : {}),
+    ...(storefront ? { site: { pagesDir: "./pages", outDir: "./.out/storefront", ...(host ? { host } : {}) } } : {}),
   }), "own-hosts");
   let root = "";
   beforeAll(async () => {

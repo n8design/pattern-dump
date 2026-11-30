@@ -4,7 +4,7 @@
 // - The component is an ordinary one: it shows in the workbench with its own sample data and has a schema, which
 //   declares the fields it uses. It gets a fixed set (SOCIAL_FIELDS), the same for every page; a data-overlay variant's
 //   data (`social-image~guide.json`) reaches it too, under those fields. A field it declares that neither gives is
-//   the whole site's problem (checkSocialComponent), found when the site's pages are checked, as for partials/base.
+//   the whole site's problem (checkSocialComponent), found when the site's pages are checked, as for partials/document.
 // - Its variants are the designs: a folder picks one for its pages with `socialImage` in childDefaults, a page with
 //   its own `socialImage`, nearest wins (folder-defaults.ts); `false` turns it off. Without it: the component itself.
 

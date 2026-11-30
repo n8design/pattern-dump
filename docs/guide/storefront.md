@@ -432,7 +432,7 @@ watched.
 | Component | Role |
 |---|---|
 | `layouts/<name>` | A layout a page can choose with `layout: <name>`. Its schema is the frontmatter contract. A page or template pattern can be a layout too ([below](#a-page-or-template-as-a-layout)) |
-| `partials/base` | The frame every layout is built on. Its schema's `site` property declares what `site.globals` may hold |
+| `partials/document` | The frame every layout is built on. Its schema's `site` property declares what `site.globals` may hold |
 | `partials/head` | Optional: what the skin adds to every page's `<head>`, see below |
 | `partials/…` | Anything else the layouts include: header, navigation, footer |
 
@@ -485,12 +485,12 @@ A layout receives:
 | `page` | What Pattern Dump derives for the page, when the layout declares it (below) |
 
 ```hbs
-{{#> partials-base }}
+{{#> partials-document }}
 <article>
   <h1>{{title}}</h1>
   <div class="page-body">{{{body}}}</div>
 </article>
-{{/partials-base}}
+{{/partials-document}}
 ```
 
 A link to the workbench in a template is kept for a site that has one:
@@ -749,7 +749,7 @@ site: {
 `index.md`, a link with nothing below it. A page with `nav: false` is left out, and so is a draft in `pd build`.
 `children` is either a list or `"folder"`, not both.
 
-The shape is Pattern Dump's, so the skin does not declare it: `partials/base`'s schema only lists the
+The shape is Pattern Dump's, so the skin does not declare it: `partials/document`'s schema only lists the
 names it shows, under `site.properties.navigations.properties`, each with a description at most, and
 `required` for the ones it needs. A name the skin does not list, a page that is not in the pages folder, an
 entry that is none of the four forms, `"folder"` on a page that is not an `index.md`, or an unknown key is a problem with its place named
@@ -824,7 +824,7 @@ refused by `pd build`, as for `page.created`.
 
 **On any page (deprecated).** Use a [query](#queries) instead: it lists pages on any page, with a limit and a
 view. `site.collections` keeps working for now, and a skin that lists it gets one warning per build.
-`partials/base`'s schema lists the collections the skin shows under
+`partials/document`'s schema lists the collections the skin shows under
 `site.properties.collections.properties`, by the folder's path (`articles`, or `blog/news` for a nested folder,
 read as `site.collections.[blog/news]`), each with a description at most, as it lists navigations. Every page
 gets `site.collections.<name>`: the folder's entries, sorted as above. A listed name the site has no folder for is
@@ -969,7 +969,7 @@ site: {
   a key of its own, or that two categories claim, is a config problem.
 - **A layout** gets `page.categories` (in the page's order) and each listing entry carries them. `site.categories`
   is every declared category in the config's order, `{ key, label, description, route }`, on every page, when
-  `partials/base`'s schema lists `categories` under `site.properties` (no shape of its own, a description at most).
+  `partials/document`'s schema lists `categories` under `site.properties` (no shape of its own, a description at most).
   The config can't set `site.categories`.
 
 ### Tags

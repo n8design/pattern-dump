@@ -16,7 +16,7 @@
 // pd build both serve. Then the website starter (pd init --with-site) in a project of its own: both
 // addresses in pd dev, the page's inlined height fitter run on its own, the audit, npm run build put
 // together as the GitHub Pages workflow does, served as plain files and read with axe in Chromium. Then a
-// content-only website on that starter (pd init --site), its pages checked by init and built without a workbench. Then a
+// content-only website on that starter (pd init --styleguide), its pages checked by init and built without a workbench. Then a
 // packed pattern package installed as a real copy: its compiled helpers render a page, pd dev does not
 // watch it, and a TypeScript helper path stops pd dev with the named error.
 
@@ -334,7 +334,7 @@ if (failures.length === 0 && tmp) {
   fileServer.kill();
 }
 
-// A content-only website on the starter above (`pd init --site ../website`), as the getting started guide sets one
+// A content-only website on the starter above (`pd init --styleguide ../website`), as the getting started guide sets one
 // up: the style guide is a pattern package as init made it (its patternDump field, the same folders as its config),
 // and the site is pages and a config. Init checks its pages with the style guide; its build writes the website only
 // (build.workbench: false), checked as always, with its search index.
@@ -351,13 +351,13 @@ if (failures.length === 0 && tmp) {
   check(JSON.stringify(manifest.patternDump) === JSON.stringify(expected), "pd init writes the patternDump field, naming its config's folders",
     JSON.stringify(manifest.patternDump));
   const siteDir = join(tmp, "site");
-  const inited = spawnSync("npx", ["--yes", `--package=${source}`, "pd", "init", "site", "--site", "./website", "--yes", "--no-git", "--pd-source", source],
+  const inited = spawnSync("npx", ["--yes", `--package=${source}`, "pd", "init", "site", "--styleguide", "./website", "--yes", "--no-git", "--pd-source", source],
     { cwd: tmp, encoding: "utf8" });
   const initLog = `${inited.stdout}${inited.stderr}`;
-  check(inited.status === 0, "pd init --site + npm install", initLog.slice(-800));
-  check(!initLog.includes(`has no "patternDump" field`), "pd init --site on a style guide init made: no warning about the field", initLog.slice(-800));
+  check(inited.status === 0, "pd init --styleguide + npm install", initLog.slice(-800));
+  check(!initLog.includes(`has no "patternDump" field`), "pd init --styleguide on a style guide init made: no warning about the field", initLog.slice(-800));
   // The folder name "website" is generic, so the style guide's package is scoped by the folder it is in.
-  check(initLog.includes(`✓ every page renders with ${manifest.name}`), "pd init --site checks the pages with the style guide", initLog.slice(-800));
+  check(initLog.includes(`✓ every page renders with ${manifest.name}`), "pd init --styleguide checks the pages with the style guide", initLog.slice(-800));
   const sitePkg = JSON.parse(await readFile(join(siteDir, "package.json"), "utf8").catch(() => "{}"));
   check(sitePkg.devDependencies?.[manifest.name] === "file:../website" && /^\d+\.\d+\.\d+$/.test(sitePkg.devDependencies?.pagefind ?? ""),
     "the site depends on the style guide's folder, and on Pagefind pinned exactly", JSON.stringify(sitePkg.devDependencies));

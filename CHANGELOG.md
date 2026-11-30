@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Upgrading to 1.0
+
+Each old name fails with a message naming the new one; see [Upgrading to 1.0](docs/guide/upgrade.md).
+
+- **The config key `storefront` is now `site`, and `storefront.site` is now `site.globals`.**
+- **The `Storefront*` config types are now `Site*`: `StorefrontConfig` is `SiteConfig`.**
+  `PatternDumpConfig` carries the website under `site`, as the config file writes it.
+- **`pd init --storefront` is now `--with-site`, and `--no-storefront` is now `--without-site`.**
+- **`pd init --site <package>` is now `pd init --styleguide <package>`.**
+- **The page frame `partials/base` is now `partials/document`.** Layouts fill `partials-document`.
+
 ### Upgrading from 0.10.1
 
 - **A script that waits for `[dev-server]` lines must wait for the new labels.** `Ready in` is now `[pd] Ready in`.

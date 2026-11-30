@@ -15,9 +15,9 @@ import { save } from "../../../test-support/save.js";
 const config = defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" }, assets: { dir: "./src/assets" },
-  storefront: { pagesDir: "./pages", outDir: "./site" },
+  site: { pagesDir: "./pages", outDir: "./site" },
 });
-const SITE = config.storefront!.host ?? PD_HOSTS.storefront;
+const SITE = config.site!.host ?? PD_HOSTS.storefront;
 const IMG = `<img src="/assets/images/logo.svg" width="10" height="10" alt="Logo">`;
 const LINK = `<link rel="stylesheet" href="/assets/site.css">`;
 let root = "";
