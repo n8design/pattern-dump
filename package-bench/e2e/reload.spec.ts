@@ -88,7 +88,7 @@ test("edits to linked packages reach the open workbench and storefront page, wit
   await test.step("a base-layer file", async () => {
     await edit("vendor/fixture-ds/styles/base/reset.scss", "margin: 0;", "margin: 0;\n  letter-spacing: 0.1em;");
     for (const f of both()) await expect(f.locator("body")).not.toHaveCSS("letter-spacing", "normal");
-    // The storefront page links the base layer itself, too.
+    // The storefront page links the base layer itself, too: it places a chip of the design system's (pages/index.md).
     await expect(storefront.locator("body")).not.toHaveCSS("letter-spacing", "normal");
   });
 

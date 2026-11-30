@@ -112,8 +112,11 @@ export interface DocumentAssetsInput {
   requireAssets: string[] | undefined;
   compositionRegistry: CompositionRegistry;
   discoveryMap: DiscoveryMap;
-  /** A component's example (its preview), not a page: its base layers follow exampleBaseRoots. */
-  example?: boolean;
+  /** Which rule picks the base layers: a component's example (its preview) follows exampleBaseRoots, a regular site
+   *  page pageBaseRoots; without one, closureBaseRoots (a component page, the overview). */
+  bases?: "example" | "page";
+  /** The components a page renders besides its layout (its pd- tags, its views): their roots' base layers too. */
+  placed?: readonly string[];
 }
 
 export async function resolveDocumentAssets(
@@ -133,14 +136,15 @@ export async function resolveDocumentAssets(
   const scriptVersions = cfg.scriptsDirs.length && scripts.length
     ? await scriptStamps(state, cfg.scriptsDirs, scripts)
     : undefined;
-  const ids = [componentId, ...closureIds];
-  const baseRoots = input.example
-    ? exampleBaseRoots(ids, discoveryMap, state.baseCssBySource, {
-      // Built when a save has dropped it (a stylesheet's patch leaves it stale), never read as missing: the same preview
-      // links the same base layers whichever request came first.
-      tokens: tokenIndex(await state.style.get(() => buildAllStyleData(cfg.styleRoots, new Set([...discoveryMap.keys()].filter(id => !id.includes("~"))), undefined, state.lastGoodStyles)), cfg.styleRoots),
-      skin: cfg.storefront ? await skinSource(discoveryMap) : undefined,
-    })
+  const ids = [componentId, ...closureIds, ...input.placed ?? []];
+  const context = async (): Promise<{ tokens: TokenIndex; skin: string | undefined }> => ({
+    // Built when a save has dropped it (a stylesheet's patch leaves it stale), never read as missing: the same document
+    // links the same base layers whichever request came first.
+    tokens: tokenIndex(await state.style.get(() => buildAllStyleData(cfg.styleRoots, new Set([...discoveryMap.keys()].filter(id => !id.includes("~"))), undefined, state.lastGoodStyles)), cfg.styleRoots),
+    skin: cfg.storefront ? await skinSource(discoveryMap) : undefined,
+  });
+  const baseRoots = input.bases === "example" ? exampleBaseRoots(ids, discoveryMap, state.baseCssBySource, await context())
+    : input.bases === "page" ? pageBaseRoots(ids, discoveryMap, state.baseCssBySource, await context())
     : closureBaseRoots(ids, discoveryMap, state.baseCssBySource);
   return { closureIds: linkableClosure(closureIds, state.perComponentCss), scripts, scriptVersions, svgContents, baseRoots };
 }
@@ -198,17 +202,49 @@ export function exampleBaseRoots(
   context: { tokens: TokenIndex; skin: string | undefined },
 ): string[] {
   const own = discoveryMap.get(ids[0]!)?.source ?? "";
+  return renderedBaseRoots(ids, discoveryMap, bySource, context.tokens).filter(source => source !== context.skin || source === own);
+}
+
+/**
+ * The style roots whose base layer a regular site page links (FEAT-KIOSK decision 19, second amendment, Stefan
+ * 2026-11-30): the same rule as an example's, over what the page renders (its layout, the layout's CSS closure and
+ * the owners of the classes its markup uses, and the components it places), with the skin's base always and last.
+ * So a design system's base, whose element rules (p, h1, blockquote) beat what the skin sets by inheritance in any
+ * order, reaches only a page that renders one of its components.
+ */
+export function pageBaseRoots(
+  ids: readonly string[], discoveryMap: DiscoveryMap, bySource: ReadonlyMap<string, string>,
+  context: { tokens: TokenIndex; skin: string | undefined },
+): string[] {
+  // A token the skin's base declares is the skin's on a page (its base is always linked): it brings no other root's
+  // base, as a token name the skin shares never brings the skin's base to an example (review finding 1).
+  const roots = renderedBaseRoots(ids, discoveryMap, bySource, context.tokens, context.skin);
+  const skin = context.skin;
+  if (skin === undefined || !(skin === "" || (bySource.get(skin) ?? "") !== "")) return roots;
+  return [...roots.filter(source => source !== skin), skin];
+}
+
+/**
+ * The base roots of what a document renders (`ids`): each closureBaseRoots gives (the roots the components come from,
+ * and roots with no components), plus every root whose base layer declares a custom property their stylesheets read,
+ * unless `provider`'s base (one the document links anyway) declares it. In the cascade order of `bySource`, a package's
+ * only when it has base rules.
+ */
+function renderedBaseRoots(
+  ids: readonly string[], discoveryMap: DiscoveryMap, bySource: ReadonlyMap<string, string>, tokens: TokenIndex, provider?: string,
+): string[] {
   const fromTokens = new Set<string>();
   for (const id of ids) {
-    for (const name of context.tokens.readsOf.get(id.split("~")[0]!) ?? []) {
-      for (const source of context.tokens.declaredIn.get(name) ?? []) fromTokens.add(source);
+    for (const name of tokens.readsOf.get(id.split("~")[0]!) ?? []) {
+      const declaring = tokens.declaredIn.get(name) ?? new Set<string>();
+      if (provider !== undefined && declaring.has(provider)) continue;
+      for (const source of declaring) fromTokens.add(source);
     }
   }
   const roots = new Set(closureBaseRoots(ids, discoveryMap, bySource));
   const order = [...bySource.keys()];
   if (!order.includes("")) order.push("");
-  return order.filter(source => (roots.has(source) || (fromTokens.has(source) && (source === "" || (bySource.get(source) ?? "") !== "")))
-    && (source !== context.skin || source === own));
+  return order.filter(source => roots.has(source) || (fromTokens.has(source) && (source === "" || (bySource.get(source) ?? "") !== "")));
 }
 
 /**

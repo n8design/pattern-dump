@@ -11,6 +11,9 @@
 :where(body) {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
+
+  // The text's size on body alone, by inheritance, as htwoo.io's skin sets it.
+  font-size: 1.125rem;
   line-height: 1.5;
   color: var(--color-text);
   background: var(--color-surface);

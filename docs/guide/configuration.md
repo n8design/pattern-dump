@@ -84,9 +84,13 @@ Without it, no base layer is linked, unless a pattern package used with its styl
 its own, which turns the layer on too.
 
 - **Each source has a base layer of its own:** your project's at `/_pd/base.css`, a pattern package's at
-  `/_pd/base/<package name>.css`. A site page links every source's base layer, packages first, so your own base rules
-  win. A component page and their overview link only the sources their layout and what they place come from, so the
-  design system's base never reaches them.
+  `/_pd/base/<package name>.css`. A site page links the base layer of the skin (the source of the site's `page`
+  layout), of every source with no components, and of every source whose components the page renders (its layout and
+  what that includes, the components it places, and the owners of the classes its markup uses), with the sources whose
+  base declares a custom property those components read, unless the skin's base declares it too. So a design system's base reaches only a page that shows one
+  of its components. The skin's comes last, the others in cascade order, packages first. A component page and their
+  overview link only the sources their layout and what they place come from, so the design system's base never reaches
+  them.
 - **An example shows the design system alone.** Its preview links the base layer of its component's source, of the
   sources of what it includes, and of every source whose base declares a custom property its stylesheets read. It
   never links the site skin's (the source of the site's `page` layout), unless the component is the skin's own. A

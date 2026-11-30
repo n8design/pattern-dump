@@ -70,18 +70,42 @@ test("a swatch shows its theme's colour with no CSS from the skin at all; the sk
     expect(box.height, `band ${i}`).toBeGreaterThan(0);
     expect(await bands.nth(i).locator("rect").evaluate(el => getComputedStyle(el).fill)).toBe(colour);
   }
-  // A skin's rule wins over the band's own size: its attributes have no specificity.
-  await page.addStyleTag({ content: ".component-theme-swatch svg { width: 2em; }" });
+  // Each band outlined by a thin neutral stroke of its own, so a white band shows on a light page.
+  const rect = bands.first().locator("rect");
+  await expect(rect).toHaveAttribute("stroke", "gray");
+  await expect(rect).toHaveAttribute("stroke-width", "0.125em");
+  expect(await rect.evaluate(el => getComputedStyle(el).stroke)).toBe("rgb(128, 128, 128)");
+  // A skin's rule wins over the band's own size and stroke: its attributes have no specificity.
+  await page.addStyleTag({ content: ".component-theme-swatch svg { width: 2em; } .component-theme-swatch rect { stroke: rgb(255, 0, 0); }" });
   const em = await bands.first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
   expect(Math.round((await bands.first().boundingBox())!.width)).toBe(Math.round(2 * em));
+  expect(await rect.evaluate(el => getComputedStyle(el).stroke)).toBe("rgb(255, 0, 0)");
 });
 
-test("a regular page gets the skin's base last: the design system's `p` never beats the skin's (the htwoo.io preview's Kiosk 4)", async ({ page }) => {
+/** The first `p`'s margin, its font size and the body's, and the root's font size, in px. */
+const pMetrics = (page: Page) => page.locator("main p").first().evaluate(p => [
+  parseFloat(getComputedStyle(p).marginBlockStart), parseFloat(getComputedStyle(p).fontSize),
+  parseFloat(getComputedStyle(document.body).fontSize), parseFloat(getComputedStyle(document.documentElement).fontSize),
+]);
+
+test("a regular page with no design-system component links no design-system base: its `p` keeps the skin's size (decision 19)", async ({ page }) => {
   await page.goto("/");
   const sheets = (await page.evaluate(loaded)).filter(h => h.startsWith("/_pd/base"));
+  expect(sheets).toEqual(["/_pd/base/pd-kiosk-skin.css"]);
+  // The skin sets the size on body alone; the design system's `p { font-size: 0.75rem }` would beat it in any order.
+  const [margin, size, bodySize, rem] = await pMetrics(page);
+  expect(bodySize).toBe(1.125 * rem);
+  expect(size).toBe(bodySize);
+  expect(margin).toBe(1.5 * rem);
+});
+
+test("a regular page that renders a design-system component links its base, the skin's last (the htwoo.io preview's Kiosk 4)", async ({ page }) => {
+  await page.goto("/swatches/");
+  await expect(page.locator(".swatch")).toBeVisible();
+  const sheets = (await page.evaluate(loaded)).filter(h => h.startsWith("/_pd/base"));
   expect(sheets).toEqual(["/_pd/base.css", "/_pd/base/pd-kiosk-skin.css"]);
-  // The skin's 1.5rem, never the design system's 0.25rem.
-  const [margin, rem] = await page.locator("p").first().evaluate(p => [parseFloat(getComputedStyle(p).marginBlockStart), parseFloat(getComputedStyle(document.documentElement).fontSize)]);
+  // The skin's margin, 1.5rem, wins over the design system's 0.25rem: same specificity, linked last.
+  const [margin, rem] = [(await pMetrics(page))[0], (await pMetrics(page))[3]];
   expect(margin).toBe(1.5 * rem);
 });
 
