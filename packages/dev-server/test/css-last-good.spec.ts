@@ -18,13 +18,15 @@ afterAll(async () => {
   if (tmp) await rm(tmp, { recursive: true, force: true });
 });
 
-async function bench(name: string, files: Array<[string, string]>, config: PatternDumpConfig): Promise<Bench> {
+/** A server on `files`, with the workbench open on atoms/btn unless `open` is null (a step then asks for nothing
+ *  after its save, so no full build runs until the test asks). */
+async function bench(name: string, files: Array<[string, string]>, config: PatternDumpConfig, open: string | null = "atoms/btn"): Promise<Bench> {
   const root = join(tmp, name);
   for (const [rel, text] of files) {
     await mkdir(dirname(join(root, rel)), { recursive: true });
     await save(join(root, rel), text);
   }
-  const b = new Bench(root, "atoms/btn");
+  const b = new Bench(root, open);
   await b.start(config);
   return b;
 }
@@ -50,15 +52,29 @@ function standing(b: Bench): Promise<string[]> {
 }
 const scssErrors = (messages: string[]): string[] => messages.filter(m => m.includes('"type":"error"') && m.includes("SCSS "));
 
+const parallel = defineConfig({
+  sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
+  styles: { strategy: "parallel", dir: "./src/styles" },
+});
+const bundle = defineConfig({
+  sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
+  styles: { strategy: "parallel", dir: "./src/styles", entry: "main.scss" },
+});
+const btnFiles: Array<[string, string]> = [
+  ["src/patterns/atoms/btn/btn.hbs", `<button class="btn">x</button>\n`],
+  ["src/styles/atoms/btn.scss", `.btn { color: red; }\n`],
+];
+const bundleFiles: Array<[string, string]> = [
+  ["src/patterns/atoms/btn/btn.hbs", `<button class="btn">x</button>\n`],
+  ["src/patterns/atoms/chip/chip.hbs", `<span class="chip">x</span>\n`],
+  ["src/styles/main.scss", `@use "atoms/btn";\n@use "atoms/chip";\n`],
+  ["src/styles/atoms/_btn.scss", `.btn { color: red; }\n`],
+  ["src/styles/atoms/_chip.scss", `.chip { color: green; }\n`],
+];
+
 describe("a reload after a stylesheet fails to compile", () => {
   it("a stylesheet per component: its last good CSS, and the error, until it compiles again", async () => {
-    const b = await bench("parallel", [
-      ["src/patterns/atoms/btn/btn.hbs", `<button class="btn">x</button>\n`],
-      ["src/styles/atoms/btn.scss", `.btn { color: red; }\n`],
-    ], defineConfig({
-      sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
-      styles: { strategy: "parallel", dir: "./src/styles" },
-    }));
+    const b = await bench("parallel", btnFiles, parallel);
     const rel = "src/styles/atoms/btn.scss";
     await b.step(() => save(b.at(rel), `.btn { color: ; }\n`), [["change", rel]]);
     expect(await reload(b, "atoms/btn")).toContain("color: red");
@@ -74,16 +90,7 @@ describe("a reload after a stylesheet fails to compile", () => {
   }, 60_000);
 
   it("one entry bundle: every component keeps its last good CSS, and the bundle's error shows", async () => {
-    const b = await bench("bundle", [
-      ["src/patterns/atoms/btn/btn.hbs", `<button class="btn">x</button>\n`],
-      ["src/patterns/atoms/chip/chip.hbs", `<span class="chip">x</span>\n`],
-      ["src/styles/main.scss", `@use "atoms/btn";\n@use "atoms/chip";\n`],
-      ["src/styles/atoms/_btn.scss", `.btn { color: red; }\n`],
-      ["src/styles/atoms/_chip.scss", `.chip { color: green; }\n`],
-    ], defineConfig({
-      sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
-      styles: { strategy: "parallel", dir: "./src/styles", entry: "main.scss" },
-    }));
+    const b = await bench("bundle", bundleFiles, bundle);
     expect(await reload(b, "atoms/chip")).toContain("color: green");
     const rel = "src/styles/atoms/_btn.scss";
     await b.step(() => save(b.at(rel), `.btn { color: ;\n`), [["change", rel]]);
@@ -97,5 +104,49 @@ describe("a reload after a stylesheet fails to compile", () => {
     expect(await reload(b, "atoms/btn")).toContain("color: blue");
     expect(await reload(b, "atoms/chip")).toContain("color: green");
     expect(scssErrors(await standing(b))).toEqual([]);
+  }, 60_000);
+
+  it("a preview document as the first request: it builds with the last good CSS too", async () => {
+    const b = await bench("preview-first", btnFiles, parallel);
+    const rel = "src/styles/atoms/btn.scss";
+    await b.step(() => save(b.at(rel), `.btn { color: ; }\n`), [["change", rel]]);
+    expect((await fetch(`${b.origin}/preview/atoms/btn`)).status).toBe(200);
+    expect(await (await fetch(`${b.origin}/_pd/components/atoms/btn.css`)).text()).toContain("color: red");
+  }, 60_000);
+
+  it("the last good CSS is the last save that compiled, not the one at the start", async () => {
+    // No workbench open: nothing builds the style data between the saves, so only the save's own compile is kept.
+    const b = await bench("patched", btnFiles, parallel, null);
+    const rel = "src/styles/atoms/btn.scss";
+    await b.step(() => save(b.at(rel), `.btn { color: green; }\n`), [["change", rel]]);
+    await b.step(() => save(b.at(rel), `.btn { color: ; }\n`), [["change", rel]]);
+    const css = await reload(b, "atoms/btn");
+    expect(css).toContain("color: green");
+    expect(css).not.toContain("color: red");
+  }, 60_000);
+
+  it("a stylesheet removed and created again broken: no CSS from before the removal", async () => {
+    const b = await bench("recreated", btnFiles, parallel);
+    const rel = "src/styles/atoms/btn.scss";
+    await b.step(() => b.remove(rel), [["unlink", rel]]);
+    await b.step(() => save(b.at(rel), `.btn { color: ; }\n`), [["add", rel]]);
+    expect(await reload(b, "atoms/btn")).not.toContain("color: red");
+    expect(scssErrors(await standing(b))).toEqual([
+      JSON.stringify({ type: "error", scope: "build", message: "SCSS btn.scss: Expected expression." }),
+    ]);
+  }, 60_000);
+
+  it("a bundle fixed by creating the partial it was missing: the error goes", async () => {
+    const b = await bench("missing-partial", bundleFiles, bundle);
+    await b.step(() => save(b.at("src/styles/main.scss"), `@use "atoms/btn";\n@use "atoms/chip";\n@use "atoms/new";\n`),
+      [["change", "src/styles/main.scss"]]);
+    const broken = scssErrors(await standing(b));
+    expect(broken).toHaveLength(1);
+    expect(broken[0]).toContain("SCSS main.scss: ");
+
+    const rel = "src/styles/atoms/_new.scss";
+    await b.step(() => save(b.at(rel), `.new { color: blue; }\n`), [["add", rel]]);
+    expect(scssErrors(await standing(b))).toEqual([]);
+    expect(await reload(b, "atoms/chip")).toContain("color: green");
   }, 60_000);
 });

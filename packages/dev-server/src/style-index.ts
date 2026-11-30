@@ -457,6 +457,11 @@ export function sortedFacts(facts: PropertyFacts): PropertyFacts {
   };
 }
 
+export type LastGoodCompile = sass.CompileResult;
+/** Each entry file's last compile that succeeded, by absolute path: kept per server, so a full build after a save
+ *  that broke a stylesheet keeps its last good CSS rather than dropping it. */
+export type LastGoodCompiles = Map<string, LastGoodCompile>;
+
 /**
  * Build all style data over one SCSS tree, or several (the project's first, then pattern packages').
  * Each rule is attributed against the tree it was authored in, so a package's `01-atoms/button.scss`
@@ -464,10 +469,6 @@ export function sortedFacts(facts: PropertyFacts): PropertyFacts {
  * across trees, ties going to the first writer (the project first); the shared base layer is emitted packages first, so the project's own
  * base rules come later in the cascade and win.
  */
-/** Each entry file's last compile that succeeded, by absolute path: kept per server, so a full build after a save
- *  that broke a stylesheet keeps its last good CSS rather than dropping it. */
-export type LastGoodCompiles = Map<string, sass.CompileResult>;
-
 export async function buildAllStyleData(
   roots: string | StyleDataRoot[],
   componentIds: Set<string>,

@@ -39,10 +39,11 @@ export async function recomputeComponentCss(
   stylesDir: string,
   componentIds: Set<string>,
   inBase: (absPath: string) => boolean = () => false,
-  out?: { baseRules?: string },
+  out?: { baseRules?: string; compiled?: sass.CompileResult },
 ): Promise<string | null> {
   try {
     const compiled = sass.compile(entryFile, { sourceMap: true, ...sassPackageOptions(entryFile) });
+    if (out) out.compiled = compiled;
     const rawMap = compiled.sourceMap;
     if (!rawMap) return null;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -35,7 +35,7 @@ import { baseComponentIds, resolveComponentForFile } from "./discovery-index.js"
 import {
   computeCssClosure, linkableClosure, recomputeComponentCss, withRenderedClassOwners,
 } from "./css-closure.js";
-import { buildAllStyleData, patchClassOwnerIndex } from "./style-index.js";
+import { buildAllStyleData, patchClassOwnerIndex, type LastGoodCompile } from "./style-index.js";
 import { rootMatchers, watchedRoots, within, type WatchedRoots } from "./watch-roots.js";
 import { auditInputs, auditWithHash, componentContentHash } from "./diagnostics.js";
 import { extractThemeTokens, reorderThemes } from "./themes.js";
@@ -810,6 +810,10 @@ function standStyleErrors(compileErrors: Array<{ file: string; message: string }
   for (const file of recompiled) state.styleErrors.delete(resolve(file));
   if (removed) state.styleErrors.delete(resolve(removed));
   for (const { file, message } of compileErrors) state.styleErrors.set(resolve(file), message.split("\n")[0]);
+  retainStyleErrors();
+}
+
+function retainStyleErrors(): void {
   standing.retain("styles", [...state.styleErrors].map(([file, first]) => (
     { type: "error", scope: "build", message: `SCSS ${basename(file)}: ${first}` }
   )));
@@ -819,6 +823,8 @@ function standStyleErrors(compileErrors: Array<{ file: string; message: string }
  *  the style data is rebuilt from disk, so its CSS leaves the preview as a change would update it. */
 async function handleRemovedScss(filePath: string): Promise<void> {
   const release = state.style.fence();
+  // Gone: a file created later at the same path starts with no last good CSS of its own.
+  state.lastGoodStyles.delete(resolve(filePath));
   let stale = true;
   try {
     let compileErrors: Array<{ file: string; message: string }>;
@@ -884,8 +890,10 @@ async function patchStyles(filePath: string): Promise<boolean> {
     const root = styleRootOf(resolve(recompiledFile));
     if (compId && root) {
       // Recompile with source map to get updated per-origin CSS for this component.
-      const out: { baseRules?: string } = {};
+      const out: { baseRules?: string; compiled?: LastGoodCompile } = {};
       const newCss = await recomputeComponentCss(recompiledFile, compId, root.dir, allIds, root.inBase, out);
+      // This compile is the last good one now, so a reload after a later failed save keeps this CSS, not older.
+      if (out.compiled) state.lastGoodStyles.set(resolve(recompiledFile), out.compiled);
       // Its base-layer rules changed (a mixin's partial stopped or started writing rules into it): the base
       // layer is everyone's, so the whole style data is rebuilt, as for a file no component owns.
       if (newCss !== null && (out.baseRules ?? "") !== (state.entryBaseRules.get(resolve(recompiledFile)) ?? "")) {
@@ -951,7 +959,18 @@ async function restyleAll(
   }
   // A request's full build in flight started before this change: it is never installed over this one.
   state.style.invalidate();
+  const kept = new Map(state.lastGoodStyles);
   const data = await buildAllStyleData(styleRoots, allIds, undefined, state.lastGoodStyles);
+  // A failing stylesheet this build compiled is fixed, also when the save was to a file the tracker doesn't follow
+  // (a partial it loads, created after it failed): its error leaves the set every page that connects gets.
+  const fixed = [...state.styleErrors.keys()].filter(file => {
+    const now = state.lastGoodStyles.get(file);
+    return now !== undefined && now !== kept.get(file);
+  });
+  if (fixed.length > 0) {
+    for (const file of fixed) state.styleErrors.delete(file);
+    retainStyleErrors();
+  }
   // The map before: applyStyleData installs a new one.
   const before = state.perComponentCss;
   const changes = applyStyleData(state, data);
