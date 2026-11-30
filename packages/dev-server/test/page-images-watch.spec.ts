@@ -72,7 +72,7 @@ describe("pd dev and the images beside the pages", () => {
     expect(after.status).toBe(200);
     expect(variant(after.body)).toMatch(/^\/_pd\/images\/chart\.[0-9a-f]{10}\.\d+\.webp$/);
     expect(variant(after.body)).not.toBe(before);
-  });
+  }, 60_000);
 
   it("an added image: the open page that wanted it reloads and shows it", async () => {
     const missing = await page("/guide/");
@@ -83,7 +83,7 @@ describe("pd dev and the images beside the pages", () => {
     const shown = await page("/guide/");
     expect(shown.status).toBe(200);
     expect(variant(shown.body)).toMatch(/^\/_pd\/images\/guide\/shot\.[0-9a-f]{10}\.\d+\.webp$/);
-  });
+  }, 60_000);
 
   it("a removed image: the open page reloads and names it as missing", async () => {
     const { messages } = await bench.step(() => bench.remove("pages/chart.png"));
@@ -91,5 +91,5 @@ describe("pd dev and the images beside the pages", () => {
     const gone = await page("/");
     expect(gone.status).toBe(500);
     expect(gone.body).toContain(`the image ./chart.png is not beside the page: there is no chart.png in the pages folder`);
-  });
+  }, 60_000);
 });

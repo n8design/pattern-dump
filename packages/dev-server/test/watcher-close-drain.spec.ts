@@ -14,7 +14,7 @@ import { save } from "../../../test-support/save.js";
 
 const hooks = globalThis as {
   __testOnly_holdHandler?: (event: string, path: string) => Promise<void> | undefined;
-  __testOnly_onEventHandled?: (event: string, path: string, waiting: number) => void;
+  __testOnly_onEventHandled?: (event: string, path: string, waiting: number, stamp: string | null, skipped: boolean) => void;
 };
 const config = validateConfig(defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
@@ -61,7 +61,9 @@ describe("closing pd dev while a watcher handler runs", () => {
     const root = await site();
     const { server } = await startOnFreeWsPort(config, root);
     const order: string[] = [];
-    hooks.__testOnly_onEventHandled = (event, path) => { if (path.endsWith("atoms/zz/zz.hbs")) order.push(`handled ${event}`); };
+    // Handlings only: a repeat skipped while it drains (fsevents can report the moved-in file as an add, then a
+    // change) is no handler run.
+    hooks.__testOnly_onEventHandled = (event, path, _waiting, _stamp, skipped) => { if (!skipped && path.endsWith("atoms/zz/zz.hbs")) order.push(`handled ${event}`); };
     const file = join(root, "src/patterns/atoms/zz/zz.hbs");
     const held = holdAdd(file);
     await addTemplate(root);

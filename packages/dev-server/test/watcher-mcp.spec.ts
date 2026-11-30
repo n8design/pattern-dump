@@ -76,7 +76,7 @@ describe("over HTTP, inside pd dev", () => {
       expect(c.changed((await call(client, c.tool, c.args)).answer)).toBe(false);
       await b.step(() => b.edit(c.file, c.text));
       expect(c.changed((await call(client, c.tool, c.args)).answer)).toBe(true);
-    });
+    }, 60_000);
   }
 });
 

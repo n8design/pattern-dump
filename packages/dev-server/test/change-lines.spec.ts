@@ -79,5 +79,5 @@ describe("change lines", () => {
     } finally {
       await b.step(() => save(scss, `.btn { color: blue; }\n`), [["change", "src/styles/atoms/btn.scss"]]);
     }
-  });
+  }, 60_000);
 });

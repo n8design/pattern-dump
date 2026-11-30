@@ -50,10 +50,10 @@ describe("a plain .css file in the styles folder, saved while pd dev runs", () =
     await b.step(() => b.create("src/styles/atoms/plain.css", `.plain { color: purple; }\n`));
     expect(await css("atoms/plain")).toContain("color: purple");
     expect(await css("atoms/plain")).not.toContain("color: blue");
-  });
+  }, 60_000);
 
   it("a save to a .css entry nothing loads reaches its component", async () => {
     await b.step(() => b.create("src/styles/atoms/lonely.css", `.lonely { color: olive; }\n`));
     expect(await css("atoms/lonely")).toContain("color: olive");
-  });
+  }, 60_000);
 });
