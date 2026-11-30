@@ -282,6 +282,10 @@ describe("the starter project with a website (--with-site, no examples)", () => 
       // The skin's page furniture is the skin's partial's, never the base layer every example links.
       expect((await onHost(server.port, "pd.localhost", "/_pd/base.css")).body).not.toContain(".page-title");
       expect((await onHost(server.port, "pd.localhost", componentCssUrl("partials/base"))).body).toContain(".page-title");
+      // One root that is skin and design system at once: an example keeps its base and tokens, never the page's styles.
+      const preview = (await onHost(server.port, "pd.localhost", "/preview/components/note")).body;
+      expect(preview).toMatch(/<link rel="stylesheet" href="\/_pd\/base\.css[^"]*">/);
+      expect(preview).not.toContain(componentCssUrl("partials/base").replace(/\.css$/, ""));
     } finally {
       await server.close();
     }

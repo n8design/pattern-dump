@@ -9,6 +9,9 @@ const skin = fileURLToPath(new URL("../", import.meta.url));
 // The skin's own styles, keyed by their path in it; the demo's, under demo/.
 const STYLE_ROOTS: Array<[root: string, prefix: string]> = [[join(skin, "styles"), ""], [join(skin, "demo", "src", "styles"), "demo/"]];
 const TOKENS = "site/tokens.scss";
+// The demo's design system has a tokens file of its own: an example never gets the skin's base layer, so the demo's
+// component reads its tokens from its own (the same values).
+const DEMO_TOKENS = "demo/base/tokens.scss";
 
 async function sources(): Promise<Map<string, string>> {
   const out = new Map<string, string>();
@@ -40,12 +43,13 @@ describe("the skin's colours", () => {
     const files = [...(await sources()).keys()];
     expect(files).toContain(TOKENS);
     expect(files).toContain("demo/components/callout.scss");
+    expect(files).toContain(DEMO_TOKENS);
   });
 
   it("are written only in the tokens file", async () => {
     const found: string[] = [];
     for (const [file, text] of await sources()) {
-      if (file === TOKENS) continue;
+      if (file === TOKENS || file === DEMO_TOKENS) continue;
       for (const m of text.matchAll(COLOUR_LITERAL)) found.push(`${file}: ${m[0]}`);
     }
     expect(found).toEqual([]);

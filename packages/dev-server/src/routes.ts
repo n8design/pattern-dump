@@ -786,7 +786,7 @@ async function routeRequest(
         const themeNames = themesDir ? [...state.themeCss.keys()] : [];
         const assets = await resolveDocumentAssets(cfg, state, {
           componentId, html: previewHtml, requireScripts: detail.requireScripts, requireAssets: detail.requireAssets,
-          compositionRegistry: compReg, discoveryMap: discovery.discoveryMap,
+          compositionRegistry: compReg, discoveryMap: discovery.discoveryMap, example: true,
         });
         const previewDoc = buildPreviewDocument(
           normalizeAssetRefs(previewHtml, assetRootNames), assets.closureIds, detail.layout, themeNames, defaultTheme,
@@ -881,7 +881,7 @@ async function routeRequest(
         const requires    = await aggregateRequires(componentId, patternDirs, previewHandleMap, previewDiscoveryMap);
         const assets = await resolveDocumentAssets(cfg, state, {
           componentId, html, requireScripts: requires.scripts, requireAssets: requires.assets,
-          compositionRegistry: previewComposition, discoveryMap: previewDiscoveryMap,
+          compositionRegistry: previewComposition, discoveryMap: previewDiscoveryMap, example: true,
         });
         const doc = buildPreviewDocument(
           normalizeAssetRefs(html, assetRootNames), assets.closureIds, layout, themeNames, effectiveTheme,

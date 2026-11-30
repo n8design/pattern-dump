@@ -9,6 +9,8 @@
   script that reads the port from it should wait for `[pd] Ready in` and read the `<pd>` line.
 - **A pattern package's base layer is now at `/_pd/base/<package name>.css`.** `/_pd/base.css` holds the project's
   only. Pattern Dump links both where they are needed; see [documentBase](docs/guide/configuration.md#documentbase).
+- **A component that reads its tokens from the skin's base layer needs a base of its own.** Examples never get the
+  skin's base; give the design system its tokens in its own `documentBase`.
 - **A skin that styled the examples' theme `select` styles a radio group now.** See
   [The page's markup](docs/guide/storefront.md#the-pages-markup).
 - **The starter's tag and category partials use classes of their own.** `term-title` and `term-description` replace

@@ -1,0 +1,39 @@
+// The demo's design system: its own tokens and ground, so its examples show the component alone. The skin dresses
+// the site's pages; it never reaches an example of a component that isn't the skin's own. The values are the skin's,
+// so the callout looks the same on the page as in the skin's own pages.
+:root {
+  color-scheme: light dark;
+
+  --sk-accent: #ff4a2b;
+  --sk-bone: #ede8df;
+  --sk-coal: #0b0b0c;
+  --sk-paper: light-dark(var(--sk-bone), var(--sk-coal));
+  --sk-ink: light-dark(var(--sk-coal), var(--sk-bone));
+  --sk-accent-wash: light-dark(oklch(from var(--sk-accent) 93% 0.04 h), oklch(from var(--sk-accent) 24% 0.06 h));
+  --sk-accent-wash-strong: light-dark(oklch(from var(--sk-accent) 87% 0.08 h), oklch(from var(--sk-accent) 30% 0.09 h));
+  --sk-font-body: "Source Serif 4", georgia, serif;
+  --sk-font-mono: "IBM Plex Mono", ui-monospace, menlo, monospace;
+  --sk-label-size: 0.72rem;
+  --sk-label-tracking: 0.16em;
+  --sk-step-0: clamp(1.06rem, 1rem + 0.3vw, 1.25rem);
+  --sk-space-1: 0.25rem;
+  --sk-space-4: 1rem;
+  --sk-space-5: 1.5rem;
+  --sk-corner: 1.75rem;
+}
+
+body {
+  margin: 0;
+  background: var(--sk-paper);
+  color: var(--sk-ink);
+  font-family: var(--sk-font-body);
+  font-size: var(--sk-step-0);
+  line-height: 1.6;
+}
+
+// On paper: the light scheme, as the skin prints.
+@media print {
+  :root {
+    color-scheme: light;
+  }
+}

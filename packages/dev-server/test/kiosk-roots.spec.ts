@@ -22,7 +22,11 @@ const PROJECT: Record<string, string> = {
   // A regular page that places a component of the design system's in itself.
   "pages/index.md": md({ title: "Home" }, "The home page.\n\n<pd-atoms-button label=\"Go\"></pd-atoms-button>\n"),
   "src/styles/base/ground.scss": `body { background: var(--ds-ground); color: var(--ds-text); }`,
-  "src/styles/atoms/button.scss": `.button { color: var(--ds-text); }`,
+  // It reads a token whose name the skin's base declares too: the skin's base still never reaches its example.
+  "src/styles/atoms/button.scss": `.button { color: var(--ds-text); border-color: var(--site-ink); }`,
+  // A component of the project's that reads a token another package's base declares, and includes nothing of it.
+  "src/styles/atoms/tag.scss": `.tag { color: var(--brand); }`,
+  "src/patterns/atoms/tag/tag.hbs": `<span class="tag">tag</span>`,
   "themes/blue.theme.scss": `:root { --ds-ground: white; --ds-text: navy; }`,
   "themes/night.theme.scss": `:root { --ds-ground: black; --ds-text: white; color-scheme: dark; }`,
   "src/patterns/atoms/button/button.hbs": `<button class="button" type="button">{{label}}</button>`,
@@ -37,7 +41,10 @@ const SKIN: Record<string, string> = {
     patterns: "patterns", styles: { dir: "styles", documentBase: ["document"] },
     themes: { dir: "themes", default: "site", switch: "attribute" },
   } }),
-  "styles/document/site.scss": `body { font-family: SkinFont, sans-serif; background: radial-gradient(white, silver); }`,
+  "styles/document/site.scss": `:root { --site-ink: #222; } body { font-family: SkinFont, sans-serif; background: radial-gradient(white, silver); }`,
+  // A component of the skin's own, which reads the skin's token.
+  "styles/components/note.scss": `.note { color: var(--site-ink); }`,
+  "patterns/components/note/note.hbs": `<p class="note">note</p>`,
   "styles/layouts/page.scss": `.site-main { margin: 0 auto; }`,
   "themes/site.theme.scss": `:root { color-scheme: light; }`,
   "patterns/layouts/page/page.hbs": `<main class="site-main"><h1>{{title}}</h1>{{{body}}}</main>`,
@@ -48,11 +55,19 @@ const SKIN: Record<string, string> = {
   "patterns/layouts/components/components.schema.json": LAYOUT_SCHEMA(),
 };
 
+/** Another design-system package, with a component and a base layer that declares a token. */
+const BRAND: Record<string, string> = {
+  "package.json": JSON.stringify({ name: "@acme/brand", version: "1.0.0", patternDump: { patterns: "patterns", styles: { dir: "styles", documentBase: ["base"] } } }),
+  "styles/base/brand.scss": `:root { --brand: teal; }`,
+  "styles/atoms/logo.scss": `.logo { color: var(--brand); }`,
+  "patterns/atoms/logo/logo.hbs": `<b class="logo">logo</b>`,
+};
+
 const CONFIG = {
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" },
   documentBase: ["base"],
-  packages: ["@acme/skin"],
+  packages: ["@acme/skin", "@acme/brand"],
   themes: { dir: "./themes", default: "blue", switch: "stylesheet" },
   site: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/", kiosk: { path: "/components/" } },
 };
@@ -79,9 +94,15 @@ beforeAll(async () => {
     await mkdir(dirname(join(root, "vendor/skin", rel)), { recursive: true });
     await save(join(root, "vendor/skin", rel), text);
   }
-  const installed = join(root, "node_modules", "@acme", "skin");
-  await mkdir(dirname(installed), { recursive: true });
-  await symlink(join("..", "..", "vendor", "skin"), installed);
+  for (const [rel, text] of Object.entries(BRAND)) {
+    await mkdir(dirname(join(root, "vendor/brand", rel)), { recursive: true });
+    await save(join(root, "vendor/brand", rel), text);
+  }
+  for (const name of ["skin", "brand"]) {
+    const installed = join(root, "node_modules", "@acme", name);
+    await mkdir(dirname(installed), { recursive: true });
+    await symlink(join("..", "..", "vendor", name), installed);
+  }
   await buildStaticSite(validateConfig(CONFIG, "kiosk-roots"), root, { outDir: join(dirname(root), "wb"), pdVersion: "0.0.0-test", audit: false });
 }, 180_000);
 afterAll(async () => { if (root) await rm(dirname(root), { recursive: true, force: true }); });
@@ -100,6 +121,15 @@ describe("component pages with the skin and the design system in different roots
     expect(css).not.toContain("SkinFont");
   });
 
+  it("gives an example the base of a package whose token it reads, never the skin's, even for a token name the skin declares", async () => {
+    const wb = (rel: string): Promise<string> => readFile(join(dirname(root), "wb", rel), "utf8");
+    const baseLinks = (html: string): string[] => links(html).filter(h => h.startsWith("/_pd/base"));
+    expect(baseLinks(await wb("preview/atoms/tag/index.html"))).toEqual(["/_pd/base/@acme/brand.css", "/_pd/base.css"]);
+    expect(baseLinks(await wb("preview/atoms/button/index.html"))).toEqual(["/_pd/base.css"]);
+    // A component of the skin's own keeps the skin's base and its tokens.
+    expect(baseLinks(await wb("preview/components/note/index.html"))).toEqual(["/_pd/base/@acme/skin.css"]);
+  });
+
   it("gives a component page the skin's base layer only, never the design system's", async () => {
     for (const route of ["components/button/index.html", "components/index.html"]) {
       const { hrefs, css } = await bases(await readFile(site(route), "utf8"));
@@ -109,10 +139,9 @@ describe("component pages with the skin and the design system in different roots
     }
   });
 
-  it("gives a page that places a design-system component both base layers, the skin's first", async () => {
+  it("gives any other site page every source's base layer, the project's last, as the one base layer was", async () => {
     const { hrefs, css } = await bases(await readFile(site("index.html"), "utf8"));
-    expect(hrefs).toHaveLength(2);
-    expect(css.indexOf("SkinFont")).toBeGreaterThanOrEqual(0);
+    expect(hrefs).toEqual(["/_pd/base/@acme/brand.css", "/_pd/base/@acme/skin.css", "/_pd/base.css"]);
     expect(css.indexOf("SkinFont")).toBeLessThan(css.indexOf("var(--ds-ground)"));
   });
 
