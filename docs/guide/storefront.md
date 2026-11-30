@@ -1257,7 +1257,7 @@ How to write the hand-written part is in [authoring.md](authoring.md#documentati
 `page.components` is the component navigation: each group as `{ title, route, components }`, its `route` the group's
 place in the overview (the overview itself when "Components" is the only group), and each page as `{ title, route, status, current }`. The layout writes the navigation. Put
 `data-status="{{status}}"` on each link and the status in words for a deprecated or removed one: a strikethrough alone
-isn't read out. A checkbox with `data-remember="<name>"` keeps its state for the rest of the visit; the starter uses two
+isn't read out. A checkbox with `data-remember="<name>"` keeps its state in the browser, across visits, as the workbench's "Show private" does; the starter uses two
 for its "Show deprecated" and "Show removed" filters, which its stylesheet applies with `:has()`, so they work without
 script.
 
