@@ -109,6 +109,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **The site navigation marks the component pages as current.** Link them with an `href` entry for their path; see
   [Declared navigations](docs/guide/storefront.md#declared-navigations).
 
+- **A component opened while it changes now always shows the changed preview.** With motion on, the workbench
+  could put the preview from before the change back over the new one.
 - **A quick second save on macOS is no longer lost.** When macOS reported a save twice, a save right after
   it could be missed, and the open page kept the old content.
 - **The workbench's Audit tab now updates its style couplings when a stylesheet is saved.** Custom properties

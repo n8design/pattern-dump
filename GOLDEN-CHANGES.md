@@ -19,6 +19,12 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-11-30: The newest preview stays in the frame
+
+- `_pd/main.js`: every write to the preview frame goes through one function, and a View Transition's write of an
+  older document, run late, is dropped. The default preview fetched again after a change is not shown once a
+  variant is picked. The documents the build writes are the same; only the shell's code changed (#171).
+
 ## 2026-11-30: A base layer for each source
 
 - `_pd/main.js`: the route table the workbench bundles from contracts has the new prefix of a pattern package's base

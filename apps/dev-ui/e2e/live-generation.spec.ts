@@ -13,9 +13,10 @@ import { save } from "../../../test-support/save.js";
 const testBench = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../test-bench");
 const ICON = path.join(testBench, "src/patterns/atoms/icon/icon.hbs");
 const BUTTON = path.join(testBench, "src/patterns/atoms/button/button.json");
+const CHIP = path.join(testBench, "src/patterns/atoms/chip/chip.hbs");
 const originals = new Map<string, string>();
 
-test.beforeEach(async () => { for (const f of [ICON, BUTTON]) originals.set(f, await readFile(f, "utf8")); });
+test.beforeEach(async () => { for (const f of [ICON, BUTTON, CHIP]) originals.set(f, await readFile(f, "utf8")); });
 test.afterEach(async ({ page }) => {
   const before = await serverGeneration(page);
   for (const [f, text] of originals) await save(f, text);
@@ -27,7 +28,7 @@ const serverGeneration = async (page: Page) => (await page.request.get("/api/ver
 const srcdoc = (page: Page) => page.locator("#preview-frame").getAttribute("srcdoc");
 
 /** Hold the first response to `pattern`, after the server has produced it, until released. */
-async function holdFirst(page: Page, pattern: string) {
+async function holdFirst(page: Page, pattern: Parameters<Page["route"]>[0]) {
   let release = (): void => {};
   let produced = (_generation: string): void => {};
   const gate = new Promise<void>(resolve => { release = resolve; });
@@ -58,6 +59,90 @@ test("a component opened while it changed is fetched again: its preview is the c
   hold.release();
   // The held detail is from before the change; the shell has heard of a newer generation and fetches again.
   await expect.poll(() => srcdoc(page), { timeout: 10_000 }).toContain("changed while opening");
+  await page.unrouteAll({ behavior: "wait" });
+});
+
+// Opening a component swaps the frame's document with a View Transition crossfade, whose write runs later, once the
+// old pixels are captured. The refetch above writes directly. On a slow runner the transition's write came last and
+// put the document from before the change back (#171). Here every transition's update is held until the refetch has
+// been shown, so the late write is certain, not left to timing.
+test.describe("with View Transitions", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  test("a component opened while it changed keeps the changed preview when the swap's transition writes last", async ({ page }) => {
+    await page.addInitScript(() => {
+      const start = document.startViewTransition.bind(document);
+      let gate: Promise<void> | null = null;
+      let open = (): void => {};
+      const held: Promise<unknown>[] = [];
+      const w = window as unknown as { pdHoldTransitions: () => void; pdLetTransitionsGo: () => Promise<number> };
+      w.pdHoldTransitions = () => { gate = new Promise<void>(resolve => { open = resolve; }); };
+      w.pdLetTransitionsGo = async () => { open(); gate = null; await Promise.all(held); return held.length; };
+      document.startViewTransition = ((update?: () => unknown) => {
+        const wait = gate;
+        if (!wait) return start(update);
+        const transition = start(async () => { await wait; await update?.(); });
+        held.push(transition.updateCallbackDone.catch(() => {}));
+        return transition;
+      }) as typeof document.startViewTransition;
+    });
+    await gotoComponent(page, "atoms/button");
+    const hold = await holdFirst(page, "**/api/component/atoms/icon");
+    await page.locator('.sidebar-tree a.tree-link[href="/atoms/icon"]').click();
+    const generation = await hold.fetched;
+    await save(ICON, `${originals.get(ICON)}<b class="zz-generation">changed while opening</b>\n`);
+    await expect.poll(async () => generationBehind(generation, await serverGeneration(page)), { timeout: 10_000 }).toBe(true);
+
+    // The held detail is applied: its swap's transition is held, and the refetch shows the changed preview.
+    await page.evaluate(() => (window as unknown as { pdHoldTransitions: () => void }).pdHoldTransitions());
+    hold.release();
+    await expect.poll(() => srcdoc(page), { timeout: 10_000 }).toContain("changed while opening");
+
+    // The transition's write runs last. The document it was given is older than the one shown, so it stays.
+    const ran = await page.evaluate(() => (window as unknown as { pdLetTransitionsGo: () => Promise<number> }).pdLetTransitionsGo());
+    expect(ran).toBeGreaterThan(0);
+    expect(await srcdoc(page)).toContain("changed while opening");
+    await page.unrouteAll({ behavior: "wait" });
+  });
+});
+
+// The refetch above is of the default variant's document. A variant picked while it is in flight is what the frame
+// shows, and the default arriving after it never replaces it.
+test("a variant picked while the default preview is fetched again stays: the default arrives after it, and is dropped", async ({ page }) => {
+  const isDefault = (url: URL) => url.pathname === "/preview/atoms/chip" && !url.searchParams.has("variant");
+  // Set once the shell has read the default refetch's body and acted on it: the flag is set in a task after the
+  // body's promise resolves, so the shell's own continuation of it has run by then.
+  await page.addInitScript(() => {
+    const text = Response.prototype.text;
+    Response.prototype.text = function (this: Response) {
+      const body = text.call(this);
+      const url = new URL(this.url);
+      if (url.pathname === "/preview/atoms/chip" && !url.searchParams.has("variant")) {
+        void body.then(() => setTimeout(() => { (window as unknown as { pdDefaultHandled: boolean }).pdDefaultHandled = true; }, 0));
+      }
+      return body;
+    };
+  });
+  await gotoComponent(page, "atoms/button");
+  const detail = await holdFirst(page, "**/api/component/atoms/chip");
+  await page.locator('.sidebar-tree a.tree-link[href="/atoms/chip"]').click();
+  const generation = await detail.fetched;
+  await save(CHIP, `${originals.get(CHIP)}<b class="zz-generation">changed while opening</b>\n`);
+  await expect.poll(async () => generationBehind(generation, await serverGeneration(page)), { timeout: 10_000 }).toBe(true);
+
+  // The held detail is applied; it is behind the change, so the default preview is fetched again, and held.
+  const refetch = await holdFirst(page, isDefault);
+  detail.release();
+  await refetch.fetched;
+
+  // Meanwhile the user picks a variant, and the frame shows it.
+  await page.locator(".variant-select").selectOption("danger");
+  await expect.poll(() => srcdoc(page), { timeout: 10_000 }).toContain("Danger Chip");
+
+  // The default's refetch arrives last: the variant stays.
+  refetch.release();
+  await page.waitForFunction(() => (window as unknown as { pdDefaultHandled?: boolean }).pdDefaultHandled === true);
+  expect(await srcdoc(page)).toContain("Danger Chip");
   await page.unrouteAll({ behavior: "wait" });
 });
 

@@ -37,6 +37,7 @@ import { filterTree, mountSidebar, restoreNavOpenState, setActiveTreeItem, syncP
 import { navigate, navigateOverview } from "./navigation.js";
 import { resetContentHeight } from "../stage/content-height.js";
 import { remeasureAll } from "../stage/content-width.js";
+import { showDocument } from "../stage/frame-document.js";
 
 export function connectHmr(): void {
   // A static build has no server to reload from (see core/runtime.ts).
@@ -108,7 +109,7 @@ export function connectHmr(): void {
         } else {
           const variant = session.currentVariant;
           await loadDocument("preview", `${componentId}~${variant ?? ""}`, previewUrl(componentId, variant ?? undefined, store.local.theme || undefined), doc => {
-            dom.iframe.srcdoc = doc;
+            showDocument(dom.iframe, doc);
             console.log("%c[pd] srcdoc reloaded", "color:#7ed321;font-weight:bold", `· ${componentId}`);
           }, () => session.current?.id === componentId && session.currentVariant === variant);
         }
@@ -304,7 +305,7 @@ async function refreshTree(): Promise<void> {
         } else {
           // Active component was deleted — clear it and return to empty state.
           session.current = null;
-          dom.iframe.srcdoc = "";
+          showDocument(dom.iframe, "");
           dom.singlePreview.hidden = true;
           dom.panel.hidden = true;
         }
