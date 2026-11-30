@@ -10,7 +10,7 @@ import { checkNavigations, isAllowedHref, listedNavigations, resolveNavigations 
 import { readPages, type PageModel } from "../src/storefront/pages.js";
 import { save } from "../../../test-support/save.js";
 
-const OWNER = "partials/base";
+const OWNER = "partials/document";
 const PAGES = new Set(["index.md", "about.md", "guides/index.md", "guides/setup.md", "guides/deep/index.md", "guides/deep/more.md"]);
 const SKIN = { type: "object" as const, properties: { footer: { description: "Links at the foot of every page" }, sidebar: {} }, required: ["footer"] };
 const check = (value: unknown, declared = SKIN) => checkNavigations(value, declared, OWNER, PAGES).problems;
@@ -98,24 +98,24 @@ describe("checkNavigations — the entries, at any depth", () => {
 describe("checkNavigations — what the skin lists", () => {
   it("refuses a navigation the skin does not list, suggesting the one meant", () => {
     expect(check({ footer: [], foter: [] })).toEqual([
-      `site.globals.navigations.foter is not a navigation partials/base lists (it lists "footer", "sidebar"): did you mean "footer"?`,
+      `site.globals.navigations.foter is not a navigation partials/document lists (it lists "footer", "sidebar"): did you mean "footer"?`,
     ]);
     expect(checkNavigations({ footer: [] }, undefined, OWNER, PAGES).problems).toEqual([
-      `site.globals.navigations.footer is set, but partials/base lists no navigations, so no layout can show it`,
+      `site.globals.navigations.footer is set, but partials/document lists no navigations, so no layout can show it`,
     ]);
   });
 
   it("requires what the skin requires", () => {
-    expect(check({ sidebar: [] })).toEqual([`site.globals.navigations.footer is required by partials/base`]);
-    expect(check(undefined)).toEqual([`site.globals.navigations.footer is required by partials/base`]);
+    expect(check({ sidebar: [] })).toEqual([`site.globals.navigations.footer is required by partials/document`]);
+    expect(check(undefined)).toEqual([`site.globals.navigations.footer is required by partials/document`]);
   });
 
   it("refuses a shape declared for a navigation: the shape is Pattern Dump's", () => {
     expect(listedNavigations({ properties: { footer: { type: "array", items: { type: "object" } } } }, OWNER).problems).toEqual([
-      `partials/base declares "type", "items" for site.navigations.footer: the shape of a navigation is Pattern Dump's, so list the name only (a description at most)`,
+      `partials/document declares "type", "items" for site.navigations.footer: the shape of a navigation is Pattern Dump's, so list the name only (a description at most)`,
     ]);
     expect(listedNavigations({ type: "array", properties: {} }, OWNER).problems).toEqual([
-      `partials/base declares a shape for site.navigations: the shape of a navigation is Pattern Dump's, so list its names under properties only`,
+      `partials/document declares a shape for site.navigations: the shape of a navigation is Pattern Dump's, so list its names under properties only`,
     ]);
     expect(listedNavigations(SKIN, OWNER)).toEqual({ listed: ["footer", "sidebar"], problems: [] });
   });

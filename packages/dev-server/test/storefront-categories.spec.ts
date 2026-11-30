@@ -1,7 +1,7 @@
 // Categories (categories.ts, listing-keys.ts readCategories): a page's reserved `categories:` names categories the
 // config declares (storefront.categories), independent of its folder. An undeclared value fails the page, with a
 // "did you mean"; an old key (an alias) builds as the category it now is, with a warning naming the page. Layouts get
-// page.categories, listing entries carry them, and site.categories is every declared one, when partials/base lists it.
+// page.categories, listing entries carry them, and site.categories is every declared one, when partials/document lists it.
 import { afterAll, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -37,10 +37,10 @@ async function assemble(route: string, files: Record<string, string>, o: {
   const patterns = join(root, "patterns");
   const props = Object.fromEntries((o.declared ?? []).map(k => [k, {}]));
   for (const [rel, body] of Object.entries({
-    "layouts/page/page.hbs": "{{#> partials-base}}<main><h1>{{title}}</h1>{{{body}}}<ul>{{#each page.categories}}<li>{{label}}</li>{{/each}}</ul></main>{{/partials-base}}",
+    "layouts/page/page.hbs": "{{#> partials-document}}<main><h1>{{title}}</h1>{{{body}}}<ul>{{#each page.categories}}<li>{{label}}</li>{{/each}}</ul></main>{{/partials-document}}",
     "layouts/page/page.schema.json": JSON.stringify({ properties: { title: { type: "string" }, page: { type: "object", properties: props } } }),
-    "partials/base/base.hbs": "<div>{{> @partial-block}}<ol>{{#each site.categories}}<li>{{key}}</li>{{/each}}</ol></div>",
-    "partials/base/base.schema.json": JSON.stringify(o.base ?? {}),
+    "partials/document/document.hbs": "<div>{{> @partial-block}}<ol>{{#each site.categories}}<li>{{key}}</li>{{/each}}</ol></div>",
+    "partials/document/document.schema.json": JSON.stringify(o.base ?? {}),
   })) await save(join(patterns, ...rel.split("/")), body);
   for (const [rel, body] of Object.entries(files)) await save(join(root, "pages", ...rel.split("/")), body);
   const { discoveryMap, handleMap } = await buildDiscoveryMap(patterns);
@@ -112,14 +112,14 @@ describe("a page's categories", () => {
 describe("site.categories", () => {
   const base = { properties: { site: { properties: { categories: { description: "Every category" } } } } };
 
-  it("is every declared category, in the config's order, on every page, when partials/base lists it", async () => {
+  it("is every declared category, in the config's order, on every page, when partials/document lists it", async () => {
     const { page: p, site } = await assemble("/", { "index.md": page("Home") }, { base });
     expect(p.problems).toEqual([]);
     expect(site?.["categories"]).toEqual([DS, GUIDES]);
     expect(p.html).toContain("<ol><li>design-systems</li><li>guides</li></ol>");
   });
 
-  it("is [] for a site that declares none, and absent when partials/base doesn't list it", async () => {
+  it("is [] for a site that declares none, and absent when partials/document doesn't list it", async () => {
     expect((await assemble("/", { "index.md": page("Home") }, { base, categories: undefined })).site?.["categories"]).toEqual([]);
     expect(Object.hasOwn((await assemble("/", { "index.md": page("Home") })).site ?? {}, "categories")).toBe(false);
   });
@@ -127,8 +127,8 @@ describe("site.categories", () => {
   it("is refused with a shape of the skin's, or set in the config", async () => {
     const shaped = { properties: { site: { properties: { categories: { type: "array" } } } } };
     expect((await assemble("/", { "index.md": page("Home") }, { base: shaped })).page.problems).toEqual([
-      `partials/base declares "type" for site.categories: the shape of a category is Pattern Dump's, so list the name only (a description at most)`]);
+      `partials/document declares "type" for site.categories: the shape of a category is Pattern Dump's, so list the name only (a description at most)`]);
     expect((await assemble("/", { "index.md": page("Home") }, { base, site: { categories: [] } })).page.problems).toEqual([
-      `site.globals.categories is filled by Pattern Dump from site.categories: list it in partials/base's schema, and don't set it in site.globals`]);
+      `site.globals.categories is filled by Pattern Dump from site.categories: list it in partials/document's schema, and don't set it in site.globals`]);
   });
 });

@@ -22,14 +22,14 @@ afterAll(async () => { await Promise.all(roots.map(r => rm(r, { recursive: true,
 const page = (title: string, extra = ""): string => `---\ntitle: ${title}\n${extra}---\n\nBody of ${title}.\n`;
 
 const TERM_LAYOUT = (query: string) => ({
-  hbs: "{{#> partials-base}}<main><h1>{{title}}</h1><p class=\"n\">{{page.term.count}}</p>"
-    + "<ul>{{#each page.pages.entries}}<li><a href=\"{{route}}\">{{title}}</a></li>{{/each}}</ul></main>{{/partials-base}}",
+  hbs: "{{#> partials-document}}<main><h1>{{title}}</h1><p class=\"n\">{{page.term.count}}</p>"
+    + "<ul>{{#each page.pages.entries}}<li><a href=\"{{route}}\">{{title}}</a></li>{{/each}}</ul></main>{{/partials-document}}",
   schema: { properties: { title: { type: "string" }, description: { type: "string" }, page: { type: "object", properties: {
     term: {}, pages: { "x-pd-query": { [query]: "same", sort: "title" } },
   } } } },
 });
 const INDEX_LAYOUT = {
-  hbs: "{{#> partials-base}}<main><h1>{{title}}</h1><ul>{{#each page.terms}}<li><a href=\"{{route}}\">{{label}}</a> {{count}}</li>{{/each}}</ul></main>{{/partials-base}}",
+  hbs: "{{#> partials-document}}<main><h1>{{title}}</h1><ul>{{#each page.terms}}<li><a href=\"{{route}}\">{{label}}</a> {{count}}</li>{{/each}}</ul></main>{{/partials-document}}",
   schema: { properties: { title: { type: "string" }, page: { type: "object", properties: { terms: {} } } } },
 };
 
@@ -51,10 +51,10 @@ async function site(files: Record<string, string>, o: Site = {}) {
   const layouts = o.layouts ?? ["tag", "tags", "category", "categories"];
   const all: Record<string, string> = {
     "layouts/page/page.hbs": o.pageLayout
-      ?? "{{#> partials-base}}<main><h1>{{title}}</h1>{{{body}}}<ul>{{#each page.tags}}<li><a href=\"{{route}}\">{{label}}</a></li>{{/each}}</ul></main>{{/partials-base}}",
+      ?? "{{#> partials-document}}<main><h1>{{title}}</h1>{{{body}}}<ul>{{#each page.tags}}<li><a href=\"{{route}}\">{{label}}</a></li>{{/each}}</ul></main>{{/partials-document}}",
     "layouts/page/page.schema.json": JSON.stringify({ properties: { title: { type: "string" }, page: { type: "object", properties: { tags: {}, categories: {} } } } }),
-    "partials/base/base.hbs": "<div>{{> @partial-block}}</div>",
-    "partials/base/base.schema.json": "{}",
+    "partials/document/document.hbs": "<div>{{> @partial-block}}</div>",
+    "partials/document/document.schema.json": "{}",
   };
   for (const [name, query] of [["tag", "tags"], ["category", "categories"]] as const) {
     if (!layouts.includes(name)) continue;
@@ -130,7 +130,7 @@ describe("a page's tags", () => {
 describe("a template that writes a tag as text", () => {
   it("fails the page, naming the template, its line and what to write instead", async () => {
     const s = await site({ "index.md": page("Home", "tags: [css]\n") }, {
-      pageLayout: "{{#> partials-base}}<main><h1>{{title}}</h1>\n<ul>{{#each page.tags}}<li>{{this}}</li>{{/each}}</ul></main>{{/partials-base}}",
+      pageLayout: "{{#> partials-document}}<main><h1>{{title}}</h1>\n<ul>{{#each page.tags}}<li>{{this}}</li>{{/each}}</ul></main>{{/partials-document}}",
     });
     const { page: p } = await s.assemble("/");
     expect(p.status).toBe(500);
@@ -140,7 +140,7 @@ describe("a template that writes a tag as text", () => {
 
   it("fails it in a partial the layout includes too", async () => {
     const s = await site({ "index.md": page("Home", "tags: [css]\n") }, {
-      pageLayout: "{{#> partials-base}}<main><h1>{{title}}</h1>{{> partials-tags}}</main>{{/partials-base}}",
+      pageLayout: "{{#> partials-document}}<main><h1>{{title}}</h1>{{> partials-tags}}</main>{{/partials-document}}",
       patterns: { "partials/tags/tags.hbs": "{{#each page.tags}}{{.}}{{/each}}" },
     });
     expect((await s.assemble("/")).page.problems).toEqual([expect.stringMatching(/^partials\/tags \(tags\.hbs:1\): \{\{#each page\.tags\}\} writes \{\{\.\}\}/)]);
@@ -148,7 +148,7 @@ describe("a template that writes a tag as text", () => {
 
   it("fails it for an included component whose schema declares tags as strings, though its template is right", async () => {
     const s = await site({ "index.md": page("Home", "tags: [css]\n") }, {
-      pageLayout: "{{#> partials-base}}<main><h1>{{title}}</h1>{{> components-tag-list tags=page.tags}}</main>{{/partials-base}}",
+      pageLayout: "{{#> partials-document}}<main><h1>{{title}}</h1>{{> components-tag-list tags=page.tags}}</main>{{/partials-document}}",
       patterns: {
         "components/tag-list/tag-list.hbs": "<ul>{{#each tags}}<li>{{label}}</li>{{/each}}</ul>",
         "components/tag-list/tag-list.schema.json": JSON.stringify({ type: "object", properties: { tags: { type: "array", items: { type: "string" } } } }),
@@ -270,7 +270,7 @@ describe("category pages", () => {
 
 describe("a query's tags and categories", () => {
   const related = (query: Record<string, unknown>) => ({
-    "layouts/article/article.hbs": "{{#> partials-base}}<main><h1>{{title}}</h1>{{#each page.more.entries}}<i>{{title}}</i>{{/each}}</main>{{/partials-base}}",
+    "layouts/article/article.hbs": "{{#> partials-document}}<main><h1>{{title}}</h1>{{#each page.more.entries}}<i>{{title}}</i>{{/each}}</main>{{/partials-document}}",
     "layouts/article/article.schema.json": JSON.stringify({ properties: { title: { type: "string" }, page: { type: "object", properties: {
       more: { "x-pd-query": { sort: "title", ...query } },
     } } } }),

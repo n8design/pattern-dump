@@ -9,7 +9,7 @@
 //   { label, children: [...] }               a group
 // "folder" is one level deep, as the nav is: a subfolder is its index.md, a link with nothing below it. A page
 // with nav: false is not listed; drafts are not either, in a build, since they are not pages there.
-// The skin's schema only lists the names it uses: `partials/base` declares
+// The skin's schema only lists the names it uses: `partials/document` declares
 // `site.properties.navigations.properties.<name>`, each an empty schema (a description at most), and
 // `required` for the names it must have. A shape declared there is a skin error; a configured name the skin
 // does not list, or a required one that is missing, is an error too. Every problem names where it is
@@ -54,7 +54,7 @@ export interface NavigationNames {
   problems: string[];
 }
 
-/** What `partials/base` lists under site.navigations: names only, with no shape of their own. */
+/** What `partials/document` lists under site.navigations: names only, with no shape of their own. */
 export function listedNavigations(declared: PropertySchema | undefined, owner: string): NavigationNames {
   if (!declared) return { listed: [], problems: [] };
   const problems: string[] = [];

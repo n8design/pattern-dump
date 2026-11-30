@@ -1,6 +1,6 @@
 // Templates get site.workbenchUrl: pd dev's own workbench (the same process, at its port) in pd dev, and the configured
 // site.workbenchUrl in pd build (which a site needs). A site global of that name is a config problem,
-// not a value silently replaced. On a copy of storefront-bench whose partials/base prints it.
+// not a value silently replaced. On a copy of storefront-bench whose partials/document prints it.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -23,7 +23,7 @@ beforeAll(async () => {
     await mkdir(dirname(to), { recursive: true });
     await cp(join(repo, file), to);
   }
-  const base = join(root, "src/patterns/partials/base/base.hbs");
+  const base = join(root, "src/patterns/partials/document/document.hbs");
   await save(base, `${await readFile(base, "utf8")}<a id="to-workbench" href="{{site.workbenchUrl}}">Workbench</a>\n`);
 }, 60_000);
 afterAll(async () => { if (root) await rm(dirname(root), { recursive: true, force: true }); });

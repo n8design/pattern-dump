@@ -291,7 +291,7 @@ export interface SiteConfig {
   /**
    * Values every page of the site shares, such as its title or the line in its footer. Every layout gets
    * them as `site`; a page cannot set them. Which keys there are, and their types, is what the `site`
-   * property of `partials/base`'s schema declares: they are checked against it, not inferred.
+   * property of `partials/document`'s schema declares: they are checked against it, not inferred.
    *
    * One key is Pattern Dump's: `navigations`, named lists of links (a footer's, a sidebar's), each entry a
    * page, an external link or a group, nested to any depth. Their shape is fixed (SiteNavEntry) and

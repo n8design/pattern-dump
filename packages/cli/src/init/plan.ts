@@ -77,7 +77,7 @@ const RENAMES: Record<string, string> = { _gitignore: ".gitignore" };
 
 /**
  * The storefront's skin: written as one unit or not at all. Mixed with a skin already in the project (its own
- * `layouts/page` beside the starter's `partials/base`, say), pages would render with parts of two skins.
+ * `layouts/page` beside the starter's `partials/document`, say), pages would render with parts of two skins.
  */
 const SKIN_PREFIXES = ["src/patterns/layouts/", "src/patterns/partials/", "src/patterns/views/", "src/styles/layouts/", "src/styles/partials/", "src/styles/views/"];
 const SKIN_FILES = ["assets/icon.svg", "src/styles/base/page.scss", "src/styles/base/colors.scss"];

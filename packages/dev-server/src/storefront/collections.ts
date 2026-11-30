@@ -1,6 +1,6 @@
 // Collections: a pages folder is a collection, and its entries are what a listing shows of its pages. A folder's
 // index.md lists them as `page.children` (derived.ts); any page shows them as `site.collections.<name>` when the
-// skin lists the name (the folder's path, "articles" or "blog/news") in partials/base's schema, as it lists
+// skin lists the name (the folder's path, "articles" or "blog/news") in partials/document's schema, as it lists
 // navigations.
 //
 // A listed name the pages folder has no folder for is an empty list and a note, or an error when the skin requires it.
@@ -109,7 +109,7 @@ type Obj = Record<string, unknown>;
 const isObject = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
- * What partials/base lists under site.collections (`declared`, its schema there): names only, each a folder's path
+ * What partials/document lists under site.collections (`declared`, its schema there): names only, each a folder's path
  * in the pages folder, with no shape of their own. `folders`: every folder's path ("articles", "blog/news");
  * `leftOut`: the drafts a build leaves out (a name whose folder's index.md is one of them is an empty list, not an
  * error). `configured`: storefront.site from the config, which can't set collections.

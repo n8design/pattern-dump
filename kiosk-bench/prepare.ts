@@ -18,11 +18,11 @@ const COPIES: ReadonlyArray<readonly [string, string]> = [
   ["storefront/src/patterns/layouts/page", "src/patterns/layouts/page"],
   ["storefront/src/patterns/layouts/component", "src/patterns/layouts/component"],
   ["storefront/src/patterns/layouts/components", "src/patterns/layouts/components"],
-  ["storefront/src/patterns/partials/base", "src/patterns/partials/base"],
+  ["storefront/src/patterns/partials/document", "src/patterns/partials/document"],
   ["storefront/src/patterns/partials/head", "src/patterns/partials/head"],
   ["storefront/src/styles/layouts/component.scss", "src/styles/layouts/component.scss"],
   ["storefront/src/styles/layouts/components.scss", "src/styles/layouts/components.scss"],
-  ["storefront/src/styles/partials/base.scss", "src/styles/partials/base.scss"],
+  ["storefront/src/styles/partials/document.scss", "src/styles/partials/document.scss"],
   ["storefront/src/scripts/component-nav.ts", "src/scripts/component-nav.ts"],
 ];
 /** The folders the copies make, emptied first so a file the starter drops doesn't linger. */

@@ -38,15 +38,15 @@ const get = (port: number, host: string, path: string): Promise<{ status: number
   }).on("error", reject).end();
 });
 
-const WHISPER = `Missing helper "whisper", called by partials/base (line 1, column 19)`;
+const WHISPER = `Missing helper "whisper", called by partials/document (line 1, column 19)`;
 
 beforeAll(async () => {
   tmp = await mkdtemp(join(tmpdir(), "pd-missing-helper-"));
   root = join(tmp, "site");
   await write("src/patterns/atoms/chip/chip.hbs", `<span class="chip">{{shout "x"}}</span>\n`);
-  await write("src/patterns/layouts/page/page.hbs", `{{#> partials-base}}<main>{{{body}}}</main>{{/partials-base}}\n`);
+  await write("src/patterns/layouts/page/page.hbs", `{{#> partials-document}}<main>{{{body}}}</main>{{/partials-document}}\n`);
   await write("src/patterns/layouts/page/page.schema.json", JSON.stringify({ type: "object", required: ["title"], properties: { title: { type: "string" } } }));
-  await write("src/patterns/partials/base/base.hbs", `<div class="site">{{whisper "y"}}{{> @partial-block}}</div>\n`);
+  await write("src/patterns/partials/document/document.hbs", `<div class="site">{{whisper "y"}}{{> @partial-block}}</div>\n`);
   await mkdir(join(root, "src", "styles"), { recursive: true });
   await write("pages/index.md", "---\ntitle: Home\n---\n\nHello.\n");
 });

@@ -39,8 +39,8 @@ function realPng(w: number, h: number): Buffer {
 const FILES: Record<string, string> = {
   "src/patterns/layouts/page/page.hbs": "<header><p>Site</p></header><main><h1>{{title}}</h1>{{{body}}}</main>",
   "src/patterns/layouts/page/page.schema.json": json({ properties: { title: { type: "string" }, description: { type: "string" } } }),
-  "src/patterns/partials/base/base.hbs": "<div>{{site.title}}</div>",
-  "src/patterns/partials/base/base.schema.json": json({ properties: { site: { type: "object", properties: { title: { type: "string" } } } } }),
+  "src/patterns/partials/document/document.hbs": "<div>{{site.title}}</div>",
+  "src/patterns/partials/document/document.schema.json": json({ properties: { site: { type: "object", properties: { title: { type: "string" } } } } }),
   "src/patterns/components/social-image/social-image.hbs":
     `<div class="card"><p>{{section}}</p><h1>{{shout title}}</h1><p>{{description}}</p><time>{{date}}</time><p>{{site.title}}</p>{{> components-badge}}</div>`,
   "src/patterns/components/social-image/social-image.schema.json": json({ properties: {

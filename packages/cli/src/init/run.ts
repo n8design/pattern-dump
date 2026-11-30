@@ -236,7 +236,7 @@ async function settleSite(site: { name: string; spec: string }, target: string, 
   }
   io.log(`  ! The pages don't render with ${site.name} yet:`);
   for (const p of problems) io.log(`    ${p.startsWith("  - ") ? p.trim() : `- ${p}`}`);
-  io.log("  A style guide for a website brings its skin: layouts/page and partials/base, as pd init --with-site writes them.");
+  io.log("  A style guide for a website brings its skin: layouts/page and partials/document, as pd init --with-site writes them.");
   io.log("  The site is in place; once the style guide has them, npm run dev shows its pages.");
 }
 

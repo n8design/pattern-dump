@@ -1,7 +1,7 @@
-// The storefront's site values: `storefront.site` from the config, the values every page shares (the site's
+// The storefront's site values: `site.globals` from the config, the values every page shares (the site's
 // title, the line in its footer). Every layout gets them as `site`; a page cannot set them.
 //
-// What they may hold is declared, not inferred: the `site` property of `partials/base`'s schema — the
+// What they may hold is declared, not inferred: the `site` property of `partials/document`'s schema — the
 // frame every layout is built on — names the keys, their types and which are required. The values are
 // checked against it with the same checker as page frontmatter, with coercion off: config values are
 // already typed. The check looks inside objects and lists, at every level (checkJsonKeys). Every problem
@@ -18,8 +18,11 @@ import { checkCollections, COLLECTIONS_KEY } from "./collections.js";
 import { CATEGORIES_KEY, checkSiteCategories } from "./categories.js";
 import { designFiles } from "./design-files.js";
 
-/** The component whose schema declares `site`. */
-export const SITE_SCHEMA_OWNER = "partials/base";
+/** The component whose schema declares `site`: the frame every layout is built on. */
+export const SITE_SCHEMA_OWNER = "partials/document";
+/** The frame's name before 1.0. A project that still has it, and no partials/document, fails: a hard rename, with no
+ *  alias, so the old name never has to stay. */
+const OLD_SITE_SCHEMA_OWNER = "partials/base";
 
 export interface CheckedSite {
   /** The site values, as declared types (unchanged: nothing is coerced), without `navigations`. Empty when
@@ -27,11 +30,11 @@ export interface CheckedSite {
   values: Record<string, unknown>;
   /** The declared navigations, checked; resolved per page by resolveNavigations. */
   navigations: Record<string, SiteNavEntry[]>;
-  /** The navigation names partials/base lists: the skin's, whatever problems the config has. */
+  /** The navigation names partials/document lists: the skin's, whatever problems the config has. */
   listed: string[];
-  /** The collection names partials/base lists (collections.ts): folders' paths, filled per page. */
+  /** The collection names partials/document lists (collections.ts): folders' paths, filled per page. */
   collections: string[];
-  /** partials/base lists site.categories (categories.ts): every declared category, filled for every page. */
+  /** partials/document lists site.categories (categories.ts): every declared category, filled for every page. */
   categories: boolean;
   problems: string[];
   /** Said once for the site: a listed collection with no folder (an empty list). */
@@ -49,6 +52,9 @@ export async function checkSite(
 ): Promise<CheckedSite> {
   const problems: string[] = [];
   const entry = discoveryMap.get(SITE_SCHEMA_OWNER);
+  if (!entry && discoveryMap.has(OLD_SITE_SCHEMA_OWNER)) {
+    return none([`${OLD_SITE_SCHEMA_OWNER} is now ${SITE_SCHEMA_OWNER}: rename the file`]);
+  }
   if (!entry) {
     if (site !== undefined) problems.push(`site.globals is set, but there is no ${SITE_SCHEMA_OWNER} to declare what it holds`);
     return none(problems);
@@ -63,7 +69,7 @@ export async function checkSite(
     return none(problems);
   }
   const navDeclared = declared.properties?.[NAVIGATIONS_KEY];
-  // Even with no storefront.site, a navigation the skin requires is missing, and a collection it lists is checked.
+  // Even with no site.globals, a navigation the skin requires is missing, and a collection it lists is checked.
   const navs = checkNavigations(site?.[NAVIGATIONS_KEY], navDeclared, SITE_SCHEMA_OWNER, pagePaths);
   const cols = checkCollections(declared.properties?.[COLLECTIONS_KEY] as Record<string, unknown> | undefined, SITE_SCHEMA_OWNER,
     pages.folders, pages.leftOut, site);

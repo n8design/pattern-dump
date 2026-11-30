@@ -163,12 +163,12 @@ describe("assemblePage — every problem is fatal, and listed escaped", () => {
     expect(page.status).toBe(500);
     expect(page.problems).toEqual([
       `index.md:3: "bogus" is not declared by layout "page"`,
-      "site.globals.title is required by partials/base",
+      "site.globals.title is required by partials/document",
       "index.md: pattern:components/gone: there is no such component",
       "index.md: pattern components/nope: there is no such component",
     ]);
     // The site's problem is marked as the whole site's (a build lists it once); the page's own are not.
-    const siteWide = new Set(["site.globals.title is required by partials/base"]);
+    const siteWide = new Set(["site.globals.title is required by partials/document"]);
     for (const p of page.problems) {
       expect(page.html).toContain(`<li${siteWide.has(p) ? " data-pd-site" : ""}>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</li>`);
     }

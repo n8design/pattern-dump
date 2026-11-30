@@ -21,10 +21,10 @@ async function project(head: string | null): Promise<string> {
   const root = join(tmp, `p${n++}`);
   for (const [rel, text] of Object.entries({
     "src/patterns/partials/head/head.hbs": `<meta name="theme-color" content="#123456">\n`,
-    "src/patterns/partials/base/base.hbs": `{{> @partial-block }}\n`,
-    "src/patterns/partials/base/base.schema.json": JSON.stringify({ type: "object", properties: {
+    "src/patterns/partials/document/document.hbs": `{{> @partial-block }}\n`,
+    "src/patterns/partials/document/document.schema.json": JSON.stringify({ type: "object", properties: {
       site: { type: "object", properties: { analyticsKey: { type: "string" } } } } }),
-    "src/patterns/layouts/page/page.hbs": `{{#> partials-base}}<main><h1>{{title}}</h1>{{{body}}}</main>{{/partials-base}}\n`,
+    "src/patterns/layouts/page/page.hbs": `{{#> partials-document}}<main><h1>{{title}}</h1>{{{body}}}</main>{{/partials-document}}\n`,
     "src/patterns/layouts/page/page.schema.json": JSON.stringify({ type: "object", required: ["title"], properties: { title: { type: "string" } } }),
     "src/styles/layouts/page.scss": "main {\n  margin: 0;\n}\n",
     "pages/index.md": "---\ntitle: Home\n---\n\nHi.\n",

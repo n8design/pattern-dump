@@ -56,7 +56,7 @@ beforeAll(async () => {
     "layouts/bare/bare.hbs": "<main>{{{body}}}</main>",
     "layouts/broken/broken.hbs": "<main></main>",
     "layouts/broken/broken.schema.json": "{ not json",
-    "partials/base/base.hbs": "<div>{{> @partial-block}}</div>",
+    "partials/document/document.hbs": "<div>{{> @partial-block}}</div>",
   };
   for (const [path, schema] of Object.entries(SCHEMAS)) files[path] = JSON.stringify(schema);
   for (const [path, body] of Object.entries(files)) {
@@ -96,7 +96,7 @@ describe("checkPageFrontmatter — a valid page", () => {
 
 describe("checkPageFrontmatter — the layout", () => {
   const known = `the layouts are "bare", "broken", "claims", "listing", "page", "typed"`;
-  for (const [label, value] of [["an unknown name", "nope"], ["a partial", "base"], ["a variant", "page~x"], ["a path", "../partials/base"]] as const) {
+  for (const [label, value] of [["an unknown name", "nope"], ["a partial", "base"], ["a variant", "page~x"], ["a path", "../partials/document"]] as const) {
     it(`refuses ${label}, naming the layouts there are`, async () => {
       expect((await check(`---\ntitle: T\nlayout: ${value}\n---\n`)).problems).toEqual([P(3, `layout "${value}" is not a layout: ${known}`)]);
     });

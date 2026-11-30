@@ -70,7 +70,7 @@ export async function runMcp(root: string, configPath: string | undefined, versi
 /**
  * Whether a website's pages render: the project's dev server, started without live reload, is asked for every page
  * the site has, as a browser asks for them. `pd init --site` runs it once the style guide is installed, so a
- * package without a skin (layouts/page, partials/base) or without a `patternDump` field is named before the first
+ * package without a skin (layouts/page, partials/document) or without a `patternDump` field is named before the first
  * `npm run dev`. Resolves to the problems, one line each; none when every page answers 200. What the server prints
  * while it runs is kept, and returned with a problem.
  */

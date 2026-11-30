@@ -8,7 +8,7 @@
 //
 // A layout gets a page's terms as page.tags and page.categories, `{ key, label, description, route }`, route the
 // term's generated page (terms.ts) or null; a listing entry carries them, and site.categories is every declared
-// category, in the config's order, when partials/base lists `categories` under site (no shape of its own).
+// category, in the config's order, when partials/document lists `categories` under site (no shape of its own).
 
 import type { SiteCategory } from "@pattern-dump/config";
 
@@ -65,7 +65,7 @@ type Obj = Record<string, unknown>;
 const isObject = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
- * Whether partials/base lists site.categories (`declared`, its schema there), and what is wrong with it: a shape of
+ * Whether partials/document lists site.categories (`declared`, its schema there), and what is wrong with it: a shape of
  * the skin's, or a config that sets site.categories itself.
  */
 export function checkSiteCategories(declared: unknown, owner: string, configured: Obj | undefined): { listed: boolean; problems: string[] } {

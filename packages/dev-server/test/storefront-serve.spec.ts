@@ -224,7 +224,7 @@ describe("rendering a page leaves the workbench's selection alone (state.lastCom
 
     // The control: had the selection moved to the page's layout, the refresh would carry the layout's CSS.
     expect((await get(port, "pd.localhost", "/api/component/layouts/page")).status).toBe(200);
-    expect(await editAndWait(calloutScss)).toContain("/_pd/components/partials/base.css");
+    expect(await editAndWait(calloutScss)).toContain("/_pd/components/partials/document.css");
     ws.close();
   }, 120_000);
 });
