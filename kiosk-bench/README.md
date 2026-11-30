@@ -5,7 +5,7 @@ different roots, so what one's base layer or themes reach is tested from both si
 
 - `site/` is the design system and the site: the config, one page, and four components. `atoms/swatch` is documented,
   with a schema and a variant of its own; `atoms/old-swatch` is deprecated, and its lead starts with a heading;
-  `atoms/gone` is removed; `templates/frame` is a full-width template, curated through `site.kiosk.components`. Its
+  `atoms/gone` is removed; `atoms/sheet` is a closed dialog; `templates/frame` is a full-width template, curated through `site.kiosk.components`. Its
   base layer (`src/styles/base`) paints the ground under every example from its theme, and its two themes are bare
   `:root` sets switched by stylesheet, as hTWOo's are. Its tokens are `--ds-*`, apart from the skin's.
 - `skin/` is the site's skin as a pattern package (`pd-kiosk-skin`, a `file:` dependency): the starter's layouts,

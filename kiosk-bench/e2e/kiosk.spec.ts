@@ -82,6 +82,16 @@ test("the overview describes a component in text, never a heading (FIX-KIOSK-REA
   await expect(item.locator(".component-description")).toHaveText("The first swatch, before it had a label.");
 });
 
+test("an example of a closed dialog says it shows nothing; Pattern Dump never opens it (FIX-KIOSK-REAL 6)", async ({ page }) => {
+  await page.goto("/components/sheet/");
+  const example = page.locator("figure.component-example").filter({ has: page.locator(`iframe[src="/preview/atoms/sheet"]`) });
+  await expect(example.locator("figcaption")).toHaveText("This example is a closed dialog, so it shows nothing until it is opened.");
+  await expect(page.frameLocator(`iframe[src="/preview/atoms/sheet"]`).locator("dialog")).not.toHaveAttribute("open", /.*/);
+  // The swatch's examples show something, and say nothing of the kind.
+  await page.goto("/components/swatch/");
+  await expect(page.locator(".component-example-closed")).toHaveCount(0);
+});
+
 test("a new visit starts with the default theme", async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
   await page.goto("/components/swatch/");
@@ -104,7 +114,7 @@ test.describe("the navigation", () => {
     await expect(nav.locator(":scope > li > a.component-nav-group")).toHaveText(["Components"]);
     // The removed page is hidden by its filter, so read every entry's own text, not what is shown.
     const titles = await nav.locator(":scope > li > ul > li > a").evaluateAll(links => links.map(a => a.firstChild?.textContent?.trim()));
-    expect(titles).toEqual(["frame", "Gone", "Old swatch", "Swatch"]);
+    expect(titles).toEqual(["frame", "Gone", "Old swatch", "Sheet", "Swatch"]);
     await expect(page.locator(".component-nav")).not.toContainText(/Atoms|Templates/);
     await expect(page.locator(".component-crumbs")).not.toContainText(/Atoms|Templates/);
   });
@@ -116,7 +126,7 @@ test.describe("the navigation", () => {
     await page.goto("/components/");
     await expect(page.locator("h1")).toHaveText("Components");
     await expect(page.locator(".component-overview h2")).toHaveCount(0);
-    await expect(page.locator(".component-overview .component-list a")).toHaveText(["frame", "Gone", "Old swatch", "Swatch"]);
+    await expect(page.locator(".component-overview .component-list a")).toHaveText(["frame", "Gone", "Old swatch", "Sheet", "Swatch"]);
   });
 
   test("is a column on a wide page, its summary no control; folded and closed on a narrow one", async ({ page }) => {
@@ -235,7 +245,7 @@ test("light and dark follow the site's skin, never the examples' theme (FEAT-KIO
 });
 
 test.describe("accessibility of the pages in light and dark: axe in Chromium, WCAG A and AA, the page without its examples (FIX-KIOSK-REAL 11)", () => {
-  const ROUTES = ["/", "/components/", "/components/swatch/", "/components/old-swatch/", "/components/frame/"];
+  const ROUTES = ["/", "/components/", "/components/swatch/", "/components/old-swatch/", "/components/frame/", "/components/sheet/"];
   const axe = (page: Page) => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude("iframe");
   const summary = (violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"]) =>
     violations.map(v => `[${v.impact}] ${v.id}: ${v.nodes.map(n => n.target.join(" ")).join(", ")}`).join("\n");
