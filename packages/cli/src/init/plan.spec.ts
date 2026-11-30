@@ -279,7 +279,7 @@ describe("planInit — search, install scripts, the system theme", () => {
   });
 });
 
-describe("planInit — a content-only site (--site)", () => {
+describe("planInit — a content-only site (--styleguide)", () => {
   const site = (spec: string, a: Partial<InitAnswers> = {}) =>
     plan({ examples: false, search: true, ...a, site: { name: "@acme/styleguide", spec, workbenchUrl: "https://wb.example.com/" } });
 

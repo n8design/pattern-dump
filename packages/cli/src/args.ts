@@ -173,6 +173,10 @@ function toggle(values: Record<string, unknown>, name: string): boolean | undefi
 }
 
 function parseInit(rest: string[], cwd: string): Command {
+  // --site <package> before 1.0, now --styleguide <package>. Found before parseArgs, which can't read a bare --site.
+  if (rest.some(a => a === "--site" || a.startsWith("--site="))) {
+    return { kind: "error", message: "--site <package> is now --styleguide <package> (a website beside a new design system: --with-site)" };
+  }
   const { values, positionals } = parseArgs({
     args: rest, strict: true, allowPositionals: true,
     options: {
@@ -180,7 +184,7 @@ function parseInit(rest: string[], cwd: string): Command {
       brand: { type: "string" },
       examples: { type: "boolean" }, "no-examples": { type: "boolean" },
       // A website beside the design system: --with-site and --without-site, two flags of their own rather than a
-      // --no- pair, so neither reads as the negation of --site <package> (a website on an existing style guide).
+      // --no- pair. A website on an existing style guide instead: --styleguide <package>.
       // --storefront and --no-storefront are their names before 0.8.0: an error naming the new one (OLD_INIT_FLAGS).
       "with-site": { type: "boolean" }, "without-site": { type: "boolean" },
       storefront: { type: "boolean" }, "no-storefront": { type: "boolean" },
@@ -189,7 +193,7 @@ function parseInit(rest: string[], cwd: string): Command {
       install: { type: "boolean" }, "no-install": { type: "boolean" },
       git: { type: "boolean" }, "no-git": { type: "boolean" },
       "pd-source": { type: "string" },
-      site: { type: "string" },
+      styleguide: { type: "string" },
       "workbench-url": { type: "string" },
       yes: { type: "boolean", short: "y" },
       help: { type: "boolean", short: "h" },
@@ -224,7 +228,7 @@ function parseInit(rest: string[], cwd: string): Command {
     ...(toggles.install !== undefined ? { install: toggles.install } : {}),
     ...(toggles.git !== undefined ? { git: toggles.git } : {}),
     ...(values["pd-source"] !== undefined ? { pdSource: values["pd-source"] } : {}),
-    ...(values.site !== undefined ? { site: values.site } : {}),
+    ...(values.styleguide !== undefined ? { site: values.styleguide } : {}),
     ...(values["workbench-url"] !== undefined ? { workbenchUrl: values["workbench-url"] } : {}),
   };
 }
@@ -252,8 +256,8 @@ export const USAGE = `Usage: pd <command> [options]
   init [dir]   Set up a new Pattern Dump project (default: the current folder)
     --name <name>      Package name (default: the folder name; a generic one such as styleguide or
                        site is scoped by its parent folder: acme-web/site gives @acme-web/site)
-    --brand <title>    Title shown in the Nav Rail; with --site, the site's title (default: the name,
-                       or the parent folder's for a scoped one)
+    --brand <title>    Title shown in the Nav Rail; with --styleguide, the site's title
+                       (default: the name, or the parent folder's for a scoped one)
     --no-examples      Structure, config and themes only, no starter components
     --with-site        Also a website: pages, a skin, and a GitHub Pages workflow (default: no;
                        --without-site to say no without being asked)
@@ -261,10 +265,10 @@ export const USAGE = `Usage: pd <command> [options]
                        writes the site's search index)
     --no-system-theme  With a website: the light theme as the default, and pages in light colours
                        (default: a system theme that follows the viewer's light or dark setting)
-    --site <package>   A website on an existing style guide instead: its npm name (@acme/styleguide,
+    --styleguide <package>  A website on an existing style guide instead: its npm name (@acme/styleguide,
                        or @acme/styleguide@1.2.0) or its folder (../styleguide). Writes pages, a config
                        and a package.json only; the components, styles and skin come from the package
-    --workbench-url <url>  With --site: where the style guide's workbench is published, a full address
+    --workbench-url <url>  With --styleguide: where the style guide's workbench is published, a full address
                        or a path on the site's host (default: /workbench/)
     --no-install       Skip npm install
     --git / --no-git   Run git init (default: yes, unless already inside a repository)

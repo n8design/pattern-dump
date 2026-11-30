@@ -19,7 +19,7 @@ export interface Templates {
   storefront: TemplateFile[];
   /** With the website, when it follows the viewer's light or dark setting: the `system` theme, the skin's colours. */
   storefrontSystem: TemplateFile[];
-  /** A content-only website on an existing style guide package (`pd init --site`): pages, config, workflow. */
+  /** A content-only website on an existing style guide package (`pd init --styleguide`): pages, config, workflow. */
   site: TemplateFile[];
   /** What the base templates' storefront placeholders become with a storefront; never files of their own. */
   storefrontFills: { config: string; readme: string; gitignore: string };
@@ -40,7 +40,7 @@ export interface InitAnswers {
   systemTheme: boolean;
   /** Dependency spec for the PD package: `0.1.0`, `file:/abs/pattern-dump-0.1.0.tgz`, … */
   dependency: string;
-  /** `--site`: a content-only website on this style guide package, instead of a design system. */
+  /** `--styleguide`: a content-only website on this style guide package, instead of a design system. */
   site?: SiteAnswers;
 }
 

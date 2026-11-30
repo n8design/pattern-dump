@@ -301,7 +301,7 @@ describe("runInit", () => {
   });
 });
 
-describe("runInit --site", () => {
+describe("runInit --styleguide", () => {
   const styleguide = async (over: Record<string, unknown> = {}) =>
     save(join(root, "acme-web", "styleguide", "package.json"), JSON.stringify({ name: "@acme-web/styleguide", patternDump: { patterns: "src/patterns" }, ...over }));
 
@@ -374,13 +374,13 @@ describe("runInit --site", () => {
     expect(named.logs).toContain("  · the pages are checked against the style guide once it is installed: npm install, then npm run dev");
   });
 
-  it("refuses, writing nothing: a design-system flag with --site, --workbench-url without it, a bad address, a bad name", async () => {
+  it("refuses, writing nothing: a design-system flag with --styleguide, --workbench-url without it, a bad address, a bad name", async () => {
     root = await mkdtemp(join(tmpdir(), "pd-init-"));
     const cases: Array<[Record<string, unknown>, RegExp]> = [
-      [{ site: "@acme/ui", storefront: true }, /^✗ --site writes a website on an existing style guide, so --with-site has nothing to choose/],
-      [{ site: "@acme/ui", storefront: false }, /^✗ --site writes a website on an existing style guide, so --without-site has nothing to choose/],
+      [{ site: "@acme/ui", storefront: true }, /^✗ --styleguide writes a website on an existing style guide, so --with-site has nothing to choose/],
+      [{ site: "@acme/ui", storefront: false }, /^✗ --styleguide writes a website on an existing style guide, so --without-site has nothing to choose/],
       [{ site: "@acme/ui", examples: false, systemTheme: true }, /so --no-examples and --system-theme has nothing to choose/],
-      [{ workbenchUrl: "/workbench/" }, /^✗ --workbench-url is where a style guide's workbench is published, for a site on it: add --site/],
+      [{ workbenchUrl: "/workbench/" }, /^✗ --workbench-url is where a style guide's workbench is published, for a site on it: add --styleguide/],
       [{ site: "@acme/ui", workbenchUrl: "workbench" }, /^✗ "workbench" is not where a workbench can be/],
       [{ site: "Acme UI" }, /^✗ "Acme UI" is neither a folder nor an npm package name/],
     ];

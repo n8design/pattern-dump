@@ -119,8 +119,16 @@ describe("pd init", () => {
     expect(parseCommand(["init", "--with-site", "--storefront"], cwd)).toEqual({ kind: "error", message: "--storefront is now --with-site" });
   });
 
-  it("--with-site is not --site: --site <package> keeps its meaning", () => {
-    expect(parseCommand(["init", "--site", "../styleguide"], cwd)).toEqual({ kind: "init", target: cwd, yes: false, site: "../styleguide" });
+  it("reads --styleguide <package>: a website on an existing style guide", () => {
+    expect(parseCommand(["init", "--styleguide", "../styleguide"], cwd)).toEqual({ kind: "init", target: cwd, yes: false, site: "../styleguide" });
+    expect(parseCommand(["init", "site", "--styleguide=@acme/ui"], cwd)).toEqual({ kind: "init", target: "/work/project/site", yes: false, site: "@acme/ui" });
+  });
+
+  it("refuses --site, its name before 1.0, with or without a value, naming --styleguide and --with-site", () => {
+    const message = "--site <package> is now --styleguide <package> (a website beside a new design system: --with-site)";
+    for (const argv of [["--site", "../styleguide"], ["site", "--site=@acme/ui"], ["--site"], ["--site", "--yes"]]) {
+      expect(parseCommand(["init", ...argv], cwd), argv.join(" ")).toEqual({ kind: "error", message });
+    }
   });
 
   it("reads --search / --no-search and --system-theme / --no-system-theme, open without either", () => {
