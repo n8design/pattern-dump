@@ -693,6 +693,14 @@ describe("storefront: the website's name before 0.8.0, a problem since 1.0", () 
     expect(configProblems({ ...rest, storefront: true })).toEqual(["storefront is now site: rename the key"]);
   });
 
+  it("names a key site doesn't take as one, instead of a rename that would not load", () => {
+    expect(configProblems({ ...rest, storefront: { pagesDir: "./pages", title: "T", globals: {} } })).toEqual([
+      "storefront is now site: rename the key", "storefront.pagesDir is now site.pagesDir",
+      "storefront.title is no key of site: a value every page shares goes under site.globals",
+      "storefront.globals is now site.globals",
+    ]);
+  });
+
   it("names a problem under site by its path; site.site is not a key", () => {
     expect(configProblems({ ...rest, site: { pagesDir: "./pages", outDir: 3 } })).toEqual([`"site.outDir" must be a string`]);
     expect(configProblems({ ...rest, site: { pagesDir: "./pages", outDir: "./www", site: {} } })).toEqual([`unknown key "site.site"`]);

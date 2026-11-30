@@ -34,7 +34,7 @@ const templates: Templates = {
     { path: "_gitignore", content: "node_modules\nsite\n" },
     { path: ".github/workflows/pages.yml", content: "name: Pages\n" },
   ],
-  storefrontFills: { config: "storefront: { site: { title: __PD_BRAND_JSON__ } },\n", readme: "## The website\n", gitignore: "site\n_site\n" },
+  storefrontFills: { config: "site: { globals: { title: __PD_BRAND_JSON__ } },\n", readme: "## The website\n", gitignore: "site\n_site\n" },
 };
 const answers: InitAnswers = { name: "my-ds", brand: "My DS", examples: true, storefront: false, search: false, systemTheme: false, dependency: "0.1.0" };
 const empty: ExistingProject = { packageJson: null, exists: () => false };
@@ -113,7 +113,7 @@ describe("planInit — the storefront", () => {
     const p = plan({ storefront: true });
     expect(new Set(p.writes.map(w => w.path))).toEqual(new Set(["pattern-dump.config.ts", "README.md", ".gitignore",
       "src/patterns/atoms/button/button.hbs", ...SKIN, ...REST]));
-    expect(content(p, "pattern-dump.config.ts")).toBe('import { defineConfig } from "pattern-dump";\nstorefront: { site: { title: "My DS" } },\nbrand: { title: "My DS" }\n');
+    expect(content(p, "pattern-dump.config.ts")).toBe('import { defineConfig } from "pattern-dump";\nsite: { globals: { title: "My DS" } },\nbrand: { title: "My DS" }\n');
     expect(content(p, "README.md")).toBe("# my-ds\n## The website\n");
     expect(content(p, ".gitignore")).toBe("node_modules\nsite\n_site\n");
     expect(content(p, "src/patterns/partials/document/document.json")).toBe('{ "site": { "title": "My DS" } }\n');

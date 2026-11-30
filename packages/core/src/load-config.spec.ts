@@ -107,7 +107,8 @@ describe("runDev with a config that fails validation", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       await expect(runDev(root, {}, undefined, { clearScreen: false })).rejects.toMatchObject({ name: "ConfigError",
-        message: "pattern-dump.config.json: invalid config\n  - storefront is now site: rename the key\n  - storefront.title is now site.title" });
+        message: "pattern-dump.config.json: invalid config\n  - storefront is now site: rename the key\n"
+          + "  - storefront.title is no key of site: a value every page shares goes under site.globals" });
       expect(warn).not.toHaveBeenCalled();
     } finally {
       warn.mockRestore();

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Document",
-  "description": "The frame every layout is built on. Its site property declares what storefront.site may hold.",
+  "description": "The frame every layout is built on. Its site property declares what site.globals may hold.",
   "type": "object",
   "required": [
     "site"
@@ -9,7 +9,7 @@
   "properties": {
     "site": {
       "type": "object",
-      "description": "Values every page shares, from storefront.site in the config",
+      "description": "Values every page shares, from site.globals in the config",
       "required": [
         "title"
       ],

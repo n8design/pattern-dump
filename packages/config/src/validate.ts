@@ -550,13 +550,19 @@ function checkFeeds(feeds: unknown, problems: string[]): void {
 
 /**
  * The problems of a config that still names the website `storefront`, its name before 0.8.0 (loaded with a warning
- * until 1.0): the key, then each key under it with its name under `site` (`storefront.site` is `site.globals`).
+ * until 1.0): the key, then each key under it with its name under `site` (`storefront.site` is `site.globals`), or, for
+ * a key `site` doesn't take, where such a value goes.
  */
 function storefrontProblems(raw: Record<string, unknown>): string[] {
   if (raw["storefront"] === undefined) return [];
   const keys = isObject(raw["storefront"]) ? Object.keys(raw["storefront"]) : [];
-  return ["storefront is now site: rename the key", ...keys.map(k => k === "site" ? "storefront.site is now site.globals" : `storefront.${k} is now site.${k}`)];
+  return ["storefront is now site: rename the key", ...keys.map(k => k === "site" ? "storefront.site is now site.globals"
+    : SITE_KEYS.has(k) ? `storefront.${k} is now site.${k}`
+      : `storefront.${k} is no key of site: a value every page shares goes under site.globals`)];
 }
+
+/** The keys `site` takes (SHAPE). */
+const SITE_KEYS = new Set(Object.keys((SHAPE["site"] as { keys: Shape }).keys));
 
 /** The problems with a loaded config, one line each; empty when it is valid. */
 export function configProblems(raw: unknown): string[] {
