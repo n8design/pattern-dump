@@ -207,8 +207,15 @@ describe("the documentation model in a .md", () => {
 
   it("never describes a component by a hard break's backslash or a source path (hTWOo's blockquote.md)", () => {
     expect(firstSentence("### SCSS Imports\n\n**Main Component**\\\n@n8d/htwoo-core/components/base\n\n***")).toBe("Main Component");
-    expect(firstSentence("Import it from ./button/button.scss or styles/atoms/button.")).toBe("Import it from or.");
-    // A URL, a word pair and an escaped backslash at a line's end are text.
-    expect(firstSentence("See https://x.io/a/b/c and/or this\\\\\nnext.")).toBe("See https://x.io/a/b/c and/or this\\ next.");
+    // A paragraph that is only a path gives way to the next one (review finding 2).
+    expect(firstSentence("@n8d/htwoo-core/components/button\n\nA button that acts.")).toBe("A button that acts.");
+    expect(firstSentence("./button.scss\n\n### Usage\n\n```scss\n@use 'x';\n```\n\nA button that acts.")).toBe("A button that acts.");
+    expect(firstSentence("Styles: atoms/button.scss")).toBe("Styles:");
+    // Prose with slashes is text: word lists, a web address with or without a scheme, an escaped backslash at a
+    // line's end (review finding 1).
+    for (const prose of ["Comes in small/medium/large sizes for React/Vue.js, see github.com/n8design/htwoo.", "See https://x.io/a/b/c and/or this."]) {
+      expect(firstSentence(prose)).toBe(prose);
+    }
+    expect(firstSentence("Ends in this\\\\\nnext.")).toBe("Ends in this\\ next.");
   });
 });

@@ -164,8 +164,9 @@ function themeControl(themes: MarkupDeps["themes"]): string {
   if (!themes || themes.names.length < 2) return "";
   const options = themes.names.map(n => {
     // Each band an SVG of its own size and fill, so its colour shows without any CSS; a presentation attribute has no
-    // specificity, so a skin's rule on the band wins over it (the htwoo.io preview's theme control).
-    const bands = (themes.swatches?.[n] ?? [])
+    // specificity, so a skin's rule on the band wins over it (the htwoo.io preview's theme control). A value that is an
+    // alias (`var(--x)`) means nothing in an attribute and would paint black, so it gets no band (review finding 5).
+    const bands = (themes.swatches?.[n] ?? []).filter(c => !c.includes("var("))
       .map(c => `<svg width="0.75em" height="1.25em" focusable="false"><rect width="100%" height="100%" fill="${a(c)}"/></svg>`).join("");
     return `<label class="component-theme-option"><input type="radio" name="component-theme" value="${a(n)}"${n === themes.default ? " checked" : ""}>`
       + ` <span class="component-theme-swatch" aria-hidden="true">${bands}</span> <span class="component-theme-name">${e(n)}</span></label>`;

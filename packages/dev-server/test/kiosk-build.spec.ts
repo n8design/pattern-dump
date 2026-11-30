@@ -204,7 +204,8 @@ describe("component pages in pd build", () => {
     const band = (fill: string): string => `<svg width="0.75em" height="1.25em" focusable="false"><rect width="100%" height="100%" fill="${fill}"/></svg>`;
     expect(swatch("light")).toBe(band("#fff"));
     expect(swatch("dark")).toBe(band("#111"));
-    expect(html).not.toMatch(/component-theme-swatch[^"]*"[^>]*style=/);
+    // No inline style anywhere in the control (review finding 4).
+    expect(html.match(/<fieldset class="component-theme"[\s\S]*?<\/fieldset>/)?.[0]).not.toContain("style=");
   });
 
   it("gives the layout the examples' themes as data: each with its swatch, the default marked", async () => {
