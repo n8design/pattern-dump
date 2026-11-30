@@ -1,6 +1,7 @@
 // A stylesheet that doesn't compile is never reported as updated (#155): the terminal shows its error and
 // "CSS not updated", the open pages get the error, and the preview keeps its last good CSS (no link swap). A
-// fixed save of the same file is reported and swapped as usual.
+// fixed save of the same file is reported and swapped as usual. Two paths: a stylesheet the dependency tracker
+// has known since the start, and one created after the start, which the tracker compiles from its first save.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -22,6 +23,8 @@ beforeAll(async () => {
   for (const [rel, text] of [
     ["src/patterns/atoms/btn/btn.hbs", `<button class="btn">x</button>\n`],
     ["src/styles/atoms/btn.scss", `.btn { color: red; }\n`],
+    // A component with no stylesheet yet: its stylesheet is created after the start.
+    ["src/patterns/atoms/chip/chip.hbs", `<span class="chip">x</span>\n`],
   ]) {
     await mkdir(dirname(join(root, rel)), { recursive: true });
     await save(join(root, rel), text);
@@ -64,5 +67,20 @@ describe("a stylesheet that doesn't compile", () => {
     expect(fixed.lines.filter(l => l.includes("CSS updated")), fixed.lines.join("\n")).toHaveLength(1);
     expect(fixed.lines.filter(l => l.includes("error:"))).toEqual([]);
     expect(swaps(fixed.messages).filter(m => m.includes('"componentId":"atoms/btn"'))).toHaveLength(1);
+  }, 60_000);
+
+  it("a stylesheet created after the start: its error, no CSS updated, no swap; a fixed save is updated and swapped", async () => {
+    const rel = "src/styles/atoms/chip.scss";
+    const broken = await seen(() => save(b.at(rel), `.chip { color: ;\n`), [["add", rel]]);
+    expect(broken.lines.filter(l => l.includes("error:") && l.includes("chip.scss: Expected expression."))).toHaveLength(1);
+    expect(broken.lines.filter(l => l.includes("CSS updated")), broken.lines.join("\n")).toEqual([]);
+    expect(broken.lines.filter(l => l.includes("CSS not updated: compile errors"))).toHaveLength(1);
+    expect(broken.messages.filter(m => m.includes('"type":"error"') && m.includes("SCSS chip.scss"))).toHaveLength(1);
+    expect(swaps(broken.messages)).toEqual([]);
+
+    const fixed = await seen(() => save(b.at(rel), `.chip { color: green; }\n`), [["change", rel]]);
+    expect(fixed.lines.filter(l => l.includes("CSS updated")), fixed.lines.join("\n")).toHaveLength(1);
+    expect(fixed.lines.filter(l => l.includes("error:"))).toEqual([]);
+    expect(swaps(fixed.messages).filter(m => m.includes('"componentId":"atoms/chip"'))).toHaveLength(1);
   }, 60_000);
 });
