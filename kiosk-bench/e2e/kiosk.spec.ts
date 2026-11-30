@@ -154,6 +154,31 @@ test("a full-width component is drawn at desktop width and scaled to its column"
   await expect(page.getByRole("link", { name: "Open full width" }).first()).toHaveAttribute("href", "/preview/templates/frame");
 });
 
+test("a full-width example is opaque on a dark page: the design system's ground, never the page's (FIX-KIOSK-REAL 10)", async ({ browser }) => {
+  const context = await browser.newContext({ colorScheme: "dark", viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto("/components/frame/");
+  const frame = page.locator(".component-example-wide iframe").first();
+  await frame.scrollIntoViewIfNeeded();
+  // Nothing of the skin's reaches the example: its colour scheme is the design system's theme's, not the page's.
+  await expect.poll(() => frame.evaluate(f => getComputedStyle((f as HTMLIFrameElement).contentDocument!.documentElement).colorScheme)).toBe("light");
+  // Painted, once the frame has its content's height: the empty part of the frame's sidebar column shows the design
+  // system's surface, not the page's dark ground.
+  await expect.poll(() => frame.evaluate(f => {
+    const content = (f as HTMLIFrameElement).contentDocument?.documentElement.scrollHeight ?? 0;
+    return content > 1 && Math.abs(f.offsetHeight - content) <= 1;
+  })).toBe(true);
+  const box = (await frame.boundingBox())!;
+  const shot = await page.screenshot({ clip: { x: box.x + 4, y: box.y + box.height - 8, width: 1, height: 1 } });
+  const pixel = await page.evaluate(async b64 => {
+    const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+    const c = new OffscreenCanvas(1, 1).getContext("2d")!; c.drawImage(img, 0, 0);
+    return [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  }, shot.toString("base64"));
+  expect(pixel).toEqual([255, 255, 255]);
+  await context.close();
+});
+
 test("the data table stacks at a phone's width, one labelled value a line, and no page scrolls sideways", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/components/swatch/");
