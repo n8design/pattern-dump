@@ -3,11 +3,12 @@
 The fixture for component pages (`site.kiosk`), in htwoo.io's shape: the design system and the site's skin are
 different roots, so what one's base layer or themes reach is tested from both sides.
 
-- `site/` is the design system and the site: the config, one page, and four components. `atoms/swatch` is documented,
+- `site/` is the design system and the site: the config, one page, and five components. `atoms/swatch` is documented,
   with a schema and a variant of its own; `atoms/old-swatch` is deprecated, and its lead starts with a heading;
-  `atoms/gone` is removed; `atoms/sheet` is a closed dialog; `templates/frame` is a full-width template, curated through `site.kiosk.components`. Its
-  base layer (`src/styles/base`) paints the ground under every example from its theme, and its two themes are bare
-  `:root` sets switched by stylesheet, as hTWOo's are. Its tokens are `--ds-*`, apart from the skin's.
+  `atoms/gone` is removed; `atoms/sheet` is a closed dialog; `templates/frame` is a full-width template, curated
+  through `site.kiosk.components`. Its two themes are bare `:root` sets switched by stylesheet, as hTWOo's are, and
+  paint the ground under every example; its base layer (`src/styles/base`) has no ground, so it leaves the skin's
+  regular pages alone. Its tokens are `--ds-*`, apart from the skin's.
 - `skin/` is the site's skin as a pattern package (`pd-kiosk-skin`, a `file:` dependency): the starter's layouts,
   partials, styles and navigation script, which `prepare.ts` copies from `packages/cli/templates` before every run
   (never committed, so they never drift), and a base layer and theme of its own (`src/styles/document`, `themes`). Its

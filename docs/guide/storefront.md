@@ -1072,9 +1072,8 @@ folder's pages with it. The build's report names what it left out:
 ### A page's stylesheets
 
 The page's `<head>` links the stylesheets of the layout and everything it includes, and the base layer
-(`documentBase`) of each source those components and the components the page places come from: a skin that is a
-pattern package brings its own, and the design system's comes with a component the page shows
-([documentBase](configuration.md#documentbase)). It does not link themes: a skin's colours,
+(`documentBase`) of every source; a component page and their overview link only the base layers of the sources their
+layout and what they place come from ([documentBase](configuration.md#documentbase)). It does not link themes: a skin's colours,
 light and dark included, belong to the skin. The workbench's themes reach a page only through its live examples
 ([The theme of an example](#the-theme-of-an-example)).
 
