@@ -845,9 +845,10 @@ async function patchStyles(filePath: string): Promise<boolean> {
   // treat the changed file itself as the entry point so "add" events work.
   const effectiveFiles = recompiledFiles.length > 0 ? recompiledFiles : [resolve(filePath)];
 
-  // A file of this save failed to compile: nothing is patched and nothing is said to be updated, as on the
-  // full restyle's path. The preview keeps its last good CSS; the error is already on the Console.
-  if (compileErrors.length > 0) {
+  // Every file of this save failed to compile: nothing is patched and nothing is said to be updated. The
+  // preview keeps its last good CSS; the error is already on the Console. When only some failed (a partial
+  // that several stylesheets load), the ones that compiled are patched below and the others named after them.
+  if (recompiledFiles.length === 0 && compileErrors.length > 0) {
     notUpdated(compileErrors.map(e => e.file));
     return false;
   }
@@ -908,6 +909,7 @@ async function patchStyles(filePath: string): Promise<boolean> {
   const orderedHrefs = await closureHrefs(discovery, timestamp);
   for (const m of pending) hmr.push({ ...m, orderedHrefs });
   changed("sass", `CSS updated (recompiled: ${effectiveFiles.map(f => basename(f)).join(", ")})`);
+  if (compileErrors.length > 0) notUpdated(compileErrors.map(e => e.file));
   return false;
 }
 

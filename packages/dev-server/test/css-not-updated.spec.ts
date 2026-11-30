@@ -25,6 +25,12 @@ beforeAll(async () => {
     ["src/styles/atoms/btn.scss", `.btn { color: red; }\n`],
     // A component with no stylesheet yet: its stylesheet is created after the start.
     ["src/patterns/atoms/chip/chip.hbs", `<span class="chip">x</span>\n`],
+    // Two stylesheets that load one partial: an edit of it can break one and not the other.
+    ["src/patterns/atoms/tile/tile.hbs", `<div class="tile">x</div>\n`],
+    ["src/patterns/atoms/tag/tag.hbs", `<span class="tag">x</span>\n`],
+    ["src/styles/atoms/_tokens.scss", `$gap: 1rem;\n$tone: red;\n`],
+    ["src/styles/atoms/tile.scss", `@use "tokens";\n.tile { padding: tokens.$gap; }\n`],
+    ["src/styles/atoms/tag.scss", `@use "tokens";\n.tag { color: tokens.$tone; }\n`],
   ]) {
     await mkdir(dirname(join(root, rel)), { recursive: true });
     await save(join(root, rel), text);
@@ -82,5 +88,19 @@ describe("a stylesheet that doesn't compile", () => {
     expect(fixed.lines.filter(l => l.includes("CSS updated")), fixed.lines.join("\n")).toHaveLength(1);
     expect(fixed.lines.filter(l => l.includes("error:"))).toEqual([]);
     expect(swaps(fixed.messages).filter(m => m.includes('"componentId":"atoms/chip"'))).toHaveLength(1);
+  }, 60_000);
+
+  it("a partial that breaks one of two stylesheets: the other is updated and swapped, the broken one is not", async () => {
+    const rel = "src/styles/atoms/_tokens.scss";
+    try {
+      const mixed = await seen(() => save(b.at(rel), `$gap: 2rem;\n`), [["change", rel]]);
+      expect(mixed.lines.filter(l => l.includes("error:") && l.includes("tag.scss:"))).toHaveLength(1);
+      expect(mixed.lines.filter(l => l.includes("CSS updated")), mixed.lines.join("\n")).toEqual(["[sass] CSS updated (recompiled: tile.scss)"]);
+      expect(mixed.lines.filter(l => l.includes("CSS not updated: compile errors (recompiled: tag.scss)"))).toHaveLength(1);
+      expect(swaps(mixed.messages).filter(m => m.includes('"componentId":"atoms/tile"'))).toHaveLength(1);
+      expect(swaps(mixed.messages).filter(m => m.includes('"componentId":"atoms/tag"'))).toEqual([]);
+    } finally {
+      await b.step(() => save(b.at(rel), `$gap: 1rem;\n$tone: red;\n`), [["change", rel]]);
+    }
   }, 60_000);
 });
