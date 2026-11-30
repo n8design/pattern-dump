@@ -5,7 +5,8 @@
 //     (theme-sync.ts, with the control as the theme's source). An example whose theme isn't the control's yet stays
 //     hidden until it is. Without script the control stays hidden and the examples show the default theme.
 //   - A checkbox with `data-remember="<key>"` (the navigation's filters, which the layout writes) keeps its state in
-//     sessionStorage the same way. Its effect is the skin's CSS (`:has()`), so it works without script.
+//     localStorage, like the workbench's "Show private" (decision 13, amended 2026-11-29): it survives a browser
+//     restart. Its effect is the skin's CSS (`:has()`), so it works without script.
 //   - A wide example (a `full` layout, decision B) is drawn at 80em and scaled to its column; its stage takes the
 //     scaled height. Without script it is drawn at the column's width.
 //
@@ -19,10 +20,12 @@ export const COMPONENT_FRAMES = "figure.component-example iframe";
 
 /** Runs in the page, from its own source: it must not reference anything outside itself. */
 function componentPage(doc: Document, sync: ((names: string[]) => void) | null): void {
-  const store = {
-    get(k: string): string | null { try { return sessionStorage.getItem(k); } catch { return null; } },
-    set(k: string, v: string): void { try { sessionStorage.setItem(k, v); } catch { /* storage blocked */ } },
-  };
+  const storeIn = (which: "sessionStorage" | "localStorage") => ({
+    get(k: string): string | null { try { return window[which].getItem(k); } catch { return null; } },
+    set(k: string, v: string): void { try { window[which].setItem(k, v); } catch { /* storage blocked */ } },
+  });
+  const store = storeIn("sessionStorage");
+  const remembered = storeIn("localStorage");
   const control = doc.querySelector<HTMLSelectElement>("#component-theme");
   if (control && sync) {
     const kept = store.get("pd-component-theme");
@@ -35,9 +38,9 @@ function componentPage(doc: Document, sync: ((names: string[]) => void) | null):
   }
   doc.querySelectorAll<HTMLInputElement>("input[type=checkbox][data-remember]").forEach(box => {
     const key = `pd-filter-${box.getAttribute("data-remember")}`;
-    const kept = store.get(key);
-    if (kept !== null) box.checked = kept === "1";
-    box.addEventListener("change", () => store.set(key, box.checked ? "1" : "0"));
+    const value = remembered.get(key);
+    if (value !== null) box.checked = value === "1";
+    box.addEventListener("change", () => remembered.set(key, box.checked ? "1" : "0"));
   });
   doc.querySelectorAll<HTMLElement>(".component-example-wide .component-example-stage").forEach(stage => {
     const frame = stage.querySelector("iframe");
