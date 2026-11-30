@@ -18,7 +18,7 @@ import { computeCssClosure, linkableClosure, withRenderedClassOwners } from "./c
 import { escapeAttr } from "./http-utils.js";
 import { loadSvgAssets } from "./requires.js";
 import type { ResolvedConfig, StyleRoot } from "./server-config.js";
-import type { AllStyleData } from "./style-index.js";
+import { buildAllStyleData, type AllStyleData } from "./style-index.js";
 import { layoutIndex } from "./storefront/layout-index.js";
 import type { ServerState } from "./server-state.js";
 import { scriptStamps } from "./scripts.js";
@@ -136,7 +136,9 @@ export async function resolveDocumentAssets(
   const ids = [componentId, ...closureIds];
   const baseRoots = input.example
     ? exampleBaseRoots(ids, discoveryMap, state.baseCssBySource, {
-      tokens: tokenIndex(await state.style.peek(), cfg.styleRoots),
+      // Built when a save has dropped it (a stylesheet's patch leaves it stale), never read as missing: the same preview
+      // links the same base layers whichever request came first.
+      tokens: tokenIndex(await state.style.get(() => buildAllStyleData(cfg.styleRoots, new Set([...discoveryMap.keys()].filter(id => !id.includes("~"))))), cfg.styleRoots),
       skin: cfg.storefront ? await skinSource(discoveryMap) : undefined,
     })
     : closureBaseRoots(ids, discoveryMap, state.baseCssBySource);
@@ -152,9 +154,8 @@ export interface TokenIndex {
 
 const tokenIndexes = new WeakMap<AllStyleData, TokenIndex>();
 
-/** The token index of a style build, made once per build. Null data (none built yet): an empty index. */
-export function tokenIndex(data: AllStyleData | null, styleRoots: readonly StyleRoot[]): TokenIndex {
-  if (!data) return { declaredIn: new Map(), readsOf: new Map() };
+/** The token index of a style build, made once per build. */
+export function tokenIndex(data: AllStyleData, styleRoots: readonly StyleRoot[]): TokenIndex {
   const known = tokenIndexes.get(data);
   if (known) return known;
   const sourceOf = new Map(styleRoots.map(r => [r.dir, r.source ?? ""]));
