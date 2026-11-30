@@ -64,9 +64,48 @@ export function docParts(body: string): DocParts {
   return out;
 }
 
-/** The first sentence of a lead, as plain text: the overview's description of a component without one. */
+/** Markdown inline syntax taken off a line of text: images go, links and autolinks keep their text, code spans,
+ *  emphasis, strikethrough and HTML tags their content, escapes their character. */
+function plainInline(line: string): string {
+  return line
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<((?:https?|mailto):[^>\s]+)>/g, "$1")
+    .replace(/<\/?[a-zA-Z][^>]*>/g, "")
+    .replace(/`+([^`]*)`+/g, "$1")
+    .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "$2")
+    .replace(/(^|[^\w*])[*_](?=\S)(.+?)(?<=\S)[*_](?![\w*])/g, "$1$2")
+    .replace(/~~(.+?)~~/g, "$1")
+    .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, "$1");
+}
+
+/**
+ * The first sentence of a lead, as plain text: the overview's description of a component without one (decision 19).
+ * Headings (ATX and setext), fenced code, tables and thematic breaks are skipped, never read as the description;
+ * the first paragraph left is taken, with list and quote markers and inline Markdown taken off.
+ */
 export function firstSentence(markdown: string): string | null {
-  const text = markdown.split(/\n\s*\n/)[0]!.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").replace(/\s+/g, " ").trim();
+  const lines = markdown.split("\n");
+  let fence: string | null = null;
+  const paragraph: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if (f) {
+      // A code block ends the paragraph, as a heading does.
+      if (fence === null && paragraph.length) break;
+      fence = fence === null ? f[1]![0]! : fence === f[1]![0] ? null : fence;
+      continue;
+    }
+    if (fence !== null) continue;
+    const blank = !line.trim();
+    const skipped = /^\s{0,3}#{1,6}(\s|$)/.test(line) || /^\s{0,3}(=+|-+|\*{3,}|_{3,})\s*$/.test(line) || /^\s*\|/.test(line)
+      // A setext heading's text: the line before its underline.
+      || (i + 1 < lines.length && /^\s{0,3}(=+|-+)\s*$/.test(lines[i + 1]!) && !blank);
+    if (blank || skipped) { if (paragraph.length) break; continue; }
+    paragraph.push(line.replace(/^\s*(?:>\s?)+/, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ""));
+  }
+  const text = plainInline(paragraph.join(" ")).replace(/\s+/g, " ").trim();
   if (!text) return null;
   const m = /^(.+?[.!?])(\s|$)/.exec(text);
   return m ? m[1]! : text;

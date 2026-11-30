@@ -575,6 +575,7 @@ keys below, at any depth.
 | `terms` | On the index of the tags or the categories: every one with a page, by label, each as `term`, else `null` |
 | `listing` | On a folder's `index.md`: the folder's pages rendered through the view its `view:` names, as HTML for `{{{page.listing}}}` (see [Listing views](#listing-views)); `null` on any other page |
 | `components` | On a component page: the component navigation, each group `{ title, route, components }` with each page `{ title, route, status, current }` (see [Component pages](#the-layouts)), else `null` |
+| `themes` | On a component page: the themes its examples are offered, each `{ name, swatch, default }` (`swatch` is the theme's swatch colours), else `null` |
 
 ```hbs
 {{#each page.headings}}<a href="#{{anchor}}">{{text}}</a>{{/each}}
@@ -757,7 +758,9 @@ entry that is none of the four forms, `"folder"` on a page that is not an `index
 
 A layout gets `site.navigations.<name>` for every name the skin lists, resolved for the page: entries of
 `{ label, route }`, `{ label, route, children }`, `{ label, href }` or `{ label, children }`. The page's own
-entry has `current: true`, and every entry with children above it has `ancestor: true`. A name the config does
+entry has `current: true`, and every entry with children above it has `ancestor: true`. The component pages
+([Component pages](#component-pages)) aren't in the pages folder, so link them with an `href` entry for their path
+(`{ href: "/components/", label: "Components" }`): it is current on the overview and on every component page. A name the config does
 not set is `null`. An entry can have both a `route` and `children`, so a layout that reads "has children" as "is
 a group without a link" loses that link.
 
@@ -1068,8 +1071,9 @@ folder's pages with it. The build's report names what it left out:
 
 ### A page's stylesheets
 
-The page's `<head>` links the stylesheets of the layout and everything it includes, and the project's
-base layer (`documentBase`), which also reaches every preview. It does not link themes: a skin's colours,
+The page's `<head>` links the stylesheets of the layout and everything it includes, and the base layer
+(`documentBase`) of every source; a component page and their overview link only the base layers of the sources their
+layout and what they place come from ([documentBase](configuration.md#documentbase)). It does not link themes: a skin's colours,
 light and dark included, belong to the skin. The workbench's themes reach a page only through its live examples
 ([The theme of an example](#the-theme-of-an-example)).
 
@@ -1232,8 +1236,11 @@ each section an `h2`, each variant an `h3`, and every heading has an anchor.
 Each variant shows its own text, or "No text of its own yet." when it has no `.md` of its own (the overview counts it
 as not documented). A component whose layout is `full` (a template, a page, or `preview: full` in its `.md`) is drawn
 at a desktop width of 80em and scaled to its column, with an "Open full width" link. With two or more themes, the theme
-control changes every example on the page, never the page itself, and the next component page opens in the same theme
-for the rest of the visit. Without script, the examples show the default theme and the control isn't shown.
+control changes every example on the page, never the page itself. It offers the themes of the source the component
+comes from (the design system's, never a skin package's); an example links that source's base layer and none of the
+skin's. The control is a radio group, one radio per theme with its name and its swatch (the colours the workbench's
+theme picker shows, from `themes.swatch.slots`), so a theme is never told by colour alone; the arrow keys choose within
+the group. The next component page opens in the same theme for the rest of the visit. Without script, the examples show the default theme and the control isn't shown.
 
 Anatomy is the template's elements and their classes, down to each included component, shown by its own root class
 and linked to its page (or to the style guide). Adjust with lists the custom properties a user sets: no stylesheet or
@@ -1246,18 +1253,48 @@ How to write the hand-written part is in [authoring.md](authoring.md#documentati
 
 | Route | Layout | What the layout gets |
 |---|---|---|
-| `<path><slug>/` | `layouts/component` | `title`, `description` (when declared), the page in `body`, `page.components` |
+| `<path><slug>/` | `layouts/component` | `title`, `description` (when declared), the page in `body`, `page.components`, `page.themes` |
 | `<path>` | `layouts/components` | `title` ("Components"), the overview in `body` |
 
 `page.components` is the component navigation: each group as `{ title, route, components }`, its `route` the group's
 place in the overview (the overview itself when "Components" is the only group), and each page as `{ title, route, status, current }`. The layout writes the navigation. Put
 `data-status="{{status}}"` on each link and the status in words for a deprecated or removed one: a strikethrough alone
-isn't read out. A checkbox with `data-remember="<name>"` keeps its state for the rest of the visit; the starter uses two
+isn't read out. A checkbox with `data-remember="<name>"` keeps its state in the browser, across visits, as the workbench's "Show private" does; the starter uses two
 for its "Show deprecated" and "Show removed" filters, which its stylesheet applies with `:has()`, so they work without
 script.
 
+`page.themes` is the examples' themes as data, each `{ name, swatch, default }`, for a skin that shows them in a pattern
+of its own; the control that switches the examples stays the one in the page's body.
+
 The starter (`pd init --with-site`) has both layouts: the navigation on the left, which folds above the content on a
 narrow page, and "On this page" on the right where the page is wide enough.
+
+### The page's markup
+
+Pattern Dump writes a component page's body and the overview in one fixed markup, and its classes are part of the
+API: a skin styles them with its own CSS, wherever its stylesheets are, and never needs to change a template for it.
+Every class starts with `component-`. The markup and the classes stay as they are within a major version; a new part
+gets classes of its own. Replacing a part with a component of the skin's comes later.
+
+| Part | Markup and classes |
+|---|---|
+| The page | `article.component-page`, holding the intro, "On this page" and `div.component-body` |
+| Intro | `header.component-intro`: the breadcrumb `nav.component-crumbs`, then `div.component-title` with the `h1` and `p.component-status` |
+| Theme control | `fieldset.component-theme` (`#component-theme`) with a `legend`; each theme a `label.component-theme-option` with a radio, `span.component-theme-swatch` (one `span` per colour) and `span.component-theme-name` |
+| Example | `figure.component-example` with the `iframe`; a full-width one adds `.component-example-wide` and wraps the frame in `div.component-example-stage`; `span.component-example-closed` in the `figcaption` for a closed dialog |
+| Notices | `p.component-notice` with `.component-notice-deprecated`, `.component-notice-removed` or `.component-notice-missing` |
+| Lead | `div.component-lead` |
+| On this page | `nav.component-toc`, its title `p.component-toc-title`, then nested `ol` lists |
+| Sections | a `section` per `h2`; side-by-side pairs in `div.component-pair` |
+| Variants | `div.component-variants`, each variant a `section.component-variant`; `p.component-fallback` where it has no text of its own |
+| Anatomy | `div.component-anatomy` and `div.component-styles`; in the tree `code.component-anatomy-tag`, `code.component-anatomy-class`, `span.component-anatomy-note`, `span.component-anatomy-block` and `li.component-anatomy-include` |
+| Adjust with | `dl.component-api` |
+| Data | `div.component-data-wrap` around `table.component-data`; each cell's label `span.component-cell-label`, an empty value `span.component-none` |
+| Style guide | `p.component-styleguide-link`; a part linked into the style guide carries `span.component-where` |
+| Overview | `article.component-overview` with `p.component-coverage` and `ul.component-list`, each entry with `span.component-status` and `span.component-description` |
+
+Text only for screen readers is in `span.component-visually-hidden`: the skin hides it visually, as the starter's
+stylesheets do. The navigation is the layout's own markup, from `page.components`.
 
 ### Problems
 

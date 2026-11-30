@@ -80,7 +80,8 @@ describe("content stamps on the storefront host", () => {
 
   it("stamp url() in served CSS: a skin's fonts", async () => {
     const page = await textOn(skin, skinSite(), "/");
-    const base = /href="(\/_pd\/base\.css\?v=[0-9a-f]{10})"/.exec(page)?.[1];
+    // The skin is a pattern package: its base layer is its own (baseCssUrl).
+    const base = /href="(\/_pd\/base\/@pattern-dump\/skin-experimental\.css\?v=[0-9a-f]{10})"/.exec(page)?.[1];
     expect(base).toBeDefined();
     const css = await textOn(skin, skinSite(), base!);
     const fonts = [...css.matchAll(/url\("?(\/assets\/skin-experimental\/fonts\/[^")]+)"?\)/g)].map(m => m[1]!);

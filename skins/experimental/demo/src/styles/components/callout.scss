@@ -9,8 +9,14 @@
   border-end-start-radius: var(--sk-corner);
 }
 
+// Its title is a micro label: the mono, uppercase and widely tracked, as the skin's labels are.
 .callout-title {
   margin: 0;
+  font-family: var(--sk-font-mono);
+  font-size: var(--sk-label-size);
+  font-weight: 500;
+  letter-spacing: var(--sk-label-tracking);
+  text-transform: uppercase;
 }
 
 .callout-text {

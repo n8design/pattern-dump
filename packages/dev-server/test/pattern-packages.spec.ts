@@ -132,7 +132,8 @@ describe("pattern packages alongside the project", () => {
   });
 
   it("serves the peer's base layer, the package theme, its scripts and assets", async () => {
-    expect(await (await get("/_pd/base.css")).text()).toContain("margin: 0");
+    // A package of styles only (no components) has its own base layer, linked beneath every preview.
+    expect(await (await get("/_pd/base/@acme/tokens.css")).text()).toContain("margin: 0");
     // Themes from BOTH sources, sorted by name (no themes.order); the project's own `light` hides the package's.
     // The project's own switch, attribute, wins over the package's stylesheet (a note at start says so).
     const themes = await (await get("/api/themes")).json() as Array<{ name: string }>;
@@ -147,5 +148,6 @@ describe("pattern packages alongside the project", () => {
     expect((await get("/assets/images/logo.svg")).status).toBe(200);
     const preview = await (await get("/preview/atoms/button")).text();
     expect(preview).toContain("/_pd/scripts/toggle.js");
+    expect(preview).toContain(`href="/_pd/base/@acme/tokens.css"`);
   });
 });

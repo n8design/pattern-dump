@@ -5,7 +5,8 @@
   "private": true,
   "description": "A few components with component pages (site.kiosk), built with the starter's skin.",
   "devDependencies": {
-    "@pattern-dump/cli": "*"
+    "@pattern-dump/cli": "*",
+    "pd-kiosk-skin": "file:./skin"
   },
   "scripts": {
     "prepare-skin": "node prepare.ts",

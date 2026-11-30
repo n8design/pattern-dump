@@ -19,3 +19,13 @@
 // Inline code (a class name, a value) breaks anywhere rather than widen the page.
 .site :not(pre) > code { overflow-wrap: anywhere; }
 .site-footer { border-top: 1px solid var(--color-border, #6b7280); color: var(--color-text-muted, #4b5563); }
+
+// The page furniture every layout shares: a page's title, description, tags, body and next link. Here, in the
+// stylesheet of the partial every layout is built on, so they style the site's pages and never an example.
+.page-title { margin-block: 0 tokens.$space-sm; line-height: 1.2; }
+.page-description { margin-block: 0 tokens.$space-lg; color: var(--color-text-muted, #4b5563); }
+.page-body iframe { width: 100%; border: 0; }
+.page-next { margin-top: tokens.$space-lg; }
+.page-meta { margin-block: 0 tokens.$space-lg; color: var(--color-text-muted, #4b5563); }
+.page-tags { display: inline; margin: 0; padding: 0; list-style: none; }
+.page-tags li { display: inline; margin-inline-start: tokens.$space-sm; }

@@ -66,9 +66,12 @@ export interface StorefrontCrawl {
 
 /** `files`: the root files to write besides the pages and what they reference (robots.txt, sitemap.xml). `get`
  *  asks for site paths; `basePath`: the path the site is published under, which every reference it finds carries.
- *  `mounted`: the site paths of the mounts' files, which are never asked for. URLs and documents are by site path. */
+ *  `mounted`: the site paths of the mounts' files, which are never asked for. URLs and documents are by site path.
+ *  `themes`: every theme stylesheet of a set switched by stylesheet (themes.switch "stylesheet"). A preview links only
+ *  its built theme and a page's script points that link at another theme's file, which no markup names: so once a
+ *  crawled document has such a link, every theme's stylesheet is crawled with it. */
 export async function crawlStorefront(get: (liveUrl: string) => Promise<Response>, files: readonly string[] = [], basePath = "/",
-  mounted: ReadonlySet<string> = new Set()): Promise<StorefrontCrawl> {
+  mounted: ReadonlySet<string> = new Set(), themes: readonly string[] = []): Promise<StorefrontCrawl> {
   const problems: string[] = [];
   const siteProblems = new Set<string>();
   const list = await get(PD_ROUTES.pages);
@@ -116,6 +119,7 @@ export async function crawlStorefront(get: (liveUrl: string) => Promise<Response
       const html = await res.text();
       documents.set(url, html);
       for (const ref of markupRefs(html, basePath)) add(ref);
+      if (themes.length && html.includes(" data-pd-theme=")) for (const t of themes) add(t);
     }
     else if (/text\/css/.test(type)) {
       const css = await res.text();

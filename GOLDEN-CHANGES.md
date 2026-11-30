@@ -19,6 +19,13 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-11-30: A base layer for each source
+
+- `_pd/main.js`: the route table the workbench bundles from contracts has the new prefix of a pattern package's base
+  layer (`/_pd/base/`) and a reworded comment. test-bench's pattern package has no base layer of its own, so every
+  preview still links `/_pd/base.css` alone, and no other file changed. Component pages are site output, which the
+  golden doesn't build.
+
 ## 2026-11-29: Component pages, and the Nav Rail's status filters
 
 - `_pd/main.js`: the Nav Rail has "Show deprecated" (on) and "Show removed" (off) beside "Show private", stored with

@@ -4,4 +4,6 @@ status: deprecated
 deprecated-use: atoms/swatch
 ---
 
-The first swatch, before it had a label.
+### History
+
+The first swatch, before it had a label. Kept for **old** pages.

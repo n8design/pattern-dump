@@ -8,7 +8,7 @@
 import { scriptUrl, type DiscoveryResult } from "@pattern-dump/contracts";
 import { borrowedStyleMessage, borrowedStyles } from "../css-closure.js";
 import { includeClosure } from "../diagnostics.js";
-import { resolveDocumentAssets, stylesheetLayers } from "../document-layers.js";
+import { closureBaseRoots, resolveDocumentAssets, stylesheetLayers } from "../document-layers.js";
 import { designFiles } from "./design-files.js";
 import { escapeAttr } from "../http-utils.js";
 import { aggregateRequires, findSvgSets, type SvgSet } from "../requires.js";
@@ -17,6 +17,7 @@ import { compositionFor, type ServerState } from "../server-state.js";
 
 export async function pageStylesheets(
   cfg: ResolvedConfig, state: ServerState, discovery: DiscoveryResult, layoutId: string, html: string, placed: readonly string[] = [],
+  kiosk = false,
 ): Promise<string> {
   // The request's own discovery, taken once by the route: the state's may have been invalidated since.
   const { discoveryMap, handleMap } = discovery;
@@ -30,9 +31,16 @@ export async function pageStylesheets(
     componentId: layoutId, html, requireScripts, requireAssets: undefined,
     compositionRegistry: await compositionFor(state, discovery, cfg.patternDirs), discoveryMap,
   });
+  // A component page or the overview (kiosk/) links the base layer of each root its components come from: its layout's
+  // (the skin's) and those it places, so the design system's base never reaches it (FIX-KIOSK-REAL 2). Any other page
+  // links every root's, as the one base layer was: a page shows the design system in its examples and its prose.
+  const placedRoots = new Set(closureBaseRoots(placed, discoveryMap, state.baseCssBySource));
+  const baseRoots = [...new Set([...state.baseCssBySource.keys(), ""])]
+    .filter(source => kiosk ? assets.baseRoots.includes(source) || placedRoots.has(source)
+      : source === "" || (state.baseCssBySource.get(source) ?? "") !== "");
   const layers = stylesheetLayers({
     closureIds: assets.closureIds, themeNames: [], assetsCss: cfg.assetsCss,
-    linkBase: cfg.documentBaseEnabled, themeSwitch: cfg.themeSwitch, baseCssVersion: state.baseCssVersion,
+    linkBase: cfg.documentBaseEnabled && baseRoots, themeSwitch: cfg.themeSwitch, baseCssVersion: state.baseCssVersion,
   });
   const scripts = assets.scripts.map(src => src.includes("://")
     ? `<script type="module" src="${escapeAttr(src)}"></script>`

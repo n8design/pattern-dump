@@ -59,6 +59,9 @@ export interface ResolvedConfig {
   readonly allowProperties: readonly string[];
   /** Every theme folder, project first. */
   readonly themeDirs: string[];
+  /** Each theme folder with the root it belongs to (`source` absent for the project) and that root's default theme, in
+   *  the order of `themeDirs`. */
+  readonly themeRoots: ReadonlyArray<{ dir: string; source?: string; default?: string }>;
   /** The first theme folder (the project's when it declares themes); null when no source has themes. */
   readonly themesDir: string | null;
   readonly defaultTheme: string | undefined;
@@ -286,6 +289,11 @@ export function resolveServerConfig(
     stylesEntries,
     allowProperties: config.styles.allowProperties ?? [],
     themeDirs,
+    themeRoots: [
+      ...(config.themes?.dir ? [{ dir: resolve(cwd, config.themes.dir), ...(config.themes.default !== undefined ? { default: config.themes.default } : {}) }] : []),
+      ...themePackages.map(p => ({ dir: inPackage(p, p.manifest.themes!.dir), source: p.name,
+        ...(p.manifest.themes!.default !== undefined ? { default: p.manifest.themes!.default } : {}) })),
+    ],
     themesDir: themeDirs[0] ?? null,
     defaultTheme: config.themes?.default ?? themePackages[0]?.manifest.themes?.default,
     assetRoots,

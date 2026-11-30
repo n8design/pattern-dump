@@ -1,0 +1,15 @@
+// The design system's dark theme: it paints its own ground and says it is dark.
+:root {
+  color-scheme: dark;
+  --ds-surface: #16181d;
+  --ds-text: #eceef2;
+  --ds-border: #9aa1ad;
+}
+
+// The design system paints its ground under every example (decision 19): its theme's surface, text and font.
+body {
+  margin: 0;
+  font-family: "Courier New", monospace;
+  background: var(--ds-surface);
+  color: var(--ds-text);
+}

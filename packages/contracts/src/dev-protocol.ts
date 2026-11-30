@@ -163,8 +163,9 @@ export type DiagnosticKind =
   | "PROPERTY_UNDECLARED" // a warning: a rule for a class the template writes reads a custom property without a
                          // fallback that no stylesheet or theme PD reads declares, and styles.allowProperties doesn't
                          // list (one per property)
-  | "INLINE_STYLE";      // a warning: a style attribute in the template sets something other than custom properties
+  | "INLINE_STYLE"       // a warning: a style attribute in the template sets something other than custom properties
                          // (one per attribute, naming its declarations); custom properties alone are the component's API
+  | "CLOSED_DIALOG";     // info: the render is closed <dialog>s only, so its preview shows nothing; the data can open it
 
 /** Fields every diagnostic carries, whichever engine produced it. */
 interface DiagnosticBase {
@@ -756,7 +757,7 @@ export const PD_ROUTES = {
   /** Code token colours (`--pd-code-<kind>`, PD's defaults in `@layer pd-code`): linked by the workbench and by
    *  every site page that shows code; `pd build` writes it into the site's own `_pd/`. */
   codeCss: "/_pd/code.css",
-  /** Document-base layer (reset + font-face). */
+  /** The project's document-base layer (reset + font-face); a pattern package's is at baseCssUrl(name). */
   baseCss: "/_pd/base.css",
 } as const;
 
@@ -781,6 +782,8 @@ export const PD_ROUTE_PREFIX = {
   source: "/source/",
   componentCss: "/_pd/components/",
   themeCss: "/_pd/themes/",
+  /** A pattern package's document-base layer: GET /_pd/base/<package name>.css (baseCssUrl). */
+  base: "/_pd/base/",
   script: "/_pd/scripts/",
   assets: "/assets/",
   images: "/_pd/images/",
@@ -805,6 +808,16 @@ export function componentUrl(id: ComponentId, variant?: string): string {
 export function componentCssUrl(id: ComponentId, version?: number | string): string {
   const q = version !== undefined ? `?v=${version}` : "";
   return `${PD_ROUTE_PREFIX.componentCss}${id}.css${q}`;
+}
+
+/**
+ * A style root's document-base layer: the project's (`source` absent) at PD_ROUTES.baseCss, a pattern package's at
+ * /_pd/base/<its npm name>.css. A document links the base layer of each root its CSS comes from, so a design system's
+ * base never reaches a page that shows none of its components, and a site skin's never reaches an example. Npm names
+ * are URL-safe, a scope's `/` included, so the name is the path as it is.
+ */
+export function baseCssUrl(source?: string): string {
+  return source === undefined ? PD_ROUTES.baseCss : `${PD_ROUTE_PREFIX.base}${source}.css`;
 }
 
 /** Per-theme CSS. 404 when the theme is unknown or no themes dir is configured. */
