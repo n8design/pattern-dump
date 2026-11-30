@@ -16,7 +16,7 @@ let root = "";
 const config = validateConfig(defineConfig({
   outDir: "./.out/workbench",
   packages: ["@acme/skin"],
-  storefront: { pagesDir: "./pages", outDir: "./.out/site", workbenchUrl: "https://wb.test/" },
+  site: { pagesDir: "./pages", outDir: "./.out/site", workbenchUrl: "https://wb.test/" },
 }), "test");
 const SKIN = "node_modules/@acme/skin";
 
@@ -44,7 +44,7 @@ describe("a site with no patterns or styles of its own", () => {
     const error = vi.spyOn(console, "error");
     const server = await startDevServer(config, root, { port: 0, wsPort: 0 });
     try {
-      const host = config.storefront!.host ?? PD_HOSTS.storefront;
+      const host = config.site!.host ?? PD_HOSTS.storefront;
       const page = await new Promise<{ status: number; body: string }>((resolve, reject) => {
         const req = request({ host: "127.0.0.1", port: server.port, path: "/", headers: { host: `${host}:${server.port}` } }, res => {
           const chunks: Buffer[] = [];

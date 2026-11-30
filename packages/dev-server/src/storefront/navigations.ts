@@ -9,7 +9,7 @@
 //   { label, children: [...] }               a group
 // "folder" is one level deep, as the nav is: a subfolder is its index.md, a link with nothing below it. A page
 // with nav: false is not listed; drafts are not either, in a build, since they are not pages there.
-// The skin's schema only lists the names it uses: `partials/base` declares
+// The skin's schema only lists the names it uses: `partials/document` declares
 // `site.properties.navigations.properties.<name>`, each an empty schema (a description at most), and
 // `required` for the names it must have. A shape declared there is a skin error; a configured name the skin
 // does not list, or a required one that is missing, is an error too. Every problem names where it is
@@ -21,7 +21,7 @@
 // an `href` entry for the component pages' path (site.kiosk), which is current on the overview and every component page.
 
 import { suggest } from "@pattern-dump/config";
-import type { StorefrontNavEntry } from "@pattern-dump/config";
+import type { SiteNavEntry } from "@pattern-dump/config";
 import type { PropertySchema } from "./declared-values.js";
 import { listed as inNav, type PageModel } from "./pages.js";
 
@@ -55,7 +55,7 @@ export interface NavigationNames {
   problems: string[];
 }
 
-/** What `partials/base` lists under site.navigations: names only, with no shape of their own. */
+/** What `partials/document` lists under site.navigations: names only, with no shape of their own. */
 export function listedNavigations(declared: PropertySchema | undefined, owner: string): NavigationNames {
   if (!declared) return { listed: [], problems: [] };
   const problems: string[] = [];
@@ -76,10 +76,10 @@ export function listedNavigations(declared: PropertySchema | undefined, owner: s
 /** The navigations in the config, checked: their names against the skin's list, every entry at any depth. */
 export function checkNavigations(
   value: unknown, declared: PropertySchema | undefined, owner: string, pagePaths: ReadonlySet<string>,
-): { navigations: Record<string, StorefrontNavEntry[]>; listed: string[]; problems: string[] } {
+): { navigations: Record<string, SiteNavEntry[]>; listed: string[]; problems: string[] } {
   const names = listedNavigations(declared, owner);
   const problems = [...names.problems];
-  const navigations: Record<string, StorefrontNavEntry[]> = {};
+  const navigations: Record<string, SiteNavEntry[]> = {};
   if (value !== undefined && !isObject(value)) {
     problems.push(`${AT} must be an object of named navigations, such as { footer: [{ page: "about.md" }] } (got ${show(value)})`);
     return { navigations, listed: names.listed, problems };
@@ -95,7 +95,7 @@ export function checkNavigations(
     }
     if (!Array.isArray(entries)) { problems.push(`${AT}.${name} must be a list of entries (got ${show(entries)})`); continue; }
     problems.push(...checkEntries(entries, `${AT}.${name}`, pagePaths));
-    navigations[name] = entries as StorefrontNavEntry[];
+    navigations[name] = entries as SiteNavEntry[];
   }
   for (const name of declared?.required ?? []) {
     if (!Object.hasOwn(given, name)) problems.push(`${AT}.${name} is required by ${owner}`);
@@ -155,7 +155,7 @@ function checkEntry(entry: unknown, at: string, pagePaths: ReadonlySet<string>):
 /** Every listed navigation as the page at `route` shows it: null where the config sets none. `kiosk`: the component
  *  pages' path and every route under it (site.kiosk); an `href` entry for that path is current on each of them. */
 export function resolveNavigations(
-  navigations: Record<string, StorefrontNavEntry[]>, listed: string[], model: PageModel, route: string,
+  navigations: Record<string, SiteNavEntry[]>, listed: string[], model: PageModel, route: string,
   kiosk?: { path: string; routes: ReadonlySet<string> },
 ): Record<string, NavLink[] | null> {
   const slashed = (href: string): string => href.endsWith("/") ? href : `${href}/`;
@@ -170,7 +170,7 @@ export function resolveNavigations(
     .map(r => pageLink(r));
   const withChildren = (link: NavLink, children: NavLink[]): NavLink =>
     ({ ...link, children, ...(children.some(c => c.current || c.ancestor) ? { ancestor: true as const } : {}) });
-  const resolve = (entries: StorefrontNavEntry[]): NavLink[] => entries.map(e => {
+  const resolve = (entries: SiteNavEntry[]): NavLink[] => entries.map(e => {
     if ("page" in e) {
       const link = pageLink(byPath.get(e.page)!, e.label);
       if (!("children" in e)) return link;

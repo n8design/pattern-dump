@@ -24,8 +24,8 @@ beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "pd-shell-highlight-"));
   const body = [...SCRIPT_LANGS.map(l => fence(l, SCRIPT)), ...SESSION_LANGS.map(l => fence(l, SESSION)), fence("text", SCRIPT)].join("\n");
   for (const [rel, text] of Object.entries({
-    "src/patterns/partials/base/base.hbs": `<main>{{> @partial-block }}</main>\n`,
-    "src/patterns/layouts/page/page.hbs": `{{#> partials-base}}<h1>{{title}}</h1>\n{{{body}}}{{/partials-base}}\n`,
+    "src/patterns/partials/document/document.hbs": `<main>{{> @partial-block }}</main>\n`,
+    "src/patterns/layouts/page/page.hbs": `{{#> partials-document}}<h1>{{title}}</h1>\n{{{body}}}{{/partials-document}}\n`,
     "src/patterns/layouts/page/page.schema.json": JSON.stringify({ type: "object", required: ["title"], properties: { title: { type: "string" } } }),
     "src/patterns/atoms/note/note.hbs": `<aside class="note">{{{text}}}</aside>\n`,
     "src/patterns/atoms/note/note.schema.json": JSON.stringify({ "x-pd-content": "text", properties: { text: { type: "string", contentMediaType: "text/markdown" } } }),
@@ -33,7 +33,7 @@ beforeAll(async () => {
     "pages/index.md": `---\ntitle: Home\n---\n\n${body}`,
     "pages/placed.md": `---\ntitle: Placed\n---\n\n<pd-atoms-note>\n\n${body}\n</pd-atoms-note>\n`,
   })) await save(join(root, rel), text);
-  const config = validateConfig(defineConfig({ outDir: "./.out/wb", storefront: { pagesDir: "./pages", outDir: "./.out/site" } }), "test");
+  const config = validateConfig(defineConfig({ outDir: "./.out/wb", site: { pagesDir: "./pages", outDir: "./.out/site" } }), "test");
   server = await startDevServer(config, root, { port: 0, live: false });
 });
 afterAll(async () => {

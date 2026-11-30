@@ -59,8 +59,8 @@ async function page(files: Record<string, string>, route = "/") {
   const all: Record<string, string> = {
     "patterns/layouts/page/page.hbs": "<main>{{{body}}}</main>",
     "patterns/layouts/page/page.schema.json": JSON.stringify({ properties: { title: { type: "string" } } }),
-    "patterns/partials/base/base.hbs": "<div>{{> @partial-block}}</div>",
-    "patterns/partials/base/base.schema.json": SITE_SCHEMA,
+    "patterns/partials/document/document.hbs": "<div>{{> @partial-block}}</div>",
+    "patterns/partials/document/document.schema.json": SITE_SCHEMA,
     "pages/index.md": "---\ntitle: Home\n---\n\nHi.\n",
     "pages/about.md": "---\ntitle: About\n---\n\nAbout.\n",
     ...files,

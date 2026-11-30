@@ -1,6 +1,6 @@
 import { defineConfig } from "__PD_PACKAGE__";
 
-// A website, and nothing else: its components, styles, themes and skin (layouts/page, partials/base) all come
+// A website, and nothing else: its components, styles, themes and skin (layouts/page, partials/document) all come
 // from the style guide package below. Every path resolves against this project's root.
 export default defineConfig({
   // Required by every config. A content-only site builds no workbench of its own (build.workbench below), so

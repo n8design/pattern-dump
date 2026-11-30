@@ -25,7 +25,7 @@ const LAYOUT = {
 const configFor = (url: string) => validateConfig(defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" }, assets: { dir: "./src/assets" },
-  storefront: { pagesDir: "./pages", outDir: "./site", url, workbenchUrl: "https://wb.test/" },
+  site: { pagesDir: "./pages", outDir: "./site", url, workbenchUrl: "https://wb.test/" },
 }), "page-images");
 const SITE = PD_HOSTS.storefront;
 

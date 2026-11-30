@@ -1,4 +1,4 @@
-// pd dev takes a storefront.site change in its config live: the open page reloads with the new value. Any
+// pd dev takes a site.globals change in its config live: the open page reloads with the new value. Any
 // other change asks for a restart on the open page, and a config that does not load says so; the page keeps
 // its values in both. The spec edits the bench's config and restores it after each test.
 import type { Page } from "@playwright/test";
@@ -53,7 +53,7 @@ test.describe("the config file in pd dev", () => {
 
   test("a config that does not load is reported, and the page keeps its values", async ({ page }) => {
     await open(page);
-    // An unknown key at the top of the config (inside storefront.site any key is the skin's to check, per page).
+    // An unknown key at the top of the config (inside site.globals any key is the skin's to check, per page).
     await save(config, original
       .replace(`footer: "${FOOTER}"`, `footer: "Not taken either."`)
       .replace(`sourceDir: "./src",`, `sourceDir: "./src",\n  bogus: 1,`));

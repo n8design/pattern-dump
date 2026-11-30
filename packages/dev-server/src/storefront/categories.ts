@@ -8,9 +8,9 @@
 //
 // A layout gets a page's terms as page.tags and page.categories, `{ key, label, description, route }`, route the
 // term's generated page (terms.ts) or null; a listing entry carries them, and site.categories is every declared
-// category, in the config's order, when partials/base lists `categories` under site (no shape of its own).
+// category, in the config's order, when partials/document lists `categories` under site (no shape of its own).
 
-import type { StorefrontCategory } from "@pattern-dump/config";
+import type { SiteCategory } from "@pattern-dump/config";
 
 export const CATEGORIES_KEY = "categories";
 
@@ -42,7 +42,7 @@ export const TERM_WORDS: Readonly<Record<TermKind, { one: string; many: string; 
 };
 
 /** storefront.tags or storefront.categories (already checked by the config's validation), indexed. */
-export function termIndex(kind: TermKind, declared: Readonly<Record<string, StorefrontCategory>> | undefined): TermIndex {
+export function termIndex(kind: TermKind, declared: Readonly<Record<string, SiteCategory>> | undefined): TermIndex {
   const list: Term[] = [];
   const aliases = new Map<string, string>();
   for (const [key, c] of Object.entries(declared ?? {})) {
@@ -54,7 +54,7 @@ export function termIndex(kind: TermKind, declared: Readonly<Record<string, Stor
 }
 
 /** storefront.categories, indexed. */
-export const categoryIndex = (declared: Readonly<Record<string, StorefrontCategory>> | undefined): CategoryIndex => termIndex("category", declared);
+export const categoryIndex = (declared: Readonly<Record<string, SiteCategory>> | undefined): CategoryIndex => termIndex("category", declared);
 
 /** The term `key` of `index` as layouts get it: the declared one, or (undeclared tags) labelled with its key. */
 export function termOf(index: TermIndex, key: string): Term {
@@ -65,7 +65,7 @@ type Obj = Record<string, unknown>;
 const isObject = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
- * Whether partials/base lists site.categories (`declared`, its schema there), and what is wrong with it: a shape of
+ * Whether partials/document lists site.categories (`declared`, its schema there), and what is wrong with it: a shape of
  * the skin's, or a config that sets site.categories itself.
  */
 export function checkSiteCategories(declared: unknown, owner: string, configured: Obj | undefined): { listed: boolean; problems: string[] } {

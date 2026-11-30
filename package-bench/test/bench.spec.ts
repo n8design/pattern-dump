@@ -36,11 +36,11 @@ describe("the package bench in the workbench", () => {
     walk(tree.roots);
     expect(found.sort()).toEqual([
       ["atoms/chip", "pd-fixture-ds"], ["layouts/page", "pd-fixture-skin"],
-      ["molecules/card", "pd-fixture-ds"], ["partials/base", "pd-fixture-skin"],
+      ["molecules/card", "pd-fixture-ds"], ["partials/document", "pd-fixture-skin"],
     ]);
   });
 
-  for (const id of ["atoms/chip", "molecules/card", "layouts/page", "partials/base"]) {
+  for (const id of ["atoms/chip", "molecules/card", "layouts/page", "partials/document"]) {
     it(`documents ${id}, with no diagnostics`, async () => {
       const detail = await (await fetch(`${origin}/api/component/${id}`)).json() as ComponentDetailResponse;
       expect((detail.doc ?? "").trim()).not.toBe("");

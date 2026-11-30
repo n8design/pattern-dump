@@ -1,5 +1,5 @@
 // The demo's setup: a site whose design system is a linked pattern package (a file: dependency), published under
-// a path (storefront.url ".../sub/"), with a site page open in pd dev. A change to the linked package, or to the
+// a path (site.url ".../sub/"), with a site page open in pd dev. A change to the linked package, or to the
 // page itself, shows on the open page with no manual refresh, read off the rendered DOM:
 //   - under the base path: the package's base-layer stylesheet, and the page's own markdown (each sent as a
 //     page-changed for a site route, which the page must match with its path under /sub/);
@@ -70,7 +70,7 @@ test.beforeAll(async () => {
   tmp = await mkdtemp(join(tmpdir(), "pd-e2e-live-client-"));
   configFile = join(tmp, "pattern-dump.config.json");
   await save(configFile, JSON.stringify({
-    ...benchConfig, storefront: { ...benchConfig.storefront, url: "https://package-bench.example.test/sub/" },
+    ...benchConfig, site: { ...benchConfig.site!, url: "https://package-bench.example.test/sub/" },
   }));
   ports = { port: await freePort(), wsPort: await freePort() };
   dev = await startDev();

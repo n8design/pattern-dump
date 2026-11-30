@@ -20,7 +20,7 @@ const SITE = { quality: 50, effort: 4 };
 const config = defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" }, assets: { dir: "./src/assets" },
-  storefront: { pagesDir: "./pages", outDir: "./site", images: { quality: SITE.quality } },
+  site: { pagesDir: "./pages", outDir: "./site", images: { quality: SITE.quality } },
 });
 let tmp = "";
 let root = "";
@@ -80,7 +80,7 @@ describe("the image variant route", () => {
   });
 
   it("encodes with the site's settings on the storefront's host", async () => {
-    const site = config.storefront!.host ?? PD_HOSTS.storefront;
+    const site = config.site!.host ?? PD_HOSTS.storefront;
     expect((await get(imageUrl("images/harbour", imageVariantKey(photo, 240, SITE), 240), site)).status).toBe(200);
     expect((await get(imageUrl("images/harbour", imageVariantKey(photo, 240, PROJECT), 240), site)).status).toBe(404);
     expect((await get(imageUrl("images/harbour", imageVariantKey(photo, 240, SITE), 240))).status).toBe(404);

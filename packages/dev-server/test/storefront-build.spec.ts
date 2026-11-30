@@ -81,7 +81,7 @@ describe("pd build — the storefront root", () => {
       "_pd/components/components/slide.css",
       "_pd/components/components/slider.css",
       "_pd/components/layouts/doc.css",
-      "_pd/components/partials/base.css",
+      "_pd/components/partials/document.css",
       "_pd/components/partials/footer.css",
       "_pd/components/partials/header.css",
       "_pd/components/partials/nav.css",

@@ -284,9 +284,9 @@ describe("assemblePage: page.children, page.date, page.tags, and datePublished",
   });
 });
 
-describe("checkCollections: the names partials/base lists under site.collections", () => {
+describe("checkCollections: the names partials/document lists under site.collections", () => {
   const folders = new Set(["articles", "blog/news"]);
-  const owner = "partials/base";
+  const owner = "partials/document";
 
   it("lists folders' paths, a nested one included, and required names", () => {
     expect(checkCollections({ properties: { articles: {}, "blog/news": { description: "News" } } }, owner, folders, [], undefined))
@@ -297,9 +297,9 @@ describe("checkCollections: the names partials/base lists under site.collections
 
   it("a name with no such folder is an empty list and a note suggesting the nearest; a required one is refused", () => {
     expect(checkCollections({ properties: { article: {} } }, owner, folders, [], undefined)).toEqual({ listed: ["article"], problems: [], notes: [
-      `partials/base lists site.collections.article, but the pages folder has no folder "article" with an index.md, so it is an empty list: did you mean "articles"?`] });
+      `partials/document lists site.collections.article, but the pages folder has no folder "article" with an index.md, so it is an empty list: did you mean "articles"?`] });
     expect(checkCollections({ properties: { article: {} }, required: ["article"] }, owner, folders, [], undefined).problems).toEqual([
-      `partials/base lists site.collections.article, but the pages folder has no folder "article" with an index.md, and partials/base requires it: did you mean "articles"?`]);
+      `partials/document lists site.collections.article, but the pages folder has no folder "article" with an index.md, and partials/document requires it: did you mean "articles"?`]);
   });
 
   it("takes a folder a build leaves out as a draft: an empty list, with nothing to say", () => {
@@ -309,11 +309,11 @@ describe("checkCollections: the names partials/base lists under site.collections
 
   it("refuses a shape, for a name or for the whole, and a config that sets collections", () => {
     expect(checkCollections({ properties: { articles: { type: "array" } } }, owner, folders, [], undefined).problems).toEqual([
-      `partials/base declares "type" for site.collections.articles: the shape of an entry is Pattern Dump's, so list the name only (a description at most)`]);
+      `partials/document declares "type" for site.collections.articles: the shape of an entry is Pattern Dump's, so list the name only (a description at most)`]);
     expect(checkCollections({ type: "array", properties: {} }, owner, folders, [], undefined).problems).toEqual([
-      `partials/base declares a shape for site.collections: the shape of an entry is Pattern Dump's, so list the folders' names under properties only`]);
+      `partials/document declares a shape for site.collections: the shape of an entry is Pattern Dump's, so list the folders' names under properties only`]);
     expect(checkCollections({ properties: { articles: {} } }, owner, folders, [], { collections: { articles: [] } }).problems).toEqual([
-      `site.globals.collections is filled by Pattern Dump from the pages folders: list the names in partials/base's schema, and don't set it in the config`]);
+      `site.globals.collections is filled by Pattern Dump from the pages folders: list the names in partials/document's schema, and don't set it in the config`]);
   });
 });
 
@@ -322,10 +322,10 @@ describe("assemblePage: site.collections", () => {
     const root = await pages({});
     const patterns = join(root, "patterns");
     for (const [rel, body] of Object.entries({
-      "layouts/page/page.hbs": "{{#> partials-base}}<main><h1>{{title}}</h1>{{{body}}}</main>{{/partials-base}}",
+      "layouts/page/page.hbs": "{{#> partials-document}}<main><h1>{{title}}</h1>{{{body}}}</main>{{/partials-document}}",
       "layouts/page/page.schema.json": JSON.stringify({ properties: { title: { type: "string" } } }),
-      "partials/base/base.hbs": "<div>{{> @partial-block}}<ol>{{#each site.collections.articles}}<li>{{title}}</li>{{/each}}</ol></div>",
-      "partials/base/base.schema.json": JSON.stringify(base),
+      "partials/document/document.hbs": "<div>{{> @partial-block}}<ol>{{#each site.collections.articles}}<li>{{title}}</li>{{/each}}</ol></div>",
+      "partials/document/document.schema.json": JSON.stringify(base),
     })) await save(join(patterns, ...rel.split("/")), body);
     for (const [rel, body] of Object.entries(files)) await save(join(root, "pages", ...rel.split("/")), body);
     const { discoveryMap, handleMap } = await buildDiscoveryMap(patterns);
@@ -357,7 +357,7 @@ describe("assemblePage: site.collections", () => {
   it("still works, with one warning: site.collections is deprecated in favour of a query", async () => {
     const { page: p } = await assemble("/", files, base, { title: "S" });
     expect(p.notes.filter(n => n.includes("deprecated"))).toEqual([
-      `warning: partials/base lists site.collections (articles), which is deprecated: declare a query on the layouts that show it instead `
+      `warning: partials/document lists site.collections (articles), which is deprecated: declare a query on the layouts that show it instead `
         + `(x-pd-query on a sub-key of page, such as page.latest with { "collections": ["articles"], "sort": "date", "limit": 3 })`,
     ]);
     const { page: q } = await assemble("/", files, { properties: { site: { properties: { title: { type: "string" } } } } }, { title: "S" });
@@ -374,9 +374,9 @@ describe("assemblePage: site.collections", () => {
     const { page: p, site } = await assemble("/", files, { properties: { site: { properties: { collections: listed } } } });
     expect(p.status).toBe(200);
     expect(site?.["collections"]).toEqual({ posts: [] });
-    expect(p.notes).toContain(`partials/base lists site.collections.posts, but the pages folder has no folder "posts" with an index.md, so it is an empty list (its folders: "articles")`);
+    expect(p.notes).toContain(`partials/document lists site.collections.posts, but the pages folder has no folder "posts" with an index.md, so it is an empty list (its folders: "articles")`);
     const { page: q } = await assemble("/", files, { properties: { site: { properties: { collections: { ...listed, required: ["posts"] } } } } });
     expect(q.status).toBe(500);
-    expect(q.problems).toEqual([`partials/base lists site.collections.posts, but the pages folder has no folder "posts" with an index.md, and partials/base requires it (its folders: "articles")`]);
+    expect(q.problems).toEqual([`partials/document lists site.collections.posts, but the pages folder has no folder "posts" with an index.md, and partials/document requires it (its folders: "articles")`]);
   });
 });

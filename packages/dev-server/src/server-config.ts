@@ -10,7 +10,7 @@
 
 import { basename, join, resolve } from "node:path";
 import type { ImageEncoding } from "@pattern-dump/build";
-import { storefrontBasePath, type FeedPath, type PatternDumpConfig, type SiteFeeds, type StorefrontCategory, StorefrontTermPages } from "@pattern-dump/config";
+import { storefrontBasePath, type FeedPath, type PatternDumpConfig, type SiteFeeds, type SiteCategory, type SiteTermPages } from "@pattern-dump/config";
 import { PD_HOSTS, type ThemeSwitch } from "@pattern-dump/contracts";
 import type { PatternRoot } from "@pattern-dump/discovery";
 import type { ResolvedPackage } from "./packages.js";
@@ -86,7 +86,7 @@ export interface ResolvedConfig {
   /** The host the MCP server answers on (config `mcp.host`, default mcp.localhost), lowercase. */
   readonly mcpHost: string;
   /** The storefront, when the project has one: its folders resolved against the root, and the host
-   *  `pd dev` serves it on. null without a `storefront` block — every host then serves the workbench. */
+   *  `pd dev` serves it on. null without a `site` block — every host then serves the workbench. */
   readonly storefront: {
     readonly pagesDir: string;
     readonly outDir: string;
@@ -115,12 +115,12 @@ export interface ResolvedConfig {
     /** storefront.head as the config writes it, for messages. */
     readonly headName: string | undefined;
     /** storefront.categories: what a page's `categories:` may name. */
-    readonly categories: Readonly<Record<string, StorefrontCategory>> | undefined;
+    readonly categories: Readonly<Record<string, SiteCategory>> | undefined;
     /** storefront.tags: what a page's `tags:` may name; any tag when left out. */
-    readonly tags: Readonly<Record<string, StorefrontCategory>> | undefined;
+    readonly tags: Readonly<Record<string, SiteCategory>> | undefined;
     /** storefront.tagPages and storefront.categoryPages, as the config writes them (terms.ts reads them). */
-    readonly tagPages: boolean | StorefrontTermPages | undefined;
-    readonly categoryPages: boolean | StorefrontTermPages | undefined;
+    readonly tagPages: boolean | SiteTermPages | undefined;
+    readonly categoryPages: boolean | SiteTermPages | undefined;
     /** storefront.llms: pd build writes llms.txt; false for a site with index: false. */
     readonly llms: boolean;
     /** storefront.checks, with its defaults: the class check warns, nothing is allowed beyond the built-in lists. */
@@ -305,38 +305,38 @@ export function resolveServerConfig(
     globalScripts,
     withGlobalScripts: (own) => [...new Set([...globalScripts, ...(own ?? [])])],
     mcpHost: (config.mcp?.host ?? PD_HOSTS.mcp).toLowerCase(),
-    storefront: config.storefront ? {
-      pagesDir: resolve(cwd, config.storefront.pagesDir),
-      outDir: resolve(cwd, config.storefront.outDir),
-      host: (config.storefront.host ?? PD_HOSTS.storefront).toLowerCase(),
-      site: config.storefront.site,
-      workbenchUrl: config.storefront.workbenchUrl,
-      image: config.storefront.image,
-      socialImages: config.storefront.socialImages,
-      url: config.storefront.url,
-      basePath: storefrontBasePath(config.storefront),
-      lang: config.storefront.lang ?? "en",
-      dates: config.storefront.dates ?? DEFAULT_DATES,
-      index: config.storefront.index !== false,
-      images: { ...images, ...config.storefront.images },
-      head: config.storefront.head !== undefined ? resolve(cwd, config.storefront.head) : undefined,
-      headName: config.storefront.head,
-      categories: config.storefront.categories,
-      tags: config.storefront.tags,
-      tagPages: config.storefront.tagPages,
-      categoryPages: config.storefront.categoryPages,
-      search: config.storefront.search,
-      llms: config.storefront.index !== false && config.storefront.llms !== false,
-      feeds: feedConfig(config.storefront.feeds),
-      mounts: (config.storefront.mounts ?? []).map(m => ({ name: m.from, from: resolve(cwd, m.from), to: m.to, sitemap: m.sitemap === true })),
-      kiosk: config.storefront.kiosk ? {
-        path: config.storefront.kiosk.path, sections: (config.storefront.kiosk.sections ?? []).map(s => ({ title: s.title, folders: s.folders ?? [], components: s.components ?? [] })),
-        components: config.storefront.kiosk.components ?? [], slugs: config.storefront.kiosk.slugs ?? {},
+    storefront: config.site ? {
+      pagesDir: resolve(cwd, config.site.pagesDir),
+      outDir: resolve(cwd, config.site.outDir),
+      host: (config.site.host ?? PD_HOSTS.storefront).toLowerCase(),
+      site: config.site.globals,
+      workbenchUrl: config.site.workbenchUrl,
+      image: config.site.image,
+      socialImages: config.site.socialImages,
+      url: config.site.url,
+      basePath: storefrontBasePath(config.site),
+      lang: config.site.lang ?? "en",
+      dates: config.site.dates ?? DEFAULT_DATES,
+      index: config.site.index !== false,
+      images: { ...images, ...config.site.images },
+      head: config.site.head !== undefined ? resolve(cwd, config.site.head) : undefined,
+      headName: config.site.head,
+      categories: config.site.categories,
+      tags: config.site.tags,
+      tagPages: config.site.tagPages,
+      categoryPages: config.site.categoryPages,
+      search: config.site.search,
+      llms: config.site.index !== false && config.site.llms !== false,
+      feeds: feedConfig(config.site.feeds),
+      mounts: (config.site.mounts ?? []).map(m => ({ name: m.from, from: resolve(cwd, m.from), to: m.to, sitemap: m.sitemap === true })),
+      kiosk: config.site.kiosk ? {
+        path: config.site.kiosk.path, sections: (config.site.kiosk.sections ?? []).map(s => ({ title: s.title, folders: s.folders ?? [], components: s.components ?? [] })),
+        components: config.site.kiosk.components ?? [], slugs: config.site.kiosk.slugs ?? {},
       } : undefined,
       checks: {
-        classes: config.storefront.checks?.classes ?? "warning",
-        allowClasses: config.storefront.checks?.allowClasses ?? [],
-        allowProperties: config.storefront.checks?.allowProperties ?? [],
+        classes: config.site.checks?.classes ?? "warning",
+        allowClasses: config.site.checks?.allowClasses ?? [],
+        allowProperties: config.site.checks?.allowProperties ?? [],
       },
     } : null,
     images,

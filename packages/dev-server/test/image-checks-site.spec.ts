@@ -17,9 +17,9 @@ import { save } from "../../../test-support/save.js";
 const config = defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" }, assets: { dir: "./src/assets" },
-  storefront: { pagesDir: "./pages", outDir: "./site" },
+  site: { pagesDir: "./pages", outDir: "./site" },
 });
-const SITE = config.storefront!.host ?? PD_HOSTS.storefront;
+const SITE = config.site!.host ?? PD_HOSTS.storefront;
 const LOGO_SIZE = `layouts/page: <img src="/assets/images/logo.png"> has no width and height, so the page shifts when it loads: `
   + `give both, or place it with {{pd-image}}`;
 const LOGO_RASTER = `layouts/page: <img src="/assets/images/logo.png"> is a raster image served as it is: place it with `

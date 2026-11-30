@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Base",
-  "description": "The frame every layout is built on. Its site property declares what storefront.site may hold.",
+  "title": "Document",
+  "description": "The frame every layout is built on. Its site property declares what site.globals may hold.",
   "type": "object",
   "required": [
     "site"
@@ -9,7 +9,7 @@
   "properties": {
     "site": {
       "type": "object",
-      "description": "Values every page shares, from storefront.site in the config",
+      "description": "Values every page shares, from site.globals in the config",
       "required": [
         "title"
       ],
@@ -32,7 +32,16 @@
         },
         "year": {
           "type": "string",
-          "description": "The year beside the site's name in the header"
+          "description": "The year, in the footer"
+        },
+        "navigations": {
+          "type": "object",
+          "description": "The navigations the skin shows, by name: their entries are Pattern Dump's",
+          "properties": {
+            "footer": {
+              "description": "Links in the footer of every page"
+            }
+          }
         }
       }
     }

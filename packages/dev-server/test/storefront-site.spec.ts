@@ -1,4 +1,4 @@
-// storefront.site, checked against the `site` property partials/base's schema declares — with the same
+// site.globals, checked against the `site` property partials/document's schema declares — with the same
 // checker as page frontmatter, coercion off. Declared, not inferred: every way it can be wrong, with its
 // exact message.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -56,15 +56,19 @@ const NESTED = {
 
 /** One project per case: name → files under its patterns folder. */
 const PROJECTS: Record<string, Record<string, string>> = {
-  full: { "partials/base/base.hbs": "<div></div>", "partials/base/base.schema.json": JSON.stringify(FULL) },
-  optional: { "partials/base/base.hbs": "<div></div>", "partials/base/base.schema.json": JSON.stringify({ properties: FULL.properties }) },
-  noSchema: { "partials/base/base.hbs": "<div></div>" },
-  noSite: { "partials/base/base.hbs": "<div></div>", "partials/base/base.schema.json": JSON.stringify({ properties: { other: { type: "string" } } }) },
-  broken: { "partials/base/base.hbs": "<div></div>", "partials/base/base.schema.json": "{ not json" },
+  full: { "partials/document/document.hbs": "<div></div>", "partials/document/document.schema.json": JSON.stringify(FULL) },
+  optional: { "partials/document/document.hbs": "<div></div>", "partials/document/document.schema.json": JSON.stringify({ properties: FULL.properties }) },
+  noSchema: { "partials/document/document.hbs": "<div></div>" },
+  noSite: { "partials/document/document.hbs": "<div></div>", "partials/document/document.schema.json": JSON.stringify({ properties: { other: { type: "string" } } }) },
+  broken: { "partials/document/document.hbs": "<div></div>", "partials/document/document.schema.json": "{ not json" },
   noBase: { "layouts/page/page.hbs": "<main></main>" },
-  nested: { "partials/base/base.hbs": "<div></div>", "partials/base/base.schema.json": JSON.stringify(NESTED) },
+  // The frame by its name before 1.0, alone, and beside the new one.
+  oldName: { "partials/base/base.hbs": "<div></div>", "partials/base/base.schema.json": JSON.stringify(FULL) },
+  bothNames: { "partials/base/base.hbs": "<div></div>", "partials/document/document.hbs": "<div></div>",
+    "partials/document/document.schema.json": JSON.stringify(FULL) },
+  nested: { "partials/document/document.hbs": "<div></div>", "partials/document/document.schema.json": JSON.stringify(NESTED) },
   // A skin that lists one navigation by name, beside a value of its own.
-  navs: { "partials/base/base.hbs": "<div></div>", "partials/base/base.schema.json": JSON.stringify({ properties: { site: { type: "object", properties: {
+  navs: { "partials/document/document.hbs": "<div></div>", "partials/document/document.schema.json": JSON.stringify({ properties: { site: { type: "object", properties: {
     title: { type: "string" }, navigations: { type: "object", properties: { footer: { description: "At the foot of every page" } } },
   } } } }) },
 };
@@ -83,7 +87,7 @@ beforeAll(async () => {
 
 afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: true }); });
 
-describe("checkSite — values partials/base declares", () => {
+describe("checkSite — values partials/document declares", () => {
   it("passes declared values through as they are", async () => {
     const site = { title: "Docs", version: 2, theme: "dark", year: 2026, links: ["a", "b"] };
     expect(vp(await checkSite(site, maps.full))).toEqual({ values: site, problems: [] });
@@ -111,11 +115,22 @@ describe("checkSite — values partials/base declares", () => {
     expect(vp(await checkSite({ titel: "Docs", colour: "red" }, maps.full))).toEqual({
       values: {},
       problems: [
-        `site.globals.titel is not declared by partials/base: did you mean "title"?`,
-        "site.globals.colour is not declared by partials/base",
-        "site.globals.title is required by partials/base",
+        `site.globals.titel is not declared by partials/document: did you mean "title"?`,
+        "site.globals.colour is not declared by partials/document",
+        "site.globals.title is required by partials/document",
       ],
     });
+  });
+});
+
+describe("checkSite — partials/base, the frame's name before 1.0", () => {
+  it("fails a project that has it and no partials/document, with or without site values", async () => {
+    expect(vp(await checkSite({ title: "Docs" }, maps.oldName))).toEqual({ values: {}, problems: ["partials/base is now partials/document: rename the file"] });
+    expect((await checkSite(undefined, maps.oldName)).problems).toEqual(["partials/base is now partials/document: rename the file"]);
+  });
+
+  it("is only a component beside partials/document, which declares the site", async () => {
+    expect(vp(await checkSite({ title: "Docs" }, maps.bothNames))).toEqual({ values: { title: "Docs" }, problems: [] });
   });
 });
 
@@ -128,11 +143,11 @@ describe("checkSite — inside objects and lists", () => {
 
   it("refuses a nested key it does not declare, suggesting the one probably meant", async () => {
     expect(await check({ home: { pgae: "/", label: "Home" } }))
-      .toEqual([`site.globals.home.pgae is not declared by partials/base: did you mean "page"?`]);
+      .toEqual([`site.globals.home.pgae is not declared by partials/document: did you mean "page"?`]);
   });
 
   it("requires a nested key the schema requires", async () => {
-    expect(await check({ home: { page: "/" } })).toEqual(["site.globals.home.label is required by partials/base"]);
+    expect(await check({ home: { page: "/" } })).toEqual(["site.globals.home.label is required by partials/document"]);
   });
 
   it("checks every item of a list, with its index", async () => {
@@ -149,11 +164,11 @@ describe("checkSite — inside objects and lists", () => {
       values: {},
       problems: [
         "site.globals.home.page must be text (got 5)",
-        "site.globals.home.label is required by partials/base",
+        "site.globals.home.label is required by partials/document",
         "site.globals.links[0].label must be text (got 2)",
-        `site.globals.links[1].lable is not declared by partials/base: did you mean "label"?`,
+        `site.globals.links[1].lable is not declared by partials/document: did you mean "label"?`,
         "site.globals.meta.note must be text (got 1)",
-        "site.globals.titel is not declared by partials/base",
+        "site.globals.titel is not declared by partials/document",
       ],
     });
   });
@@ -161,7 +176,7 @@ describe("checkSite — inside objects and lists", () => {
   it("passes nested values through as they are, and takes an object that declares nothing inside as closed", async () => {
     const site = { home: { page: "/", label: "Home" }, links: [{ label: "A", href: "/a" }], tags: ["b"], meta: { note: "n" }, social: {} };
     expect(vp(await checkSite(site, maps.nested))).toEqual({ values: site, problems: [] });
-    expect(await check({ social: { x: "@pd" } })).toEqual(["site.globals.social.x is not declared by partials/base"]);
+    expect(await check({ social: { x: "@pd" } })).toEqual(["site.globals.social.x is not declared by partials/document"]);
   });
 });
 
@@ -177,7 +192,7 @@ describe("checkSite — navigations", () => {
     expect((await checkSite({ title: 3, navigations: { footer: [{ page: 5 }], legal: [] } }, maps.navs!, PAGES)).problems).toEqual([
       "site.globals.title must be text (got 3)",
       `site.globals.navigations.footer[0].page must be the path of a page in the pages folder, such as "about.md" (got 5)`,
-      `site.globals.navigations.legal is not a navigation partials/base lists (it lists "footer")`,
+      `site.globals.navigations.legal is not a navigation partials/document lists (it lists "footer")`,
     ]);
   });
 
@@ -187,15 +202,15 @@ describe("checkSite — navigations", () => {
 });
 
 describe("checkSite — when there is nothing to check against", () => {
-  it("requires site.globals when partials/base requires a site", async () => {
-    expect(vp(await checkSite(undefined, maps.full))).toEqual({ values: {}, problems: ["site.globals is required by partials/base"] });
+  it("requires site.globals when partials/document requires a site", async () => {
+    expect(vp(await checkSite(undefined, maps.full))).toEqual({ values: {}, problems: ["site.globals is required by partials/document"] });
     expect(vp(await checkSite(undefined, maps.optional))).toEqual({ values: {}, problems: [] });
   });
 
   it("refuses a site that nothing declares", async () => {
-    expect((await checkSite({ title: "Docs" }, maps.noSchema)).problems).toEqual(["site.globals is set, but partials/base declares no site, so no layout can use it"]);
-    expect((await checkSite({ title: "Docs" }, maps.noSite)).problems).toEqual(["site.globals is set, but partials/base declares no site, so no layout can use it"]);
-    expect((await checkSite({ title: "Docs" }, maps.noBase)).problems).toEqual(["site.globals is set, but there is no partials/base to declare what it holds"]);
+    expect((await checkSite({ title: "Docs" }, maps.noSchema)).problems).toEqual(["site.globals is set, but partials/document declares no site, so no layout can use it"]);
+    expect((await checkSite({ title: "Docs" }, maps.noSite)).problems).toEqual(["site.globals is set, but partials/document declares no site, so no layout can use it"]);
+    expect((await checkSite({ title: "Docs" }, maps.noBase)).problems).toEqual(["site.globals is set, but there is no partials/document to declare what it holds"]);
   });
 
   it("is fine with no site where none is declared", async () => {
@@ -205,15 +220,15 @@ describe("checkSite — when there is nothing to check against", () => {
   it("reports a schema it cannot read", async () => {
     const r = await checkSite({ title: "Docs" }, maps.broken);
     expect(r.problems).toHaveLength(1);
-    expect(r.problems[0]).toMatch(/^the schema of partials\/base cannot be read: /);
+    expect(r.problems[0]).toMatch(/^the schema of partials\/document cannot be read: /);
   });
 });
 
 describe("checkSite — the storefront bench", () => {
-  it("accepts the bench's site against its partials/base", async () => {
+  it("accepts the bench's site against its partials/document", async () => {
     const bench = fileURLToPath(new URL("../../../storefront-bench/", import.meta.url));
     const map = (await buildDiscoveryMap(join(bench, "src", "patterns"))).discoveryMap;
-    const site = validateConfig(benchConfig, "storefront-bench").storefront?.site;
+    const site = validateConfig(benchConfig, "storefront-bench").site?.globals;
     const pages = new Set([...(await readPages(join(bench, "pages"))).files.values()].map(f => f.path));
     const r = await checkSite(site, map, pages);
     expect(vp(r)).toEqual({

@@ -28,10 +28,10 @@ async function copy(): Promise<string> {
   await writeImages(dir);
   return dir;
 }
-type Site = NonNullable<PatternDumpConfig["storefront"]>;
+type Site = NonNullable<PatternDumpConfig["site"]>;
 const config = (over: Partial<Site> = {}): PatternDumpConfig => {
   const cfg = validateConfig(benchConfig, "test");
-  return { ...cfg, storefront: { ...cfg.storefront!, ...over } };
+  return { ...cfg, site: { ...cfg.site!, ...over } };
 };
 const serve = (dir: string, cfg = config()) =>
   startDevServer(cfg, join(dir, "site"), { port: 0, wsPort: 0, live: true, today: "2026-11-25" });

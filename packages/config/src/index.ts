@@ -2,7 +2,7 @@
 // Load and validate pattern-dump.config (.ts/.json, TS wins). Shared config types.
 import type { ShellBrandConfig, SwatchSlots, ThemeSwitch } from "@pattern-dump/contracts";
 export type { ShellBrandConfig, SwatchSlots, ThemeSwitch };
-export { ConfigError, configProblems, configWarnings, KIOSK_SLUG, legacyKeys, sameHostWorkbenchPath, storefrontBasePath, suggest, validateConfig, withSourceDefaults } from "./validate.js";
+export { ConfigError, configProblems, KIOSK_SLUG, sameHostWorkbenchPath, storefrontBasePath, suggest, validateConfig, withSourceDefaults } from "./validate.js";
 export { withOwnManifest } from "./own-manifest.js";
 
 export interface AssetsConfig {
@@ -208,8 +208,8 @@ export interface PatternDumpConfig {
    * client that doesn't resolve `*.localhost`.
    */
   mcp?: { host?: string };
-  /** The storefront: a website of real HTML pages, written from markdown, beside the workbench. */
-  storefront?: StorefrontConfig;
+  /** The website: real HTML pages, written from markdown, beside the workbench. */
+  site?: SiteConfig;
 }
 
 /** How responsive image variants are encoded. */
@@ -227,11 +227,8 @@ export type SiteDates = Pick<Intl.DateTimeFormatOptions, (typeof DATE_OPTIONS)[n
  *  not among them (a page's date is a day). */
 export const DATE_OPTIONS = ["dateStyle", "weekday", "era", "year", "month", "day", "calendar", "numberingSystem"] as const;
 
-/**
- * @deprecated Use SiteConfig. Removed in 1.0. The shape of `storefront`, the old name of `site`: the values every page
- * shares are its `site`, where SiteConfig has `globals`.
- */
-export interface StorefrontConfig {
+/** The website (`site`): its pages, where they are written and served, and the values every page shares. */
+export interface SiteConfig {
   /** Folder of the pages, relative to the root. `index.md` is `/`, `guides/setup.md` is `/guides/setup/`.
    *  `pagesDir`, `patternsDir` and `outDir` are three separate folders: none is another, and none is inside
    *  another. */
@@ -294,13 +291,13 @@ export interface StorefrontConfig {
   /**
    * Values every page of the site shares, such as its title or the line in its footer. Every layout gets
    * them as `site`; a page cannot set them. Which keys there are, and their types, is what the `site`
-   * property of `partials/base`'s schema declares: they are checked against it, not inferred.
+   * property of `partials/document`'s schema declares: they are checked against it, not inferred.
    *
    * One key is Pattern Dump's: `navigations`, named lists of links (a footer's, a sidebar's), each entry a
    * page, an external link or a group, nested to any depth. Their shape is fixed (SiteNavEntry) and
    * checked by Pattern Dump; the skin's schema only lists the names it uses.
    */
-  site?: Record<string, unknown> & { navigations?: Record<string, SiteNavEntry[]> };
+  globals?: Record<string, unknown> & { navigations?: Record<string, SiteNavEntry[]> };
   /**
    * The categories a page can be in (its `categories:`), by key: the only values a page may name, so a typo fails the
    * build. Independent of the folders, so a page changes category without changing its URL. A key is lowercase
@@ -470,40 +467,13 @@ export type SiteNavEntry =
   | { href: string; label: string }
   | { label: string; children: SiteNavEntry[] };
 
-/** @deprecated Use SiteChecks. Removed in 1.0. */
-export type StorefrontChecks = SiteChecks;
-/** @deprecated Use SiteTermPages. Removed in 1.0. */
-export type StorefrontTermPages = SiteTermPages;
-/** @deprecated Use SiteTag. Removed in 1.0. */
-export type StorefrontTag = SiteTag;
-/** @deprecated Use SiteCategory. Removed in 1.0. */
-export type StorefrontCategory = SiteCategory;
-/** @deprecated Use SiteNavEntry. Removed in 1.0. */
-export type StorefrontNavEntry = SiteNavEntry;
-
 /**
  * What a project writes: the config, where `sourceDir`, `patternsDir` and `styles` may be left out (a site whose
  * patterns and styles all come from pattern packages has none of its own). `validateConfig` fills them in
  * (`withSourceDefaults`), so everything that reads a loaded config gets all three.
  */
-export type PatternDumpConfigInput = Omit<PatternDumpConfig, "sourceDir" | "patternsDir" | "styles" | "storefront">
-  & Partial<Pick<PatternDumpConfig, "sourceDir" | "patternsDir" | "styles">>
-  & {
-    /** The website: real HTML pages, written from markdown, beside the workbench. */
-    site?: SiteConfig;
-    /** @deprecated The old name of `site` (before 0.8.0), with `site.globals` as `site`. Still loaded until 1.0,
-     *  with a warning per key; both at once is a problem. */
-    storefront?: StorefrontConfig;
-  };
-
-/** The website as a config writes it (`site`), with the values every page shares as
- *  `globals`. Layouts read them as `site`, as before. */
-export type SiteConfig = Omit<StorefrontConfig, "site"> & {
-  /** Values every page of the site shares, such as its title or the line in its footer; every layout gets them as
-   *  `site`. Checked against the `site` property of `partials/base`'s schema. `navigations` is Pattern Dump's:
-   *  named lists of links (SiteNavEntry). */
-  globals?: StorefrontConfig["site"];
-};
+export type PatternDumpConfigInput = Omit<PatternDumpConfig, "sourceDir" | "patternsDir" | "styles">
+  & Partial<Pick<PatternDumpConfig, "sourceDir" | "patternsDir" | "styles">>;
 
 /**
  * Type checking for a config file; the object is returned unchanged. It fills in no defaults: what the config leaves

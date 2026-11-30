@@ -19,7 +19,7 @@ beforeAll(async () => {
   tmp = await mkdtemp(join(tmpdir(), "pd-package-bench-build-"));
   roots.workbench = join(tmp, "workbench");
   roots.storefront = join(tmp, "storefront");
-  const config = validateConfig({ ...benchConfig, storefront: { ...benchConfig.storefront!, outDir: roots.storefront } }, "package-bench");
+  const config = validateConfig({ ...benchConfig, site: { ...benchConfig.site!, outDir: roots.storefront } }, "package-bench");
   await buildStaticSite(config, bench, { outDir: roots.workbench, pdVersion: "0.0.0-test" });
 }, 120_000);
 afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: true }); });

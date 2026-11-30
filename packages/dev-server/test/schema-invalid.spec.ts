@@ -26,7 +26,7 @@ const base = {
   styles: { strategy: "parallel" as const, dir: "./src/styles" },
 };
 const withSite = validateConfig(defineConfig({
-  ...base, storefront: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/" },
+  ...base, site: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/" },
 }), "site");
 const workbenchOnly = validateConfig(defineConfig(base), "ds");
 

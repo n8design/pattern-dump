@@ -32,7 +32,7 @@ async function project(pages: Record<string, string>): Promise<string> {
 }
 const config = () => validateConfig(defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
-  storefront: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://wb.test/", url: "https://site.test/" },
+  site: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://wb.test/", url: "https://site.test/" },
 }), "test");
 
 const TODAY = "2026-11-15";

@@ -845,6 +845,14 @@ async function patchStyles(filePath: string): Promise<boolean> {
   // treat the changed file itself as the entry point so "add" events work.
   const effectiveFiles = recompiledFiles.length > 0 ? recompiledFiles : [resolve(filePath)];
 
+  // Every file of this save failed to compile: nothing is patched and nothing is said to be updated. The
+  // preview keeps its last good CSS; the error is already on the Console. When only some failed (a partial
+  // that several stylesheets load), the ones that compiled are patched below and the others named after them.
+  if (recompiledFiles.length === 0 && compileErrors.length > 0) {
+    notUpdated(compileErrors.map(e => e.file));
+    return false;
+  }
+
   // A recompiled file that maps to no component (a `styles.entry` bundle, or the file importing an
   // edited base partial) can change any component's CSS and the base layer, which the per-component
   // recompute below cannot see. So can an edit to a file documentBase lists, whose rules are base-layer
@@ -901,7 +909,13 @@ async function patchStyles(filePath: string): Promise<boolean> {
   const orderedHrefs = await closureHrefs(discovery, timestamp);
   for (const m of pending) hmr.push({ ...m, orderedHrefs });
   changed("sass", `CSS updated (recompiled: ${effectiveFiles.map(f => basename(f)).join(", ")})`);
+  if (compileErrors.length > 0) notUpdated(compileErrors.map(e => e.file));
   return false;
+}
+
+/** A save with a compile error: the last good CSS stays, and the terminal says so. */
+function notUpdated(files: string[]): void {
+  say("sass", `CSS not updated: compile errors (recompiled: ${files.map(f => basename(f)).join(", ")})`, "warn");
 }
 
 // The full-restyle path: the same buildAllStyleData pass as boot and the routes' lazy rebuild, then
@@ -916,7 +930,7 @@ async function restyleAll(
   // A file that failed to compile is skipped by buildAllStyleData, which with one entry bundle would
   // empty every component's CSS. Keep the last good CSS on screen; the error is already on the Console.
   if (hadCompileErrors) {
-    say("sass", `CSS not updated: compile errors (recompiled: ${names})`, "warn");
+    notUpdated(files);
     return false;
   }
   // A request's full build in flight started before this change: it is never installed over this one.
@@ -1093,7 +1107,7 @@ async function handleConfig(filePath: string): Promise<boolean> {
     return true;
   }
   runningConfig = next;
-  site.replace(next.storefront?.site);
+  site.replace(next.site?.globals);
   hmr.push({ type: "page-changed", route: null });
   changed("reload", `Config changed: ${name}, site.globals → page-changed (every page)`);
   return true;

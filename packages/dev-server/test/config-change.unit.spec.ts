@@ -8,10 +8,10 @@ const base = (): PatternDumpConfig => ({
   patternsDir: "./src/patterns",
   outDir: "./.out",
   styles: { strategy: "parallel", dir: "./src/styles" },
-  storefront: {
+  site: {
     pagesDir: "./pages",
     outDir: "./.out/storefront",
-    site: { title: "Site", footer: "Old footer", links: { home: "/" } },
+    globals: { title: "Site", footer: "Old footer", links: { home: "/" } },
   },
 });
 
@@ -22,25 +22,25 @@ describe("classifyConfigChange", () => {
 
   it("is none when only key order differs, at any level", () => {
     const next = base();
-    next.storefront = { site: { links: { home: "/" }, footer: "Old footer", title: "Site" }, outDir: "./.out/storefront", pagesDir: "./pages" };
+    next.site = { globals: { links: { home: "/" }, footer: "Old footer", title: "Site" }, outDir: "./.out/storefront", pagesDir: "./pages" };
     expect(classifyConfigChange(base(), next)).toBe("none");
   });
 
   it("is site when only a site.globals value differs", () => {
     const next = base();
-    next.storefront!.site = { ...next.storefront!.site, footer: "New footer" };
+    next.site!.globals = { ...next.site!.globals, footer: "New footer" };
     expect(classifyConfigChange(base(), next)).toBe("site");
   });
 
   it("is site when a nested site.globals value differs", () => {
     const next = base();
-    next.storefront!.site = { ...next.storefront!.site, links: { home: "/start/" } };
+    next.site!.globals = { ...next.site!.globals, links: { home: "/start/" } };
     expect(classifyConfigChange(base(), next)).toBe("site");
   });
 
   it("is site when site.globals is added or removed", () => {
     const without = base();
-    delete without.storefront!.site;
+    delete without.site!.globals;
     expect(classifyConfigChange(without, base())).toBe("site");
     expect(classifyConfigChange(base(), without)).toBe("site");
   });
@@ -53,20 +53,20 @@ describe("classifyConfigChange", () => {
 
   it("is other when another storefront key differs", () => {
     const next = base();
-    next.storefront!.pagesDir = "./content";
+    next.site!.pagesDir = "./content";
     expect(classifyConfigChange(base(), next)).toBe("other");
   });
 
   it("is other when site.globals and something else both differ", () => {
     const next = base();
     next.outDir = "./.out2";
-    next.storefront!.site = { ...next.storefront!.site, footer: "New footer" };
+    next.site!.globals = { ...next.site!.globals, footer: "New footer" };
     expect(classifyConfigChange(base(), next)).toBe("other");
   });
 
   it("is other when the storefront is added or removed", () => {
     const without = base();
-    delete without.storefront;
+    delete without.site;
     expect(classifyConfigChange(without, base())).toBe("other");
     expect(classifyConfigChange(base(), without)).toBe("other");
   });

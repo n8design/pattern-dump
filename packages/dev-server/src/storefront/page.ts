@@ -559,7 +559,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const site = await checkSite(a.site, a.discoveryMap, paths.pages, { folders: paths.folders, leftOut: model.drafts });
   siteWide = site.problems;
   problems.push(...site.problems);
-  // The social image component, like partials/base: a problem with it is every page's.
+  // The social image component, like partials/document: a problem with it is every page's.
   if (a.socialComponent !== undefined) {
     const social = await checkSocialComponent(a.socialComponent, a.discoveryMap);
     siteWide = [...siteWide, ...social];

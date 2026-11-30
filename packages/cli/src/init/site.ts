@@ -1,4 +1,4 @@
-// `pd init --site <package or folder>`: which style guide a content-only website uses, and how its package.json
+// `pd init --styleguide <package or folder>`: which style guide a content-only website uses, and how its package.json
 // depends on it. A folder is read here (its package.json names the package); an npm name is taken as given, and
 // checked once it is installed (run.ts, then core's checkSitePages).
 
@@ -32,7 +32,7 @@ export async function resolveSitePackage(input: string, cwd: string, target: str
   // A folder that holds a package.json is that folder, even when its name could be a package's.
   if (pathLike(given) || existsSync(join(dir, "package.json"))) {
     if (!existsSync(join(dir, "package.json"))) {
-      return { ok: false, reason: `${given} has no package.json: --site takes a style guide's npm name, or the folder of one` };
+      return { ok: false, reason: `${given} has no package.json: --styleguide takes a style guide's npm name, or the folder of one` };
     }
     if (resolve(dir) === resolve(target)) {
       return { ok: false, reason: `${given} is the folder the site would be written to: give the style guide's own folder` };

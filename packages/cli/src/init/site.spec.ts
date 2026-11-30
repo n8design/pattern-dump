@@ -1,4 +1,4 @@
-// Which style guide `pd init --site` names: a folder (read for its package name) or an npm name, with a range or not.
+// Which style guide `pd init --styleguide` names: a folder (read for its package name) or an npm name, with a range or not.
 import { afterEach, describe, expect, it } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -73,7 +73,7 @@ describe("resolveSitePackage", () => {
     root = await mkdtemp(join(tmpdir(), "pd-site-"));
     await save(join(root, "noname", "package.json"), "{}");
     expect(await resolveSitePackage("./missing", root, join(root, "site"))).toEqual({ ok: false,
-      reason: "./missing has no package.json: --site takes a style guide's npm name, or the folder of one" });
+      reason: "./missing has no package.json: --styleguide takes a style guide's npm name, or the folder of one" });
     expect(await resolveSitePackage("./noname", root, join(root, "site"))).toMatchObject({ ok: false, reason: expect.stringContaining(`has no package name`) });
     expect(await resolveSitePackage("./noname", root, join(root, "noname"))).toMatchObject({ ok: false, reason: expect.stringContaining("is the folder the site would be written to") });
   });

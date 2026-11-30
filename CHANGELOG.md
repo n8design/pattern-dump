@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Upgrading to 1.0
+
+Each old name fails with a message naming the new one; see [Upgrading to 1.0](docs/guide/upgrade.md).
+
+- **The config key `storefront` is now `site`, and `storefront.site` is now `site.globals`.**
+- **The `Storefront*` config types are now `Site*`: `StorefrontConfig` is `SiteConfig`.**
+  `PatternDumpConfig` carries the website under `site`, as the config file writes it.
+- **`pd init --storefront` is now `--with-site`, and `--no-storefront` is now `--without-site`.**
+- **`pd init --site <package>` is now `pd init --styleguide <package>`.**
+- **The page frame `partials/base` is now `partials/document`.** Layouts fill `partials-document`.
+
 ### Upgrading from 0.10.1
 
 - **A script that waits for `[dev-server]` lines must wait for the new labels.** `Ready in` is now `[pd] Ready in`.
@@ -62,7 +73,7 @@
 - **The examples' themes are the design system's only, never a skin package's.**
 - **The examples' theme control is a radio group, each theme with its name and its swatch.**
 - **The component navigation's filters are kept across visits, like the workbench's.**
-- **The starter's page furniture moved out of the base layer into its `partials/base` stylesheet.**
+- **The starter's page furniture moved out of the base layer into its `partials/document` stylesheet.**
 
 - **`pd dev` labels each line by its source, such as `[sass]` or `[components]`, not `[dev-server]`.** Four labels
   and `error:` and `warning:` are coloured where Node gives colour; see [What `pd dev` prints](docs/guide/cli.md#what-pd-dev-prints).
@@ -98,6 +109,10 @@
   declared nowhere no longer stay listed until a reload.
 - **A file saved right after `pd dev` prints `Ready in` is now always seen.** The line came before the watcher
   had started.
+- **`pd dev` no longer says `CSS updated` when a stylesheet fails to compile.** It prints the error and `CSS not
+  updated`, and the preview keeps the last good CSS.
+- **A stylesheet created while `pd dev` runs now shows its compile errors.** Until a restart, a broken new file
+  showed no error and was reported as `CSS updated`.
 
 ## 0.10.1 (2026-11-26)
 

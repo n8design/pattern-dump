@@ -52,10 +52,6 @@ $measure: 44rem;
 .component-body h3 { margin-block: tokens.$space-lg tokens.$space-sm; }
 .component-body > section > :is(p, ul) { max-inline-size: $measure; }
 :target { scroll-margin-block-start: tokens.$space-lg; }
-// A code block in a component's documentation scrolls in its own box, so a long line never widens the page.
-.component-page pre { max-inline-size: 100%; overflow-x: auto; }
-// Inline code (a class, a value of the sample data) breaks anywhere rather than widen the page.
-.component-page :not(pre) > code { overflow-wrap: anywhere; }
 
 @container component-layout (width >= 76em) {
   .component-page { grid-template-columns: minmax(0, 1fr) 12rem; }

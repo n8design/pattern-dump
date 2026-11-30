@@ -24,8 +24,8 @@ test.afterEach(async () => {
 
 test("a layout's sample page data is never shown on a page, and is no problem", async ({ page }) => {
   await put("src/patterns/layouts/zz-leak/zz-leak.hbs",
-    `{{#> partials-base }}\n<article class="zz-leak"><h1>{{title}}</h1>{{{body}}}`
-    + `<p class="zz-leak-out">{{page.foo}} {{page.prev.extra}}</p></article>\n{{/partials-base}}\n`);
+    `{{#> partials-document }}\n<article class="zz-leak"><h1>{{title}}</h1>{{{body}}}`
+    + `<p class="zz-leak-out">{{page.foo}} {{page.prev.extra}}</p></article>\n{{/partials-document}}\n`);
   await put("src/patterns/layouts/zz-leak/zz-leak.schema.json", JSON.stringify({
     type: "object", required: ["title"],
     properties: { title: { type: "string" }, page: { type: "object", properties: { prev: { type: "object" } } } },

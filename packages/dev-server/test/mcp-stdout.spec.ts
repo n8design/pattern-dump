@@ -72,7 +72,7 @@ describe("pd mcp's stdout", () => {
     const before = stderr.length;
     await save(join(root, "src/styles/01-atoms/broken.scss"), `.broken { color: ;\n`);
     await until(() => stderr.includes("Component changed") && stderr.includes("CSS updated"), "the reload lines of both saves");
-    await until(() => stderr.slice(before).includes("recompiled: broken.scss"), "the line about broken.scss");
+    await until(() => stderr.slice(before).includes("[sass] error: broken.scss: Expected expression."), "the error line of broken.scss");
 
     // A tool call after the saves: its answer is on stdout too.
     send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "contract", arguments: { id: "atoms/button" } } });

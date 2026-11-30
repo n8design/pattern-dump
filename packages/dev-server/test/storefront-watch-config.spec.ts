@@ -60,7 +60,7 @@ afterAll(async () => {
 });
 
 const withSite = (site: Record<string, unknown>): PatternDumpConfig =>
-  ({ ...original, storefront: { ...original.storefront!, site: { ...original.storefront!.site, ...site } } });
+  ({ ...original, site: { ...original.site!, globals: { ...original.site!.globals, ...site } } });
 const reloads = (messages: string[]) => messages.filter(m => m.startsWith(`{"type":"page-changed"`));
 const errors = (messages: string[]) => messages.filter(m => m.startsWith(`{"type":"error"`)).map(m => (JSON.parse(m) as { message: string }).message);
 

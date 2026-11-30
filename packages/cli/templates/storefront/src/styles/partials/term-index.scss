@@ -1,4 +1,4 @@
 @use "../base/tokens";
 
-// The index of tags or categories: its title, as every page's (partials/base).
+// The index of tags or categories: its title, as every page's (partials/document).
 .term-index-title { margin-block: 0 tokens.$space-sm; line-height: 1.2; }

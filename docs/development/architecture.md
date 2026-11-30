@@ -64,7 +64,7 @@ second writer:
 - **Pages** (`pages.ts`) are read from `storefront.pagesDir`: routes, the navigation and the page files.
 - **Frontmatter** is read with the strict mode of the one frontmatter reader and checked against the
   layout's declared schema (`frontmatter-contract.ts`, `declared-values.ts`); `site.ts` checks
-  `storefront.site` against `partials/base`'s schema, and `sample-data.ts` keeps layout samples off pages.
+  `site.globals` against `partials/document`'s schema, and `sample-data.ts` keeps layout samples off pages.
 - **Assembly** (`page.ts`) renders the page's markdown with `renderDoc` in frame mode, then the layout
   through `render()`. The `<head>` (`page-head.ts`) uses `document-layers.ts`, the same stylesheet
   layering as preview documents. The height fitter is `contracts`' `createHeightFitter`, inlined.
