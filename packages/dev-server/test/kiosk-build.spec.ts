@@ -25,12 +25,13 @@ const FILES: Record<string, string> = {
   "src/patterns/layouts/component/component.hbs":
     `<nav aria-label="Components"><ul>{{#each page.components}}<li><a href="{{route}}">{{title}}</a><ul>{{#each components}}`
     + `<li><a href="{{route}}" data-status="{{status}}"{{#if current}} aria-current="page"{{/if}}>{{title}}</a></li>{{/each}}</ul></li>{{/each}}</ul></nav>`
+    + `<ul class="skin-themes">{{#each page.themes}}<li data-default="{{default}}">{{name}}:{{#each swatch}} {{this}}{{/each}}</li>{{/each}}</ul>`
     + `<main>{{{body}}}</main>`,
-  "src/patterns/layouts/component/component.schema.json": LAYOUT_SCHEMA(["components"]),
+  "src/patterns/layouts/component/component.schema.json": LAYOUT_SCHEMA(["components", "themes"]),
   "src/patterns/layouts/components/components.hbs": `<main>{{{body}}}</main>`,
   "src/patterns/layouts/components/components.schema.json": LAYOUT_SCHEMA(),
-  "themes/light.theme.scss": `[data-theme="light"] { --color-text: black; }`,
-  "themes/dark.theme.scss": `[data-theme="dark"] { --color-text: white; }`,
+  "themes/light.theme.scss": `[data-theme="light"] { --color-text: black; --bodyBackground: #fff; }`,
+  "themes/dark.theme.scss": `[data-theme="dark"] { --color-text: white; --bodyBackground: #111; }`,
   "src/styles/atoms/button.scss": `.button { color: var(--color-text); padding: var(--button-pad, 1rem); }`,
 
   "src/patterns/atoms/index.md": md({ title: "Atoms", kiosk: "true" }),
@@ -189,6 +190,11 @@ describe("component pages in pd build", () => {
     expect(html).toMatch(/<label class="component-theme-option"><input type="radio" name="component-theme" value="light" checked> <span class="component-theme-swatch" aria-hidden="true">.*?<\/span> <span class="component-theme-name">light<\/span><\/label>/);
     expect(html).toContain(`<input type="radio" name="component-theme" value="dark">`);
     expect(html).toContain(`pd-component-theme`);
+  });
+
+  it("gives the layout the examples' themes as data: each with its swatch, the default marked", async () => {
+    const html = await out("components/button");
+    expect(html).toContain(`<ul class="skin-themes"><li data-default="false">dark: #111</li><li data-default="true">light: #fff</li></ul>`);
   });
 
   it("puts the pages in the sitemap, and writes the previews they show", async () => {

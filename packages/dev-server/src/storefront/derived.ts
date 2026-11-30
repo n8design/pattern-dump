@@ -54,6 +54,9 @@ export interface DerivedPage {
   /** A component page or their overview (kiosk/): the component navigation, each group with its pages, each page with
    *  its status (for `data-status`) and whether it is this one; null on any other page. */
   components: ComponentNavGroup[] | null;
+  /** A component page (kiosk/): the themes its examples are offered, each with its swatch colours and whether it is the
+   *  default, for a skin that shows them in a pattern of its own; null on any other page. */
+  themes: Array<{ name: string; swatch: string[]; default: boolean }> | null;
 }
 
 /** One group of the component navigation (page.components). */
@@ -105,11 +108,12 @@ export const PAGE_SHAPE: { fields: Record<keyof DerivedPage, Shape> } = {
     listing: "value",
     regions: { map: "value" },
     components: { items: { fields: { title: "value", route: "value", components: { items: { fields: { title: "value", route: "value", status: "value", current: "value" } } } } } },
+    themes: { items: { fields: { name: "value", swatch: { items: "value" }, default: "value" } } },
   },
 };
 
 /** The sub-keys of `page` Pattern Dump fills today. Each later step adds the keys it derives. */
-export const FILLED: readonly (keyof DerivedPage)[] = ["headings", "section", "breadcrumbs", "prev", "next", "created", "createdText", "updated", "updatedText", "children", "date", "dateText", "tags", "categories", "term", "terms", "listing", "regions", "components"];
+export const FILLED: readonly (keyof DerivedPage)[] = ["headings", "section", "breadcrumbs", "prev", "next", "created", "createdText", "updated", "updatedText", "children", "date", "dateText", "tags", "categories", "term", "terms", "listing", "regions", "components", "themes"];
 
 /** Sub-keys Pattern Dump filled once and no longer does, with what to declare instead. */
 export const RETIRED: Readonly<Record<string, string>> = {

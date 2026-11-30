@@ -595,13 +595,14 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   /** The components the page's pd- tags placed (the last rendering of its body). */
   const placedIds = new Set<string>();
   const kioskNotes: string[] = [];
+  // A component page's examples' themes (kiosk/example-themes.ts): its control, and page.themes for the layout.
+  const offered: ExampleThemes | undefined = !componentPage?.component || !a.kiosk || !a.themes ? undefined
+    : a.kiosk.themesOf ? await a.kiosk.themesOf(componentPage.component.id, checked.layoutId)
+    : a.kiosk.defaultTheme !== undefined ? { names: [...a.themes.names], default: a.kiosk.defaultTheme } : undefined;
   const renderBody = async (takenIds: string[] = []) => {
     if (componentPage && a.kiosk && model.components) {
       const docProblems: string[] = [];
       const k = a.kiosk;
-      const offered = a.themes && componentPage.component && k.themesOf
-        ? await k.themesOf(componentPage.component.id, checked.layoutId)
-        : a.themes && k.defaultTheme !== undefined ? { names: [...a.themes.names], default: k.defaultTheme } : undefined;
       const r = await kioskBody(componentPage, model.components, {
         discoveryMap: a.discoveryMap, handleMap: a.handleMap, patternDirs: k.patternDirs, graph: k.graph,
         ...(a.workbenchUrl !== undefined ? { workbenchUrl: a.workbenchUrl } : {}),
@@ -711,7 +712,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   }
   // A listing's entries, and the page's own date and tags (collections.ts), for a layout that shows them.
   const listing: { children?: Entry[]; date?: string | null; dateText?: string | null; updated?: string | null; updatedText?: string | null; tags?: Term[]; categories?: Category[]; listing?: string | null;
-    term?: GeneratedPage["term"] | null; terms?: GeneratedPage["terms"] | null; components?: DerivedPage["components"] } = {};
+    term?: GeneratedPage["term"] | null; terms?: GeneratedPage["terms"] | null; components?: DerivedPage["components"]; themes?: DerivedPage["themes"] } = {};
   // The layout's card for them (x-pd-card on page.children): every page of the listing is checked against it.
   const layoutCard = cardOf(layoutSchema?.properties?.["page"]?.properties?.["children"]);
   if (declares("children")) {
@@ -787,6 +788,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   if (declares("term")) listing.term = generated?.term ?? null;
   if (declares("terms")) listing.terms = generated?.terms ?? null;
   if (declares("components")) listing.components = componentPage && model.components ? kioskNav(model.components, route) : null;
+  // The examples' themes as data, for a skin that shows them in a pattern of its own: each `{ name, swatch, default }`.
+  if (declares("themes")) listing.themes = offered ? offered.names.map(name => ({ name, swatch: [...(offered.swatches?.[name] ?? [])], default: name === offered.default })) : null;
   // The collections the skin lists (site.collections), on every page.
   const collections = site.collections.length ? await resolveCollections(site.collections, model, { dates: a.dates, mode, dateFormat }) : undefined;
   if (collections) {

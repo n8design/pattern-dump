@@ -575,6 +575,7 @@ keys below, at any depth.
 | `terms` | On the index of the tags or the categories: every one with a page, by label, each as `term`, else `null` |
 | `listing` | On a folder's `index.md`: the folder's pages rendered through the view its `view:` names, as HTML for `{{{page.listing}}}` (see [Listing views](#listing-views)); `null` on any other page |
 | `components` | On a component page: the component navigation, each group `{ title, route, components }` with each page `{ title, route, status, current }` (see [Component pages](#the-layouts)), else `null` |
+| `themes` | On a component page: the themes its examples are offered, each `{ name, swatch, default }` (`swatch` is the theme's swatch colours), else `null` |
 
 ```hbs
 {{#each page.headings}}<a href="#{{anchor}}">{{text}}</a>{{/each}}
@@ -1253,7 +1254,7 @@ How to write the hand-written part is in [authoring.md](authoring.md#documentati
 
 | Route | Layout | What the layout gets |
 |---|---|---|
-| `<path><slug>/` | `layouts/component` | `title`, `description` (when declared), the page in `body`, `page.components` |
+| `<path><slug>/` | `layouts/component` | `title`, `description` (when declared), the page in `body`, `page.components`, `page.themes` |
 | `<path>` | `layouts/components` | `title` ("Components"), the overview in `body` |
 
 `page.components` is the component navigation: each group as `{ title, route, components }`, its `route` the group's
@@ -1262,6 +1263,9 @@ place in the overview (the overview itself when "Components" is the only group),
 isn't read out. A checkbox with `data-remember="<name>"` keeps its state in the browser, across visits, as the workbench's "Show private" does; the starter uses two
 for its "Show deprecated" and "Show removed" filters, which its stylesheet applies with `:has()`, so they work without
 script.
+
+`page.themes` is the examples' themes as data, each `{ name, swatch, default }`, for a skin that shows them in a pattern
+of its own; the control that switches the examples stays the one in the page's body.
 
 The starter (`pd init --with-site`) has both layouts: the navigation on the left, which folds above the content on a
 narrow page, and "On this page" on the right where the page is wide enough.
