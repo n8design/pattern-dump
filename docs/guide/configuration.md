@@ -79,9 +79,15 @@ both must be the same ([pattern-packages.md](pattern-packages.md#making-a-packag
 
 ### documentBase
 
-`string[]`, relative to `styles.dir`. Turns on the shared base layer, which is linked into every
-preview beneath the component styles. Without it, no base layer is linked, unless a pattern package used with its
-styles names a `styles.documentBase` of its own, which turns the layer on too.
+`string[]`, relative to `styles.dir`. Turns on the base layer, which is linked beneath the component styles.
+Without it, no base layer is linked, unless a pattern package used with its styles names a `styles.documentBase` of
+its own, which turns the layer on too.
+
+- **Each source has a base layer of its own:** your project's at `/_pd/base.css`, a pattern package's at
+  `/_pd/base/<package name>.css`. A preview or a site page links the base layer of every source its components come
+  from, packages first, so your own base rules win. A source with no components (a package of tokens and resets)
+  is linked everywhere. So a site skin's base never reaches an example of the design system, and the design
+  system's never reaches a page that shows none of its components.
 
 - **Listed files and folders always go into the base layer**, even a file that would otherwise belong
   to a component. List `00-base` for resets and `:root` defaults, a component's file when its rules

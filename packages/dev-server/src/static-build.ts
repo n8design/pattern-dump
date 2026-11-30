@@ -569,7 +569,7 @@ async function buildOnce(
     /** Every /_pd/ stylesheet, script and image variant a document references: a variant in a src or as any
      *  candidate of a srcset ({{pd-image}}), as the site's crawl reads them. */
     const referenced = (html: string): string[] => [
-      ...[...html.matchAll(/(?:href|src)="(\/_pd\/(?:components|themes|scripts|images)\/[^"]+)"/g)].map(m => m[1]),
+      ...[...html.matchAll(/(?:href|src)="(\/_pd\/(?:components|themes|scripts|images|base)\/[^"]+)"/g)].map(m => m[1]),
       ...[...html.matchAll(/srcset="([^"]+)"/g)].flatMap(m => m[1].split(",").map(c => c.trim().split(/\s+/)[0] ?? ""))
         .filter(u => u.startsWith(PD_ROUTE_PREFIX.images)),
     ].map(u => u.replace(/&amp;/g, "&"));

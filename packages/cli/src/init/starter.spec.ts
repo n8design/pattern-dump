@@ -260,15 +260,15 @@ describe("the starter project with a website (--with-site, no examples)", () => 
       expect(home.body).toContain(`<a href="/search/">Search</a>`);
       const notes = await onHost(server.port, "live.localhost", "/tags/notes/");
       expect(notes.status).toBe(200);
-      expect(notes.body).toContain(`<h1 class="page-title">notes</h1>`);
+      expect(notes.body).toContain(`<h1 class="term-title">notes</h1>`);
       expect([...notes.body.matchAll(/<h2 class="listing-card-title"><a href="([^"]+)"/g)].map(m => m[1])).toEqual(["/articles/related/", "/articles/hello/"]);
       const tags = await onHost(server.port, "live.localhost", "/tags/");
       expect(tags.body).toContain(`<li><a href="/tags/getting-started/">getting-started</a> (1)</li>`);
       expect(tags.body).toContain(`<li><a href="/tags/notes/">notes</a> (2)</li>`);
       const category = await onHost(server.port, "live.localhost", "/categories/notes/");
       expect(category.status).toBe(200);
-      expect(category.body).toContain(`<h1 class="page-title">Notes</h1>`);
-      expect(category.body).toContain(`<p class="page-description">Short articles about this site</p>`);
+      expect(category.body).toContain(`<h1 class="term-title">Notes</h1>`);
+      expect(category.body).toContain(`<p class="term-description">Short articles about this site</p>`);
       expect((await onHost(server.port, "live.localhost", "/categories/")).body).toContain(`<li><a href="/categories/notes/">Notes</a> (2)</li>`);
       // Its related articles: the article layout's query (the same folder, by relevance, three), in the compact view.
       expect(hello.body).toMatch(/<h2 id="article-related-title">Related articles<\/h2>\s*<ul class="view-compact" role="list">\s*<li><p class="compact-card"><a href="\/articles\/related\/">Related articles<\/a> <time class="compact-card-date" datetime="2026-11-15">/);
@@ -279,6 +279,9 @@ describe("the starter project with a website (--with-site, no examples)", () => 
       expect((await onHost(server.port, "live.localhost", "/robots.txt")).body)
         .toBe("User-agent: *\nDisallow: /preview/\nDisallow: /workbench/preview/\n");
       expect((await onHost(server.port, "pd.localhost", "/components/note")).status).toBe(200);
+      // The skin's page furniture is the skin's partial's, never the base layer every example links.
+      expect((await onHost(server.port, "pd.localhost", "/_pd/base.css")).body).not.toContain(".page-title");
+      expect((await onHost(server.port, "pd.localhost", componentCssUrl("partials/base"))).body).toContain(".page-title");
     } finally {
       await server.close();
     }

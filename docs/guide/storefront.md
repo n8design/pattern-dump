@@ -1068,8 +1068,10 @@ folder's pages with it. The build's report names what it left out:
 
 ### A page's stylesheets
 
-The page's `<head>` links the stylesheets of the layout and everything it includes, and the project's
-base layer (`documentBase`), which also reaches every preview. It does not link themes: a skin's colours,
+The page's `<head>` links the stylesheets of the layout and everything it includes, and the base layer
+(`documentBase`) of each source those components and the components the page places come from: a skin that is a
+pattern package brings its own, and the design system's comes with a component the page shows
+([documentBase](configuration.md#documentbase)). It does not link themes: a skin's colours,
 light and dark included, belong to the skin. The workbench's themes reach a page only through its live examples
 ([The theme of an example](#the-theme-of-an-example)).
 
@@ -1232,8 +1234,9 @@ each section an `h2`, each variant an `h3`, and every heading has an anchor.
 Each variant shows its own text, or "No text of its own yet." when it has no `.md` of its own (the overview counts it
 as not documented). A component whose layout is `full` (a template, a page, or `preview: full` in its `.md`) is drawn
 at a desktop width of 80em and scaled to its column, with an "Open full width" link. With two or more themes, the theme
-control changes every example on the page, never the page itself, and the next component page opens in the same theme
-for the rest of the visit. Without script, the examples show the default theme and the control isn't shown.
+control changes every example on the page, never the page itself. It offers the themes of the source the component
+comes from (the design system's, never a skin package's); an example links that source's base layer and none of the
+skin's. The next component page opens in the same theme for the rest of the visit. Without script, the examples show the default theme and the control isn't shown.
 
 Anatomy is the template's elements and their classes, down to each included component, shown by its own root class
 and linked to its page (or to the style guide). Adjust with lists the custom properties a user sets: no stylesheet or

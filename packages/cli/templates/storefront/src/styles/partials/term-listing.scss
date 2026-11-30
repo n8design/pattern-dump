@@ -1,0 +1,5 @@
+@use "../base/tokens";
+
+// A tag's, a category's or a listing's page: its title and description, as every page's (partials/base).
+.term-title { margin-block: 0 tokens.$space-sm; line-height: 1.2; }
+.term-description { margin-block: 0 tokens.$space-lg; color: var(--color-text-muted, #4b5563); }

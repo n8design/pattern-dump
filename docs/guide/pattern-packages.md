@@ -84,7 +84,7 @@ The same for the project and for every linked package, while `pd dev` runs:
 |---|---|
 | Identity | Ids and handles don't depend on where a component comes from, so your templates include package components by the package's handles. |
 | Same handle | **Your component wins**: it replaces the package's, and the replacement is logged. Two components with the same handle inside one package are a collision. |
-| Styles | Each source's styles are attributed to its own components; your styles win class ownership. In the shared base layer, packages come first, so your base rules win the cascade. |
+| Styles | Each source's styles are attributed to its own components; your styles win class ownership. Each source's base layer is its own (`/_pd/base/<package name>.css`), linked where its components are; packages come first, so your base rules win the cascade. |
 | Themes | Themes come from every source; your theme wins a name clash. |
 | Data, helpers, scripts | Packages first, your project last, so your own data, helper or script with the same name wins. |
 | Watching | A linked package is watched like your own files; an installed copy is not. `pd export` leaves package files out; the audit includes them. |

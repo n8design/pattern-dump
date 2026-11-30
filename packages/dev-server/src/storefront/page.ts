@@ -77,7 +77,7 @@ export interface PageAssembly {
   render: Render;
   /** The stylesheet links for a page rendered with `layoutId` whose markup is `html`. */
   /** The page's stylesheets and scripts: of its layout, and of the components it places (`placed`, by id). */
-  head(layoutId: string, html: string, placed: readonly string[]): Promise<string>;
+  head(layoutId: string, html: string, placed: readonly string[], kiosk?: boolean): Promise<string>;
   /** The stylesheets the page links only by a borrowed class, as messages (page-head.ts, pageBorrowedStyles), for
    *  the components it renders: its layout and what it places. Each becomes a warning on the page. */
   borrowed?(roots: readonly string[]): Promise<string[]>;
@@ -146,6 +146,9 @@ export interface PageAssembly {
     defaultTheme: string | undefined;
     allowProperties: readonly string[];
     titleOf(id: string): string;
+    /** The themes a component's examples are offered (kiosk/example-themes.ts): its own root's, never the skin's, the
+     *  root of `layoutId`. Without it, every theme. */
+    themesOf?(id: string, layoutId: string): Promise<{ names: string[]; default: string } | undefined>;
   };
 }
 
@@ -596,11 +599,14 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     if (componentPage && a.kiosk && model.components) {
       const docProblems: string[] = [];
       const k = a.kiosk;
+      const offered = a.themes && componentPage.component && k.themesOf
+        ? await k.themesOf(componentPage.component.id, checked.layoutId)
+        : a.themes && k.defaultTheme !== undefined ? { names: [...a.themes.names], default: k.defaultTheme } : undefined;
       const r = await kioskBody(componentPage, model.components, {
         discoveryMap: a.discoveryMap, handleMap: a.handleMap, patternDirs: k.patternDirs, graph: k.graph,
         ...(a.workbenchUrl !== undefined ? { workbenchUrl: a.workbenchUrl } : {}),
         allowProperties: k.allowProperties, titleOf: k.titleOf, shown: a.shown, takenIds,
-        themes: a.themes && k.defaultTheme !== undefined ? { ...a.themes, default: k.defaultTheme } : undefined,
+        themes: a.themes && offered ? { ...a.themes, ...offered } : undefined,
         markdown: async (markdown, taken) => {
           const headings: PageHeading[] = [];
           const html = await renderDoc(markdown, (id, variant) => a.render({ component: id, variant }).then(x => x.html), a.discoveryMap,
@@ -1007,7 +1013,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     ...(html.includes(`class="shiki-container"`) ? [`<link rel="stylesheet" href="${PD_ROUTES.codeCss}">`] : []),
     ...(headExtra ? [headExtra] : []),
     ...(siteHead ? [siteHead] : []),
-    await a.head(checked.layoutId, html, pageComponents),
+    await a.head(checked.layoutId, html, pageComponents, componentPage !== undefined),
   ].join("\n");
   if (a.borrowed) notes.push(...(await a.borrowed([checked.layoutId, ...pageComponents])).map(m => `warning: ${page?.path ?? route}: ${m}`));
   // The 404 page is served at any depth, so every URL in it (its body's, its layout's, the head's) must be

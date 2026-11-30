@@ -12,7 +12,7 @@
 // `escapeAttr` is applied at every attribute bake site, as in the preview document: it is the injection
 // defence for anything PD writes into a document.
 
-import { componentCssUrl, PD_ROUTES, themeCssUrl, type DiscoveryMap, type ThemeSwitch } from "@pattern-dump/contracts";
+import { baseCssUrl, componentCssUrl, themeCssUrl, type DiscoveryMap, type ThemeSwitch } from "@pattern-dump/contracts";
 import type { CompositionRegistry } from "./composition.js";
 import { computeCssClosure, linkableClosure, withRenderedClassOwners } from "./css-closure.js";
 import { escapeAttr } from "./http-utils.js";
@@ -28,8 +28,9 @@ export interface StylesheetLayerInput {
   themeNames: string[];
   defaultTheme?: string;
   assetsCss?: string[];
-  /** Link the document-base layer (/_pd/base.css). Driven by config.documentBase. */
-  linkBase: boolean;
+  /** Link the document-base layer, driven by config.documentBase: the style roots whose base layer to link ("" the
+   *  project's, else a package's name; DocumentAssets.baseRoots), or `true` for the project's alone. */
+  linkBase: boolean | readonly string[];
   themeSwitch: ThemeSwitch;
   /** Stamped as ?v= once the base layer has changed since boot. 0 keeps the bare URL. */
   baseCssVersion: number;
@@ -50,8 +51,12 @@ export function stylesheetLayers(input: StylesheetLayerInput): StylesheetLayers 
   // family-level classes with no single owning component). Linked FIRST so the component closure
   // (Layer 3) overrides it. Opt-in via config.documentBase (M5-CSS-EXTERNAL §2.2: closure + base +
   // active theme). The shell injects nothing — this link is part of the server-built document.
-  const baseHrefV = baseCssVersion > 0 ? `${PD_ROUTES.baseCss}?v=${baseCssVersion}` : PD_ROUTES.baseCss;
-  const baseLink = linkBase ? `<link rel="stylesheet" href="${escapeAttr(baseHrefV)}">` : "";
+  // One link per style root the document's CSS comes from (baseCssUrl), packages first as the cascade has them.
+  const baseRoots = linkBase === true ? [""] : linkBase === false ? [] : linkBase;
+  const baseLink = baseRoots.map(source => {
+    const href = baseCssUrl(source === "" ? undefined : source);
+    return `<link rel="stylesheet" href="${escapeAttr(baseCssVersion > 0 ? `${href}?v=${baseCssVersion}` : href)}">`;
+  }).join("\n");
 
   // Layer 1a: project asset CSS (htwoo.min.css, htwoo-themes.css, etc.) — linked before component CSS.
   // A full URL (a web-font stylesheet, a CDN) is linked as it is, the same rule as globalScripts;
@@ -92,6 +97,9 @@ export interface DocumentAssets {
   scriptVersions: Map<string, string> | undefined;
   /** SVG symbol sets to inline. */
   svgContents: string[];
+  /** The style roots whose base layer the document links ("" the project, else a package's name), in cascade order:
+   *  each root the component and its CSS closure come from (closureBaseRoots). */
+  baseRoots: string[];
 }
 
 export interface DocumentAssetsInput {
@@ -121,5 +129,25 @@ export async function resolveDocumentAssets(
   const scriptVersions = cfg.scriptsDirs.length && scripts.length
     ? await scriptStamps(state, cfg.scriptsDirs, scripts)
     : undefined;
-  return { closureIds: linkableClosure(closureIds, state.perComponentCss), scripts, scriptVersions, svgContents };
+  return {
+    closureIds: linkableClosure(closureIds, state.perComponentCss), scripts, scriptVersions, svgContents,
+    baseRoots: closureBaseRoots([componentId, ...closureIds], discoveryMap, state.baseCssBySource),
+  };
+}
+
+/**
+ * The style roots whose base layer a document links, in the cascade order of `bySource` (packages first, the project
+ * last): each root that one of `ids` (a component and its CSS closure) comes from, and every root that brings no
+ * components at all (a package of tokens and resets, a project that only styles), which is shared by every document as
+ * the one base layer was. The project's is linked whenever it qualifies, as /_pd/base.css always was; a package's only
+ * when it has base rules. So a site page whose layout is a skin package's links the skin's base and no design system's,
+ * and an example of the design system's links its own and no skin's.
+ */
+export function closureBaseRoots(ids: readonly string[], discoveryMap: DiscoveryMap, bySource: ReadonlyMap<string, string>): string[] {
+  const from = new Set(ids.map(id => discoveryMap.get(id)?.source ?? ""));
+  const withComponents = new Set([...discoveryMap.values()].map(e => e.source ?? ""));
+  const order = [...bySource.keys()];
+  if (!order.includes("")) order.push("");
+  return order.filter(source => (from.has(source) || !withComponents.has(source))
+    && (source === "" || (bySource.get(source) ?? "") !== ""));
 }

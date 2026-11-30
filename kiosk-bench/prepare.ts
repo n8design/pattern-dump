@@ -14,7 +14,6 @@ const COPIES: ReadonlyArray<readonly [string, string]> = [
   ["base/src/styles/base", "src/styles/base"],
   ["base/themes", "themes"],
   ["storefront/assets", "assets"],
-  ["storefront/src/styles/base/page.scss", "src/styles/base/page.scss"],
   ["storefront/src/patterns/layouts/page", "src/patterns/layouts/page"],
   ["storefront/src/patterns/layouts/component", "src/patterns/layouts/component"],
   ["storefront/src/patterns/layouts/components", "src/patterns/layouts/components"],

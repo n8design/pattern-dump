@@ -19,13 +19,15 @@ const LAYOUT_SCHEMA = (page: string[] = []): string => JSON.stringify({
 
 /** The design system: the project. Its ground follows its themes. */
 const PROJECT: Record<string, string> = {
-  "pages/index.md": md({ title: "Home" }, "The home page.\n"),
+  // A regular page that places a component of the design system's in itself.
+  "pages/index.md": md({ title: "Home" }, "The home page.\n\n<pd-atoms-button label=\"Go\"></pd-atoms-button>\n"),
   "src/styles/base/ground.scss": `body { background: var(--ds-ground); color: var(--ds-text); }`,
   "src/styles/atoms/button.scss": `.button { color: var(--ds-text); }`,
   "themes/blue.theme.scss": `:root { --ds-ground: white; --ds-text: navy; }`,
   "themes/night.theme.scss": `:root { --ds-ground: black; --ds-text: white; color-scheme: dark; }`,
   "src/patterns/atoms/button/button.hbs": `<button class="button" type="button">{{label}}</button>`,
   "src/patterns/atoms/button/button.json": `{ "label": "Save" }`,
+  "src/patterns/atoms/button/button.schema.json": JSON.stringify({ type: "object", properties: { label: { type: "string" } } }),
   "src/patterns/atoms/button/button.md": md({ title: "Button", kiosk: "true" }, "Triggers an action.\n"),
 };
 
@@ -52,8 +54,7 @@ const CONFIG = {
   documentBase: ["base"],
   packages: ["@acme/skin"],
   themes: { dir: "./themes", default: "blue", switch: "stylesheet" },
-  build: { workbench: false },
-  site: { pagesDir: "./pages", outDir: "./site", kiosk: { path: "/components/" } },
+  site: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/", kiosk: { path: "/components/" } },
 };
 
 const site = (rel: string): string => join(root, "site", rel);
@@ -90,5 +91,43 @@ describe("component pages with the skin and the design system in different roots
     expect(await exists(site("_pd/themes/blue.css"))).toBe(true);
     expect(await exists(site("_pd/themes/night.css"))).toBe(true);
     expect(await readFile(site("_pd/themes/night.css"), "utf8")).toContain("--ds-ground: black");
+  });
+
+  it("gives an example the design system's base layer only, never the skin's", async () => {
+    const { hrefs, css } = await bases(await readFile(site("preview/atoms/button/index.html"), "utf8"));
+    expect(hrefs.length).toBeGreaterThan(0);
+    expect(css).toContain("var(--ds-ground)");
+    expect(css).not.toContain("SkinFont");
+  });
+
+  it("gives a component page the skin's base layer only, never the design system's", async () => {
+    for (const route of ["components/button/index.html", "components/index.html"]) {
+      const { hrefs, css } = await bases(await readFile(site(route), "utf8"));
+      expect(hrefs.length, route).toBeGreaterThan(0);
+      expect(css, route).toContain("SkinFont");
+      expect(css, route).not.toContain("var(--ds-ground)");
+    }
+  });
+
+  it("gives a page that places a design-system component both base layers, the skin's first", async () => {
+    const { hrefs, css } = await bases(await readFile(site("index.html"), "utf8"));
+    expect(hrefs).toHaveLength(2);
+    expect(css.indexOf("SkinFont")).toBeGreaterThanOrEqual(0);
+    expect(css.indexOf("SkinFont")).toBeLessThan(css.indexOf("var(--ds-ground)"));
+  });
+
+  it("writes each package's base layer into the workbench's snapshot as well", async () => {
+    const wb = join(dirname(root), "wb");
+    const preview = await readFile(join(wb, "preview/layouts/page/index.html"), "utf8");
+    expect(preview).toContain(`href="/_pd/base/@acme/skin.css`);
+    expect(await readFile(join(wb, "_pd/base/@acme/skin.css"), "utf8")).toContain("SkinFont");
+  });
+
+  it("offers the design system's themes for the examples, never the skin's", async () => {
+    const html = await readFile(site("components/button/index.html"), "utf8");
+    const control = html.match(/<p class="component-theme"[\s\S]*?<\/p>/)?.[0] ?? "";
+    expect(control).toContain(`value="blue"`);
+    expect(control).toContain(`value="night"`);
+    expect(control).not.toContain(`value="site"`);
   });
 });

@@ -79,9 +79,10 @@ export function buildPreviewDocument(
   // Supply for the static build where the deployment base differs from the serving origin.
   baseHref?: string,
   scriptVersions?: Map<string, string>,
-  // linkBase: inject the document-base layer (/_pd/base.css) beneath the closure. Driven by
-  // config.documentBase; off preserves the honest-UA-page default for projects with no shared layer.
-  linkBase = false,
+  // linkBase: inject the document-base layer beneath the closure: the style roots whose base to link
+  // (document-layers.ts, closureBaseRoots), or true for the project's alone. Driven by config.documentBase; off
+  // preserves the honest-UA-page default for projects with no shared layer.
+  linkBase: boolean | readonly string[] = false,
   // themeSwitch: 'stylesheet' links only the active theme (bare-:root sets don't collide);
   // 'attribute' (default) links all and toggles via [data-theme].
   themeSwitch: ThemeSwitch = "attribute",
