@@ -22,9 +22,7 @@ export type Command =
   | { kind: "build"; root: string; configPath?: string; out?: string; base?: string; audit?: boolean; browser?: boolean; checkWorkers?: number; skipChecks?: string[] }
   | { kind: "init"; target: string; yes: boolean; name?: string; brand?: string; examples?: boolean;
       storefront?: boolean; search?: boolean; systemTheme?: boolean; install?: boolean; git?: boolean; pdSource?: string;
-      site?: string; workbenchUrl?: string;
-      /** Flags given by their names before 0.8.0, each as "<old> is now <new>". */
-      warnings?: string[] }
+      site?: string; workbenchUrl?: string }
   | { kind: "help"; topic?: string }
   | { kind: "version" }
   | { kind: "error"; message: string };
@@ -183,7 +181,7 @@ function parseInit(rest: string[], cwd: string): Command {
       examples: { type: "boolean" }, "no-examples": { type: "boolean" },
       // A website beside the design system: --with-site and --without-site, two flags of their own rather than a
       // --no- pair, so neither reads as the negation of --site <package> (a website on an existing style guide).
-      // --storefront and --no-storefront are their names before 0.8.0, still taken, with a warning.
+      // --storefront and --no-storefront are their names before 0.8.0: an error naming the new one (OLD_INIT_FLAGS).
       "with-site": { type: "boolean" }, "without-site": { type: "boolean" },
       storefront: { type: "boolean" }, "no-storefront": { type: "boolean" },
       search: { type: "boolean" }, "no-search": { type: "boolean" },
@@ -198,6 +196,8 @@ function parseInit(rest: string[], cwd: string): Command {
     },
   });
   if (values.help) return { kind: "help", topic: "init" };
+  const old = OLD_INIT_FLAGS.find(([name]) => values[name] === true);
+  if (old) return { kind: "error", message: `--${old[0]} is now --${old[1]}` };
   if (positionals.length > 1) return { kind: "error", message: `init takes one folder (got ${positionals.join(", ")})` };
 
   const names = ["examples", "search", "system-theme", "install", "git"] as const;
@@ -210,7 +210,7 @@ function parseInit(rest: string[], cwd: string): Command {
   }
   const site = websiteFlags(values);
   if (site instanceof Error) return { kind: "error", message: site.message };
-  toggles.storefront = site.value;
+  toggles.storefront = site;
   return {
     kind: "init",
     target: resolve(cwd, positionals[0] ?? "."),
@@ -226,22 +226,18 @@ function parseInit(rest: string[], cwd: string): Command {
     ...(values["pd-source"] !== undefined ? { pdSource: values["pd-source"] } : {}),
     ...(values.site !== undefined ? { site: values.site } : {}),
     ...(values["workbench-url"] !== undefined ? { workbenchUrl: values["workbench-url"] } : {}),
-    ...(site.warnings.length ? { warnings: site.warnings } : {}),
   };
 }
 
-/** Whether to write a website beside the design system: --with-site or --without-site, or their old names. Flags
- *  that say both is an error, naming them as given; each old name gives a warning. */
-function websiteFlags(values: Record<string, unknown>): { value: boolean | undefined; warnings: string[] } | Error {
-  const given = (["with-site", "storefront", "without-site", "no-storefront"] as const).filter(f => values[f] === true);
-  const on = given.filter(f => f === "with-site" || f === "storefront");
-  const off = given.filter(f => f === "without-site" || f === "no-storefront");
-  if (on.length && off.length) return new Error(`--${on[0]} and --${off[0]} cannot both be given`);
-  const warnings = [
-    ...(values["storefront"] === true ? ["--storefront is now --with-site"] : []),
-    ...(values["no-storefront"] === true ? ["--no-storefront is now --without-site"] : []),
-  ];
-  return { value: on.length ? true : off.length ? false : undefined, warnings };
+/** pd init's flags by their names before 0.8.0, each with its name since: given, they are an error naming it. */
+const OLD_INIT_FLAGS = [["storefront", "with-site"], ["no-storefront", "without-site"]] as const;
+
+/** Whether to write a website beside the design system: --with-site or --without-site; both is an error. */
+function websiteFlags(values: Record<string, unknown>): boolean | undefined | Error {
+  const on = values["with-site"] === true;
+  const off = values["without-site"] === true;
+  if (on && off) return new Error("--with-site and --without-site cannot both be given");
+  return on ? true : off ? false : undefined;
 }
 
 function base(values: { root?: string; config?: string }, cwd: string): { root: string; configPath?: string } {

@@ -103,13 +103,6 @@ describe("runInit", () => {
     expect(await readFile(join(root, "yes", "pattern-dump.config.ts"), "utf8")).toContain(`workbenchUrl: "/workbench/"`);
   });
 
-  it("prints each flag given by its old name, first", async () => {
-    root = await mkdtemp(join(tmpdir(), "pd-init-"));
-    const { io, logs } = fakeIO();
-    expect(await runInit(init(join(root, "ds"), { install: false, git: false, storefront: true, warnings: ["--storefront is now --with-site"] }), io)).toBe(0);
-    expect(logs[0]).toBe("! --storefront is now --with-site");
-  });
-
   it("--with-site writes the website without asking, and the next steps name both addresses", async () => {
     root = await mkdtemp(join(tmpdir(), "pd-init-"));
     const { io, asked, logs } = fakeIO({ interactive: true });

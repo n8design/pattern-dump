@@ -51,7 +51,6 @@ async function insideGitRepo(target: string, io: InitIO): Promise<boolean> {
 
 export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
   const target = cmd.target;
-  for (const w of cmd.warnings ?? []) io.log(`! ${w}`);
 
   // Settle where PD installs from FIRST, so a dead end is reported before any question or write.
   let dependency: string;

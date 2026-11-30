@@ -113,11 +113,10 @@ describe("pd init", () => {
     expect(parseCommand(["init"], cwd)).not.toHaveProperty("storefront");
   });
 
-  it("takes --storefront and --no-storefront, their names before 0.8.0, with a warning each", () => {
-    expect(parseCommand(["init", "--storefront"], cwd)).toMatchObject({ kind: "init", storefront: true, warnings: ["--storefront is now --with-site"] });
-    expect(parseCommand(["init", "--no-storefront"], cwd)).toMatchObject({ kind: "init", storefront: false, warnings: ["--no-storefront is now --without-site"] });
-    expect(parseCommand(["init", "--with-site", "--storefront"], cwd)).toMatchObject({ storefront: true, warnings: ["--storefront is now --with-site"] });
-    expect(parseCommand(["init", "--with-site"], cwd)).not.toHaveProperty("warnings");
+  it("refuses --storefront and --no-storefront, their names before 0.8.0, naming the new flag", () => {
+    expect(parseCommand(["init", "--storefront"], cwd)).toEqual({ kind: "error", message: "--storefront is now --with-site" });
+    expect(parseCommand(["init", "--no-storefront"], cwd)).toEqual({ kind: "error", message: "--no-storefront is now --without-site" });
+    expect(parseCommand(["init", "--with-site", "--storefront"], cwd)).toEqual({ kind: "error", message: "--storefront is now --with-site" });
   });
 
   it("--with-site is not --site: --site <package> keeps its meaning", () => {
@@ -150,8 +149,8 @@ describe("pd init", () => {
   it("rejects contradictory toggles and more than one folder", () => {
     expect(parseCommand(["init", "--git", "--no-git"], cwd)).toEqual({ kind: "error", message: "--git and --no-git cannot both be given" });
     expect(parseCommand(["init", "--with-site", "--without-site"], cwd)).toEqual({ kind: "error", message: "--with-site and --without-site cannot both be given" });
-    expect(parseCommand(["init", "--storefront", "--without-site"], cwd)).toEqual({ kind: "error", message: "--storefront and --without-site cannot both be given" });
-    expect(parseCommand(["init", "--storefront", "--no-storefront"], cwd)).toEqual({ kind: "error", message: "--storefront and --no-storefront cannot both be given" });
+    expect(parseCommand(["init", "--storefront", "--without-site"], cwd)).toEqual({ kind: "error", message: "--storefront is now --with-site" });
+    expect(parseCommand(["init", "--storefront", "--no-storefront"], cwd)).toEqual({ kind: "error", message: "--storefront is now --with-site" });
     expect(parseCommand(["init", "a", "b"], cwd)).toMatchObject({ kind: "error" });
   });
 });
