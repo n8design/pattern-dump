@@ -61,6 +61,50 @@ test("a component opened while it changed is fetched again: its preview is the c
   await page.unrouteAll({ behavior: "wait" });
 });
 
+// Opening a component swaps the frame's document with a View Transition crossfade, whose write runs later, once the
+// old pixels are captured. The refetch above writes directly. On a slow runner the transition's write came last and
+// put the document from before the change back (#171). Here every transition's update is held until the refetch has
+// been shown, so the late write is certain, not left to timing.
+test.describe("with View Transitions", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  test("a component opened while it changed keeps the changed preview when the swap's transition writes last", async ({ page }) => {
+    await page.addInitScript(() => {
+      const start = document.startViewTransition.bind(document);
+      let gate: Promise<void> | null = null;
+      let open = (): void => {};
+      const held: Promise<unknown>[] = [];
+      const w = window as unknown as { pdHoldTransitions: () => void; pdLetTransitionsGo: () => Promise<number> };
+      w.pdHoldTransitions = () => { gate = new Promise<void>(resolve => { open = resolve; }); };
+      w.pdLetTransitionsGo = async () => { open(); gate = null; await Promise.all(held); return held.length; };
+      document.startViewTransition = ((update?: () => unknown) => {
+        const wait = gate;
+        if (!wait) return start(update);
+        const transition = start(async () => { await wait; await update?.(); });
+        held.push(transition.updateCallbackDone.catch(() => {}));
+        return transition;
+      }) as typeof document.startViewTransition;
+    });
+    await gotoComponent(page, "atoms/button");
+    const hold = await holdFirst(page, "**/api/component/atoms/icon");
+    await page.locator('.sidebar-tree a.tree-link[href="/atoms/icon"]').click();
+    const generation = await hold.fetched;
+    await save(ICON, `${originals.get(ICON)}<b class="zz-generation">changed while opening</b>\n`);
+    await expect.poll(async () => generationBehind(generation, await serverGeneration(page)), { timeout: 10_000 }).toBe(true);
+
+    // The held detail is applied: its swap's transition is held, and the refetch shows the changed preview.
+    await page.evaluate(() => (window as unknown as { pdHoldTransitions: () => void }).pdHoldTransitions());
+    hold.release();
+    await expect.poll(() => srcdoc(page), { timeout: 10_000 }).toContain("changed while opening");
+
+    // The transition's write runs last. The document it was given is older than the one shown, so it stays.
+    const ran = await page.evaluate(() => (window as unknown as { pdLetTransitionsGo: () => Promise<number> }).pdLetTransitionsGo());
+    expect(ran).toBeGreaterThan(0);
+    expect(await srcdoc(page)).toContain("changed while opening");
+    await page.unrouteAll({ behavior: "wait" });
+  });
+});
+
 test("an older preview response never replaces a newer one: two quick saves, the first resolving last", async ({ page }) => {
   await gotoComponent(page, "atoms/button");
   const data = JSON.parse(originals.get(BUTTON)!) as Record<string, unknown>;

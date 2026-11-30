@@ -25,23 +25,10 @@ import { refreshDiagnostics } from "../dock/diagnostics.js";
 import { fetchAndShowData, fetchAndShowHtml, switchDockTab } from "../dock/tabs.js";
 import { renderPanel } from "../inspector/panel.js";
 import { setActiveTreeItem } from "../rail/tree.js";
+import { crossfade, showDocument } from "../stage/frame-document.js";
 import { applyViewport, isDiscoRunning, stopDisco } from "../stage/viewport.js";
 import { applyLayout, hideLayoutToggle } from "../stage/layout-toggle.js";
 import { buildVariantsGallery, renderOverview } from "./galleries.js";
-
-// Wrap an srcdoc swap in a View Transition crossfade when supported and motion is ok.
-// VT captures the old iframe pixels before the callback runs, so the crossfade is
-// old-component → new-component (no white flash). Degrades to plain srcdoc= otherwise.
-export function swapWithTransition(fn: () => void): void {
-  if (
-    document.startViewTransition &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    document.startViewTransition(fn);
-  } else {
-    fn();
-  }
-}
 
 // ---- Apply: render all regions for a loaded ComponentDetail ----
 // Called by navigate() for both the click-path and popstate-path. The URL is
@@ -105,14 +92,14 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
   const otherTheme = theme !== undefined && theme !== session.serverDefaultTheme;
   if ((variant && isKnownVariant) || otherTheme) {
     await loadDocument("preview", key, previewUrl(detail.id, variant && isKnownVariant ? variant : undefined, theme),
-      doc => { swapWithTransition(() => { dom.iframe.srcdoc = doc; }); }, wanted);
+      doc => { showDocument(dom.iframe, doc, crossfade()); }, wanted);
   } else {
     claim("preview", key, generation);
     const _html = detail.document ?? "";
-    swapWithTransition(() => { dom.iframe.srcdoc = _html; });
+    showDocument(dom.iframe, _html, crossfade());
     if (behindHeard(generation)) {
       void loadDocument("preview", key, previewUrl(detail.id, undefined, store.local.theme || undefined),
-        doc => { dom.iframe.srcdoc = doc; }, wanted);
+        doc => { showDocument(dom.iframe, doc); }, wanted);
       void fetchDetail(detail.id).then(d => { if (d) { session.current = d; void renderPanel(); } }).catch(() => {});
     }
   }
@@ -176,7 +163,7 @@ export async function swapVariant(componentId: string, variant: string | null): 
   dom.variantSelect.value = variant ?? "";
 
   await loadDocument("preview", `${componentId}~${variant ?? ""}`, previewUrl(componentId, variant ?? undefined, store.local.theme || undefined),
-    doc => { swapWithTransition(() => { dom.iframe.srcdoc = doc; }); },
+    doc => { showDocument(dom.iframe, doc, crossfade()); },
     () => session.current?.id === componentId && session.currentVariant === variant);
 
   const dock = store.local.dock;
