@@ -757,7 +757,9 @@ entry that is none of the four forms, `"folder"` on a page that is not an `index
 
 A layout gets `site.navigations.<name>` for every name the skin lists, resolved for the page: entries of
 `{ label, route }`, `{ label, route, children }`, `{ label, href }` or `{ label, children }`. The page's own
-entry has `current: true`, and every entry with children above it has `ancestor: true`. A name the config does
+entry has `current: true`, and every entry with children above it has `ancestor: true`. The component pages
+([Component pages](#component-pages)) aren't in the pages folder, so link them with an `href` entry for their path
+(`{ href: "/components/", label: "Components" }`): it is current on the overview and on every component page. A name the config does
 not set is `null`. An entry can have both a `route` and `children`, so a layout that reads "has children" as "is
 a group without a link" loses that link.
 

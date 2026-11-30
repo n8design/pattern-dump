@@ -838,7 +838,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // What the layout gets: its declared values, null where the page sets none, then what the storefront fills.
   const siteData = {
     ...withDeclaredAbsentAsNull(site.values, siteDeclared),
-    ...(site.listed.length ? { navigations: resolveNavigations(site.navigations, site.listed, model, route) } : {}),
+    ...(site.listed.length ? { navigations: resolveNavigations(site.navigations, site.listed, model, route,
+      model.components ? { path: model.components.curation.path, routes: new Set(model.components.pages.keys()) } : undefined) } : {}),
     ...(collections ? { collections: collections.collections } : {}),
     ...(site.categories ? { categories: model.categories.list } : {}),
     ...(a.siteWorkbenchUrl !== undefined ? { workbenchUrl: a.siteWorkbenchUrl } : {}),

@@ -166,6 +166,22 @@ describe("resolveNavigations", () => {
   it("gives a listed navigation the config does not set null", () => {
     expect(resolveNavigations({ footer: [] }, ["footer", "sidebar"], model, "/")).toEqual({ footer: [], sidebar: null });
   });
+
+  it("marks an entry for the component pages' path current on the overview and on every component page", () => {
+    const main: StorefrontNavEntry[] = [{ page: "about.md" }, { label: "Docs", children: [{ href: "/components", label: "Components" }] }];
+    const kiosk = { path: "/components/", routes: new Set(["/components/", "/components/button/"]) };
+    for (const route of ["/components/", "/components/button/"]) {
+      expect(resolveNavigations({ main }, ["main"], model, route, kiosk)["main"], route).toEqual([
+        { label: "About", route: "/about/" },
+        { label: "Docs", ancestor: true, children: [{ label: "Components", href: "/components", current: true }] },
+      ]);
+    }
+    // Any other page, and a path beside it, leave it as a plain link.
+    expect(resolveNavigations({ main }, ["main"], model, "/about/", kiosk)["main"]![1]).toEqual(
+      { label: "Docs", children: [{ label: "Components", href: "/components" }] });
+    expect(resolveNavigations({ main: [{ href: "/components-old/", label: "Old" }] }, ["main"], model, "/components/button/", kiosk)["main"])
+      .toEqual([{ label: "Old", href: "/components-old/" }]);
+  });
 });
 
 describe("resolveNavigations — a page with children", () => {

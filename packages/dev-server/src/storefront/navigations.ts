@@ -17,7 +17,8 @@
 // is reported once (page.ts marks them, the build lists them once).
 //
 // Resolved per page: { label, route | href, current?, ancestor?, children? }, `current` on the entry of the
-// page being rendered, `ancestor` on every entry with children above it. An external link is never current.
+// page being rendered, `ancestor` on every entry with children above it. An external link is never current, except
+// an `href` entry for the component pages' path (site.kiosk), which is current on the overview and every component page.
 
 import { suggest } from "@pattern-dump/config";
 import type { StorefrontNavEntry } from "@pattern-dump/config";
@@ -151,10 +152,14 @@ function checkEntry(entry: unknown, at: string, pagePaths: ReadonlySet<string>):
   return problems;
 }
 
-/** Every listed navigation as the page at `route` shows it: null where the config sets none. */
+/** Every listed navigation as the page at `route` shows it: null where the config sets none. `kiosk`: the component
+ *  pages' path and every route under it (site.kiosk); an `href` entry for that path is current on each of them. */
 export function resolveNavigations(
   navigations: Record<string, StorefrontNavEntry[]>, listed: string[], model: PageModel, route: string,
+  kiosk?: { path: string; routes: ReadonlySet<string> },
 ): Record<string, NavLink[] | null> {
+  const slashed = (href: string): string => href.endsWith("/") ? href : `${href}/`;
+  const kioskCurrent = kiosk !== undefined && kiosk.routes.has(route);
   const byPath = new Map([...model.files.values()].map(f => [f.path, f.route]));
   const titleOf = new Map(model.pages.map(p => [p.route, p.title]));
   const pageLink = (r: string, label?: string): NavLink =>
@@ -171,7 +176,11 @@ export function resolveNavigations(
       if (!("children" in e)) return link;
       return withChildren(link, e.children === FOLDER ? folderOf(link.route!) : resolve(e.children));
     }
-    if ("href" in e) return { label: e.label, href: e.href };
+    if ("href" in e) {
+      // The component pages are written by Pattern Dump, not from the pages folder: a `page:` entry can't name them.
+      const current = kioskCurrent && e.href.startsWith("/") && slashed(e.href) === kiosk!.path;
+      return { label: e.label, href: e.href, ...(current ? { current: true as const } : {}) };
+    }
     return withChildren({ label: e.label }, resolve(e.children));
   });
   return Object.fromEntries(listed.map(name => [name, Object.hasOwn(navigations, name) ? resolve(navigations[name]!) : null]));
