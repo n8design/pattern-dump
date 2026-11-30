@@ -157,13 +157,16 @@ export interface ExampleThemes {
  * The theme control for the examples (decision 18, FIX-KIOSK-REAL 8): a radio group, one radio per theme with its name
  * and its swatch, so a theme is never told by colour alone. Native radios: the group is one tab stop, the arrow keys
  * move and choose within it, and each radio's checked state is announced. The swatch's colours are the theme's own
- * values, written on each band; how the group looks is the skin's. Shown by the page's script, so without script there
+ * values, written on each band, which shows them without any CSS; how the group looks is the skin's. Shown by the page's script, so without script there
  * is none.
  */
 function themeControl(themes: MarkupDeps["themes"]): string {
   if (!themes || themes.names.length < 2) return "";
   const options = themes.names.map(n => {
-    const bands = (themes.swatches?.[n] ?? []).map(c => `<span style="background-color: ${a(c)}"></span>`).join("");
+    // Each band an SVG of its own size and fill, so its colour shows without any CSS; a presentation attribute has no
+    // specificity, so a skin's rule on the band wins over it (the htwoo.io preview's theme control).
+    const bands = (themes.swatches?.[n] ?? [])
+      .map(c => `<svg width="0.75em" height="1.25em" focusable="false"><rect width="100%" height="100%" fill="${a(c)}"/></svg>`).join("");
     return `<label class="component-theme-option"><input type="radio" name="component-theme" value="${a(n)}"${n === themes.default ? " checked" : ""}>`
       + ` <span class="component-theme-swatch" aria-hidden="true">${bands}</span> <span class="component-theme-name">${e(n)}</span></label>`;
   }).join(" ");

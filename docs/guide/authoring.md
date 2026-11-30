@@ -205,7 +205,7 @@ The headings are matched without case, and each is optional. A page without the 
 "Don't" shows a notice of what is missing, and `pd build` warns once, naming the pages. A section under any other
 `##` heading is shown after the model's sections, and named in a note. A variant's own `.md` holds one or two sentences
 about it, shown beside its example; `description:` is optional, for the overview and the page's description, and falls back to
-the lead's first sentence.
+the lead's first sentence, as plain text: without Markdown and without source paths.
 
 Don't write facts the code already holds (the classes, the structure, the data, the variants), or values the CSS
 decides (colours, sizes): they drift from the code, and the page shows them from the code anyway.

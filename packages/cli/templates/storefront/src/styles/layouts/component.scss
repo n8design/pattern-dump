@@ -73,7 +73,6 @@ $measure: 44rem;
 .component-theme legend { float: inline-start; margin-inline-end: tokens.$space-sm; padding: 0; }
 .component-theme-option { display: inline-flex; gap: tokens.$space-xs; align-items: center; }
 .component-theme-swatch { display: inline-flex; border: $hairline; }
-.component-theme-swatch > span { inline-size: 0.75em; block-size: 1.25em; }
 .component-lead { font-size: 1.1875rem; max-inline-size: $measure; margin-block: tokens.$space-md 0; }
 .component-lead > :first-child { margin-block-start: 0; }
 .component-notice { max-inline-size: $measure; margin-block: tokens.$space-md 0; padding-block: tokens.$space-md; border-block: $hairline; }

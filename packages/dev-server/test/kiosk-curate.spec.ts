@@ -204,4 +204,11 @@ describe("the documentation model in a .md", () => {
     // A code block ends the paragraph, as a heading does (review finding 3).
     expect(firstSentence("Use it like this\n```html\n<x-a></x-a>\n```\nMore text.")).toBe("Use it like this");
   });
+
+  it("never describes a component by a hard break's backslash or a source path (hTWOo's blockquote.md)", () => {
+    expect(firstSentence("### SCSS Imports\n\n**Main Component**\\\n@n8d/htwoo-core/components/base\n\n***")).toBe("Main Component");
+    expect(firstSentence("Import it from ./button/button.scss or styles/atoms/button.")).toBe("Import it from or.");
+    // A URL, a word pair and an escaped backslash at a line's end are text.
+    expect(firstSentence("See https://x.io/a/b/c and/or this\\\\\nnext.")).toBe("See https://x.io/a/b/c and/or this\\ next.");
+  });
 });

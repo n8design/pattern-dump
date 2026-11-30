@@ -79,10 +79,25 @@ function plainInline(line: string): string {
     .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, "$1");
 }
 
+/** A source path in a lead (`@n8d/htwoo-core/components/base`, `./x.scss`, `a/b/c`): a reader's description never shows
+ *  one. A URL, and a word pair like "and/or", is no source path. */
+const SOURCE_PATH = /^(?:@[\w.-]+\/\S+|\.{1,2}\/\S*|[\w.-]+(?:\/[\w.-]+){2,}\/?|[\w.-]+\/[\w.-]+\.(?:s?css|sass|less|hbs|html?|[cm]?js|ts|json|md))$/;
+function withoutSourcePaths(text: string): string {
+  const words: string[] = [];
+  for (const word of text.split(" ")) {
+    const [, bare, end] = /^(.*?)([.,;:!?)]*)$/.exec(word)!;
+    if (bare!.includes("://") || !SOURCE_PATH.test(bare!)) words.push(word);
+    // The path goes; a sentence's end after it stays, on the word before.
+    else if (end && words.length) words[words.length - 1] += end;
+  }
+  return words.join(" ");
+}
+
 /**
  * The first sentence of a lead, as plain text: the overview's description of a component without one (decision 19).
  * Headings (ATX and setext), fenced code, tables and thematic breaks are skipped, never read as the description;
- * the first paragraph left is taken, with list and quote markers and inline Markdown taken off.
+ * the first paragraph left is taken, with list and quote markers, hard breaks, inline Markdown and source paths taken
+ * off (hTWOo's `**Main Component**\` over a package path).
  */
 export function firstSentence(markdown: string): string | null {
   const lines = markdown.split("\n");
@@ -103,9 +118,10 @@ export function firstSentence(markdown: string): string | null {
       // A setext heading's text: the line before its underline.
       || (i + 1 < lines.length && /^\s{0,3}(=+|-+)\s*$/.test(lines[i + 1]!) && !blank);
     if (blank || skipped) { if (paragraph.length) break; continue; }
-    paragraph.push(line.replace(/^\s*(?:>\s?)+/, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ""));
+    // A backslash that ends a line is a hard break, not text (an escaped backslash, `\\`, stays one).
+    paragraph.push(line.replace(/^\s*(?:>\s?)+/, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").replace(/(?<!\\)((?:\\\\)*)\\\s*$/, "$1"));
   }
-  const text = plainInline(paragraph.join(" ")).replace(/\s+/g, " ").trim();
+  const text = withoutSourcePaths(plainInline(paragraph.join(" ")).replace(/\s+/g, " ").trim()).trim();
   if (!text) return null;
   const m = /^(.+?[.!?])(\s|$)/.exec(text);
   return m ? m[1]! : text;

@@ -99,7 +99,11 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 - **`pd build` writes every theme a site's examples can switch to.** Only the default one was written, so the others
   lost their colours.
-- **The overview never shows a heading or raw Markdown as a description.**
+- **The overview never shows a heading or raw Markdown as a description.** Nor a hard break's backslash or a source
+  path, such as hTWOo's `@n8d/htwoo-core/components/base`.
+- **On a regular page, the skin's base layer comes last.** A design system's base no longer overrides the skin's
+  paragraphs, headings and quotes.
+- **The examples' theme swatches show their colours without any CSS.** A skin only restyles them.
 - **The site navigation marks the component pages as current.** Link them with an `href` entry for their path; see
   [Declared navigations](docs/guide/storefront.md#declared-navigations).
 
