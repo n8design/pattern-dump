@@ -260,6 +260,8 @@ describe("where a card's bytes come from, and what carries it", () => {
     });
   });
 
+  // A full pd build (median about 2.4 s on two CPUs under load), so the limit of the other build tests, not vitest's
+  // 5 s default: a slow CI runner went past 5 s once in a burn-in.
   it("pd build writes the card a page names, with its own version in the hash, and the social cache keeps only what it wrote", async () => {
     const root = await project();
     // The build's server hashes with the build's version: a card made for another version isn't this build's.
@@ -277,5 +279,5 @@ describe("where a card's bytes come from, and what carries it", () => {
     expect(await readdir(cache)).toEqual([`${hash}.png`]);
     expect(existsSync(join(images, "abcdefabcd.webp"))).toBe(false); // the images cache keeps only its own: none used
     expect(await readdir(join(root, "site", "_pd", "social"), { recursive: true })).toContain(join("guide", "install", `card.${hash}.png`));
-  });
+  }, 60_000);
 });
