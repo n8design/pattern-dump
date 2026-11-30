@@ -2,6 +2,7 @@
 // the starter's as a pattern package of its own (pd-kiosk-skin). The examples' theme control, what each side's base
 // layer reaches, the navigation's fold and filters, a full-width example scaled to its column, and the data table's
 // stacked form. Read off the rendered page (the unit specs compare the written markup).
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const frameBody = (page: Page, src: string) => page.frameLocator(`iframe[src="${src}"]`).locator("body");
@@ -212,4 +213,40 @@ test("light and dark follow the site's skin, never the examples' theme (FEAT-KIO
   expect(light.color).toBe("rgb(27, 27, 31)");
   expect(dark.color).toBe("rgb(236, 238, 242)");
   expect([light.example, dark.example]).toEqual(["rgb(255, 255, 255)", "rgb(255, 255, 255)"]);
+});
+
+test.describe("accessibility of the pages in light and dark: axe in Chromium, WCAG A and AA, the page without its examples (FIX-KIOSK-REAL 11)", () => {
+  const ROUTES = ["/", "/components/", "/components/swatch/", "/components/old-swatch/", "/components/frame/"];
+  const axe = (page: Page) => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude("iframe");
+  const summary = (violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"]) =>
+    violations.map(v => `[${v.impact}] ${v.id}: ${v.nodes.map(n => n.target.join(" ")).join(", ")}`).join("\n");
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const route of ROUTES) {
+      test(`${route} in ${colorScheme}`, async ({ browser }) => {
+        const context = await browser.newContext({ colorScheme });
+        const page = await context.newPage();
+        await page.goto(route);
+        expect(await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches)).toBe(colorScheme === "dark");
+        const { violations } = await axe(page).analyze();
+        expect(violations, `axe violations:\n${summary(violations)}`).toEqual([]);
+        await context.close();
+      });
+    }
+  }
+
+  test("the check runs: a planted low-contrast line in dark is caught", async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: "dark" });
+    const page = await context.newPage();
+    await page.goto("/components/swatch/");
+    await page.evaluate(() => {
+      const p = document.createElement("p");
+      p.textContent = "A planted line, too dark on the dark ground.";
+      p.style.color = "#2a2c33";
+      document.querySelector(".component-body")!.prepend(p);
+    });
+    const { violations } = await axe(page).analyze();
+    expect(violations.map(v => v.id)).toContain("color-contrast");
+    await context.close();
+  });
 });

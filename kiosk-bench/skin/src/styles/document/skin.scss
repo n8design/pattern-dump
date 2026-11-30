@@ -1,6 +1,7 @@
-// The site's own ground, apart from the design system's: a font, the skin's text colour and a gradient (htwoo.io's
-// shape). It styles the site's pages; an example of the design system never gets it. The colours are the system
-// theme's (base/colors.scss, copied from the starter), so the pages follow the viewer's light or dark.
+// The site's own ground, apart from the design system's: a font and the skin's colours (htwoo.io's shape). It styles
+// the site's pages; an example of the design system never gets it. The colours are the system theme's (base/colors.scss,
+// copied from the starter), so the pages follow the viewer's light or dark. A solid ground, not htwoo.io's gradient:
+// axe can't measure contrast on a gradient, and the dark check must measure.
 *,
 *::before,
 *::after {
@@ -12,5 +13,5 @@
   font-family: Georgia, "Times New Roman", serif;
   line-height: 1.5;
   color: var(--color-text);
-  background: radial-gradient(circle at top, var(--color-surface), light-dark(#e4e7f0, #0c0d10));
+  background: var(--color-surface);
 }
