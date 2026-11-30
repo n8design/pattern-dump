@@ -32,7 +32,7 @@ npx --package=/path/to/pattern-dump-<version>.tgz pd init my-design-system --pd-
 
 | Question | Flag | Default |
 |---|---|---|
-| A website on an existing style guide package? | `--site <package or folder>` | no: a new design system ([a content-only website](#a-content-only-website)) |
+| A website on an existing style guide package? | `--styleguide <package or folder>` | no: a new design system ([a content-only website](#a-content-only-website)) |
 | Package name | `--name <name>` | the folder name; a generic one is scoped by its parent folder (below) |
 | Title in the Nav Rail | `--brand <title>` | the name, or the parent folder's name for a scoped one |
 | Include the starter components? | `--no-examples` to skip | yes |
@@ -187,12 +187,12 @@ npx pd build             # → ./dist
 
 ## A content-only website
 
-`pd init <dir> --site <package or folder>` writes a website whose components, styles, themes and skin all come from
+`pd init <dir> --styleguide <package or folder>` writes a website whose components, styles, themes and skin all come from
 a style guide package. The project is pages and a config, nothing else:
 
 ```bash
-npx pattern-dump init site --site @acme/styleguide         # from the npm registry (a version: @acme/styleguide@1.2.0)
-npx pattern-dump init site --site ../styleguide            # a folder next to it, as a file: dependency
+npx pattern-dump init site --styleguide @acme/styleguide  # from the npm registry (a version: @acme/styleguide@1.2.0)
+npx pattern-dump init site --styleguide ../styleguide     # a folder next to it, as a file: dependency
 ```
 
 | File | What |
@@ -204,7 +204,7 @@ npx pattern-dump init site --site ../styleguide            # a folder next to it
 | `.github/workflows/pages.yml` | for a style guide from the registry: builds the website and publishes it |
 
 - **The style guide is checked.** After `npm install`, init asks the site's dev server for every page. A package
-  without a skin (`layouts/page` and `partials/base`) or without a `patternDump` field is named then, with what is
+  without a skin (`layouts/page` and `partials/document`) or without a `patternDump` field is named then, with what is
   missing; the site is written either way.
 - **A style guide in a folder without the `patternDump` field** gets the block to add, printed by init: the folders
   its `pattern-dump.config.ts` names, ready to paste into its `package.json`. A style guide made by `pd init` has the
@@ -239,7 +239,7 @@ named in both must be the same in both), so the style guide is a pattern package
 Then the site, on the folder, and the root:
 
 ```bash
-npx pattern-dump init site --site ../styleguide --no-git  # @acme-web/site
+npx pattern-dump init site --styleguide ../styleguide --no-git  # @acme-web/site
 rm -r styleguide/.github                                  # GitHub reads workflows from the root only
 ```
 

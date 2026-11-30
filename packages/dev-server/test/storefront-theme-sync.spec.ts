@@ -121,3 +121,34 @@ describe("themeSyncScript", () => {
     expect(script.match(/<\/script>/g)).toHaveLength(1);
   });
 });
+
+describe("theme sync with a component page's control (kiosk/)", () => {
+  /** A control as the component page writes it: a radio group with the checked theme, its default, the theme the
+   *  previews were built with when that differs (data-built). */
+  function control(checked: string, attrs: Record<string, string>) {
+    const el = new FakeEl(attrs) as FakeEl & { querySelector(s: string): { value: string } | null; addEventListener(): void };
+    el.querySelector = s => (s === "input[type=radio]:checked" ? { value: checked } : null);
+    el.addEventListener = () => {};
+    return el;
+  }
+  function withControl(frames: Array<Frame & { style: { visibility: string } }>, ctl: unknown): void {
+    (globalThis as { HTMLSelectElement?: unknown }).HTMLSelectElement ??= class {};
+    const doc = { documentElement: new FakeEl(), body: new FakeEl(), querySelectorAll: () => frames, querySelector: () => ctl };
+    syncPreviewThemes(doc as unknown as Document, ["light", "dark"], "attribute", "figure.component-example iframe", "#component-theme");
+  }
+  const hiddenFrame = () => Object.assign(frame(null), { style: { visibility: "" } });
+
+  it("hides a frame until it shows the chosen theme when the previews were built with another one", () => {
+    // The skin's theme is the project's default, so the previews are built with it; the control offers the design
+    // system's, with its own default. Review finding 2.
+    const f = hiddenFrame();
+    withControl([f], control("light", { "data-default": "light", "data-built": "site" }));
+    expect(f.style.visibility).toBe("hidden");
+  });
+
+  it("shows a frame at once when the chosen theme is the one the previews were built with", () => {
+    const f = hiddenFrame();
+    withControl([f], control("light", { "data-default": "light" }));
+    expect(f.style.visibility).toBe("");
+  });
+});

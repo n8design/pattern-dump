@@ -1,5 +1,5 @@
 ---
-title: Base
+title: Document
 description: The frame of every page.
 ---
 

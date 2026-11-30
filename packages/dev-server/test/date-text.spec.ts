@@ -6,7 +6,7 @@ import { DEFAULT_DATES, dateFormatter } from "../src/storefront/date-text.js";
 describe("site.dates", () => {
   const config = (dates?: Intl.DateTimeFormatOptions) => defineConfig({
     sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist", styles: { strategy: "parallel", dir: "./src/styles" },
-    storefront: { pagesDir: "./pages", outDir: "./www", ...(dates ? { dates } : {}) },
+    site: { pagesDir: "./pages", outDir: "./www", ...(dates ? { dates } : {}) },
   });
 
   it("is the long style unless the config sets it, and the config's when it does", () => {

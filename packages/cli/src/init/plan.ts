@@ -19,7 +19,7 @@ export interface Templates {
   storefront: TemplateFile[];
   /** With the website, when it follows the viewer's light or dark setting: the `system` theme, the skin's colours. */
   storefrontSystem: TemplateFile[];
-  /** A content-only website on an existing style guide package (`pd init --site`): pages, config, workflow. */
+  /** A content-only website on an existing style guide package (`pd init --styleguide`): pages, config, workflow. */
   site: TemplateFile[];
   /** What the base templates' storefront placeholders become with a storefront; never files of their own. */
   storefrontFills: { config: string; readme: string; gitignore: string };
@@ -40,7 +40,7 @@ export interface InitAnswers {
   systemTheme: boolean;
   /** Dependency spec for the PD package: `0.1.0`, `file:/abs/pattern-dump-0.1.0.tgz`, … */
   dependency: string;
-  /** `--site`: a content-only website on this style guide package, instead of a design system. */
+  /** `--styleguide`: a content-only website on this style guide package, instead of a design system. */
   site?: SiteAnswers;
 }
 
@@ -77,10 +77,10 @@ const RENAMES: Record<string, string> = { _gitignore: ".gitignore" };
 
 /**
  * The storefront's skin: written as one unit or not at all. Mixed with a skin already in the project (its own
- * `layouts/page` beside the starter's `partials/base`, say), pages would render with parts of two skins.
+ * `layouts/page` beside the starter's `partials/document`, say), pages would render with parts of two skins.
  */
 const SKIN_PREFIXES = ["src/patterns/layouts/", "src/patterns/partials/", "src/patterns/views/", "src/styles/layouts/", "src/styles/partials/", "src/styles/views/"];
-const SKIN_FILES = ["assets/icon.svg", "src/styles/base/page.scss", "src/styles/base/colors.scss"];
+const SKIN_FILES = ["assets/icon.svg", "src/styles/base/colors.scss"];
 const isSkin = (path: string): boolean => SKIN_PREFIXES.some(p => path.startsWith(p)) || SKIN_FILES.includes(path);
 
 /** A valid npm package name from a free-form folder or project name; a scope (`@acme/ds`) stays a scope. */

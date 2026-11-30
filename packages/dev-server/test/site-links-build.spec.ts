@@ -34,7 +34,7 @@ async function project(pages: Record<string, string>): Promise<string> {
 const config = (workbenchUrl: string) => validateConfig(defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" },
-  storefront: { pagesDir: "./pages", outDir: "./site", workbenchUrl, url: "https://site.test/" },
+  site: { pagesDir: "./pages", outDir: "./site", workbenchUrl, url: "https://site.test/" },
   ...(workbenchUrl.startsWith("/") ? { build: { basePath: workbenchUrl } } : {}),
 }), "test");
 const md = (title: string, body: string) => `---\ntitle: ${title}\n---\n\n${body}\n`;
@@ -101,7 +101,7 @@ describe("the link check in pd dev", () => {
     const log = vi.spyOn(console, "log");
     const server = await startDevServer(config("https://wb.test/"), root, { port: 0, wsPort: 0 });
     try {
-      const host = config("https://wb.test/").storefront!.host ?? PD_HOSTS.storefront;
+      const host = config("https://wb.test/").site!.host ?? PD_HOSTS.storefront;
       for (let i = 0; i < 2; i++) {
         const status = await new Promise<number>((resolve, reject) => {
           const req = request({ host: "127.0.0.1", port: server.port, path: "/", headers: { host: `${host}:${server.port}` } }, res => { res.resume(); res.on("end", () => resolve(res.statusCode ?? 0)); });

@@ -12,12 +12,14 @@
 // `escapeAttr` is applied at every attribute bake site, as in the preview document: it is the injection
 // defence for anything PD writes into a document.
 
-import { componentCssUrl, PD_ROUTES, themeCssUrl, type DiscoveryMap, type ThemeSwitch } from "@pattern-dump/contracts";
+import { baseCssUrl, componentCssUrl, themeCssUrl, type DiscoveryMap, type ThemeSwitch } from "@pattern-dump/contracts";
 import type { CompositionRegistry } from "./composition.js";
 import { computeCssClosure, linkableClosure, withRenderedClassOwners } from "./css-closure.js";
 import { escapeAttr } from "./http-utils.js";
 import { loadSvgAssets } from "./requires.js";
-import type { ResolvedConfig } from "./server-config.js";
+import type { ResolvedConfig, StyleRoot } from "./server-config.js";
+import { buildAllStyleData, type AllStyleData } from "./style-index.js";
+import { layoutIndex } from "./storefront/layout-index.js";
 import type { ServerState } from "./server-state.js";
 import { scriptStamps } from "./scripts.js";
 
@@ -28,8 +30,9 @@ export interface StylesheetLayerInput {
   themeNames: string[];
   defaultTheme?: string;
   assetsCss?: string[];
-  /** Link the document-base layer (/_pd/base.css). Driven by config.documentBase. */
-  linkBase: boolean;
+  /** Link the document-base layer, driven by config.documentBase: the style roots whose base layer to link ("" the
+   *  project's, else a package's name; DocumentAssets.baseRoots), or `true` for the project's alone. */
+  linkBase: boolean | readonly string[];
   themeSwitch: ThemeSwitch;
   /** Stamped as ?v= once the base layer has changed since boot. 0 keeps the bare URL. */
   baseCssVersion: number;
@@ -50,8 +53,12 @@ export function stylesheetLayers(input: StylesheetLayerInput): StylesheetLayers 
   // family-level classes with no single owning component). Linked FIRST so the component closure
   // (Layer 3) overrides it. Opt-in via config.documentBase (M5-CSS-EXTERNAL §2.2: closure + base +
   // active theme). The shell injects nothing — this link is part of the server-built document.
-  const baseHrefV = baseCssVersion > 0 ? `${PD_ROUTES.baseCss}?v=${baseCssVersion}` : PD_ROUTES.baseCss;
-  const baseLink = linkBase ? `<link rel="stylesheet" href="${escapeAttr(baseHrefV)}">` : "";
+  // One link per style root the document's CSS comes from (baseCssUrl), packages first as the cascade has them.
+  const baseRoots = linkBase === true ? [""] : linkBase === false ? [] : linkBase;
+  const baseLink = baseRoots.map(source => {
+    const href = baseCssUrl(source === "" ? undefined : source);
+    return `<link rel="stylesheet" href="${escapeAttr(baseCssVersion > 0 ? `${href}?v=${baseCssVersion}` : href)}">`;
+  }).join("\n");
 
   // Layer 1a: project asset CSS (htwoo.min.css, htwoo-themes.css, etc.) — linked before component CSS.
   // A full URL (a web-font stylesheet, a CDN) is linked as it is, the same rule as globalScripts;
@@ -92,6 +99,9 @@ export interface DocumentAssets {
   scriptVersions: Map<string, string> | undefined;
   /** SVG symbol sets to inline. */
   svgContents: string[];
+  /** The style roots whose base layer the document links ("" the project, else a package's name), in cascade order:
+   *  each root the component and its CSS closure come from (closureBaseRoots). */
+  baseRoots: string[];
 }
 
 export interface DocumentAssetsInput {
@@ -102,6 +112,8 @@ export interface DocumentAssetsInput {
   requireAssets: string[] | undefined;
   compositionRegistry: CompositionRegistry;
   discoveryMap: DiscoveryMap;
+  /** A component's example (its preview), not a page: its base layers follow exampleBaseRoots. */
+  example?: boolean;
 }
 
 export async function resolveDocumentAssets(
@@ -121,5 +133,97 @@ export async function resolveDocumentAssets(
   const scriptVersions = cfg.scriptsDirs.length && scripts.length
     ? await scriptStamps(state, cfg.scriptsDirs, scripts)
     : undefined;
-  return { closureIds: linkableClosure(closureIds, state.perComponentCss), scripts, scriptVersions, svgContents };
+  const ids = [componentId, ...closureIds];
+  const baseRoots = input.example
+    ? exampleBaseRoots(ids, discoveryMap, state.baseCssBySource, {
+      // Built when a save has dropped it (a stylesheet's patch leaves it stale), never read as missing: the same preview
+      // links the same base layers whichever request came first.
+      tokens: tokenIndex(await state.style.get(() => buildAllStyleData(cfg.styleRoots, new Set([...discoveryMap.keys()].filter(id => !id.includes("~"))))), cfg.styleRoots),
+      skin: cfg.storefront ? await skinSource(discoveryMap) : undefined,
+    })
+    : closureBaseRoots(ids, discoveryMap, state.baseCssBySource);
+  return { closureIds: linkableClosure(closureIds, state.perComponentCss), scripts, scriptVersions, svgContents, baseRoots };
+}
+
+/** The custom properties each style root's base layer declares, and those each component's own stylesheets read
+ *  (style-index.ts, AllStyleData.stylesheets): a stylesheet of no component is base-layer CSS of its root. */
+export interface TokenIndex {
+  declaredIn: ReadonlyMap<string, ReadonlySet<string>>;
+  readsOf: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+const tokenIndexes = new WeakMap<AllStyleData, TokenIndex>();
+
+/** The token index of a style build, made once per build. */
+export function tokenIndex(data: AllStyleData, styleRoots: readonly StyleRoot[]): TokenIndex {
+  const known = tokenIndexes.get(data);
+  if (known) return known;
+  const sourceOf = new Map(styleRoots.map(r => [r.dir, r.source ?? ""]));
+  const declaredIn = new Map<string, Set<string>>(), readsOf = new Map<string, Set<string>>();
+  for (const sheet of data.stylesheets.values()) {
+    if (sheet.component === null) {
+      const source = sourceOf.get(sheet.root);
+      if (source === undefined) continue;
+      for (const name of sheet.properties.declares.keys()) {
+        const set = declaredIn.get(name) ?? new Set<string>();
+        set.add(source);
+        declaredIn.set(name, set);
+      }
+    } else {
+      const set = readsOf.get(sheet.component) ?? new Set<string>();
+      for (const u of sheet.properties.uses) set.add(u.property);
+      readsOf.set(sheet.component, set);
+    }
+  }
+  const index = { declaredIn, readsOf };
+  tokenIndexes.set(data, index);
+  return index;
+}
+
+/** The root of the site's skin: the one its `page` layout comes from ("" the project's); undefined without one. */
+export async function skinSource(discoveryMap: DiscoveryMap): Promise<string | undefined> {
+  const id = (await layoutIndex(discoveryMap)).idOf("page");
+  return id === undefined ? undefined : discoveryMap.get(id)?.source ?? "";
+}
+
+/**
+ * The style roots whose base layer an example links (Stefan, 2026-11-30): the page follows the site's skin, the
+ * examples show only the design system. Each root closureBaseRoots gives (the component's own, those of its CSS
+ * closure, and roots with no components), plus every root whose base layer declares a custom property the closure's
+ * stylesheets read; never the skin's root (the one the site's `page` layout comes from), unless the component itself
+ * comes from the skin. So a project with one root that is skin and design system at once keeps its own base.
+ */
+export function exampleBaseRoots(
+  ids: readonly string[], discoveryMap: DiscoveryMap, bySource: ReadonlyMap<string, string>,
+  context: { tokens: TokenIndex; skin: string | undefined },
+): string[] {
+  const own = discoveryMap.get(ids[0]!)?.source ?? "";
+  const fromTokens = new Set<string>();
+  for (const id of ids) {
+    for (const name of context.tokens.readsOf.get(id.split("~")[0]!) ?? []) {
+      for (const source of context.tokens.declaredIn.get(name) ?? []) fromTokens.add(source);
+    }
+  }
+  const roots = new Set(closureBaseRoots(ids, discoveryMap, bySource));
+  const order = [...bySource.keys()];
+  if (!order.includes("")) order.push("");
+  return order.filter(source => (roots.has(source) || (fromTokens.has(source) && (source === "" || (bySource.get(source) ?? "") !== "")))
+    && (source !== context.skin || source === own));
+}
+
+/**
+ * The style roots whose base layer a document links, in the cascade order of `bySource` (packages first, the project
+ * last): each root that one of `ids` (a component and its CSS closure) comes from, and every root that brings no
+ * components at all (a package of tokens and resets, a project that only styles), which is shared by every document as
+ * the one base layer was. The project's is linked whenever it qualifies, as /_pd/base.css always was; a package's only
+ * when it has base rules. So a site page whose layout is a skin package's links the skin's base and no design system's,
+ * and an example of the design system's links its own and no skin's.
+ */
+export function closureBaseRoots(ids: readonly string[], discoveryMap: DiscoveryMap, bySource: ReadonlyMap<string, string>): string[] {
+  const from = new Set(ids.map(id => discoveryMap.get(id)?.source ?? ""));
+  const withComponents = new Set([...discoveryMap.values()].map(e => e.source ?? ""));
+  const order = [...bySource.keys()];
+  if (!order.includes("")) order.push("");
+  return order.filter(source => (from.has(source) || !withComponents.has(source))
+    && (source === "" || (bySource.get(source) ?? "") !== ""));
 }

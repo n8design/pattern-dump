@@ -11,8 +11,8 @@
 //     one theme link (`link[data-pd-theme]`) at the page theme's stylesheet. Both are what the workbench's theme
 //     picker does (applyThemeToIframe). Nothing else in the preview document is touched.
 //   - A preview is themed when it loads, and again whenever the page's `data-theme` changes.
-//   - A component page (kiosk/) has a theme control of its own instead (`control`, a select of the theme names): its
-//     value is the examples' theme, the page's own stays apart. A frame whose theme isn't the control's yet is hidden
+//   - A component page (kiosk/) has a theme control of its own instead (`control`, a radio group of the theme names,
+//     or a select): its value is the examples' theme, the page's own stays apart. A frame whose theme isn't the control's yet is hidden
 //     until it is, so an example never shows the default theme first.
 //
 // Without scripting a preview keeps its built theme; it follows the viewer when that theme does (a default theme
@@ -29,10 +29,13 @@ const FRAMES = "figure.doc-example iframe";
  */
 export function syncPreviewThemes(doc: Document, names: readonly string[], mode: ThemeSwitch, frames: string, control?: string): void {
   const known = new Set(names);
-  const select = control ? doc.querySelector<HTMLSelectElement>(control) : null;
+  const select = control ? doc.querySelector<HTMLElement>(control) : null;
+  /** The control's value: a select's, or the checked radio's in a group. */
+  const chosen = (): string => select instanceof HTMLSelectElement ? select.value
+    : select?.querySelector<HTMLInputElement>("input[type=radio]:checked")?.value ?? "";
   /** The page's theme when it names a theme of the set, else null. */
   const pageTheme = (): string | null => {
-    if (select) return known.has(select.value) ? select.value : null;
+    if (select) return known.has(chosen()) ? chosen() : null;
     const html = doc.documentElement;
     const value = html.hasAttribute("data-theme") ? html.getAttribute("data-theme")
       : doc.body ? doc.body.getAttribute("data-theme") : null;
@@ -72,7 +75,9 @@ export function syncPreviewThemes(doc: Document, names: readonly string[], mode:
   };
 
   const all = (): void => { doc.querySelectorAll<HTMLIFrameElement>(frames).forEach(apply); };
-  const away = !!select && select.value !== select.getAttribute("data-default");
+  // Away when the chosen theme isn't the one the previews were built with: the control's default, or `data-built`
+  // when the previews were built with another theme (the project's default isn't among the control's themes).
+  const away = !!select && chosen() !== (select.getAttribute("data-built") ?? select.getAttribute("data-default"));
   doc.querySelectorAll<HTMLIFrameElement>(frames).forEach(frame => {
     if (away) frame.style.visibility = "hidden";
     frame.addEventListener("load", () => {

@@ -19,16 +19,16 @@ let tmp = "";
 afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: true }); });
 beforeAll(async () => { tmp = await mkdtemp(join(tmpdir(), "pd-sample-data-")); });
 
-/** The bench's shape: layouts/page wraps partials/base (a block include), which includes partials/header; the page's
+/** The bench's shape: layouts/page wraps partials/document (a block include), which includes partials/header; the page's
  *  items are each shown by partials/item. */
 const BASE_FILES: Record<string, string> = {
-  "layouts/page/page.hbs": "{{#> partials-base }}<h1>{{title}}</h1><p class=\"kicker\">{{kicker}}</p>{{{body}}}"
-    + "<ul>{{#each items}}{{> partials-item }}{{/each}}</ul>{{/partials-base}}",
+  "layouts/page/page.hbs": "{{#> partials-document }}<h1>{{title}}</h1><p class=\"kicker\">{{kicker}}</p>{{{body}}}"
+    + "<ul>{{#each items}}{{> partials-item }}{{/each}}</ul>{{/partials-document}}",
   "layouts/page/page.schema.json": JSON.stringify({ required: ["title"], properties: {
     title: { type: "string" }, kicker: { type: "string" }, items: { type: "array", items: { type: "string" } },
   } }),
-  "partials/base/base.hbs": "<div>{{> partials-header }}{{> @partial-block }}</div>",
-  "partials/base/base.schema.json": JSON.stringify({ properties: { site: { type: "object", properties: { title: { type: "string" } } } } }),
+  "partials/document/document.hbs": "<div>{{> partials-header }}{{> @partial-block }}</div>",
+  "partials/document/document.schema.json": JSON.stringify({ properties: { site: { type: "object", properties: { title: { type: "string" } } } } }),
   "partials/header/header.hbs": "<header>{{site.title}}{{logo}}{{site.tagline}}</header>",
   "partials/item/item.hbs": "<li>item{{label}}{{kicker}}</li>",
 };
@@ -60,7 +60,7 @@ async function home(p: Awaited<ReturnType<typeof project>>, frontmatter = "") {
 const SAMPLES: Record<string, string> = {
   "layouts/page/page.json": JSON.stringify({ title: "SAMPLE-TITLE", kicker: "SAMPLE-LAYOUT-KICKER", banner: "SAMPLE-BANNER",
     site: { title: "SAMPLE-SITE", tagline: "SAMPLE-TAGLINE" }, page: { foo: "SAMPLE-PAGE" } }),
-  "partials/base/base.json": JSON.stringify({ promo: "SAMPLE-PROMO" }),
+  "partials/document/document.json": JSON.stringify({ promo: "SAMPLE-PROMO" }),
   "partials/header/header.json": JSON.stringify({ logo: "SAMPLE-LOGO", site: { tagline: "SAMPLE-HEADER-TAGLINE" } }),
   // Named like a key the layout declares: inside {{#each}} its context is an item, which has no kicker.
   "partials/item/item.json": JSON.stringify({ label: "SAMPLE-LABEL", kicker: "SAMPLE-ITEM-KICKER" }),
@@ -69,7 +69,7 @@ const SAMPLES: Record<string, string> = {
 describe("sample data and a site page", () => {
   it("sees the whole include tree, block includes and nested partials alike", async () => {
     const p = await project({});
-    expect(includeTree("layouts/page", p.composition)).toEqual(["layouts/page", "partials/base", "partials/header", "partials/item"]);
+    expect(includeTree("layouts/page", p.composition)).toEqual(["layouts/page", "partials/document", "partials/header", "partials/item"]);
   });
 
   it("renders the page, and no sample value reaches it: the layout's, a partial's, a nested one's, one in {{#each}}", async () => {

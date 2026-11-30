@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { StorefrontCategory } from "@pattern-dump/config";
+import type { SiteCategory } from "@pattern-dump/config";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { createRenderer } from "@pattern-dump/renderer";
 import { readPages } from "../src/storefront/pages.js";
@@ -27,7 +27,7 @@ const PAGE_SCHEMA = { properties: { title: { type: "string" }, description: { ty
 const VIEW = { hbs: "<ul>{{#each entries}}<li>{{title}}: {{description}}</li>{{/each}}</ul>", schema: { properties: { entries: { type: "array", "x-pd-card": "cards/entry", items: {} } } } };
 const CARD = { hbs: "<b>{{title}}</b>", schema: { properties: { title: { type: "string" }, description: { type: ["string", "null"] } } } };
 
-async function site(files: Record<string, string>, o: { categories?: Record<string, StorefrontCategory> } = {}) {
+async function site(files: Record<string, string>, o: { categories?: Record<string, SiteCategory> } = {}) {
   const root = await mkdtemp(join(tmpdir(), "pd-search-"));
   roots.push(root);
   const patterns = join(root, "patterns");

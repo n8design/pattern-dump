@@ -35,7 +35,7 @@ const config = validateConfig(defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" },
   packages: ["@acme/ds"],
-  storefront: { pagesDir: "./pages", outDir: "./site" },
+  site: { pagesDir: "./pages", outDir: "./site" },
 }), "site");
 
 async function write(path: string, text: string): Promise<void> {

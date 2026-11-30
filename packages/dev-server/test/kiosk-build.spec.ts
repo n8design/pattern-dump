@@ -25,12 +25,13 @@ const FILES: Record<string, string> = {
   "src/patterns/layouts/component/component.hbs":
     `<nav aria-label="Components"><ul>{{#each page.components}}<li><a href="{{route}}">{{title}}</a><ul>{{#each components}}`
     + `<li><a href="{{route}}" data-status="{{status}}"{{#if current}} aria-current="page"{{/if}}>{{title}}</a></li>{{/each}}</ul></li>{{/each}}</ul></nav>`
+    + `<ul class="skin-themes">{{#each page.themes}}<li data-default="{{default}}">{{name}}:{{#each swatch}} {{this}}{{/each}}</li>{{/each}}</ul>`
     + `<main>{{{body}}}</main>`,
-  "src/patterns/layouts/component/component.schema.json": LAYOUT_SCHEMA(["components"]),
+  "src/patterns/layouts/component/component.schema.json": LAYOUT_SCHEMA(["components", "themes"]),
   "src/patterns/layouts/components/components.hbs": `<main>{{{body}}}</main>`,
   "src/patterns/layouts/components/components.schema.json": LAYOUT_SCHEMA(),
-  "themes/light.theme.scss": `[data-theme="light"] { --color-text: black; }`,
-  "themes/dark.theme.scss": `[data-theme="dark"] { --color-text: white; }`,
+  "themes/light.theme.scss": `[data-theme="light"] { --color-text: black; --bodyBackground: #fff; }`,
+  "themes/dark.theme.scss": `[data-theme="dark"] { --color-text: white; --bodyBackground: #111; }`,
   "src/styles/atoms/button.scss": `.button { color: var(--color-text); padding: var(--button-pad, 1rem); }`,
 
   "src/patterns/atoms/index.md": md({ title: "Atoms", kiosk: "true" }),
@@ -67,6 +68,10 @@ const FILES: Record<string, string> = {
   "src/patterns/molecules/plain/plain.hbs": `<p class="plain">plain</p>`,
   "src/patterns/molecules/plain/plain.md": md({ kiosk: "false" }),
   "src/patterns/templates/shell/shell.hbs": `<div class="shell">shell</div>`,
+  // A dialog: closed unless its data opens it.
+  "src/patterns/molecules/sheet/sheet.hbs": `<dialog class="sheet"{{#if open}} open{{/if}}><p>{{text}}</p></dialog>`,
+  "src/patterns/molecules/sheet/sheet.json": `{ "text": "Hello" }`,
+  "src/patterns/molecules/sheet/sheet~open.json": `{ "text": "Hello", "open": true }`,
 };
 
 const CONFIG = {
@@ -101,7 +106,7 @@ describe("component pages in pd build", () => {
   it("writes the overview, by section, with the coverage line", async () => {
     const html = await out("components");
     expect(html).toContain(`<h1>Components</h1>`);
-    expect(html).toMatch(/6 components have a page: 3 with documentation, 1 with a schema\. 1 of 3 variants have a text of their own\./);
+    expect(html).toMatch(/7 components have a page: 3 with documentation, 1 with a schema\. 1 of 4 variants have a text of their own\./);
     const order = ["Basics", "Patterns"].map(t => html.indexOf(`>${t}</h2>`));
     expect(order.every(i => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -184,8 +189,29 @@ describe("component pages in pd build", () => {
 
   it("offers the examples' theme control, hidden until the page's script shows it, and writes that script", async () => {
     const html = await out("components/button");
-    expect(html).toContain(`<p class="component-theme" hidden><label for="component-theme">Theme of the examples</label>`);
+    expect(html).toContain(`<fieldset class="component-theme" id="component-theme" data-default="light" hidden><legend>Theme of the examples</legend>`);
+    // One radio per theme, named in words beside its swatch; the default checked.
+    expect(html).toMatch(/<label class="component-theme-option"><input type="radio" name="component-theme" value="light" checked> <span class="component-theme-swatch" aria-hidden="true">.*?<\/span> <span class="component-theme-name">light<\/span><\/label>/);
+    expect(html).toContain(`<input type="radio" name="component-theme" value="dark">`);
     expect(html).toContain(`pd-component-theme`);
+  });
+
+  it("gives the layout the examples' themes as data: each with its swatch, the default marked", async () => {
+    const html = await out("components/button");
+    expect(html).toContain(`<ul class="skin-themes"><li data-default="false">dark: #111</li><li data-default="true">light: #fff</li></ul>`);
+  });
+
+  it("says under an example of closed dialogs that it shows nothing, and the workbench says it too; an open one says nothing", async () => {
+    const html = await out("components/sheet");
+    const figures = [...html.matchAll(/<figure class="component-example">([\s\S]*?)<\/figure>/g)].map(m => m[1]!);
+    expect(figures).toHaveLength(2);
+    expect(figures[0]).toContain(`<iframe src="/preview/molecules/sheet"`);
+    expect(figures[0]).toContain(`<figcaption><span class="component-example-closed">This example is a closed dialog, so it shows nothing until it is opened.</span></figcaption>`);
+    expect(figures[1]).toContain(`<iframe src="/preview/molecules/sheet~open"`);
+    expect(figures[1]).not.toContain("figcaption");
+    const detail = async (q: string) => JSON.parse(await readFile(join(dirname(root), "wb", `api/component/molecules/sheet/${q}`), "utf8")) as { diagnostics: Array<{ kind: string; severity: string }> };
+    expect((await detail("index.json")).diagnostics.filter(d => d.kind === "CLOSED_DIALOG")).toEqual([expect.objectContaining({ severity: "info" })]);
+    expect((await detail("~open.json")).diagnostics.filter(d => d.kind === "CLOSED_DIALOG")).toEqual([]);
   });
 
   it("puts the pages in the sitemap, and writes the previews they show", async () => {

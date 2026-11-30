@@ -13,13 +13,13 @@ import benchConfig from "../../../storefront-bench/pattern-dump.config.js";
 
 const bench = fileURLToPath(new URL("../../../storefront-bench/", import.meta.url));
 const config = validateConfig(benchConfig, "storefront-bench");
-const SITE = config.storefront!.host ?? PD_HOSTS.storefront;
+const SITE = config.site!.host ?? PD_HOSTS.storefront;
 // Skin E's demo: a skin with web fonts in its CSS, used as a pattern package.
 const skinRoot = fileURLToPath(new URL("../../../skins/experimental/demo/", import.meta.url));
 let server: DevServer;
 let skin: DevServer;
 let skinConfig: ReturnType<typeof validateConfig>;
-const skinSite = () => skinConfig.storefront!.host ?? PD_HOSTS.storefront;
+const skinSite = () => skinConfig.site!.host ?? PD_HOSTS.storefront;
 
 beforeAll(async () => {
   server = await startDevServer(config, bench, { port: 0, live: false });
@@ -80,7 +80,8 @@ describe("content stamps on the storefront host", () => {
 
   it("stamp url() in served CSS: a skin's fonts", async () => {
     const page = await textOn(skin, skinSite(), "/");
-    const base = /href="(\/_pd\/base\.css\?v=[0-9a-f]{10})"/.exec(page)?.[1];
+    // The skin is a pattern package: its base layer is its own (baseCssUrl).
+    const base = /href="(\/_pd\/base\/@pattern-dump\/skin-experimental\.css\?v=[0-9a-f]{10})"/.exec(page)?.[1];
     expect(base).toBeDefined();
     const css = await textOn(skin, skinSite(), base!);
     const fonts = [...css.matchAll(/url\("?(\/assets\/skin-experimental\/fonts\/[^")]+)"?\)/g)].map(m => m[1]!);

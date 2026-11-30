@@ -73,6 +73,8 @@ export interface ServerState {
   perComponentCss: Map<string, string>;
   /** Base-origin CSS: reset + font-face rules, no component rules. */
   baseCss: string;
+  /** The base layer by style root (AllStyleData.baseCssBySource): "" the project's, else a package's. */
+  baseCssBySource: Map<string, string>;
   /** Each entry file's own base-layer rules, from the last full build and the saves since (watch.ts): a save
    *  whose recompile changes them changes the base layer, so it restyles everything. */
   entryBaseRules: Map<string, string>;
@@ -129,6 +131,7 @@ export function createServerState(): ServerState {
 
     perComponentCss: new Map<string, string>(),
     baseCss: "",
+    baseCssBySource: new Map(),
     entryBaseRules: new Map(),
     baseCssVersion: 0,
     discovery: createLazy<DiscoveryResult>("discovery", { slow: { afterMs: DISCOVERY_SLOW_MS, what: "the component index" } }),
@@ -166,7 +169,8 @@ export function applyStyleData(state: ServerState, data: AllStyleData): StyleDat
       if ((before.get(id) ?? "") !== (data.componentCssMap.get(id) ?? "")) changedComponents.push(id);
     }
   }
-  const baseChanged = !firstBuild && state.baseCss !== data.baseCss;
+  const bySource = (m: Map<string, string>): string => JSON.stringify([...m]);
+  const baseChanged = !firstBuild && (state.baseCss !== data.baseCss || bySource(state.baseCssBySource) !== bySource(data.baseCssBySource));
   if (baseChanged) state.baseCssVersion += 1;
 
   state.scssModuleGraph = data.scssModuleGraph;
@@ -174,6 +178,7 @@ export function applyStyleData(state: ServerState, data: AllStyleData): StyleDat
   state.baseProvenance = data.baseProvenance;
   state.perComponentCss = data.componentCssMap;
   state.baseCss = data.baseCss;
+  state.baseCssBySource = data.baseCssBySource;
   state.entryBaseRules = new Map(data.baseRulesByEntry);
   return { changedComponents: changedComponents.sort(), baseChanged };
 }

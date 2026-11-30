@@ -1123,7 +1123,7 @@ async function handleConfig(filePath: string): Promise<boolean> {
     return true;
   }
   runningConfig = next;
-  site.replace(next.storefront?.site);
+  site.replace(next.site?.globals);
   hmr.push({ type: "page-changed", route: null });
   changed("reload", `Config changed: ${name}, site.globals → page-changed (every page)`);
   return true;

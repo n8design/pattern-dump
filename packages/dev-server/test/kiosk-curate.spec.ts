@@ -193,4 +193,15 @@ describe("the documentation model in a .md", () => {
     expect(firstSentence("A [row](/x) of *people*. Each one shown.\n\nMore.")).toBe("A row of people.");
     expect(firstSentence("")).toBeNull();
   });
+
+  it("never describes a component by a heading or raw Markdown", () => {
+    // hTWOo's leads start with a heading of their own (FIX-KIOSK-REAL 4).
+    expect(firstSentence("### SCSS Imports\n\n```scss\n@use 'x';\n```\n\nSets **monospaced** text with `code`.")).toBe("Sets monospaced text with code.");
+    expect(firstSentence("#### Usage\nA ~~plain~~ <abbr>HTML</abbr> quote, ![icon](i.svg) see <https://x.io>.")).toBe("A plain HTML quote, see https://x.io.");
+    expect(firstSentence("> A quoted lead_with_underscores.")).toBe("A quoted lead_with_underscores.");
+    expect(firstSentence("Heading\n=======\n\n- First item. Second.")).toBe("First item.");
+    expect(firstSentence("### Only a heading")).toBeNull();
+    // A code block ends the paragraph, as a heading does (review finding 3).
+    expect(firstSentence("Use it like this\n```html\n<x-a></x-a>\n```\nMore text.")).toBe("Use it like this");
+  });
 });

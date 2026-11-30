@@ -208,6 +208,9 @@ export interface AllStyleData {
   baseProvenance: BaseProvenanceIndex;
   componentCssMap: Map<string, string>;
   baseCss: string;
+  /** The same base layer by style root: "" for the project, a package's name for its own, in cascade order (packages
+   *  first, the project last), as `baseCss` joins them. Each is served on its own (baseCssUrl). */
+  baseCssBySource: Map<string, string>;
   /** Base-layer rules from files that no component owns and that a root's `documentBase` does not
    *  list: absolute path → rule count. Only for roots that declare a `documentBase`. */
   baseOutsideList: Map<string, number>;
@@ -440,6 +443,8 @@ export interface StyleDataRoot {
   dir: string;
   entries?: string[];
   base?: readonly string[];
+  /** The pattern package's name; absent for the project. */
+  source?: string;
 }
 
 /** A stylesheet's property facts in a fixed order: uses by property, class and context, declarations by name. */
@@ -480,6 +485,7 @@ export async function buildAllStyleData(
   const baseProvenance: BaseProvenanceIndex = new Map();
   const componentCssBuckets = new Map<string, Set<string>>();
   const baseCssByRoot: string[][] = [];
+  const rootSources: string[] = [];
   // Distinct rule texts per unlisted, unowned file (a shared partial compiles into several entries).
   const outsideRules = new Map<string, Set<string>>();
   const baseRulesByEntry = new Map<string, string>();
@@ -497,6 +503,7 @@ export async function buildAllStyleData(
   const reportOutside = (styleRoot.base?.length ?? 0) > 0;
   const baseCssBucket = new Set<string>();
   baseCssByRoot.push([]);
+  rootSources.push(styleRoot.source ?? "");
 
   let entryFiles: string[];
   if (styleRoot.entries && styleRoot.entries.length > 0) {
@@ -645,6 +652,8 @@ export async function buildAllStyleData(
     componentCssMap,
     // Packages' base rules first (later roots), the project's last — its own base wins the cascade.
     baseCss: joinCssChunks([...baseCssByRoot].reverse().flat()),
+    baseCssBySource: new Map(baseCssByRoot.map((rules, i) => [rootSources[i]!, rules] as const).reverse()
+      .map(([source, rules]) => [source, joinCssChunks(rules)])),
     baseOutsideList: new Map([...outsideRules].map(([path, rules]) => [path, rules.size])),
     baseRulesByEntry,
   };

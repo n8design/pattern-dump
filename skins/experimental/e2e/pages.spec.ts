@@ -67,7 +67,8 @@ test.describe("storefront pages", () => {
     // Compared by path: a link carries its content stamp (?v=<hash>).
     const hrefs = await page.locator('link[rel="stylesheet"]').evaluateAll(ls => ls.map(l => l.getAttribute("href")?.split("?")[0]));
     expect(hrefs.length).toBeGreaterThan(0);
-    expect(hrefs).toContain("/_pd/base.css");
+    // The skin's base layer, which is a pattern package's: the page shows none of the design system's components itself.
+    expect(hrefs).toContain("/_pd/base/@pattern-dump/skin-experimental.css");
     expect(hrefs).not.toContain("/_pd/main.css");
     expect(hrefs.some(h => h?.startsWith("/_pd/themes/"))).toBe(false);
   });

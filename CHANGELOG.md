@@ -2,11 +2,30 @@
 
 ## Unreleased
 
+### Upgrading to 1.0
+
+Each old name fails with a message naming the new one; see [Upgrading to 1.0](docs/guide/upgrade.md).
+
+- **The config key `storefront` is now `site`, and `storefront.site` is now `site.globals`.**
+- **The `Storefront*` config types are now `Site*`: `StorefrontConfig` is `SiteConfig`.**
+  `PatternDumpConfig` carries the website under `site`, as the config file writes it.
+- **`pd init --storefront` is now `--with-site`, and `--no-storefront` is now `--without-site`.**
+- **`pd init --site <package>` is now `pd init --styleguide <package>`.**
+- **The page frame `partials/base` is now `partials/document`.** Layouts fill `partials-document`.
+
 ### Upgrading from 0.10.1
 
 - **A script that waits for `[dev-server]` lines must wait for the new labels.** `Ready in` is now `[pd] Ready in`.
 - **`pd dev` no longer prints `Listening at`.** Its start line is now `<pd> pattern-dump <version> · <address>`; a
   script that reads the port from it should wait for `[pd] Ready in` and read the `<pd>` line.
+- **A pattern package's base layer is now at `/_pd/base/<package name>.css`.** `/_pd/base.css` holds the project's
+  only. Pattern Dump links both where they are needed; see [documentBase](docs/guide/configuration.md#documentbase).
+- **A component that reads its tokens from the skin's base layer needs a base of its own.** Examples never get the
+  skin's base; give the design system its tokens in its own `documentBase`.
+- **A skin that styled the examples' theme `select` styles a radio group now.** See
+  [The page's markup](docs/guide/storefront.md#the-pages-markup).
+- **The starter's tag and category partials use classes of their own.** `term-title` and `term-description` replace
+  `page-title` and `page-description` there; only new projects get them.
 
 ### Added
 
@@ -23,6 +42,9 @@
   status in words.
 - **`pd audit` lists the custom properties nothing declares, with their own total.** They stay out of the defect
   count; see [`pd audit`](docs/guide/cli.md#pd-audit).
+- **An example that is only a closed dialog says so, on a component page and as `CLOSED_DIALOG`.** Its data opens it;
+  see [Preview layout](docs/guide/authoring.md#preview-layout).
+- **A component page's layout gets its examples' themes as data, in `page.themes`.**
 - **A template's `style` attribute that sets more than custom properties is a warning.** `INLINE_STYLE` names the
   declarations; see [Custom properties](docs/guide/authoring.md#custom-properties).
 
@@ -46,6 +68,13 @@
 
 ### Changed
 
+- **Each source's base layer reaches only the documents that show its components.** A skin's base no longer reaches
+  the design system's examples, and the design system's no longer reaches a component page.
+- **The examples' themes are the design system's only, never a skin package's.**
+- **The examples' theme control is a radio group, each theme with its name and its swatch.**
+- **The component navigation's filters are kept across visits, like the workbench's.**
+- **The starter's page furniture moved out of the base layer into its `partials/document` stylesheet.**
+
 - **`pd dev` labels each line by its source, such as `[sass]` or `[components]`, not `[dev-server]`.** Four labels
   and `error:` and `warning:` are coloured where Node gives colour; see [What `pd dev` prints](docs/guide/cli.md#what-pd-dev-prints).
 - **On a terminal, a change line ends with 🔥 when the open pages reload.**
@@ -67,6 +96,12 @@
   `landmark-complementary-is-top-level` and `aria-roledescription`. `target-size` stays: it is WCAG 2.2 AA 2.5.8.
 
 ### Fixed
+
+- **`pd build` writes every theme a site's examples can switch to.** Only the default one was written, so the others
+  lost their colours.
+- **The overview never shows a heading or raw Markdown as a description.**
+- **The site navigation marks the component pages as current.** Link them with an `href` entry for their path; see
+  [Declared navigations](docs/guide/storefront.md#declared-navigations).
 
 - **A quick second save on macOS is no longer lost.** When macOS reported a save twice, a save right after
   it could be missed, and the open page kept the old content.

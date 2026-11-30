@@ -22,9 +22,7 @@ export type Command =
   | { kind: "build"; root: string; configPath?: string; out?: string; base?: string; audit?: boolean; browser?: boolean; checkWorkers?: number; skipChecks?: string[] }
   | { kind: "init"; target: string; yes: boolean; name?: string; brand?: string; examples?: boolean;
       storefront?: boolean; search?: boolean; systemTheme?: boolean; install?: boolean; git?: boolean; pdSource?: string;
-      site?: string; workbenchUrl?: string;
-      /** Flags given by their names before 0.8.0, each as "<old> is now <new>". */
-      warnings?: string[] }
+      site?: string; workbenchUrl?: string }
   | { kind: "help"; topic?: string }
   | { kind: "version" }
   | { kind: "error"; message: string };
@@ -175,6 +173,10 @@ function toggle(values: Record<string, unknown>, name: string): boolean | undefi
 }
 
 function parseInit(rest: string[], cwd: string): Command {
+  // --site <package> before 1.0, now --styleguide <package>. Found before parseArgs, which can't read a bare --site.
+  if (rest.some(a => a === "--site" || a.startsWith("--site="))) {
+    return { kind: "error", message: "--site <package> is now --styleguide <package> (a website beside a new design system: --with-site)" };
+  }
   const { values, positionals } = parseArgs({
     args: rest, strict: true, allowPositionals: true,
     options: {
@@ -182,8 +184,8 @@ function parseInit(rest: string[], cwd: string): Command {
       brand: { type: "string" },
       examples: { type: "boolean" }, "no-examples": { type: "boolean" },
       // A website beside the design system: --with-site and --without-site, two flags of their own rather than a
-      // --no- pair, so neither reads as the negation of --site <package> (a website on an existing style guide).
-      // --storefront and --no-storefront are their names before 0.8.0, still taken, with a warning.
+      // --no- pair. A website on an existing style guide instead: --styleguide <package>.
+      // --storefront and --no-storefront are their names before 0.8.0: an error naming the new one (OLD_INIT_FLAGS).
       "with-site": { type: "boolean" }, "without-site": { type: "boolean" },
       storefront: { type: "boolean" }, "no-storefront": { type: "boolean" },
       search: { type: "boolean" }, "no-search": { type: "boolean" },
@@ -191,13 +193,15 @@ function parseInit(rest: string[], cwd: string): Command {
       install: { type: "boolean" }, "no-install": { type: "boolean" },
       git: { type: "boolean" }, "no-git": { type: "boolean" },
       "pd-source": { type: "string" },
-      site: { type: "string" },
+      styleguide: { type: "string" },
       "workbench-url": { type: "string" },
       yes: { type: "boolean", short: "y" },
       help: { type: "boolean", short: "h" },
     },
   });
   if (values.help) return { kind: "help", topic: "init" };
+  const old = OLD_INIT_FLAGS.find(([name]) => values[name] === true);
+  if (old) return { kind: "error", message: `--${old[0]} is now --${old[1]}` };
   if (positionals.length > 1) return { kind: "error", message: `init takes one folder (got ${positionals.join(", ")})` };
 
   const names = ["examples", "search", "system-theme", "install", "git"] as const;
@@ -210,7 +214,7 @@ function parseInit(rest: string[], cwd: string): Command {
   }
   const site = websiteFlags(values);
   if (site instanceof Error) return { kind: "error", message: site.message };
-  toggles.storefront = site.value;
+  toggles.storefront = site;
   return {
     kind: "init",
     target: resolve(cwd, positionals[0] ?? "."),
@@ -224,24 +228,20 @@ function parseInit(rest: string[], cwd: string): Command {
     ...(toggles.install !== undefined ? { install: toggles.install } : {}),
     ...(toggles.git !== undefined ? { git: toggles.git } : {}),
     ...(values["pd-source"] !== undefined ? { pdSource: values["pd-source"] } : {}),
-    ...(values.site !== undefined ? { site: values.site } : {}),
+    ...(values.styleguide !== undefined ? { site: values.styleguide } : {}),
     ...(values["workbench-url"] !== undefined ? { workbenchUrl: values["workbench-url"] } : {}),
-    ...(site.warnings.length ? { warnings: site.warnings } : {}),
   };
 }
 
-/** Whether to write a website beside the design system: --with-site or --without-site, or their old names. Flags
- *  that say both is an error, naming them as given; each old name gives a warning. */
-function websiteFlags(values: Record<string, unknown>): { value: boolean | undefined; warnings: string[] } | Error {
-  const given = (["with-site", "storefront", "without-site", "no-storefront"] as const).filter(f => values[f] === true);
-  const on = given.filter(f => f === "with-site" || f === "storefront");
-  const off = given.filter(f => f === "without-site" || f === "no-storefront");
-  if (on.length && off.length) return new Error(`--${on[0]} and --${off[0]} cannot both be given`);
-  const warnings = [
-    ...(values["storefront"] === true ? ["--storefront is now --with-site"] : []),
-    ...(values["no-storefront"] === true ? ["--no-storefront is now --without-site"] : []),
-  ];
-  return { value: on.length ? true : off.length ? false : undefined, warnings };
+/** pd init's flags by their names before 0.8.0, each with its name since: given, they are an error naming it. */
+const OLD_INIT_FLAGS = [["storefront", "with-site"], ["no-storefront", "without-site"]] as const;
+
+/** Whether to write a website beside the design system: --with-site or --without-site; both is an error. */
+function websiteFlags(values: Record<string, unknown>): boolean | undefined | Error {
+  const on = values["with-site"] === true;
+  const off = values["without-site"] === true;
+  if (on && off) return new Error("--with-site and --without-site cannot both be given");
+  return on ? true : off ? false : undefined;
 }
 
 function base(values: { root?: string; config?: string }, cwd: string): { root: string; configPath?: string } {
@@ -256,8 +256,8 @@ export const USAGE = `Usage: pd <command> [options]
   init [dir]   Set up a new Pattern Dump project (default: the current folder)
     --name <name>      Package name (default: the folder name; a generic one such as styleguide or
                        site is scoped by its parent folder: acme-web/site gives @acme-web/site)
-    --brand <title>    Title shown in the Nav Rail; with --site, the site's title (default: the name,
-                       or the parent folder's for a scoped one)
+    --brand <title>    Title shown in the Nav Rail; with --styleguide, the site's title
+                       (default: the name, or the parent folder's for a scoped one)
     --no-examples      Structure, config and themes only, no starter components
     --with-site        Also a website: pages, a skin, and a GitHub Pages workflow (default: no;
                        --without-site to say no without being asked)
@@ -265,10 +265,10 @@ export const USAGE = `Usage: pd <command> [options]
                        writes the site's search index)
     --no-system-theme  With a website: the light theme as the default, and pages in light colours
                        (default: a system theme that follows the viewer's light or dark setting)
-    --site <package>   A website on an existing style guide instead: its npm name (@acme/styleguide,
+    --styleguide <package>  A website on an existing style guide instead: its npm name (@acme/styleguide,
                        or @acme/styleguide@1.2.0) or its folder (../styleguide). Writes pages, a config
                        and a package.json only; the components, styles and skin come from the package
-    --workbench-url <url>  With --site: where the style guide's workbench is published, a full address
+    --workbench-url <url>  With --styleguide: where the style guide's workbench is published, a full address
                        or a path on the site's host (default: /workbench/)
     --no-install       Skip npm install
     --git / --no-git   Run git init (default: yes, unless already inside a repository)

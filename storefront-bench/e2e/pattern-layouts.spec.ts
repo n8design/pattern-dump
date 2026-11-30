@@ -20,9 +20,9 @@ async function settled(request: import("@playwright/test").APIRequestContext): P
 
 test.beforeEach(async ({ request }) => {
   await save(`${template}case-study/case-study.hbs`, [
-    "{{#> partials-base }}",
+    "{{#> partials-document }}",
     `<article class="case-study"><h1>{{title}}</h1><p class="case-client">{{client}}</p><div class="case-content">{{{content}}}</div></article>`,
-    "{{/partials-base}}", "",
+    "{{/partials-document}}", "",
   ].join("\n"));
   await save(`${template}case-study/case-study.schema.json`, JSON.stringify({
     "x-pd-layout": "case-study", "x-pd-content": "content", required: ["title"],
@@ -46,7 +46,7 @@ test.describe("a template pattern as a layout", () => {
     await expect(p.locator("article.case-study h1")).toHaveText("A case study");
     await expect(p.locator(".case-client")).toHaveText("example.com");
     await expect(p.locator(".case-content strong")).toHaveText("work");
-    // The skin's frame (partials/base) still wraps it: the site's nav is on the page.
+    // The skin's frame (partials/document) still wraps it: the site's nav is on the page.
     await expect(p.locator(".site-nav")).toBeVisible();
   });
 

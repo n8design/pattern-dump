@@ -17,7 +17,7 @@ const COLORS = `:root {\n  color-scheme: light dark;\n  --color-primary: light-d
 const config = (extra: Partial<PatternDumpConfig> = {}): PatternDumpConfig => defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" }, assets: { dir: ["./src/assets", "./more/assets"] },
-  storefront: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/" },
+  site: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/" },
   ...extra,
 });
 const exists = (p: string) => stat(p).then(() => true, () => false);

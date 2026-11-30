@@ -13,6 +13,7 @@
 // never show on a real page. A layout that declares `page` gets what is derived for the page (derived.ts),
 // each declared sub-key present and null where nothing is.
 
+import { closedDialogOnly } from "../closed-dialog.js";
 import { placementSchemaPath } from "../discovery-index.js";
 import { createHeightFitter, generationBehind, PD_ROUTES, type DiscoveryMap, type ImageLookup, type Render, type StorefrontNavItem, type ThemeSwitch } from "@pattern-dump/contracts";
 import { themeSyncScript } from "./theme-sync.js";
@@ -58,7 +59,7 @@ import { cardOf, checkEntries, readCard } from "./cards.js";
 import { DEFAULT_VIEW_KEY, resolveView } from "./views.js";
 import { termOf, type Category, type Term } from "./categories.js";
 import type { GeneratedPage } from "./terms.js";
-import { COMPONENT_FRAMES, componentPageScript, kioskBody, kioskNav, type KioskPage } from "./kiosk/index.js";
+import { COMPONENT_FRAMES, componentPageScript, kioskBody, kioskNav, type ExampleThemes, type KioskPage } from "./kiosk/index.js";
 import type { ProjectGraph } from "../graph/build.js";
 import type { PatternDirs } from "../pattern-dirs.js";
 
@@ -77,7 +78,7 @@ export interface PageAssembly {
   render: Render;
   /** The stylesheet links for a page rendered with `layoutId` whose markup is `html`. */
   /** The page's stylesheets and scripts: of its layout, and of the components it places (`placed`, by id). */
-  head(layoutId: string, html: string, placed: readonly string[]): Promise<string>;
+  head(layoutId: string, html: string, placed: readonly string[], kiosk?: boolean): Promise<string>;
   /** The stylesheets the page links only by a borrowed class, as messages (page-head.ts, pageBorrowedStyles), for
    *  the components it renders: its layout and what it places. Each becomes a warning on the page. */
   borrowed?(roots: readonly string[]): Promise<string[]>;
@@ -146,6 +147,9 @@ export interface PageAssembly {
     defaultTheme: string | undefined;
     allowProperties: readonly string[];
     titleOf(id: string): string;
+    /** The themes a component's examples are offered (kiosk/example-themes.ts): its own root's, never the skin's, the
+     *  root of `layoutId`. Without it, every theme. */
+    themesOf?(id: string, layoutId: string): Promise<ExampleThemes | undefined>;
   };
 }
 
@@ -555,7 +559,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const site = await checkSite(a.site, a.discoveryMap, paths.pages, { folders: paths.folders, leftOut: model.drafts });
   siteWide = site.problems;
   problems.push(...site.problems);
-  // The social image component, like partials/base: a problem with it is every page's.
+  // The social image component, like partials/document: a problem with it is every page's.
   if (a.socialComponent !== undefined) {
     const social = await checkSocialComponent(a.socialComponent, a.discoveryMap);
     siteWide = [...siteWide, ...social];
@@ -592,6 +596,10 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   /** The components the page's pd- tags placed (the last rendering of its body). */
   const placedIds = new Set<string>();
   const kioskNotes: string[] = [];
+  // A component page's examples' themes (kiosk/example-themes.ts): its control, and page.themes for the layout.
+  const offered: ExampleThemes | undefined = !componentPage?.component || !a.kiosk || !a.themes ? undefined
+    : a.kiosk.themesOf ? await a.kiosk.themesOf(componentPage.component.id, checked.layoutId)
+    : a.kiosk.defaultTheme !== undefined ? { names: [...a.themes.names], default: a.kiosk.defaultTheme } : undefined;
   const renderBody = async (takenIds: string[] = []) => {
     if (componentPage && a.kiosk && model.components) {
       const docProblems: string[] = [];
@@ -600,7 +608,11 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
         discoveryMap: a.discoveryMap, handleMap: a.handleMap, patternDirs: k.patternDirs, graph: k.graph,
         ...(a.workbenchUrl !== undefined ? { workbenchUrl: a.workbenchUrl } : {}),
         allowProperties: k.allowProperties, titleOf: k.titleOf, shown: a.shown, takenIds,
-        themes: a.themes && k.defaultTheme !== undefined ? { ...a.themes, default: k.defaultTheme } : undefined,
+        closedDialog: async id => {
+          const [component, variant] = id.split("~") as [string, string | undefined];
+          return closedDialogOnly((await a.render({ component, variant }).catch(() => ({ html: "" }))).html);
+        },
+        themes: a.themes && offered ? { ...a.themes, ...offered } : undefined,
         markdown: async (markdown, taken) => {
           const headings: PageHeading[] = [];
           const html = await renderDoc(markdown, (id, variant) => a.render({ component: id, variant }).then(x => x.html), a.discoveryMap,
@@ -705,7 +717,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   }
   // A listing's entries, and the page's own date and tags (collections.ts), for a layout that shows them.
   const listing: { children?: Entry[]; date?: string | null; dateText?: string | null; updated?: string | null; updatedText?: string | null; tags?: Term[]; categories?: Category[]; listing?: string | null;
-    term?: GeneratedPage["term"] | null; terms?: GeneratedPage["terms"] | null; components?: DerivedPage["components"] } = {};
+    term?: GeneratedPage["term"] | null; terms?: GeneratedPage["terms"] | null; components?: DerivedPage["components"]; themes?: DerivedPage["themes"] } = {};
   // The layout's card for them (x-pd-card on page.children): every page of the listing is checked against it.
   const layoutCard = cardOf(layoutSchema?.properties?.["page"]?.properties?.["children"]);
   if (declares("children")) {
@@ -781,6 +793,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   if (declares("term")) listing.term = generated?.term ?? null;
   if (declares("terms")) listing.terms = generated?.terms ?? null;
   if (declares("components")) listing.components = componentPage && model.components ? kioskNav(model.components, route) : null;
+  // The examples' themes as data, for a skin that shows them in a pattern of its own: each `{ name, swatch, default }`.
+  if (declares("themes")) listing.themes = offered ? offered.names.map(name => ({ name, swatch: [...(offered.swatches?.[name] ?? [])], default: name === offered.default })) : null;
   // The collections the skin lists (site.collections), on every page.
   const collections = site.collections.length ? await resolveCollections(site.collections, model, { dates: a.dates, mode, dateFormat }) : undefined;
   if (collections) {
@@ -832,7 +846,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // What the layout gets: its declared values, null where the page sets none, then what the storefront fills.
   const siteData = {
     ...withDeclaredAbsentAsNull(site.values, siteDeclared),
-    ...(site.listed.length ? { navigations: resolveNavigations(site.navigations, site.listed, model, route) } : {}),
+    ...(site.listed.length ? { navigations: resolveNavigations(site.navigations, site.listed, model, route,
+      model.components ? { path: model.components.curation.path, routes: new Set(model.components.pages.keys()) } : undefined) } : {}),
     ...(collections ? { collections: collections.collections } : {}),
     ...(site.categories ? { categories: model.categories.list } : {}),
     ...(a.siteWorkbenchUrl !== undefined ? { workbenchUrl: a.siteWorkbenchUrl } : {}),
@@ -1007,7 +1022,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     ...(html.includes(`class="shiki-container"`) ? [`<link rel="stylesheet" href="${PD_ROUTES.codeCss}">`] : []),
     ...(headExtra ? [headExtra] : []),
     ...(siteHead ? [siteHead] : []),
-    await a.head(checked.layoutId, html, pageComponents),
+    await a.head(checked.layoutId, html, pageComponents, componentPage !== undefined),
   ].join("\n");
   if (a.borrowed) notes.push(...(await a.borrowed([checked.layoutId, ...pageComponents])).map(m => `warning: ${page?.path ?? route}: ${m}`));
   // The 404 page is served at any depth, so every URL in it (its body's, its layout's, the head's) must be

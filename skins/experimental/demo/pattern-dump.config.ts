@@ -7,6 +7,8 @@ export default defineConfig({
   patternsDir: "./src/patterns",
   outDir: "./.out/workbench",
   styles: { strategy: "parallel", dir: "./src/styles" },
+  // The design system's own base layer: its tokens and ground, under its examples. The skin's dresses the pages.
+  documentBase: ["base"],
   assets: { dir: "./src/assets" },
   packages: ["@pattern-dump/skin-experimental"],
   site: {

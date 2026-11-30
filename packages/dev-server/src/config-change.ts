@@ -1,5 +1,5 @@
 // What changed between the config the server runs with and the config file as it is now. Only
-// `storefront.site` can be taken live (the values every page shares); any other difference needs a restart,
+// `site.globals` can be taken live (the values every page shares); any other difference needs a restart,
 // since folders, packages, ports and the rest are read once at start.
 
 import type { PatternDumpConfig } from "@pattern-dump/config";
@@ -7,9 +7,9 @@ import type { PatternDumpConfig } from "@pattern-dump/config";
 export type ConfigChange =
   /** Nothing the server reads differs (a comment, whitespace, key order). */
   | "none"
-  /** Only storefront.site differs. */
+  /** Only site.globals differs. */
   | "site"
-  /** Something else differs, whether or not storefront.site does too. */
+  /** Something else differs, whether or not site.globals does too. */
   | "other";
 
 /** A value as text with object keys sorted, so key order is not a difference. */
@@ -20,14 +20,14 @@ function canonical(value: unknown): string {
   }) ?? "undefined";
 }
 
-/** The config without storefront.site. */
-function withoutSite(config: PatternDumpConfig): unknown {
-  if (!config.storefront) return config;
-  const { site: _site, ...storefront } = config.storefront;
-  return { ...config, storefront };
+/** The config without site.globals. */
+function withoutGlobals(config: PatternDumpConfig): unknown {
+  if (!config.site) return config;
+  const { globals: _globals, ...site } = config.site;
+  return { ...config, site };
 }
 
 export function classifyConfigChange(running: PatternDumpConfig, next: PatternDumpConfig): ConfigChange {
-  if (canonical(withoutSite(running)) !== canonical(withoutSite(next))) return "other";
-  return canonical(running.storefront?.site) === canonical(next.storefront?.site) ? "none" : "site";
+  if (canonical(withoutGlobals(running)) !== canonical(withoutGlobals(next))) return "other";
+  return canonical(running.site?.globals) === canonical(next.site?.globals) ? "none" : "site";
 }

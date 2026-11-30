@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Base",
+  "title": "Document",
   "description": "The frame every layout is built on. Its site property declares what site.globals may hold.",
   "type": "object",
   "required": ["site"],

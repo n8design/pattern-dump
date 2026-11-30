@@ -23,6 +23,7 @@ import type { GitDates } from "./storefront/git-dates.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, extname, join, relative } from "node:path";
 import { readFile } from "node:fs/promises";
+import { exampleThemes } from "./storefront/kiosk/example-themes.js";
 import { PD_GENERATION_HEADER, PD_HOSTS, PD_PROTOCOL_HEADER, PD_PROTOCOL_VERSION, PD_ROUTE_PREFIX, PD_ROUTES, socialImageUrl, type DiscoveryMap, type DiscoveryResult, type ProjectGraphJson, type StorefrontPage, type TreeNode } from "@pattern-dump/contracts";
 import type {
   ApiError, AuditResponse, ComponentDetailResponse, ComponentTree, DiagnosticsGraph, FolderOverview, ImageLookup,
@@ -61,7 +62,7 @@ import { layoutIndex } from "./storefront/layout-index.js";
 import { withBaseCss, withBaseHtml, withNoindex } from "./storefront/base-path.js";
 import { buildAllStyleData } from "./style-index.js";
 import {
-  assembleGraph, auditInputs, auditWithHash, checkComponent, persistSlices, propertyUndeclaredDiagnostics, readDiagnosticsArtifact, refreshDiagnosticsGraph, styleBorrowedDiagnostics,
+  assembleGraph, auditInputs, auditWithHash, checkComponent, persistSlices, propertyUndeclaredDiagnostics, closedDialogDiagnostics, readDiagnosticsArtifact, refreshDiagnosticsGraph, styleBorrowedDiagnostics,
 } from "./diagnostics.js";
 import { testHook } from "./lazy.js";
 import { verboseTiming } from "./timing.js";
@@ -549,9 +550,12 @@ async function routeRequest(
     }
 
     // --- Document-base layer (reset + font-face; no component rules) ---
-    if (pathname === PD_ROUTES.baseCss) {
+    // The project's at /_pd/base.css, each pattern package's at /_pd/base/<name>.css (baseCssUrl).
+    const baseSource = pathname === PD_ROUTES.baseCss ? ""
+      : pathname.startsWith(PD_ROUTE_PREFIX.base) && pathname.endsWith(".css") ? pathname.slice(PD_ROUTE_PREFIX.base.length, -4) : null;
+    if (baseSource !== null && (baseSource === "" || state.baseCssBySource.has(baseSource))) {
       res.writeHead(200, { "Content-Type": "text/css" });
-      res.end(normalizeAssetRefs(state.baseCss, assetRootNames));
+      res.end(normalizeAssetRefs(state.baseCssBySource.get(baseSource) ?? "", assetRootNames));
       return;
     }
 
@@ -770,7 +774,8 @@ async function routeRequest(
         // declares (warnings): the detail only (diagnostics.ts).
         const diagnostics = quarantineEntry ? checked.diagnostics : [...checked.diagnostics,
           ...styleBorrowedDiagnostics(componentId, variant, graph),
-          ...propertyUndeclaredDiagnostics(componentId, variant, graph, cfg.allowProperties)];
+          ...propertyUndeclaredDiagnostics(componentId, variant, graph, cfg.allowProperties),
+          ...closedDialogDiagnostics(previewHtml)];
         // Its layout problems (layout-index.ts): a misplaced x-pd-layout, or a layout name it shares with another.
         if (!quarantineEntry) {
           for (const message of layouts.problemsOf(componentId, createDisplayPath(cwd, cfg.packages))) {
@@ -781,12 +786,12 @@ async function routeRequest(
         const themeNames = themesDir ? [...state.themeCss.keys()] : [];
         const assets = await resolveDocumentAssets(cfg, state, {
           componentId, html: previewHtml, requireScripts: detail.requireScripts, requireAssets: detail.requireAssets,
-          compositionRegistry: compReg, discoveryMap: discovery.discoveryMap,
+          compositionRegistry: compReg, discoveryMap: discovery.discoveryMap, example: true,
         });
         const previewDoc = buildPreviewDocument(
           normalizeAssetRefs(previewHtml, assetRootNames), assets.closureIds, detail.layout, themeNames, defaultTheme,
           assets.scripts, assets.svgContents, assetsCss, componentId, undefined, assets.scriptVersions,
-          documentBaseEnabled, themeSwitch, state.baseCssVersion,
+          documentBaseEnabled && assets.baseRoots, themeSwitch, state.baseCssVersion,
           await previewTitle(componentId, variant, discovery.discoveryMap, workbenchTitle(config.shell?.brand))
         );
         json(res, 200, { ...detail, document: previewDoc, diagnostics } satisfies ComponentDetailResponse);
@@ -876,12 +881,12 @@ async function routeRequest(
         const requires    = await aggregateRequires(componentId, patternDirs, previewHandleMap, previewDiscoveryMap);
         const assets = await resolveDocumentAssets(cfg, state, {
           componentId, html, requireScripts: requires.scripts, requireAssets: requires.assets,
-          compositionRegistry: previewComposition, discoveryMap: previewDiscoveryMap,
+          compositionRegistry: previewComposition, discoveryMap: previewDiscoveryMap, example: true,
         });
         const doc = buildPreviewDocument(
           normalizeAssetRefs(html, assetRootNames), assets.closureIds, layout, themeNames, effectiveTheme,
           assets.scripts, assets.svgContents, assetsCss, requestedId, undefined, assets.scriptVersions,
-          documentBaseEnabled, themeSwitch, state.baseCssVersion,
+          documentBaseEnabled && assets.baseRoots, themeSwitch, state.baseCssVersion,
           await previewTitle(componentId, variant, previewDiscoveryMap, workbenchTitle(config.shell?.brand))
         );
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
@@ -1027,12 +1032,17 @@ async function routeRequest(
         ...(titles ? { kiosk: {
           graph: () => currentGraph(ctx, discovery), patternDirs, defaultTheme: cfg.defaultTheme, allowProperties: cfg.allowProperties,
           titleOf: (id: string) => titles.get(id) ?? id.split("/").at(-1)!,
+          themesOf: (id: string, layoutId: string) => exampleThemes({
+            source: discoveryMap.get(id)?.source ?? "", layoutSource: discoveryMap.get(layoutId)?.source ?? "",
+            roots: cfg.themeRoots, order: cfg.themeOrder, known: themesDir ? [...state.themeCss.keys()] : [], defaultTheme: cfg.defaultTheme,
+            tokens: name => state.themeTokens.get(name),
+          }),
         } } : {}),
         discoveryMap, handleMap: discovery.handleMap, shown: createDisplayPath(cwd, cfg.packages),
         composition: await compositionFor(state, discovery, patternDirs), render, site: ctx.site.get(),
         ...(linkWorkbenchUrl !== undefined ? { workbenchUrl: linkWorkbenchUrl } : {}),
         ...(siteWorkbenchUrl !== undefined ? { siteWorkbenchUrl } : {}),
-        head: (layoutId, html, placed) => pageStylesheets(cfg, state, discovery, layoutId, html, placed),
+        head: (layoutId, html, placed, kiosk) => pageStylesheets(cfg, state, discovery, layoutId, html, placed, kiosk),
         symbolSets: roots => pageSymbolSets(cfg, discovery, roots),
         borrowed: roots => pageBorrowedStyles(state, discovery, patternDirs, roots),
         ...(ctx.dates ? { dates: ctx.dates } : {}),

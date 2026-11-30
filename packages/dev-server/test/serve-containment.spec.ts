@@ -60,7 +60,7 @@ beforeAll(async () => {
     sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
     styles: { strategy: "parallel", dir: "./src/styles" },
     assets: { dir: ["./src/assets", "./src/brand"] }, scriptsDir: "./src/scripts",
-    storefront: { pagesDir: "./pages", outDir: "./.out/storefront" },
+    site: { pagesDir: "./pages", outDir: "./.out/storefront" },
   }), "containment");
   server = (await startOnFreeWsPort(config, project)).server;
 }, 60_000);

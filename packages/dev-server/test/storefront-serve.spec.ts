@@ -92,7 +92,7 @@ describe("storefront pages on the storefront host", () => {
 
   it("links to the workbench of this same process, not the build's workbenchUrl", async () => {
     const { body } = await get(port, "live.localhost", "/");
-    expect(config.storefront?.workbenchUrl).toBe("https://workbench.example.test/");
+    expect(config.site?.workbenchUrl).toBe("https://workbench.example.test/");
     expect(body).toContain(`href="http://pd.localhost:${port}/components/callout"`);
     expect(body).not.toContain("workbench.example.test");
   });
@@ -224,7 +224,7 @@ describe("rendering a page leaves the workbench's selection alone (state.lastCom
 
     // The control: had the selection moved to the page's layout, the refresh would carry the layout's CSS.
     expect((await get(port, "pd.localhost", "/api/component/layouts/page")).status).toBe(200);
-    expect(await editAndWait(calloutScss)).toContain("/_pd/components/partials/base.css");
+    expect(await editAndWait(calloutScss)).toContain("/_pd/components/partials/document.css");
     ws.close();
   }, 120_000);
 });

@@ -5,12 +5,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { StorefrontNavEntry } from "@pattern-dump/config";
+import type { SiteNavEntry } from "@pattern-dump/config";
 import { checkNavigations, isAllowedHref, listedNavigations, resolveNavigations } from "../src/storefront/navigations.js";
 import { readPages, type PageModel } from "../src/storefront/pages.js";
 import { save } from "../../../test-support/save.js";
 
-const OWNER = "partials/base";
+const OWNER = "partials/document";
 const PAGES = new Set(["index.md", "about.md", "guides/index.md", "guides/setup.md", "guides/deep/index.md", "guides/deep/more.md"]);
 const SKIN = { type: "object" as const, properties: { footer: { description: "Links at the foot of every page" }, sidebar: {} }, required: ["footer"] };
 const check = (value: unknown, declared = SKIN) => checkNavigations(value, declared, OWNER, PAGES).problems;
@@ -98,24 +98,24 @@ describe("checkNavigations — the entries, at any depth", () => {
 describe("checkNavigations — what the skin lists", () => {
   it("refuses a navigation the skin does not list, suggesting the one meant", () => {
     expect(check({ footer: [], foter: [] })).toEqual([
-      `site.globals.navigations.foter is not a navigation partials/base lists (it lists "footer", "sidebar"): did you mean "footer"?`,
+      `site.globals.navigations.foter is not a navigation partials/document lists (it lists "footer", "sidebar"): did you mean "footer"?`,
     ]);
     expect(checkNavigations({ footer: [] }, undefined, OWNER, PAGES).problems).toEqual([
-      `site.globals.navigations.footer is set, but partials/base lists no navigations, so no layout can show it`,
+      `site.globals.navigations.footer is set, but partials/document lists no navigations, so no layout can show it`,
     ]);
   });
 
   it("requires what the skin requires", () => {
-    expect(check({ sidebar: [] })).toEqual([`site.globals.navigations.footer is required by partials/base`]);
-    expect(check(undefined)).toEqual([`site.globals.navigations.footer is required by partials/base`]);
+    expect(check({ sidebar: [] })).toEqual([`site.globals.navigations.footer is required by partials/document`]);
+    expect(check(undefined)).toEqual([`site.globals.navigations.footer is required by partials/document`]);
   });
 
   it("refuses a shape declared for a navigation: the shape is Pattern Dump's", () => {
     expect(listedNavigations({ properties: { footer: { type: "array", items: { type: "object" } } } }, OWNER).problems).toEqual([
-      `partials/base declares "type", "items" for site.navigations.footer: the shape of a navigation is Pattern Dump's, so list the name only (a description at most)`,
+      `partials/document declares "type", "items" for site.navigations.footer: the shape of a navigation is Pattern Dump's, so list the name only (a description at most)`,
     ]);
     expect(listedNavigations({ type: "array", properties: {} }, OWNER).problems).toEqual([
-      `partials/base declares a shape for site.navigations: the shape of a navigation is Pattern Dump's, so list its names under properties only`,
+      `partials/document declares a shape for site.navigations: the shape of a navigation is Pattern Dump's, so list its names under properties only`,
     ]);
     expect(listedNavigations(SKIN, OWNER)).toEqual({ listed: ["footer", "sidebar"], problems: [] });
   });
@@ -135,7 +135,7 @@ describe("resolveNavigations", () => {
     })),
     problems: [],
   } as unknown as PageModel;
-  const footer: StorefrontNavEntry[] = [
+  const footer: SiteNavEntry[] = [
     { page: "about.md" },
     { href: "https://example.test/source", label: "Source" },
     { label: "Guides", children: [
@@ -166,6 +166,22 @@ describe("resolveNavigations", () => {
   it("gives a listed navigation the config does not set null", () => {
     expect(resolveNavigations({ footer: [] }, ["footer", "sidebar"], model, "/")).toEqual({ footer: [], sidebar: null });
   });
+
+  it("marks an entry for the component pages' path current on the overview and on every component page", () => {
+    const main: SiteNavEntry[] = [{ page: "about.md" }, { label: "Docs", children: [{ href: "/components", label: "Components" }] }];
+    const kiosk = { path: "/components/", routes: new Set(["/components/", "/components/button/"]) };
+    for (const route of ["/components/", "/components/button/"]) {
+      expect(resolveNavigations({ main }, ["main"], model, route, kiosk)["main"], route).toEqual([
+        { label: "About", route: "/about/" },
+        { label: "Docs", ancestor: true, children: [{ label: "Components", href: "/components", current: true }] },
+      ]);
+    }
+    // Any other page, and a path beside it, leave it as a plain link.
+    expect(resolveNavigations({ main }, ["main"], model, "/about/", kiosk)["main"]![1]).toEqual(
+      { label: "Docs", children: [{ label: "Components", href: "/components" }] });
+    expect(resolveNavigations({ main: [{ href: "/components-old/", label: "Old" }] }, ["main"], model, "/components/button/", kiosk)["main"])
+      .toEqual([{ label: "Old", href: "/components-old/" }]);
+  });
 });
 
 describe("resolveNavigations — a page with children", () => {
@@ -194,8 +210,8 @@ describe("resolveNavigations — a page with children", () => {
   });
   afterAll(async () => { if (dir) await rm(dir, { recursive: true, force: true }); });
 
-  const nav = (entries: StorefrontNavEntry[], route: string) => resolveNavigations({ footer: entries }, ["footer"], model, route)["footer"];
-  const folder: StorefrontNavEntry = { page: "how-to/index.md", label: "How To's", children: "folder" };
+  const nav = (entries: SiteNavEntry[], route: string) => resolveNavigations({ footer: entries }, ["footer"], model, route)["footer"];
+  const folder: SiteNavEntry = { page: "how-to/index.md", label: "How To's", children: "folder" };
 
   it("gives a page with a list of children its route and its children", () => {
     expect(nav([{ page: "how-to/index.md", children: [{ page: "about.md" }, { href: "/feed.xml", label: "Feed" }] }], "/")).toEqual([

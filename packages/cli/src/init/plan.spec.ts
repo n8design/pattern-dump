@@ -13,10 +13,10 @@ const templates: Templates = {
   examples: [{ path: "src/patterns/atoms/button/button.hbs", content: "<button>{{label}}</button>\n" }],
   storefront: [
     { path: "pages/index.md", content: "---\ntitle: Home\n---\n" },
-    { path: "src/patterns/layouts/page/page.hbs", content: "{{#> partials-base }}{{{body}}}{{/partials-base}}\n" },
-    { path: "src/patterns/partials/base/base.hbs", content: "<main>{{> @partial-block }}</main>\n" },
-    { path: "src/patterns/partials/base/base.json", content: '{ "site": { "title": __PD_BRAND_JSON__ } }\n' },
-    { path: "src/styles/partials/base.scss", content: ".site {}\n" },
+    { path: "src/patterns/layouts/page/page.hbs", content: "{{#> partials-document }}{{{body}}}{{/partials-document}}\n" },
+    { path: "src/patterns/partials/document/document.hbs", content: "<main>{{> @partial-block }}</main>\n" },
+    { path: "src/patterns/partials/document/document.json", content: '{ "site": { "title": __PD_BRAND_JSON__ } }\n' },
+    { path: "src/styles/partials/document.scss", content: ".site {}\n" },
     { path: "assets/icon.svg", content: "<svg/>\n" },
     { path: "src/patterns/views/list/list.hbs", content: "<ul>{{#each entries}}<li>{{title}}</li>{{/each}}</ul>\n" },
     { path: "src/styles/views/list.scss", content: ".view-list {}\n" },
@@ -34,7 +34,7 @@ const templates: Templates = {
     { path: "_gitignore", content: "node_modules\nsite\n" },
     { path: ".github/workflows/pages.yml", content: "name: Pages\n" },
   ],
-  storefrontFills: { config: "storefront: { site: { title: __PD_BRAND_JSON__ } },\n", readme: "## The website\n", gitignore: "site\n_site\n" },
+  storefrontFills: { config: "site: { globals: { title: __PD_BRAND_JSON__ } },\n", readme: "## The website\n", gitignore: "site\n_site\n" },
 };
 const answers: InitAnswers = { name: "my-ds", brand: "My DS", examples: true, storefront: false, search: false, systemTheme: false, dependency: "0.1.0" };
 const empty: ExistingProject = { packageJson: null, exists: () => false };
@@ -95,8 +95,8 @@ describe("planInit — a new folder", () => {
 });
 
 describe("planInit — the storefront", () => {
-  const SKIN = ["src/patterns/layouts/page/page.hbs", "src/patterns/partials/base/base.hbs", "src/patterns/partials/base/base.json",
-    "src/styles/partials/base.scss", "assets/icon.svg", "src/patterns/views/list/list.hbs", "src/styles/views/list.scss"];
+  const SKIN = ["src/patterns/layouts/page/page.hbs", "src/patterns/partials/document/document.hbs", "src/patterns/partials/document/document.json",
+    "src/styles/partials/document.scss", "assets/icon.svg", "src/patterns/views/list/list.hbs", "src/styles/views/list.scss"];
   const REST = ["pages/index.md", "src/patterns/components/note/note.hbs", ".github/workflows/pages.yml"];
   const existing = (files: string[]): ExistingProject => ({ packageJson: null, exists: p => files.includes(p) });
 
@@ -113,10 +113,10 @@ describe("planInit — the storefront", () => {
     const p = plan({ storefront: true });
     expect(new Set(p.writes.map(w => w.path))).toEqual(new Set(["pattern-dump.config.ts", "README.md", ".gitignore",
       "src/patterns/atoms/button/button.hbs", ...SKIN, ...REST]));
-    expect(content(p, "pattern-dump.config.ts")).toBe('import { defineConfig } from "pattern-dump";\nstorefront: { site: { title: "My DS" } },\nbrand: { title: "My DS" }\n');
+    expect(content(p, "pattern-dump.config.ts")).toBe('import { defineConfig } from "pattern-dump";\nsite: { globals: { title: "My DS" } },\nbrand: { title: "My DS" }\n');
     expect(content(p, "README.md")).toBe("# my-ds\n## The website\n");
     expect(content(p, ".gitignore")).toBe("node_modules\nsite\n_site\n");
-    expect(content(p, "src/patterns/partials/base/base.json")).toBe('{ "site": { "title": "My DS" } }\n');
+    expect(content(p, "src/patterns/partials/document/document.json")).toBe('{ "site": { "title": "My DS" } }\n');
     expect(JSON.parse(p.packageJson.content).scripts.build).toBe("pd build");
     expect(p.skipped).toEqual([]);
   });
@@ -128,11 +128,11 @@ describe("planInit — the storefront", () => {
   });
 
   it("leaves the whole skin out when one skin file is already there, and says which", () => {
-    const p = plan({ storefront: true }, existing(["src/patterns/partials/base/base.hbs"]));
+    const p = plan({ storefront: true }, existing(["src/patterns/partials/document/document.hbs"]));
     const paths = p.writes.map(w => w.path);
     for (const s of SKIN) expect(paths, s).not.toContain(s);
     expect(paths).toEqual(expect.arrayContaining(REST));
-    expect(p.skipped).toEqual([{ path: "src/patterns/partials/base/base.hbs", reason: "already exists: the site skin (7 files in src/patterns/layouts, "
+    expect(p.skipped).toEqual([{ path: "src/patterns/partials/document/document.hbs", reason: "already exists: the site skin (7 files in src/patterns/layouts, "
       + "src/patterns/partials, src/patterns/views and their styles) was left out as a whole, so it isn't mixed with the skin already here" }]);
   });
 
@@ -273,13 +273,13 @@ describe("planInit — search, install scripts, the system theme", () => {
   });
 
   it("the skin's colours belong to the skin: a skin already there leaves them out with it", () => {
-    const p = plan({ storefront: true, systemTheme: true }, { packageJson: null, exists: f => f === "src/patterns/partials/base/base.hbs" });
+    const p = plan({ storefront: true, systemTheme: true }, { packageJson: null, exists: f => f === "src/patterns/partials/document/document.hbs" });
     expect(p.writes.map(w => w.path)).not.toContain("src/styles/base/colors.scss");
     expect(p.writes.map(w => w.path)).toContain("themes/system.theme.scss");
   });
 });
 
-describe("planInit — a content-only site (--site)", () => {
+describe("planInit — a content-only site (--styleguide)", () => {
   const site = (spec: string, a: Partial<InitAnswers> = {}) =>
     plan({ examples: false, search: true, ...a, site: { name: "@acme/styleguide", spec, workbenchUrl: "https://wb.example.com/" } });
 

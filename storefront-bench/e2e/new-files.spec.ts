@@ -55,7 +55,7 @@ test("new layouts, stylesheets, assets, base-layer files and partials reach the 
   await test.step("a new layout, and a new page that uses it", async () => {
     await mark(page);
     await put("src/patterns/layouts/zz-plain/zz-plain.hbs",
-      `{{#> partials-base }}\n<article class="zz-plain"><h1 class="zz-plain-title">{{title}}</h1><div class="page-body">{{{body}}}</div></article>\n{{/partials-base}}\n`);
+      `{{#> partials-document }}\n<article class="zz-plain"><h1 class="zz-plain-title">{{title}}</h1><div class="page-body">{{{body}}}</div></article>\n{{/partials-document}}\n`);
     await put("src/patterns/layouts/zz-plain/zz-plain.schema.json",
       JSON.stringify({ type: "object", required: ["title"], properties: { title: { type: "string" }, description: { type: "string" } } }));
     await put("pages/zz-new.md", "---\nlayout: zz-plain\ntitle: New page\norder: 9\n---\n\nA page on a new layout.\n");
@@ -106,7 +106,7 @@ test("new layouts, stylesheets, assets, base-layer files and partials reach the 
     await mark(page);
     await put("src/patterns/partials/zz-badge/zz-badge.hbs", `<p class="zz-badge">New badge</p>\n`);
     await put("src/patterns/layouts/zz-plain/zz-plain.hbs",
-      `{{#> partials-base }}\n<article class="zz-plain"><h1 class="zz-plain-title">{{title}}</h1>{{> partials-zz-badge }}<div class="page-body">{{{body}}}</div></article>\n{{/partials-base}}\n`);
+      `{{#> partials-document }}\n<article class="zz-plain"><h1 class="zz-plain-title">{{title}}</h1>{{> partials-zz-badge }}<div class="page-body">{{{body}}}</div></article>\n{{/partials-document}}\n`);
     await reloaded(page);
     await expect(page.locator(".zz-badge")).toHaveCSS("color", "rgb(4, 5, 6)");
     // The partial's rules are its own stylesheet, linked from the page, and no longer in the base layer.

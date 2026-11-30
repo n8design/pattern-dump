@@ -308,6 +308,11 @@ tall as its content and keeps the full width; turned on, any component fills the
 the address as `?layout=full` or `?layout=centered`, so a link shows the same view, and it is dropped when
 you open another component. Nothing is saved.
 
+**A dialog shows only when its data opens it.** A `<dialog>` without `open` isn't drawn, so a preview whose markup is
+closed dialogs alone is an empty frame. Pattern Dump never opens it (the preview is the component as it is); it says so
+as `CLOSED_DIALOG` on the Diagnostics tab, and under the example on a component page. Give the data an open state
+(`{{#if open}} open{{/if}}` on the `<dialog>`), in a variant of its own if the closed one should stay.
+
 ## Styles
 
 Styles live in a separate SCSS tree that mirrors the patterns: `src/styles/atoms/button.scss` holds the

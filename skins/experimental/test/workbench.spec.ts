@@ -43,7 +43,7 @@ const SKIN: Array<[id: string, title: string, description: string, layout: strin
     ["Storefront bench", "A small website rendered from markdown", "The home page: the hero", "Guides", "Setup", "About"]],
   ["partials/rows", "Rows", "Chapter rows for a part of the site, built from the navigation.", "centered",
     ["Setup", "How the bench is put together.", "Writing pages"]],
-  ["partials/base", "Base", "The frame every layout fills — header, navigation, the page's content, footer.", "centered",
+  ["partials/document", "Document", "The frame every layout fills — header, navigation, the page's content, footer.", "centered",
     ["Storefront bench", "Guides", "Built with Pattern Dump from the storefront bench."]],
   ["partials/header", "Header", "The site title with its year, the sections, and the tagline, in one row of labels.", "centered",
     ["Storefront bench", "©2026", "(01) Guides", "(02) About", "A website written in markdown"]],

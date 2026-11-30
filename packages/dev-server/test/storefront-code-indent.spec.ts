@@ -19,12 +19,12 @@ const CODE = "function hello() {\n  if (ok) {\n    return 1;\n  }\n}";
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "pd-code-indent-"));
   for (const [rel, text] of Object.entries({
-    "src/patterns/partials/base/base.hbs": `<div class="site">\n  <main id="main">\n    {{> @partial-block }}\n  </main>\n</div>\n`,
-    "src/patterns/layouts/page/page.hbs": `{{#> partials-base}}<h1>{{title}}</h1>\n{{{body}}}{{/partials-base}}\n`,
+    "src/patterns/partials/document/document.hbs": `<div class="site">\n  <main id="main">\n    {{> @partial-block }}\n  </main>\n</div>\n`,
+    "src/patterns/layouts/page/page.hbs": `{{#> partials-document}}<h1>{{title}}</h1>\n{{{body}}}{{/partials-document}}\n`,
     "src/patterns/layouts/page/page.schema.json": JSON.stringify({ type: "object", required: ["title"], properties: { title: { type: "string" } } }),
     "pages/index.md": `---\ntitle: Home\n---\n\n\`\`\`text\n${CODE}\n\`\`\`\n`,
   })) await save(join(root, rel), text);
-  const config = validateConfig(defineConfig({ outDir: "./.out/wb", storefront: { pagesDir: "./pages", outDir: "./.out/site" } }), "test");
+  const config = validateConfig(defineConfig({ outDir: "./.out/wb", site: { pagesDir: "./pages", outDir: "./.out/site" } }), "test");
   server = await startDevServer(config, root, { port: 0, live: false });
 });
 afterAll(async () => {

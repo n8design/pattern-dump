@@ -24,10 +24,11 @@ export const COMPONENT_PAGE_CLASSES: readonly string[] = [
   "component-anatomy", "component-anatomy-block", "component-anatomy-class", "component-anatomy-include",
   "component-anatomy-note", "component-anatomy-tag", "component-api", "component-body", "component-cell-label",
   "component-coverage", "component-crumbs", "component-data", "component-data-wrap", "component-description",
-  "component-example", "component-example-stage", "component-example-wide", "component-fallback", "component-intro",
+  "component-example", "component-example-closed", "component-example-stage", "component-example-wide", "component-fallback", "component-intro",
   "component-lead", "component-list", "component-none", "component-notice", "component-notice-deprecated",
   "component-notice-removed", "component-notice-missing", "component-overview", "component-page", "component-pair",
-  "component-status", "component-styleguide-link", "component-styles", "component-theme", "component-title",
+  "component-status", "component-styleguide-link", "component-styles", "component-theme", "component-theme-name",
+  "component-theme-option", "component-theme-swatch", "component-title",
   "component-toc", "component-toc-title", "component-variant", "component-variants", "component-visually-hidden",
   "component-where",
 ];
@@ -37,10 +38,13 @@ export type RenderMarkdown = (markdown: string, takenIds: string[]) => Promise<{
 
 export interface MarkupDeps {
   markdown: RenderMarkdown;
-  /** The design system's themes, with the default first: a control when there are two or more. */
-  themes: { names: readonly string[]; default: string } | null;
+  /** The design system's themes and the default: a control when there are two or more. `swatches`: each theme's
+   *  swatch colours, as the workbench's theme picker reads them (themes.swatch.slots), the undefined ones left out. */
+  themes: ExampleThemes | null;
   /** Ids the layout has: no heading takes one. */
   takenIds: readonly string[];
+  /** The examples (the component's id, a variant's) whose render is closed dialogs only (closed-dialog.ts): each says so. */
+  closedDialogs?: ReadonlySet<string>;
 }
 
 export interface ComponentMarkup {
@@ -72,14 +76,18 @@ function offsetHeadings(html: string, top: number): string {
   return html.replace(/<(\/?)h([1-6])\b/g, (_, close: string, n: string) => `<${close}h${Math.min(6, Math.max(1, Number(n) + shift))}`);
 }
 
-function frame(id: string, title: string, c: ComponentContent): string {
+/** What an example of closed dialogs says under its frame (FIX-KIOSK-REAL 6): the data opens it, Pattern Dump never. */
+const CLOSED_DIALOG_NOTE = "This example is a closed dialog, so it shows nothing until it is opened.";
+
+function frame(id: string, title: string, c: ComponentContent, closed = false): string {
   const height = c.exampleHeight !== null ? ` height="${c.exampleHeight}"` : "";
   const src = `/preview/${id}`;
   const iframe = `<iframe src="${a(src)}" title="${a(title)}" loading="lazy"${height}></iframe>`;
-  if (c.layout !== "full") return `<figure class="component-example">${iframe}</figure>`;
+  const note = closed ? `<span class="component-example-closed">${e(CLOSED_DIALOG_NOTE)}</span>` : "";
+  if (c.layout !== "full") return `<figure class="component-example">${iframe}${note ? `<figcaption>${note}</figcaption>` : ""}</figure>`;
   // A layout or another full-screen component: at a desktop width, scaled to the column (decision B).
   return `<figure class="component-example component-example-wide"><div class="component-example-stage">${iframe}</div>`
-    + `<figcaption>Shown at desktop width, scaled to fit. <a href="${a(src)}">Open full width</a></figcaption></figure>`;
+    + `<figcaption>${note ? `${note} ` : ""}Shown at desktop width, scaled to fit. <a href="${a(src)}">Open full width</a></figcaption></figure>`;
 }
 
 const classText = (c: AnatomyClass): string => c.dynamic
@@ -138,12 +146,30 @@ function dataTable(d: ComponentData, title: string): string {
     + `<thead role="rowgroup"><tr role="row">${head}</tr></thead><tbody role="rowgroup">${rows}</tbody></table></div>`;
 }
 
-/** The theme control for the examples (decision 18): shown by the page's script, so without script there is none. */
+/** The examples' themes (kiosk/example-themes.ts): the names in order, the default, each theme's swatch colours. */
+export interface ExampleThemes {
+  names: readonly string[]; default: string; swatches?: Readonly<Record<string, readonly string[]>>;
+  /** The theme the previews are built with (the project's default), when it isn't `default`. */
+  built?: string;
+}
+
+/**
+ * The theme control for the examples (decision 18, FIX-KIOSK-REAL 8): a radio group, one radio per theme with its name
+ * and its swatch, so a theme is never told by colour alone. Native radios: the group is one tab stop, the arrow keys
+ * move and choose within it, and each radio's checked state is announced. The swatch's colours are the theme's own
+ * values, written on each band; how the group looks is the skin's. Shown by the page's script, so without script there
+ * is none.
+ */
 function themeControl(themes: MarkupDeps["themes"]): string {
   if (!themes || themes.names.length < 2) return "";
-  const options = themes.names.map(n => `<option value="${a(n)}"${n === themes.default ? " selected" : ""}>${e(n)}</option>`).join("");
-  return `<p class="component-theme" hidden><label for="component-theme">Theme of the examples</label> `
-    + `<select id="component-theme" data-default="${a(themes.default)}">${options}</select></p>`;
+  const options = themes.names.map(n => {
+    const bands = (themes.swatches?.[n] ?? []).map(c => `<span style="background-color: ${a(c)}"></span>`).join("");
+    return `<label class="component-theme-option"><input type="radio" name="component-theme" value="${a(n)}"${n === themes.default ? " checked" : ""}>`
+      + ` <span class="component-theme-swatch" aria-hidden="true">${bands}</span> <span class="component-theme-name">${e(n)}</span></label>`;
+  }).join(" ");
+  const built = themes.built !== undefined && themes.built !== themes.default ? ` data-built="${a(themes.built)}"` : "";
+  return `<fieldset class="component-theme" id="component-theme" data-default="${a(themes.default)}"${built} hidden>`
+    + `<legend>Theme of the examples</legend> ${options}</fieldset>`;
 }
 
 const list = (items: string[], empty: string): string => items.length ? `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>` : `<p>${empty}</p>`;
@@ -164,6 +190,7 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
   };
   const cur = c.curated;
   const title = cur.title;
+  const closed = (id: string): boolean => deps.closedDialogs?.has(id) ?? false;
   const doc = c.doc;
 
   // What the hand-written part lacks (decision 12).
@@ -196,7 +223,7 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
     const vs: string[] = [];
     for (const v of c.variants) {
       const text = v.markdown ? await md(v.markdown, 4) : `<p class="component-fallback">No text of its own yet.</p>`;
-      vs.push(`<section class="component-variant">${heading(3, v.title)}${v.status ? statusLine(v.status) : ""}${text}${frame(v.id, `${title}, ${v.title}`, c)}</section>`);
+      vs.push(`<section class="component-variant">${heading(3, v.title)}${v.status ? statusLine(v.status) : ""}${text}${frame(v.id, `${title}, ${v.title}`, c, closed(v.id))}</section>`);
     }
     body.push(section(`${variantsHeading}<div class="component-variants">${vs.join("")}</div>`));
   }
@@ -240,7 +267,7 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
   }
   const lead = doc.lead ? `<div class="component-lead">${await md(doc.lead, 2)}</div>` : "";
   const intro = `<header class="component-intro">${crumbs}<div class="component-title"><h1>${e(title)}</h1>${statusLine(cur.status)}</div>`
-    + `${themeControl(deps.themes)}${frame(cur.id, `${title}, default`, c)}${notices.join("")}${lead}</header>`;
+    + `${themeControl(deps.themes)}${frame(cur.id, `${title}, default`, c, closed(cur.id))}${notices.join("")}${lead}</header>`;
 
   // Each h2 with its h3s beneath it.
   const groups: Array<{ h: PageHeading; kids: PageHeading[] }> = [];

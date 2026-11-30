@@ -180,8 +180,8 @@ describe("the starter project with a website (--with-site, no examples)", () => 
   it("has a config that validates: a same-host workbench at /workbench/, built for that path", async () => {
     const config = await loadConfig(siteDir);
     // lang written out, though it is the default: it decides how dates are written, so it is where people look.
-    expect(config.storefront).toMatchObject({ pagesDir: "./pages", outDir: "./site", workbenchUrl: "/workbench/", lang: "en",
-      site: { title: "Starter Check", footer: "Made with Pattern Dump." } });
+    expect(config.site).toMatchObject({ pagesDir: "./pages", outDir: "./site", workbenchUrl: "/workbench/", lang: "en",
+      globals: { title: "Starter Check", footer: "Made with Pattern Dump." } });
     expect(config.build?.basePath).toBe("/workbench/");
   });
 
@@ -192,7 +192,7 @@ describe("the starter project with a website (--with-site, no examples)", () => 
     expect(graph.components.map(c => [c.id, c.render]).sort()).toEqual(
       [["components/compact-card", "ok"], ["components/feature-card", "ok"], ["components/grid-card", "ok"], ["components/listing-card", "ok"], ["components/note", "ok"], ["components/note~warning", "ok"], ["components/search", "ok"], ["components/toc", "ok"],
         ["layouts/article", "ok"], ["layouts/categories", "ok"], ["layouts/category", "ok"], ["layouts/component", "ok"], ["layouts/components", "ok"], ["layouts/doc", "ok"], ["layouts/home", "ok"], ["layouts/listing", "ok"], ["layouts/page", "ok"],
-        ["layouts/tag", "ok"], ["layouts/tags", "ok"], ["partials/base", "ok"], ["partials/head", "ok"],
+        ["layouts/tag", "ok"], ["layouts/tags", "ok"], ["partials/document", "ok"], ["partials/head", "ok"],
         ["partials/term-index", "ok"], ["partials/term-listing", "ok"], ["views/compact", "ok"], ["views/featured", "ok"], ["views/grid", "ok"], ["views/list", "ok"]]);
   }, 120_000);
 
@@ -260,15 +260,15 @@ describe("the starter project with a website (--with-site, no examples)", () => 
       expect(home.body).toContain(`<a href="/search/">Search</a>`);
       const notes = await onHost(server.port, "live.localhost", "/tags/notes/");
       expect(notes.status).toBe(200);
-      expect(notes.body).toContain(`<h1 class="page-title">notes</h1>`);
+      expect(notes.body).toContain(`<h1 class="term-title">notes</h1>`);
       expect([...notes.body.matchAll(/<h2 class="listing-card-title"><a href="([^"]+)"/g)].map(m => m[1])).toEqual(["/articles/related/", "/articles/hello/"]);
       const tags = await onHost(server.port, "live.localhost", "/tags/");
       expect(tags.body).toContain(`<li><a href="/tags/getting-started/">getting-started</a> (1)</li>`);
       expect(tags.body).toContain(`<li><a href="/tags/notes/">notes</a> (2)</li>`);
       const category = await onHost(server.port, "live.localhost", "/categories/notes/");
       expect(category.status).toBe(200);
-      expect(category.body).toContain(`<h1 class="page-title">Notes</h1>`);
-      expect(category.body).toContain(`<p class="page-description">Short articles about this site</p>`);
+      expect(category.body).toContain(`<h1 class="term-title">Notes</h1>`);
+      expect(category.body).toContain(`<p class="term-description">Short articles about this site</p>`);
       expect((await onHost(server.port, "live.localhost", "/categories/")).body).toContain(`<li><a href="/categories/notes/">Notes</a> (2)</li>`);
       // Its related articles: the article layout's query (the same folder, by relevance, three), in the compact view.
       expect(hello.body).toMatch(/<h2 id="article-related-title">Related articles<\/h2>\s*<ul class="view-compact" role="list">\s*<li><p class="compact-card"><a href="\/articles\/related\/">Related articles<\/a> <time class="compact-card-date" datetime="2026-11-15">/);
@@ -279,6 +279,13 @@ describe("the starter project with a website (--with-site, no examples)", () => 
       expect((await onHost(server.port, "live.localhost", "/robots.txt")).body)
         .toBe("User-agent: *\nDisallow: /preview/\nDisallow: /workbench/preview/\n");
       expect((await onHost(server.port, "pd.localhost", "/components/note")).status).toBe(200);
+      // The skin's page furniture is the skin's partial's, never the base layer every example links.
+      expect((await onHost(server.port, "pd.localhost", "/_pd/base.css")).body).not.toContain(".page-title");
+      expect((await onHost(server.port, "pd.localhost", componentCssUrl("partials/document"))).body).toContain(".page-title");
+      // One root that is skin and design system at once: an example keeps its base and tokens, never the page's styles.
+      const preview = (await onHost(server.port, "pd.localhost", "/preview/components/note")).body;
+      expect(preview).toMatch(/<link rel="stylesheet" href="\/_pd\/base\.css[^"]*">/);
+      expect(preview).not.toContain(componentCssUrl("partials/document").replace(/\.css$/, ""));
     } finally {
       await server.close();
     }
