@@ -31,6 +31,7 @@ import { createSnapshotWriter } from "./snapshot-writer.js";
 import { readPages, todayOf, type ScheduledPage } from "./storefront/pages.js";
 import { isPageImageUrl } from "./storefront/page-images.js";
 import { crawlStorefront, hostTransport } from "./storefront/crawl.js";
+import { discoverThemeFiles } from "./themes.js";
 import { checkLinks, linkedWorkbenchRoutes } from "./storefront/links.js";
 import { checkPageBasics } from "./storefront/page-basics.js";
 import { BrowserUnavailableError, launchChromium, loadProjectPlaywright, runBrowserChecks, VIEWPORTS, type PlaywrightModule, type PwBrowser } from "./storefront/browser-checks.js";
@@ -401,7 +402,10 @@ async function buildOnce(
     // counts them as written. The server stops the crawl on a mount's problem, before anything is read here.
     const mountFiles = storefront?.mounts.length ? (await readMounts(storefront.mounts, project)).files : [];
     const mountedPaths = new Set(mountFiles.map(f => f.path));
-    const sfCrawl = sfGet ? await crawlStorefront(sfGet, sfFiles, sfBase, mountedPaths) : null;
+    // A preview's theme link can be pointed at any theme of a set switched by stylesheet (crawl.ts).
+    const switchedThemes = storefront && cfg.themeSwitch === "stylesheet"
+      ? (await discoverThemeFiles(cfg.themeDirs, cfg.themeOrder)).map(t => themeCssUrl(t.name)) : [];
+    const sfCrawl = sfGet ? await crawlStorefront(sfGet, sfFiles, sfBase, mountedPaths, switchedThemes) : null;
     if (sfCrawl && sfCrawl.problems.length) {
       throw new Error(`pd build: the site has problems, so nothing was written:\n${sfCrawl.problems.map(p => `  - ${p}`).join("\n")}`);
     }

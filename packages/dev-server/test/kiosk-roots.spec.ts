@@ -1,0 +1,94 @@
+// Component pages when the site's skin and the design system are different roots, htwoo.io's shape: the design
+// system is the project (its own base layer, two themes switched by stylesheet), the skin a pattern package with
+// its own base layer and theme. pd build, read off the written files.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { mkdir, mkdtemp, readFile, rm, stat, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { validateConfig } from "@pattern-dump/config";
+import { buildStaticSite } from "@pattern-dump/dev-server";
+import { save } from "../../../test-support/save.js";
+
+let root = "";
+const md = (fm: Record<string, string>, body = ""): string =>
+  `---\n${Object.entries(fm).map(([k, v]) => `${k}: ${v}`).join("\n")}\n---\n\n${body}`;
+const LAYOUT_SCHEMA = (page: string[] = []): string => JSON.stringify({
+  type: "object", required: ["title"],
+  properties: { title: { type: "string" }, description: { type: "string" }, ...(page.length ? { page: { type: "object", properties: Object.fromEntries(page.map(k => [k, {}])) } } : {}) },
+});
+
+/** The design system: the project. Its ground follows its themes. */
+const PROJECT: Record<string, string> = {
+  "pages/index.md": md({ title: "Home" }, "The home page.\n"),
+  "src/styles/base/ground.scss": `body { background: var(--ds-ground); color: var(--ds-text); }`,
+  "src/styles/atoms/button.scss": `.button { color: var(--ds-text); }`,
+  "themes/blue.theme.scss": `:root { --ds-ground: white; --ds-text: navy; }`,
+  "themes/night.theme.scss": `:root { --ds-ground: black; --ds-text: white; color-scheme: dark; }`,
+  "src/patterns/atoms/button/button.hbs": `<button class="button" type="button">{{label}}</button>`,
+  "src/patterns/atoms/button/button.json": `{ "label": "Save" }`,
+  "src/patterns/atoms/button/button.md": md({ title: "Button", kiosk: "true" }, "Triggers an action.\n"),
+};
+
+/** The site's skin: a pattern package with the layouts, its own base layer and its own theme. */
+const SKIN: Record<string, string> = {
+  "package.json": JSON.stringify({ name: "@acme/skin", version: "1.0.0", patternDump: {
+    patterns: "patterns", styles: { dir: "styles", documentBase: ["document"] },
+    themes: { dir: "themes", default: "site", switch: "attribute" },
+  } }),
+  "styles/document/site.scss": `body { font-family: SkinFont, sans-serif; background: radial-gradient(white, silver); }`,
+  "styles/layouts/page.scss": `.site-main { margin: 0 auto; }`,
+  "themes/site.theme.scss": `:root { color-scheme: light; }`,
+  "patterns/layouts/page/page.hbs": `<main class="site-main"><h1>{{title}}</h1>{{{body}}}</main>`,
+  "patterns/layouts/page/page.schema.json": LAYOUT_SCHEMA(),
+  "patterns/layouts/component/component.hbs": `<main class="site-main">{{{body}}}</main>`,
+  "patterns/layouts/component/component.schema.json": LAYOUT_SCHEMA(["components"]),
+  "patterns/layouts/components/components.hbs": `<main class="site-main">{{{body}}}</main>`,
+  "patterns/layouts/components/components.schema.json": LAYOUT_SCHEMA(),
+};
+
+const CONFIG = {
+  sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
+  styles: { strategy: "parallel", dir: "./src/styles" },
+  documentBase: ["base"],
+  packages: ["@acme/skin"],
+  themes: { dir: "./themes", default: "blue", switch: "stylesheet" },
+  build: { workbench: false },
+  site: { pagesDir: "./pages", outDir: "./site", kiosk: { path: "/components/" } },
+};
+
+const site = (rel: string): string => join(root, "site", rel);
+const exists = (path: string): Promise<boolean> => stat(path).then(() => true, () => false);
+/** The stylesheets a written document links, as site paths without their stamp. */
+const links = (html: string): string[] =>
+  [...html.matchAll(/<link rel="stylesheet" href="([^"?]+)/g)].map(m => m[1]!);
+/** The base-layer stylesheets a written document links, and what they hold together. */
+async function bases(html: string): Promise<{ hrefs: string[]; css: string }> {
+  const hrefs = links(html).filter(h => h.startsWith("/_pd/base"));
+  const css = (await Promise.all(hrefs.map(h => readFile(site(h.slice(1)), "utf8")))).join("\n");
+  return { hrefs, css };
+}
+
+beforeAll(async () => {
+  root = join(await mkdtemp(join(tmpdir(), "pd-kiosk-roots-")), "project");
+  for (const [rel, text] of Object.entries(PROJECT)) {
+    await mkdir(dirname(join(root, rel)), { recursive: true });
+    await save(join(root, rel), text);
+  }
+  for (const [rel, text] of Object.entries(SKIN)) {
+    await mkdir(dirname(join(root, "vendor/skin", rel)), { recursive: true });
+    await save(join(root, "vendor/skin", rel), text);
+  }
+  const installed = join(root, "node_modules", "@acme", "skin");
+  await mkdir(dirname(installed), { recursive: true });
+  await symlink(join("..", "..", "vendor", "skin"), installed);
+  await buildStaticSite(validateConfig(CONFIG, "kiosk-roots"), root, { outDir: join(dirname(root), "wb"), pdVersion: "0.0.0-test", audit: false });
+}, 180_000);
+afterAll(async () => { if (root) await rm(dirname(root), { recursive: true, force: true }); });
+
+describe("component pages with the skin and the design system in different roots", () => {
+  it("writes every theme the examples' control offers, not only the default", async () => {
+    expect(await exists(site("_pd/themes/blue.css"))).toBe(true);
+    expect(await exists(site("_pd/themes/night.css"))).toBe(true);
+    expect(await readFile(site("_pd/themes/night.css"), "utf8")).toContain("--ds-ground: black");
+  });
+});
