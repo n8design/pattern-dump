@@ -1,7 +1,8 @@
 // The demo's setup: a site whose design system is a linked pattern package (a file: dependency), published under
 // a path (site.url ".../sub/"), with a site page open in pd dev. A change to the linked package, or to the
 // page itself, shows on the open page with no manual refresh, read off the rendered DOM:
-//   - under the base path: the package's base-layer stylesheet, and the page's own markdown (each sent as a
+//   - under the base path: the package's base-layer stylesheet (the page places a chip of the package's, so it links
+//     that base), and the page's own markdown (each sent as a
 //     page-changed for a site route, which the page must match with its path under /sub/);
 //   - after pd dev restarts while the page is open: the package's component template (the page's socket went
 //     with the old process; the page connects again).

@@ -1071,10 +1071,13 @@ folder's pages with it. The build's report names what it left out:
 
 ### A page's stylesheets
 
-The page's `<head>` links the stylesheets of the layout and everything it includes, and the base layer
-(`documentBase`) of every source, the skin's last, so the skin's base rules win over a design system's base on the same element;
-a component page and their overview link only the base layers of the sources their layout and what they place come
-from ([documentBase](configuration.md#documentbase)). It does not link themes: a skin's colours,
+The page's `<head>` links the stylesheets of the layout and everything it includes, and the base layers
+(`documentBase`) of the skin, of every source with no components, and of every source whose components the page
+renders, with the sources whose base declares a custom property they read. A design system's base, whose rules on
+`p` or `h1` beat what the skin sets on `body` whatever the order, never reaches a page that shows none of its
+components. Where it does, the skin's comes last, so on the same element the skin's base rules win. A component page
+and their overview link only the base layers of the sources their layout and what they place come from
+([documentBase](configuration.md#documentbase)). It does not link themes: a skin's colours,
 light and dark included, belong to the skin. The workbench's themes reach a page only through its live examples
 ([The theme of an example](#the-theme-of-an-example)).
 
@@ -1281,7 +1284,7 @@ gets classes of its own. Replacing a part with a component of the skin's comes l
 |---|---|
 | The page | `article.component-page`, holding the intro, "On this page" and `div.component-body` |
 | Intro | `header.component-intro`: the breadcrumb `nav.component-crumbs`, then `div.component-title` with the `h1` and `p.component-status` |
-| Theme control | `fieldset.component-theme` (`#component-theme`) with a `legend`; each theme a `label.component-theme-option` with a radio, `span.component-theme-swatch` (one `svg` per colour, sized and filled by its attributes, so it shows without CSS) and `span.component-theme-name` |
+| Theme control | `fieldset.component-theme` (`#component-theme`) with a `legend`; each theme a `label.component-theme-option` with a radio, `span.component-theme-swatch` (one `svg` per colour, sized, filled and outlined in grey by its attributes, so it shows without CSS; a rule of the skin's wins over each) and `span.component-theme-name` |
 | Example | `figure.component-example` with the `iframe`; a full-width one adds `.component-example-wide` and wraps the frame in `div.component-example-stage`; `span.component-example-closed` in the `figcaption` for a closed dialog |
 | Notices | `p.component-notice` with `.component-notice-deprecated`, `.component-notice-removed` or `.component-notice-missing` |
 | Lead | `div.component-lead` |

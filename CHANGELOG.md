@@ -69,7 +69,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 ### Changed
 
 - **Each source's base layer reaches only the documents that show its components.** A skin's base no longer reaches
-  the design system's examples, and the design system's no longer reaches a component page.
+  the design system's examples. The design system's no longer reaches a component page, nor a regular page that
+  renders none of its components.
 - **The examples' themes are the design system's only, never a skin package's.**
 - **The examples' theme control is a radio group, each theme with its name and its swatch.**
 - **The component navigation's filters are kept across visits, like the workbench's.**
@@ -101,9 +102,10 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   lost their colours.
 - **The overview never shows a heading or raw Markdown as a description.** Nor a hard break's backslash or a source
   path, such as hTWOo's `@n8d/htwoo-core/components/base`.
-- **On a regular page, the skin's base layer comes last.** A design system's base no longer overrides the skin's
-  paragraphs, headings and quotes.
-- **The examples' theme swatches show their colours without any CSS.** A skin only restyles them.
+- **On a regular page, a design system's base no longer overrides the skin's paragraphs, headings and quotes.** The
+  page links it only when it renders one of its components, and then before the skin's.
+- **The examples' theme swatches show their colours without any CSS.** A thin grey outline shows a white band on a
+  light page. A skin only restyles them.
 - **The site navigation marks the component pages as current.** Link them with an `href` entry for their path; see
   [Declared navigations](docs/guide/storefront.md#declared-navigations).
 

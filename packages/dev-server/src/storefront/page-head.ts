@@ -8,7 +8,7 @@
 import { scriptUrl, type DiscoveryResult } from "@pattern-dump/contracts";
 import { borrowedStyleMessage, borrowedStyles } from "../css-closure.js";
 import { includeClosure } from "../diagnostics.js";
-import { closureBaseRoots, resolveDocumentAssets, skinSource, stylesheetLayers } from "../document-layers.js";
+import { closureBaseRoots, resolveDocumentAssets, stylesheetLayers } from "../document-layers.js";
 import { designFiles } from "./design-files.js";
 import { escapeAttr } from "../http-utils.js";
 import { aggregateRequires, findSvgSets, type SvgSet } from "../requires.js";
@@ -30,18 +30,16 @@ export async function pageStylesheets(
   const assets = await resolveDocumentAssets(cfg, state, {
     componentId: layoutId, html, requireScripts, requireAssets: undefined,
     compositionRegistry: await compositionFor(state, discovery, cfg.patternDirs), discoveryMap,
+    // A regular page links the bases of what it renders, the token roots those read, and the skin's, last
+    // (document-layers.ts, pageBaseRoots): a design system's base only where one of its components is on the page.
+    ...(kiosk ? {} : { bases: "page" as const, placed }),
   });
   // A component page or the overview (kiosk/) links the base layer of each root its components come from: its layout's
-  // (the skin's) and those it places, so the design system's base never reaches it (FIX-KIOSK-REAL 2). Any other page
-  // links every root's, as the one base layer was: a page shows the design system in its examples and its prose. The
-  // skin's goes last there, so on bare elements (p, h1, blockquote) the skin wins over a design system's base, which
-  // is unlayered as hTWOo's is (the htwoo.io preview's Kiosk 4).
-  const placedRoots = new Set(closureBaseRoots(placed, discoveryMap, state.baseCssBySource));
-  const skin = kiosk ? undefined : await skinSource(discoveryMap);
-  const baseRoots = [...new Set([...state.baseCssBySource.keys(), ""])]
-    .filter(source => kiosk ? assets.baseRoots.includes(source) || placedRoots.has(source)
-      : source === "" || (state.baseCssBySource.get(source) ?? "") !== "")
-    .sort((a, b) => Number(a === skin) - Number(b === skin));
+  // (the skin's) and those it places, so the design system's base never reaches it (FIX-KIOSK-REAL 2).
+  const placedRoots = new Set(kiosk ? closureBaseRoots(placed, discoveryMap, state.baseCssBySource) : []);
+  const baseRoots = kiosk
+    ? [...new Set([...state.baseCssBySource.keys(), ""])].filter(source => assets.baseRoots.includes(source) || placedRoots.has(source))
+    : assets.baseRoots;
   const layers = stylesheetLayers({
     closureIds: assets.closureIds, themeNames: [], assetsCss: cfg.assetsCss,
     linkBase: cfg.documentBaseEnabled && baseRoots, themeSwitch: cfg.themeSwitch, baseCssVersion: state.baseCssVersion,
