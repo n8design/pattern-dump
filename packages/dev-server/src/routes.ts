@@ -151,7 +151,7 @@ export async function currentGraph(ctx: RouteContext, taken?: DiscoveryResult): 
   const { cfg, state } = ctx;
   const generation = state.watchGeneration;
   const discovery = taken ?? await currentDiscovery(state, cfg.patternRoots);
-  const style = await state.style.get(() => buildAllStyleData(cfg.styleRoots, baseComponentIds(discovery)));
+  const style = await state.style.get(() => buildAllStyleData(cfg.styleRoots, baseComponentIds(discovery), undefined, state.lastGoodStyles));
   const composition = await compositionFor(state, discovery, cfg.patternDirs);
   const pages = cfg.storefront ? await readStorefrontPages(ctx, cfg.storefront, discovery.discoveryMap) : null;
   return state.graph.get([generation, discovery, style, composition, pages], async () => {
@@ -744,7 +744,7 @@ async function routeRequest(
         state.lastComponentId = componentId;
         // The full style build, when a save has left it to be redone: installed when stored, never one a
         // later save overtook (server-state.ts, hazard 5).
-        await state.style.get(() => buildAllStyleData(styleRoots, baseComponentIds(discovery)));
+        await state.style.get(() => buildAllStyleData(styleRoots, baseComponentIds(discovery), undefined, state.lastGoodStyles));
         const compReg = await compositionFor(state, discovery, patternDirs);
         // Its Relationships fields are the project graph's (graph/queries.ts).
         const graph = await currentGraph(ctx, discovery);

@@ -78,6 +78,8 @@
   updated`, and the preview keeps the last good CSS.
 - **A stylesheet created while `pd dev` runs now shows its compile errors.** Until a restart, a broken new file
   showed no error and was reported as `CSS updated`.
+- **A reload after a stylesheet fails to compile keeps its last good CSS.** The page also says the stylesheet is
+  broken, until it compiles again.
 
 ## 0.10.1 (2026-11-26)
 

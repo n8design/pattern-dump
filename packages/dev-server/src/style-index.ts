@@ -459,10 +459,17 @@ export function sortedFacts(facts: PropertyFacts): PropertyFacts {
  * across trees, ties going to the first writer (the project first); the shared base layer is emitted packages first, so the project's own
  * base rules come later in the cascade and win.
  */
+/** Each entry file's last compile that succeeded, by absolute path: kept per server, so a full build after a save
+ *  that broke a stylesheet keeps its last good CSS rather than dropping it. */
+export type LastGoodCompiles = Map<string, sass.CompileResult>;
+
 export async function buildAllStyleData(
   roots: string | StyleDataRoot[],
   componentIds: Set<string>,
-  entryOverride?: string[]
+  entryOverride?: string[],
+  /** pd dev's: an entry that fails to compile is built from its last good compile, while the file exists. Without
+   *  it (pd build, pd audit), a failing entry is left out. */
+  lastGood?: LastGoodCompiles,
 ): Promise<AllStyleData> {
   if (verboseTiming) console.time("[audit:timing] full classOwnerIndex build");
 
@@ -505,8 +512,15 @@ export async function buildAllStyleData(
     const compOwner = resolveScssToComponent(entryFile, stylesDir, componentIds);
 
     let compiled: sass.CompileResult;
-    try { compiled = sass.compile(entryFile, { sourceMap: true, ...sassPackageOptions(entryFile) }); }
-    catch { continue; }
+    try {
+      compiled = sass.compile(entryFile, { sourceMap: true, ...sassPackageOptions(entryFile) });
+      lastGood?.set(resolve(entryFile), compiled);
+    } catch {
+      // Silent here: the save that broke it already printed the error, and the open pages keep showing it.
+      const kept = existsSync(entryFile) ? lastGood?.get(resolve(entryFile)) : undefined;
+      if (!kept) continue;
+      compiled = kept;
+    }
 
     // ---- Module graph (from loadedUrls, same as old buildScssModuleGraph) ----
     if (compOwner) {
