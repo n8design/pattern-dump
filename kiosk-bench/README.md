@@ -1,13 +1,19 @@
 # kiosk-bench
 
-The fixture for component pages (`site.kiosk`): a few components, built by `pd build` with the starter's skin.
+The fixture for component pages (`site.kiosk`), in htwoo.io's shape: the design system and the site's skin are
+different roots, so what one's base layer or themes reach is tested from both sides.
 
-- `site/` holds the bench's own files: the config, one page, and four components. `atoms/swatch` is documented, with a
-  schema and a variant of its own; `atoms/old-swatch` is deprecated; `atoms/gone` is removed; `templates/frame` is a
-  full-width template, curated through `site.kiosk.components`.
-- The skin is the starter's. `prepare.ts` copies it from `packages/cli/templates` before every run (the layouts,
-  partials, styles, themes, the icon and the navigation script), so it is never committed and never drifts.
-- `npm run e2e:kiosk` builds the site and tests the pages in Chromium: the examples' theme control, the navigation's
-  fold and filters, a full-width example scaled to its column, and the data table's stacked form.
+- `site/` is the design system and the site: the config, one page, and four components. `atoms/swatch` is documented,
+  with a schema and a variant of its own; `atoms/old-swatch` is deprecated, and its lead starts with a heading;
+  `atoms/gone` is removed; `templates/frame` is a full-width template, curated through `site.kiosk.components`. Its
+  base layer (`src/styles/base`) paints the ground under every example from its theme, and its two themes are bare
+  `:root` sets switched by stylesheet, as hTWOo's are. Its tokens are `--ds-*`, apart from the skin's.
+- `skin/` is the site's skin as a pattern package (`pd-kiosk-skin`, a `file:` dependency): the starter's layouts,
+  partials, styles and navigation script, which `prepare.ts` copies from `packages/cli/templates` before every run
+  (never committed, so they never drift), and a base layer and theme of its own (`src/styles/document`, `themes`). Its
+  colours are the system theme's (`colors.scss`, copied too), so its pages follow the viewer's light or dark.
+- `npm run e2e:kiosk` builds the site and tests the pages in Chromium: the examples' theme control and its themes, which
+  base layer reaches an example and which the page, the navigation's fold and filters, a full-width example scaled to
+  its column, and the data table's stacked form.
 
 Component pages exist only in `pd build`, so the suite tests the built site only.

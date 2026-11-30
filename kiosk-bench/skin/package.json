@@ -1,0 +1,13 @@
+{
+  "name": "pd-kiosk-skin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kiosk bench fixture: the site's skin as a pattern package, apart from the design system (htwoo.io's shape). Its layouts, partials and styles are the starter's, copied in by prepare.ts; its base layer and theme are its own.",
+  "type": "module",
+  "patternDump": {
+    "patterns": "src/patterns",
+    "styles": { "dir": "src/styles", "documentBase": ["base", "document"] },
+    "themes": { "dir": "themes", "default": "site", "switch": "attribute" },
+    "scripts": "src/scripts"
+  }
+}

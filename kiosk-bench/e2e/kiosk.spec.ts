@@ -1,9 +1,14 @@
-// The component pages as a browser shows them, built with the starter's skin: the examples' theme control, the
-// navigation's fold and filters, a full-width example scaled to its column, and the data table's stacked form. Read off
-// the rendered page (the unit specs compare the written markup).
+// The component pages as a browser shows them, in htwoo.io's shape: the design system is the bench's project, the skin
+// the starter's as a pattern package of its own (pd-kiosk-skin). The examples' theme control, what each side's base
+// layer reaches, the navigation's fold and filters, a full-width example scaled to its column, and the data table's
+// stacked form. Read off the rendered page (the unit specs compare the written markup).
 import { expect, test, type Page } from "@playwright/test";
 
 const frameBody = (page: Page, src: string) => page.frameLocator(`iframe[src="${src}"]`).locator("body");
+/** The theme a stylesheet-switched preview has linked. */
+const frameTheme = (page: Page, src: string) => page.frameLocator(`iframe[src="${src}"]`).locator("link[data-pd-theme]");
+/** The stylesheets the page has loaded, by path (run in the page). */
+const loaded = (): string[] => [...document.styleSheets].map(sh => sh.href ? new URL(sh.href).pathname : "").filter(Boolean);
 
 test("the theme control changes every example, never the page, and the next page opens in the same theme", async ({ page }) => {
   await page.goto("/components/swatch/");
@@ -13,17 +18,48 @@ test("the theme control changes every example, never the page, and the next page
   const pageBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await control.selectOption("dark");
   for (const src of ["/preview/atoms/swatch", "/preview/atoms/swatch~large"]) {
-    await expect(frameBody(page, src)).toHaveAttribute("data-theme", "dark");
+    await expect(frameTheme(page, src)).toHaveAttribute("data-pd-theme", "dark");
   }
-  // The example paints with the dark theme's surface; the page keeps its own.
+  // The example paints with the dark theme's surface, which pd build wrote (FIX-KIOSK-REAL 1); the page keeps its own.
   const swatch = page.frameLocator(`iframe[src="/preview/atoms/swatch"]`).locator(".swatch");
-  await expect.poll(() => swatch.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe("rgb(255, 255, 255)");
+  await expect.poll(() => swatch.evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(22, 24, 29)");
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(pageBackground);
 
   await page.goto("/components/old-swatch/");
   await expect(page.getByLabel("Theme of the examples")).toHaveValue("dark");
-  await expect(frameBody(page, "/preview/atoms/old-swatch")).toHaveAttribute("data-theme", "dark");
+  await expect(frameTheme(page, "/preview/atoms/old-swatch")).toHaveAttribute("data-pd-theme", "dark");
   await expect(page.locator(`iframe[src="/preview/atoms/old-swatch"]`)).toBeVisible();
+});
+
+test("offers the design system's themes for the examples, never the skin's (FIX-KIOSK-REAL 3)", async ({ page }) => {
+  await page.goto("/components/swatch/");
+  await expect(page.locator("#component-theme option")).toHaveText(["dark", "light"]);
+});
+
+test("an example is the design system alone, on its own ground; the page is the skin alone (FIX-KIOSK-REAL 2)", async ({ page }) => {
+  await page.goto("/components/swatch/");
+  await page.getByLabel("Theme of the examples").selectOption("dark");
+  const frame = page.frameLocator(`iframe[src="/preview/atoms/swatch"]`);
+  await expect(frameTheme(page, "/preview/atoms/swatch")).toHaveAttribute("data-pd-theme", "dark");
+  // The design system's ground under its dark theme: its own font, surface and text, nothing of the skin's.
+  await expect.poll(() => frame.locator("body").evaluate(b => {
+    const cs = getComputedStyle(b);
+    return [cs.fontFamily, cs.backgroundColor, cs.backgroundImage, cs.color].join(" | ");
+  })).toBe(`"Courier New", monospace | rgb(22, 24, 29) | none | rgb(236, 238, 242)`);
+  const frameSheets = await frame.locator("html").evaluate(el => [...el.ownerDocument.styleSheets].map(sh => new URL(sh.href!).pathname));
+  expect(frameSheets).toContain("/_pd/base.css");
+  expect(frameSheets.filter(h => h.startsWith("/_pd/base/"))).toEqual([]);
+  // The page: the skin's base layer, never the design system's.
+  const pageSheets = await page.evaluate(loaded);
+  expect(pageSheets).toContain("/_pd/base/pd-kiosk-skin.css");
+  expect(pageSheets).not.toContain("/_pd/base.css");
+  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toBe(`Georgia, "Times New Roman", serif`);
+});
+
+test("the overview describes a component in text, never a heading (FIX-KIOSK-REAL 4)", async ({ page }) => {
+  await page.goto("/components/");
+  const item = page.locator(".component-list li").filter({ has: page.getByRole("link", { name: "Old swatch" }) });
+  await expect(item.locator(".component-description")).toHaveText("The first swatch, before it had a label.");
 });
 
 test("a new visit starts with the default theme", async ({ browser }) => {
@@ -88,6 +124,12 @@ test.describe("the navigation", () => {
     await page.goto("/components/frame/");
     await expect(page.getByLabel("Show deprecated")).not.toBeChecked();
     await expect(page.locator(`.component-nav a[data-status="removed"]`)).toBeVisible();
+    // Kept in localStorage, like the workbench's "Show private" (decision 13, amended): a new tab has them too.
+    const tab = await page.context().newPage();
+    await tab.goto("/components/swatch/");
+    await expect(tab.getByLabel("Show deprecated")).not.toBeChecked();
+    await expect(tab.getByLabel("Show removed")).toBeChecked();
+    await tab.close();
   });
 });
 
@@ -125,21 +167,24 @@ test("the data table stacks at a phone's width, one labelled value a line, and n
   await expect(table.locator(".component-cell-label").first()).toBeHidden();
 });
 
-test("on a skin without dark, the page stays light when the viewer asks for dark (FEAT-KIOSK decision 22)", async ({ browser }) => {
+test("light and dark follow the site's skin, never the examples' theme (FEAT-KIOSK decision 22)", async ({ browser }) => {
   const paint = async (colorScheme: "light" | "dark") => {
     const context = await browser.newContext({ colorScheme });
     const page = await context.newPage();
     await page.goto("/components/swatch/");
-    const painted = await page.evaluate(() => {
-      const body = getComputedStyle(document.body), root = getComputedStyle(document.documentElement);
-      return { scheme: matchMedia("(prefers-color-scheme: dark)").matches, background: body.backgroundColor, color: body.color, colorScheme: root.colorScheme };
-    });
+    const painted = await page.evaluate(() => ({
+      scheme: matchMedia("(prefers-color-scheme: dark)").matches, color: getComputedStyle(document.body).color,
+    }));
+    // The example keeps the design system's default theme, whatever the viewer asks of the page.
+    const example = await page.frameLocator(`iframe[src="/preview/atoms/swatch"]`).locator(".swatch").evaluate(el => getComputedStyle(el).backgroundColor);
     await context.close();
-    return painted;
+    return { ...painted, example };
   };
   const light = await paint("light"), dark = await paint("dark");
   // The emulation took: the dark context does ask for dark.
   expect([light.scheme, dark.scheme]).toEqual([false, true]);
-  expect({ ...dark, scheme: false }).toEqual(light);
-  expect(light.colorScheme).not.toMatch(/dark/);
+  // The skin here is the system theme's (light-dark colours): its text follows the viewer.
+  expect(light.color).toBe("rgb(27, 27, 31)");
+  expect(dark.color).toBe("rgb(236, 238, 242)");
+  expect([light.example, dark.example]).toEqual(["rgb(255, 255, 255)", "rgb(255, 255, 255)"]);
 });

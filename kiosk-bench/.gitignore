@@ -1,10 +1,8 @@
 # The starter's skin, copied in by prepare.ts before every run.
-site/src/styles/base/
-site/themes/
 site/assets/
-site/src/patterns/layouts/
-site/src/patterns/partials/
-site/src/styles/layouts/
-site/src/styles/partials/
-site/src/scripts/
+skin/src/styles/base/
+skin/src/patterns/
+skin/src/styles/layouts/
+skin/src/styles/partials/
+skin/src/scripts/
 site/.out/
