@@ -13,6 +13,7 @@
 // never show on a real page. A layout that declares `page` gets what is derived for the page (derived.ts),
 // each declared sub-key present and null where nothing is.
 
+import { closedDialogOnly } from "../closed-dialog.js";
 import { placementSchemaPath } from "../discovery-index.js";
 import { createHeightFitter, generationBehind, PD_ROUTES, type DiscoveryMap, type ImageLookup, type Render, type StorefrontNavItem, type ThemeSwitch } from "@pattern-dump/contracts";
 import { themeSyncScript } from "./theme-sync.js";
@@ -607,6 +608,10 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
         discoveryMap: a.discoveryMap, handleMap: a.handleMap, patternDirs: k.patternDirs, graph: k.graph,
         ...(a.workbenchUrl !== undefined ? { workbenchUrl: a.workbenchUrl } : {}),
         allowProperties: k.allowProperties, titleOf: k.titleOf, shown: a.shown, takenIds,
+        closedDialog: async id => {
+          const [component, variant] = id.split("~") as [string, string | undefined];
+          return closedDialogOnly((await a.render({ component, variant }).catch(() => ({ html: "" }))).html);
+        },
         themes: a.themes && offered ? { ...a.themes, ...offered } : undefined,
         markdown: async (markdown, taken) => {
           const headings: PageHeading[] = [];

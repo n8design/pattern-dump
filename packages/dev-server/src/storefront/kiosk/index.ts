@@ -95,6 +95,8 @@ export interface BodyDeps {
   shown(path: string): string;
   markdown: RenderMarkdown;
   takenIds: readonly string[];
+  /** Whether an example's render is closed dialogs only (closed-dialog.ts), by its id (a variant's with `~`). */
+  closedDialog?(id: string): Promise<boolean>;
 }
 
 /** A page's markup and headings, and what the build says about it. */
@@ -129,8 +131,12 @@ export async function kioskBody(page: KioskPage, kiosk: KioskModel, deps: BodyDe
     curation: kiosk.curation, ...(deps.workbenchUrl !== undefined ? { workbenchUrl: deps.workbenchUrl } : {}),
     allowProperties: deps.allowProperties, titleOf: deps.titleOf, shown: deps.shown,
   });
+  const closedDialogs = new Set<string>();
+  if (deps.closedDialog) {
+    for (const id of [page.component!.id, ...content.variants.map(v => v.id)]) if (await deps.closedDialog(id)) closedDialogs.add(id);
+  }
   const m = await componentMarkup(content, kiosk.curation, {
-    markdown: deps.markdown, takenIds: deps.takenIds,
+    markdown: deps.markdown, takenIds: deps.takenIds, closedDialogs,
     themes: deps.themes ? { names: deps.themes.names, default: deps.themes.default, ...(deps.themes.swatches ? { swatches: deps.themes.swatches } : {}) } : null,
   });
   return { html: m.html, headings: m.headings, notes: [] };

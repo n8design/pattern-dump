@@ -62,7 +62,7 @@ import { layoutIndex } from "./storefront/layout-index.js";
 import { withBaseCss, withBaseHtml, withNoindex } from "./storefront/base-path.js";
 import { buildAllStyleData } from "./style-index.js";
 import {
-  assembleGraph, auditInputs, auditWithHash, checkComponent, persistSlices, propertyUndeclaredDiagnostics, readDiagnosticsArtifact, refreshDiagnosticsGraph, styleBorrowedDiagnostics,
+  assembleGraph, auditInputs, auditWithHash, checkComponent, persistSlices, propertyUndeclaredDiagnostics, closedDialogDiagnostics, readDiagnosticsArtifact, refreshDiagnosticsGraph, styleBorrowedDiagnostics,
 } from "./diagnostics.js";
 import { testHook } from "./lazy.js";
 import { verboseTiming } from "./timing.js";
@@ -774,7 +774,8 @@ async function routeRequest(
         // declares (warnings): the detail only (diagnostics.ts).
         const diagnostics = quarantineEntry ? checked.diagnostics : [...checked.diagnostics,
           ...styleBorrowedDiagnostics(componentId, variant, graph),
-          ...propertyUndeclaredDiagnostics(componentId, variant, graph, cfg.allowProperties)];
+          ...propertyUndeclaredDiagnostics(componentId, variant, graph, cfg.allowProperties),
+          ...closedDialogDiagnostics(previewHtml)];
         // Its layout problems (layout-index.ts): a misplaced x-pd-layout, or a layout name it shares with another.
         if (!quarantineEntry) {
           for (const message of layouts.problemsOf(componentId, createDisplayPath(cwd, cfg.packages))) {

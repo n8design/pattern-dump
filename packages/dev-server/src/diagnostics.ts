@@ -18,6 +18,7 @@
 // stays in index.ts with the other orchestration, following the export.ts precedent: pure shaping
 // moves out, I/O orchestration stays.
 
+import { closedDialogOnly } from "./closed-dialog.js";
 import { checkCodeDigest } from "./check-code.js";
 import { createHash, randomUUID } from "node:crypto";
 import { readdir, readFile, writeFile, rename, rm, stat } from "node:fs/promises";
@@ -112,6 +113,18 @@ export function styleBorrowedDiagnostics(componentId: string, variant: string | 
     kind: "STYLE_BORROWED" as const, severity: "info" as const, source: "render" as const,
     message: borrowedStyleMessage(componentId, b),
   }));
+}
+
+/**
+ * CLOSED_DIALOG, an info when the render is nothing but closed dialogs (closed-dialog.ts): its preview is an empty
+ * frame, and Pattern Dump doesn't open it. On the component's detail only, like STYLE_BORROWED.
+ */
+export function closedDialogDiagnostics(html: string): Diagnostic[] {
+  return closedDialogOnly(html) ? [{
+    kind: "CLOSED_DIALOG" as const, severity: "info" as const, source: "render" as const,
+    message: "this example is a closed dialog, so its preview shows nothing: Pattern Dump doesn't open it. Give its data "
+      + "an open state (the open attribute on the <dialog>) to show it, in a variant of its own if the closed one should stay",
+  }] : [];
 }
 
 /**

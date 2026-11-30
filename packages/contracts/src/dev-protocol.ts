@@ -163,8 +163,9 @@ export type DiagnosticKind =
   | "PROPERTY_UNDECLARED" // a warning: a rule for a class the template writes reads a custom property without a
                          // fallback that no stylesheet or theme PD reads declares, and styles.allowProperties doesn't
                          // list (one per property)
-  | "INLINE_STYLE";      // a warning: a style attribute in the template sets something other than custom properties
+  | "INLINE_STYLE"       // a warning: a style attribute in the template sets something other than custom properties
                          // (one per attribute, naming its declarations); custom properties alone are the component's API
+  | "CLOSED_DIALOG";     // info: the render is closed <dialog>s only, so its preview shows nothing; the data can open it
 
 /** Fields every diagnostic carries, whichever engine produced it. */
 interface DiagnosticBase {
