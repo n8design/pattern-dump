@@ -7,7 +7,7 @@ import autoprefixer from "autoprefixer";
 import { build as esbuildBuild } from "esbuild";
 import { existsSync, realpathSync } from "node:fs";
 import { readdir } from "node:fs/promises";
-import { basename, dirname, join, extname, resolve } from "node:path";
+import { basename, dirname, join, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Dirent } from "node:fs";
 
@@ -50,13 +50,18 @@ export async function collectScssFiles(dir: string): Promise<string[]> {
       const full = join(current, entry.name);
       if (entry.isDirectory()) {
         await walk(full);
-      } else if ((extname(entry.name) === ".scss" || extname(entry.name) === ".css") && !entry.name.startsWith("_")) {
+      } else if (isStylesheet(entry.name)) {
         files.push(full);
       }
     }
   }
   await walk(dir);
   return files;
+}
+
+/** A stylesheet collectScssFiles finds: a `.scss` or `.css` file whose name has no leading underscore. */
+function isStylesheet(path: string): boolean {
+  return (extname(path) === ".scss" || extname(path) === ".css") && !basename(path).startsWith("_");
 }
 
 /** Compile a single SCSS file; return CSS and the set of file-system paths it loaded. */
@@ -166,6 +171,14 @@ export async function createSassDependencyTracker(
     }
   }
 
+  // The folders searched at the start, by real path: a watcher may report a file through a link the folder
+  // was not given through (/var and /private/var on macOS), or the other way round.
+  const trackedDirs = dirs.map(d => real(d));
+  const inTrackedDir = (p: string): boolean => {
+    const file = real(p);
+    return trackedDirs.some(d => file.startsWith(d.endsWith(sep) ? d : d + sep));
+  };
+
   const combineCss = () =>
     sourceFiles.map((f) => perFileCss.get(f) ?? "").join("\n");
 
@@ -184,6 +197,13 @@ export async function createSassDependencyTracker(
         perFileCss.delete(abs);
         sourceFiles.splice(sourceFiles.indexOf(abs), 1);
         removeDeps(abs);
+      }
+
+      // A stylesheet created after the start, under a tracked folder: tracked from its first save, as the start
+      // would have found it, so its error and its CSS come back like any other's. Kept last in the order.
+      if (!perFileCss.has(abs) && existsSync(abs) && isStylesheet(abs) && inTrackedDir(abs)) {
+        sourceFiles.push(abs);
+        perFileCss.set(abs, "");
       }
 
       // If the changed file is a tracked non-partial, recompile it directly.

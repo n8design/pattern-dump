@@ -74,6 +74,10 @@
   declared nowhere no longer stay listed until a reload.
 - **A file saved right after `pd dev` prints `Ready in` is now always seen.** The line came before the watcher
   had started.
+- **`pd dev` no longer says `CSS updated` when a stylesheet fails to compile.** It prints the error and `CSS not
+  updated`, and the preview keeps the last good CSS.
+- **A stylesheet created while `pd dev` runs now shows its compile errors.** Until a restart, a broken new file
+  showed no error and was reported as `CSS updated`.
 
 ## 0.10.1 (2026-11-26)
 

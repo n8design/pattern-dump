@@ -21,9 +21,15 @@ const frameFacts = (page: Page) => page.evaluate(() => {
 test("a component sits 1rem inside the frame, its viewport unchanged", async ({ page }) => {
   await gotoComponentReady(page, "atoms/button");
   await expect.poll(async () => (await frameFacts(page)).padding).toEqual(["16px", "16px", "16px", "16px"]);
-  const f = await frameFacts(page);
-  expect(f.box).toEqual([f.viewport[0] + 32, f.viewport[1] + 32]);
-  await expect(page.locator(".vp-readout")).toHaveText(`${f.viewport[0]} × ${f.viewport[1]}`);
+  // The frame may still be resizing to its content: wait until the box is the viewport plus the inset on both
+  // axes, then check the readout against the viewport of that settled frame.
+  let viewport: number[] = [];
+  await expect.poll(async () => {
+    const f = await frameFacts(page);
+    viewport = f.viewport;
+    return [f.box[0] - f.viewport[0], f.box[1] - f.viewport[1]];
+  }).toEqual([32, 32]);
+  await expect(page.locator(".vp-readout")).toHaveText(`${viewport[0]} × ${viewport[1]}`);
 });
 
 test("a full layout gets none: it is a whole page", async ({ page }) => {
