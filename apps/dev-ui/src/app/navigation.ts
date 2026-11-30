@@ -98,8 +98,9 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
     const _html = detail.document ?? "";
     showDocument(dom.iframe, _html, crossfade());
     if (behindHeard(generation)) {
+      // The default variant's document: not wanted once another variant is picked meanwhile (swapVariant).
       void loadDocument("preview", key, previewUrl(detail.id, undefined, store.local.theme || undefined),
-        doc => { showDocument(dom.iframe, doc); }, wanted);
+        doc => { showDocument(dom.iframe, doc); }, () => wanted() && session.currentVariant === null);
       void fetchDetail(detail.id).then(d => { if (d) { session.current = d; void renderPanel(); } }).catch(() => {});
     }
   }
