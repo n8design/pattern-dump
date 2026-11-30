@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { configProblems, configWarnings, sameHostWorkbenchPath, storefrontBasePath, validateConfig } from "./validate.js";
+import { configProblems, sameHostWorkbenchPath, storefrontBasePath, validateConfig } from "./validate.js";
 import { defineConfig } from "./index.js";
 
 const valid = {
@@ -14,14 +14,14 @@ const valid = {
   build: { outDir: "./site", basePath: "/docs/", audit: false, skipChecks: ["a11y"], workbench: true },
   dev: { clearScreen: false },
   images: { quality: 75, effort: 4 },
-  storefront: {
+  site: {
     pagesDir: "./pages", outDir: "./site-www", host: "docs.localhost", workbenchUrl: "https://workbench.example.com/",
-    site: { title: "Docs", footer: "Made here", social: { links: ["a"] } },
+    globals: { title: "Docs", footer: "Made here", social: { links: ["a"] } },
     images: { quality: 80 },
   },
 };
 
-const storefront = (sf: Record<string, unknown>) => configProblems({ ...valid, storefront: sf });
+const siteProblems = (sf: Record<string, unknown>) => configProblems({ ...valid, site: sf });
 
 describe("configProblems", () => {
   it("accepts every documented option", () => {
@@ -84,7 +84,7 @@ describe("configProblems", () => {
       `"images.quality" must be a whole number from 1 to 100 (WebP quality)`,
       `"images.effort" must be a whole number from 0 to 6 (WebP effort: 0 fastest, 6 smallest)`,
     ]);
-    expect(storefront({ ...valid.storefront, images: { quality: 101 } })).toEqual([
+    expect(siteProblems({ ...valid.site, images: { quality: 101 } })).toEqual([
       `"site.images.quality" must be a whole number from 1 to 100 (WebP quality)`,
     ]);
     expect(configProblems({ ...valid, images: { qualty: 80 } })[0]).toMatch(/"images\.qualty"/);
@@ -174,22 +174,22 @@ describe("configProblems", () => {
 
 describe("configProblems — storefront", () => {
   it("needs only pagesDir and outDir", () => {
-    expect(storefront({ pagesDir: "./pages", outDir: "./www" })).toEqual([]);
+    expect(siteProblems({ pagesDir: "./pages", outDir: "./www" })).toEqual([]);
   });
 
   it("names a missing required key, and the typo that probably meant it", () => {
-    expect(storefront({ outDir: "./www" })).toEqual([`missing required "site.pagesDir"`]);
-    expect(storefront({ pageDir: "./pages", outDir: "./www" }))
+    expect(siteProblems({ outDir: "./www" })).toEqual([`missing required "site.pagesDir"`]);
+    expect(siteProblems({ pageDir: "./pages", outDir: "./www" }))
       .toEqual([`missing required "site.pagesDir" (found "site.pageDir": did you mean "site.pagesDir"?)`]);
   });
 
   it("has no layouts key: layouts are the fixed layouts/ folder of the patterns", () => {
-    expect(storefront({ pagesDir: "./pages", outDir: "./www", layouts: "skin/layouts" }))
+    expect(siteProblems({ pagesDir: "./pages", outDir: "./www", layouts: "skin/layouts" }))
       .toEqual([`unknown key "site.layouts"`]);
   });
 
   it("reports wrong value types by path", () => {
-    expect(storefront({ pagesDir: 3, outDir: ["./www"] })).toEqual([
+    expect(siteProblems({ pagesDir: 3, outDir: ["./www"] })).toEqual([
       `"site.pagesDir" must be a string`,
       `"site.outDir" must be a string`,
     ]);
@@ -200,7 +200,7 @@ describe("configProblems — storefront", () => {
     for (const ok of ["https://workbench.example.com", "http://localhost:4000", "https://example.com/docs/workbench/",
       // A workbench on the storefront's own host: a root-relative path.
       "/workbench/", "/workbench", "/docs/workbench/", "/Docs/v2.1/work_bench~x/"]) {
-      expect(storefront({ ...base, workbenchUrl: ok }), ok).toEqual([]);
+      expect(siteProblems({ ...base, workbenchUrl: ok }), ok).toEqual([]);
     }
     const message = `"site.workbenchUrl" must be an absolute http(s) URL for a workbench on its own host, such as "https://workbench.example.com/", or a path for one on the site's host, such as "/workbench/"`;
     for (const bad of ["workbench.example.com", "ftp://example.com", "javascript:alert(1)", "", 42,
@@ -208,7 +208,7 @@ describe("configProblems — storefront", () => {
       // Paths: "//host/" is another host to a browser; a relative path depends on the page; "/" is the storefront.
       "//evil.test/", "//evil.test/workbench/", "workbench/", "./workbench/", "/", "/workbench?x=1", "/workbench#top",
       "/work bench/", "/workbench//", "/../workbench/"]) {
-      expect(storefront({ ...base, workbenchUrl: bad }), String(bad)).toEqual([message]);
+      expect(siteProblems({ ...base, workbenchUrl: bad }), String(bad)).toEqual([message]);
     }
   });
 
@@ -216,30 +216,30 @@ describe("configProblems — storefront", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     for (const ok of ["https://example.com", "https://example.com/", "http://localhost:4300", "https://docs.example.com/",
       "https://example.com/docs/", "https://example.com/docs", "https://n8design.github.io/pattern-dump-demo/", "https://example.com/a/b/"]) {
-      expect(storefront({ ...base, url: ok }), ok).toEqual([]);
+      expect(siteProblems({ ...base, url: ok }), ok).toEqual([]);
     }
     const message = `"site.url" must be the site's absolute http(s) address, with no query or fragment, such as "https://example.com/", or "https://example.github.io/project/" for a site published under a path`;
     for (const bad of ["example.com", "/", "/docs/", "ftp://example.com", "", 42, "https://example.com/?v=1", "https://example.com/#top",
       "https://example.com?", "https://example.com/docs/?v=1", "https://example.com/docs#top", "https://example.com/a//b/"]) {
-      expect(storefront({ ...base, url: bad }), String(bad)).toEqual([message]);
+      expect(siteProblems({ ...base, url: bad }), String(bad)).toEqual([message]);
     }
   });
 
   it("takes a Handlebars file relative to the root for head", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    for (const ok of ["./head.hbs", "head.hbs", "site/head.hbs"]) expect(storefront({ ...base, head: ok }), ok).toEqual([]);
+    for (const ok of ["./head.hbs", "head.hbs", "site/head.hbs"]) expect(siteProblems({ ...base, head: ok }), ok).toEqual([]);
     const message = `"site.head" must be a Handlebars file relative to the project's root, such as "./head.hbs"`;
-    for (const bad of ["./head.html", "/abs/head.hbs", "", 42]) expect(storefront({ ...base, head: bad }), String(bad)).toEqual([message]);
+    for (const bad of ["./head.html", "/abs/head.hbs", "", 42]) expect(siteProblems({ ...base, head: bad }), String(bad)).toEqual([message]);
   });
 
   it("takes a language tag for lang", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     for (const ok of ["en", "de", "de-AT", "zh-Hant-TW", "es-419", "sl-rozaj", "de-CH-1901"]) {
-      expect(storefront({ ...base, lang: ok }), ok).toEqual([]);
+      expect(siteProblems({ ...base, lang: ok }), ok).toEqual([]);
     }
     const message = `"site.lang" must be a language tag, such as "en", "de-AT" or "zh-Hant-TW"`;
     for (const bad of ["", "english", "e", "de_AT", "de-", "-de", "de AT", 7]) {
-      expect(storefront({ ...base, lang: bad }), String(bad)).toEqual([message]);
+      expect(siteProblems({ ...base, lang: bad }), String(bad)).toEqual([message]);
     }
   });
 
@@ -248,23 +248,23 @@ describe("configProblems — storefront", () => {
     const author = { name: "The team" };
     for (const ok of [false, { author }, { format: "rss" }, { format: "both", author, path: { atom: "feed.xml", rss: "index.xml" } },
       { format: "rss", path: "index.xml" }, { author: { name: "T", uri: "https://example.com/about/" }, limit: 50, collections: ["articles"], site: false, content: "summary" }]) {
-      expect(storefront({ ...base, feeds: ok }), JSON.stringify(ok)).toEqual([]);
+      expect(siteProblems({ ...base, feeds: ok }), JSON.stringify(ok)).toEqual([]);
     }
     const needsAuthor = `"site.feeds.author.name": an Atom feed needs an author: set site.feeds.author to { name: "<who writes the site>" }, or format: "rss"`;
-    expect(storefront({ ...base, feeds: true })).toEqual([needsAuthor]);
-    expect(storefront({ ...base, feeds: { format: "both" } })).toEqual([needsAuthor]);
-    expect(storefront({ ...base, feeds: { author: { name: " " } } })).toEqual([needsAuthor]);
-    expect(storefront({ ...base, feeds: { author, content: "full" } })).toEqual([`"site.feeds.content": "full" is not supported yet: use "summary", or leave it out`]);
-    expect(storefront({ ...base, feeds: { author, limit: 0 } })).toEqual([`"site.feeds.limit" must be a whole number of 1 or more, such as 20`]);
-    expect(storefront({ ...base, feeds: { author, format: "json" } })).toEqual([`"site.feeds.format" must be "atom" or "rss" or "both"`]);
-    expect(storefront({ ...base, feeds: { authr: author } })).toEqual([`unknown key "site.feeds.authr": did you mean "site.feeds.author"?`]);
-    expect(storefront({ ...base, feeds: "atom" })).toEqual([`"site.feeds" must be true, false, or an object of the feeds' settings, such as { author: { name: "The team" } }`]);
-    expect(storefront({ ...base, feeds: { author: { name: "T", uri: "/about/" } } })).toEqual([`"site.feeds.author.uri" must be an absolute http(s) URL, such as "https://example.com/about/"`]);
+    expect(siteProblems({ ...base, feeds: true })).toEqual([needsAuthor]);
+    expect(siteProblems({ ...base, feeds: { format: "both" } })).toEqual([needsAuthor]);
+    expect(siteProblems({ ...base, feeds: { author: { name: " " } } })).toEqual([needsAuthor]);
+    expect(siteProblems({ ...base, feeds: { author, content: "full" } })).toEqual([`"site.feeds.content": "full" is not supported yet: use "summary", or leave it out`]);
+    expect(siteProblems({ ...base, feeds: { author, limit: 0 } })).toEqual([`"site.feeds.limit" must be a whole number of 1 or more, such as 20`]);
+    expect(siteProblems({ ...base, feeds: { author, format: "json" } })).toEqual([`"site.feeds.format" must be "atom" or "rss" or "both"`]);
+    expect(siteProblems({ ...base, feeds: { authr: author } })).toEqual([`unknown key "site.feeds.authr": did you mean "site.feeds.author"?`]);
+    expect(siteProblems({ ...base, feeds: "atom" })).toEqual([`"site.feeds" must be true, false, or an object of the feeds' settings, such as { author: { name: "The team" } }`]);
+    expect(siteProblems({ ...base, feeds: { author: { name: "T", uri: "/about/" } } })).toEqual([`"site.feeds.author.uri" must be an absolute http(s) URL, such as "https://example.com/about/"`]);
   });
 
   it("takes a feed's path: a file name for one format, { atom, rss } for both, never another root file's", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    const feeds = (f: Record<string, unknown>) => storefront({ ...base, feeds: { author: { name: "T" }, ...f } });
+    const feeds = (f: Record<string, unknown>) => siteProblems({ ...base, feeds: { author: { name: "T" }, ...f } });
     const shape = `"site.feeds.path" must be a file name ending in .xml, such as "index.xml", or { atom, rss } for a feed in both formats, such as { atom: "feed.xml", rss: "index.xml" }`;
     for (const bad of ["feed", "a/feed.xml", ".feed.xml", "", { atom: "feed.xml" }, { atom: "a.xml", rss: "b.xml", json: "c.xml" }, 3]) {
       expect(feeds({ path: bad }), JSON.stringify(bad)).toEqual([shape]);
@@ -279,7 +279,7 @@ describe("configProblems — storefront", () => {
 
   it("takes mounts: folders relative to the root, each at a route of its own", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    const mounts = (m: unknown) => storefront({ ...base, mounts: m });
+    const mounts = (m: unknown) => siteProblems({ ...base, mounts: m });
     expect(mounts([{ from: "../docs/htwoo-core", to: "/htwoo-core/" }, { from: "./root", to: "/", sitemap: true },
       { from: "tools/a", to: "/a/b.c/" }])).toEqual([]);
     expect(mounts({ from: "./x", to: "/x/" })).toEqual([`"site.mounts" must be a list of { from, to }, such as [{ from: "../docs/tool", to: "/tool/" }]`]);
@@ -299,7 +299,7 @@ describe("configProblems — storefront", () => {
 
   it("takes kiosk: the component pages' path below the root, sections of folders or ids, a list of ids and slugs", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    const kiosk = (k: unknown) => storefront({ ...base, kiosk: k });
+    const kiosk = (k: unknown) => siteProblems({ ...base, kiosk: k });
     expect(kiosk({ path: "/components/", sections: [{ title: "Forms", folders: ["atoms/inputs"] }], components: ["atoms/button"],
       slugs: { "atoms/button": "button" } })).toEqual([]);
     expect(kiosk(true)).toEqual([`"site.kiosk" must be { path }, such as { path: "/components/" }`]);
@@ -323,16 +323,16 @@ describe("configProblems — storefront", () => {
   it("refuses a mount at the workbench's path on the site's own host, or under it", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     const tail = `publish the mount at another route, or give the workbench another address`;
-    expect(storefront({ ...base, workbenchUrl: "/htwoo-core/", mounts: [{ from: "../docs/htwoo-core", to: "/htwoo-core/" }, { from: "./root", to: "/" }] }))
+    expect(siteProblems({ ...base, workbenchUrl: "/htwoo-core/", mounts: [{ from: "../docs/htwoo-core", to: "/htwoo-core/" }, { from: "./root", to: "/" }] }))
       .toEqual([`"site.mounts[0].to": "/htwoo-core/" is the workbench's path, site.workbenchUrl "/htwoo-core/": ${tail}`]);
-    expect(storefront({ ...base, workbenchUrl: "/docs", mounts: [{ from: "./x", to: "/docs/old/" }] }))
+    expect(siteProblems({ ...base, workbenchUrl: "/docs", mounts: [{ from: "./x", to: "/docs/old/" }] }))
       .toEqual([`"site.mounts[0].to": "/docs/old/" is inside the workbench's path, site.workbenchUrl "/docs": ${tail}`]);
     // An absolute address on the site's own origin is the same host.
-    expect(storefront({ ...base, url: "https://example.com/", workbenchUrl: "https://example.com/wb/", mounts: [{ from: "./x", to: "/wb/" }] }))
+    expect(siteProblems({ ...base, url: "https://example.com/", workbenchUrl: "https://example.com/wb/", mounts: [{ from: "./x", to: "/wb/" }] }))
       .toEqual([`"site.mounts[0].to": "/wb/" is the workbench's path, site.workbenchUrl "https://example.com/wb/": ${tail}`]);
     // A workbench on a host of its own, or at another path, leaves the mount alone.
     for (const workbenchUrl of ["https://wb.example.com/htwoo-core/", "/workbench/"]) {
-      expect(storefront({ ...base, workbenchUrl, mounts: [{ from: "./x", to: "/htwoo-core/" }] }), workbenchUrl).toEqual([]);
+      expect(siteProblems({ ...base, workbenchUrl, mounts: [{ from: "./x", to: "/htwoo-core/" }] }), workbenchUrl).toEqual([]);
     }
   });
 
@@ -340,29 +340,29 @@ describe("configProblems — storefront", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     for (const ok of [{ dateStyle: "long" }, { dateStyle: "medium" }, { day: "numeric", month: "short", year: "numeric" },
       { weekday: "long", day: "2-digit", month: "2-digit", era: "short" }, { dateStyle: "full", calendar: "gregory", numberingSystem: "latn" }, {}]) {
-      expect(storefront({ ...base, dates: ok }), JSON.stringify(ok)).toEqual([]);
+      expect(siteProblems({ ...base, dates: ok }), JSON.stringify(ok)).toEqual([]);
     }
     // A time, or a time zone, by name.
     for (const key of ["timeZone", "timeStyle", "hour", "minute", "second", "dayPeriod", "fractionalSecondDigits", "hour12", "hourCycle", "timeZoneName"]) {
-      const problems = storefront({ ...base, dates: { dateStyle: "long", [key]: "x" } });
+      const problems = siteProblems({ ...base, dates: { dateStyle: "long", [key]: "x" } });
       expect(problems, key).toHaveLength(1);
       expect(problems[0], key).toMatch(new RegExp(`^"site\\.dates\\.${key}": a page's date is a day, so site\\.dates takes no time`));
     }
-    expect(storefront({ ...base, dates: { timeZone: "Europe/Vienna" } })).toEqual([
+    expect(siteProblems({ ...base, dates: { timeZone: "Europe/Vienna" } })).toEqual([
       `"site.dates.timeZone": a page's date is a day, so site.dates takes no time zone (the day is written as it is, wherever the site is built): leave it out`,
     ]);
-    expect(storefront({ ...base, dates: { mnth: "long" } })).toEqual([
+    expect(siteProblems({ ...base, dates: { mnth: "long" } })).toEqual([
       `unknown key "site.dates.mnth": site.dates takes dateStyle, weekday, era, year, month, day, calendar, numberingSystem: did you mean "site.dates.month"?`,
     ]);
     // A whole style with a part of one.
-    expect(storefront({ ...base, dates: { dateStyle: "long", day: "numeric", year: "numeric" } })).toEqual([
+    expect(siteProblems({ ...base, dates: { dateStyle: "long", day: "numeric", year: "numeric" } })).toEqual([
       `"site.dates": dateStyle is a whole style, so it can't be set with year, day: use dateStyle alone, or the parts alone, such as { day: "numeric", month: "long", year: "numeric" }`,
     ]);
     // A value Intl doesn't take.
-    const bad = storefront({ ...base, dates: { month: "longest" } });
+    const bad = siteProblems({ ...base, dates: { month: "longest" } });
     expect(bad).toHaveLength(1);
     expect(bad[0]).toMatch(/^"site\.dates": .*longest/);
-    expect(storefront({ ...base, dates: "long" })).toEqual([`"site.dates" must be an object of Intl.DateTimeFormat options for a day, such as { dateStyle: "long" }`]);
+    expect(siteProblems({ ...base, dates: "long" })).toEqual([`"site.dates" must be an object of Intl.DateTimeFormat options for a day, such as { dateStyle: "long" }`]);
   });
 
   it("takes a colour token's name for assets.symbols.currentColor", () => {
@@ -375,32 +375,32 @@ describe("configProblems — storefront", () => {
 
   it("takes true or false for index", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    expect(storefront({ ...base, index: false })).toEqual([]);
-    expect(storefront({ ...base, index: true })).toEqual([]);
-    expect(storefront({ ...base, index: "no" })).toEqual([`"site.index" must be true or false`]);
+    expect(siteProblems({ ...base, index: false })).toEqual([]);
+    expect(siteProblems({ ...base, index: true })).toEqual([]);
+    expect(siteProblems({ ...base, index: "no" })).toEqual([`"site.index" must be true or false`]);
   });
 
   it("takes a path to a file in the assets for image", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    expect(storefront({ ...base, image: "/assets/images/share.png" })).toEqual([]);
+    expect(siteProblems({ ...base, image: "/assets/images/share.png" })).toEqual([]);
     const message = `"site.image" must be a path to a file in the assets, such as "/assets/images/share.png"`;
     for (const bad of ["images/share.png", "/images/share.png", "https://example.com/share.png", "/assets/", "/assets/images/",
       "/assets/share.png?v=1", 3]) {
-      expect(storefront({ ...base, image: bad }), String(bad)).toEqual([message]);
+      expect(siteProblems({ ...base, image: bad }), String(bad)).toEqual([message]);
     }
   });
 
   it("takes categories: each key a URL segment, with a label, an optional description and old keys (aliases)", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    expect(storefront({ ...base, categories: {
+    expect(siteProblems({ ...base, categories: {
       guides: { label: "Guides" },
       "design-systems": { label: "Design systems", description: "How they are built", aliases: ["ds", "systems"] },
     } })).toEqual([]);
-    expect(storefront({ ...base, categories: {} })).toEqual([]);
-    expect(storefront({ ...base, categories: ["guides"] })).toEqual([
+    expect(siteProblems({ ...base, categories: {} })).toEqual([]);
+    expect(siteProblems({ ...base, categories: ["guides"] })).toEqual([
       `"site.categories" must be an object of categories by key, such as { guides: { label: "Guides" } }`,
     ]);
-    expect(storefront({ ...base, categories: {
+    expect(siteProblems({ ...base, categories: {
       Guides: { label: "Guides" },
       news: {},
       css: { label: 3, description: false, aliases: "style" },
@@ -417,7 +417,7 @@ describe("configProblems — storefront", () => {
 
   it("refuses an alias that is not a URL segment, is a category's own key, or is claimed by two categories", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    expect(storefront({ ...base, categories: {
+    expect(siteProblems({ ...base, categories: {
       guides: { label: "Guides", aliases: ["How To", "news"] },
       news: { label: "News", aliases: ["updates"] },
       blog: { label: "Blog", aliases: ["updates"] },
@@ -430,11 +430,11 @@ describe("configProblems — storefront", () => {
 
   it("takes tags as categories are: each key a URL segment, with a label, an optional description and old keys", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    expect(storefront({ ...base, tags: { css: { label: "CSS", aliases: ["styles"] }, "design-tokens": { label: "Design tokens" } } })).toEqual([]);
-    expect(storefront({ ...base, tags: ["css"] })).toEqual([
+    expect(siteProblems({ ...base, tags: { css: { label: "CSS", aliases: ["styles"] }, "design-tokens": { label: "Design tokens" } } })).toEqual([]);
+    expect(siteProblems({ ...base, tags: ["css"] })).toEqual([
       `"site.tags" must be an object of tags by key, such as { css: { label: "CSS" } }`,
     ]);
-    expect(storefront({ ...base, tags: { CSS: { label: "CSS" }, js: {}, html: { label: "HTML", aliases: ["js"] } } })).toEqual([
+    expect(siteProblems({ ...base, tags: { CSS: { label: "CSS" }, js: {}, html: { label: "HTML", aliases: ["js"] } } })).toEqual([
       `"site.tags.CSS": a tag's key is part of a URL, so it is lowercase letters, digits and hyphens only`,
       `missing required "site.tags.js.label"`,
       `"site.tags.html.aliases": "js" is a tag of its own, so it can't be an old key of "html"`,
@@ -443,21 +443,21 @@ describe("configProblems — storefront", () => {
 
   it("takes search: true or false", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    expect(storefront({ ...base, search: true })).toEqual([]);
-    expect(storefront({ ...base, search: false })).toEqual([]);
-    expect(storefront({ ...base, search: "pagefind" })).toEqual([`"site.search" must be true or false`]);
+    expect(siteProblems({ ...base, search: true })).toEqual([]);
+    expect(siteProblems({ ...base, search: false })).toEqual([]);
+    expect(siteProblems({ ...base, search: "pagefind" })).toEqual([`"site.search" must be true or false`]);
   });
 
   it("takes llms: true or false", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    expect(storefront({ ...base, llms: false })).toEqual([]);
-    expect(storefront({ ...base, llms: "no" })).toEqual([`"site.llms" must be true or false`]);
+    expect(siteProblems({ ...base, llms: false })).toEqual([]);
+    expect(siteProblems({ ...base, llms: "no" })).toEqual([`"site.llms" must be true or false`]);
   });
 
   it("takes checks: classes warning, error or off, and lists of allowed classes and properties", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    expect(storefront({ ...base, checks: { classes: "error", allowClasses: ["chart-*"], allowProperties: ["--x"] } })).toEqual([]);
-    expect(storefront({ ...base, checks: { classes: "strict", allowClasses: "chart-*", allowProperty: [] } })).toEqual([
+    expect(siteProblems({ ...base, checks: { classes: "error", allowClasses: ["chart-*"], allowProperties: ["--x"] } })).toEqual([]);
+    expect(siteProblems({ ...base, checks: { classes: "strict", allowClasses: "chart-*", allowProperty: [] } })).toEqual([
       `unknown key "site.checks.allowProperty": did you mean "site.checks.allowProperties"?`,
       `"site.checks.classes" must be "warning" or "error" or "off"`,
       `"site.checks.allowClasses" must be a list of strings`,
@@ -467,28 +467,28 @@ describe("configProblems — storefront", () => {
   it("takes tagPages and categoryPages: true, false, or { path, title }", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     for (const ok of [true, false, {}, { path: "topics" }, { title: "Topics" }, { path: "t2", title: "All tags" }]) {
-      expect(storefront({ ...base, tagPages: ok }), JSON.stringify(ok)).toEqual([]);
-      expect(storefront({ ...base, categoryPages: ok }), JSON.stringify(ok)).toEqual([]);
+      expect(siteProblems({ ...base, tagPages: ok }), JSON.stringify(ok)).toEqual([]);
+      expect(siteProblems({ ...base, categoryPages: ok }), JSON.stringify(ok)).toEqual([]);
     }
-    expect(storefront({ ...base, tagPages: "yes" })).toEqual([
+    expect(siteProblems({ ...base, tagPages: "yes" })).toEqual([
       `"site.tagPages" must be true, false, or { path, title }, such as { path: "topics" }`,
     ]);
-    expect(storefront({ ...base, categoryPages: { path: "Topics/x", slug: 1 } })).toEqual([
+    expect(siteProblems({ ...base, categoryPages: { path: "Topics/x", slug: 1 } })).toEqual([
       `"site.categoryPages.path": the pages' first URL segment, so lowercase letters, digits and hyphens only, such as "topics"`,
       `unknown key "site.categoryPages.slug"`,
     ]);
-    expect(storefront({ ...base, tagPages: { path: "topics" }, categoryPages: { path: "topics" } })).toEqual([
+    expect(siteProblems({ ...base, tagPages: { path: "topics" }, categoryPages: { path: "topics" } })).toEqual([
       `"site.tagPages.path" and "site.categoryPages.path" are both "topics": tag pages and category pages need a path each`,
     ]);
-    expect(storefront({ ...base, categoryPages: { path: "tags" } })).toEqual([
+    expect(siteProblems({ ...base, categoryPages: { path: "tags" } })).toEqual([
       `"site.tagPages.path" and "site.categoryPages.path" are both "tags": tag pages and category pages need a path each`,
     ]);
   });
 
   it("accepts a workbench URL with a subpath", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    expect(storefront({ ...base, workbenchUrl: "https://htwoo.io/workbench/" })).toEqual([]);
-    expect(storefront({ ...base, workbenchUrl: "https://htwoo.io/workbench" })).toEqual([]);
+    expect(siteProblems({ ...base, workbenchUrl: "https://htwoo.io/workbench/" })).toEqual([]);
+    expect(siteProblems({ ...base, workbenchUrl: "https://htwoo.io/workbench" })).toEqual([]);
   });
 
   // site.pagesDir, patternsDir ("./src/patterns" in the fixture) and site.outDir must be
@@ -515,18 +515,18 @@ describe("configProblems — storefront", () => {
   ];
   for (const [label, pagesDir, outDir, problem] of cases) {
     it(`rejects ${label}, with the exact problem`, () => {
-      expect(storefront({ pagesDir, outDir })).toEqual([problem]);
+      expect(siteProblems({ pagesDir, outDir })).toEqual([problem]);
     });
   }
 
   it("compares folders as resolved paths, however they are spelled", () => {
     for (const pagesDir of ["./src/patterns", "src/patterns", "src/patterns/", "./src/./patterns"]) {
-      expect(storefront({ pagesDir, outDir: "./www" }), pagesDir).toEqual([same(P, pagesDir, T, PATTERNS)]);
+      expect(siteProblems({ pagesDir, outDir: "./www" }), pagesDir).toEqual([same(P, pagesDir, T, PATTERNS)]);
     }
   });
 
   it("reports every overlapping pair", () => {
-    expect(storefront({ pagesDir: "./src/patterns", outDir: "src/patterns/" })).toEqual([
+    expect(siteProblems({ pagesDir: "./src/patterns", outDir: "src/patterns/" })).toEqual([
       same(P, "./src/patterns", T, PATTERNS),
       same(P, "./src/patterns", O, "src/patterns/"),
       same(T, PATTERNS, O, "src/patterns/"),
@@ -538,37 +538,37 @@ describe("configProblems — storefront", () => {
       ["./pages", "./www"], ["./src/pages", "./src/www"], ["./src/patterns-site", "./src/patterns-www"],
       ["./pages-src", "./pages-out"], ["../site/pages", "../site/www"],
     ];
-    for (const [pagesDir, outDir] of ok) expect(storefront({ pagesDir, outDir }), `${pagesDir} | ${outDir}`).toEqual([]);
+    for (const [pagesDir, outDir] of ok) expect(siteProblems({ pagesDir, outDir }), `${pagesDir} | ${outDir}`).toEqual([]);
   });
 
   it("takes the site's values as an object, of any keys: they are checked against the layouts, not here", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     for (const ok of [{}, { title: "A" }, { title: "A", nested: { x: [1, 2] }, flag: true }]) {
-      expect(storefront({ ...base, site: ok }), JSON.stringify(ok)).toEqual([]);
+      expect(siteProblems({ ...base, globals: ok }), JSON.stringify(ok)).toEqual([]);
     }
     const message = `"site.globals" must be an object of the site's values, such as { title: "My site" }`;
     for (const bad of [[], ["title"], "My site", 3, null, true]) {
-      expect(storefront({ ...base, site: bad }), JSON.stringify(bad)).toEqual([message]);
+      expect(siteProblems({ ...base, globals: bad }), JSON.stringify(bad)).toEqual([message]);
     }
   });
 
   it("takes a bare host name for the storefront host, and nothing else", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     for (const ok of ["live.localhost", "docs.localhost", "localhost", "my-site.example.com"]) {
-      expect(storefront({ ...base, host: ok }), ok).toEqual([]);
+      expect(siteProblems({ ...base, host: ok }), ok).toEqual([]);
     }
     const message = `"site.host" must be a host name with no scheme, port or path, such as "live.localhost"`;
     for (const bad of ["http://live.localhost", "live.localhost:4000", "live.localhost/x", "-live.localhost", "", "live..localhost", 7]) {
-      expect(storefront({ ...base, host: bad }), String(bad)).toEqual([message]);
+      expect(siteProblems({ ...base, host: bad }), String(bad)).toEqual([message]);
     }
   });
 });
 
 describe("sameHostWorkbenchPath — a workbench published on the storefront's own host", () => {
   const path = (workbenchUrl: string | undefined, url?: string) => {
-    const config = validateConfig({ ...valid, storefront: { pagesDir: "./pages", outDir: "./www",
+    const config = validateConfig({ ...valid, site: { pagesDir: "./pages", outDir: "./www",
       ...(workbenchUrl !== undefined ? { workbenchUrl } : {}), ...(url !== undefined ? { url } : {}) } }, "test");
-    return sameHostWorkbenchPath(config.storefront);
+    return sameHostWorkbenchPath(config.site);
   };
 
   it("is the path of a root-relative workbenchUrl, normalised to one trailing slash", () => {
@@ -601,7 +601,7 @@ describe("sameHostWorkbenchPath — a workbench published on the storefront's ow
 
 describe("validateConfig: site.workbenchUrl is stored with exactly one trailing slash", () => {
   const load = (workbenchUrl: string) =>
-    validateConfig({ ...valid, storefront: { pagesDir: "./pages", outDir: "./www", workbenchUrl } }, "test").storefront?.workbenchUrl;
+    validateConfig({ ...valid, site: { pagesDir: "./pages", outDir: "./www", workbenchUrl } }, "test").site?.workbenchUrl;
 
   it("adds the slash to a subpath without one, and keeps the one that is there", () => {
     expect(load("https://htwoo.io/workbench")).toBe("https://htwoo.io/workbench/");
@@ -619,7 +619,7 @@ describe("validateConfig: site.workbenchUrl is stored with exactly one trailing 
   });
 
   it("returns a copy when it normalizes, and never changes the config it was given", () => {
-    const raw = { ...valid, storefront: { pagesDir: "./pages", outDir: "./www", workbenchUrl: "https://htwoo.io/workbench" } };
+    const raw = { ...valid, site: { pagesDir: "./pages", outDir: "./www", workbenchUrl: "https://htwoo.io/workbench" } };
     const before = JSON.stringify(raw);
     const config = validateConfig(raw, "test");
     expect(config).not.toBe(raw);
@@ -627,17 +627,17 @@ describe("validateConfig: site.workbenchUrl is stored with exactly one trailing 
   });
 
   it("leaves the rest of the config, and a storefront without workbenchUrl, as it was", () => {
-    const config = validateConfig({ ...valid, storefront: { pagesDir: "./pages", outDir: "./www" } }, "test");
-    expect(config.storefront).toEqual({ pagesDir: "./pages", outDir: "./www" });
-    const { storefront: _sf, ...rest } = validateConfig(valid, "test");
-    const { storefront: _vsf, ...validRest } = valid;
+    const config = validateConfig({ ...valid, site: { pagesDir: "./pages", outDir: "./www" } }, "test");
+    expect(config.site).toEqual({ pagesDir: "./pages", outDir: "./www" });
+    const { site: _sf, ...rest } = validateConfig(valid, "test");
+    const { site: _vsf, ...validRest } = valid;
     expect(rest).toEqual(validRest);
   });
 });
 
 describe("validateConfig: site.url is stored as its origin and path with one trailing slash", () => {
   const load = (url: string) =>
-    validateConfig({ ...valid, storefront: { pagesDir: "./pages", outDir: "./www", url } }, "test").storefront?.url;
+    validateConfig({ ...valid, site: { pagesDir: "./pages", outDir: "./www", url } }, "test").site?.url;
 
   it("adds the root slash, and keeps it when it is there", () => {
     expect(load("https://example.com")).toBe("https://example.com/");
@@ -653,7 +653,7 @@ describe("validateConfig: site.url is stored as its origin and path with one tra
   });
 
   it("returns a copy when it normalizes, and never changes the config it was given", () => {
-    const raw = { ...valid, storefront: { pagesDir: "./pages", outDir: "./www", url: "https://example.com" } };
+    const raw = { ...valid, site: { pagesDir: "./pages", outDir: "./www", url: "https://example.com" } };
     const before = JSON.stringify(raw);
     expect(validateConfig(raw, "test")).not.toBe(raw);
     expect(JSON.stringify(raw)).toBe(before);
@@ -673,49 +673,41 @@ describe("validateConfig", () => {
   });
 });
 
-describe("site: the website's settings, and their names before 0.8.0 (storefront)", () => {
-  const { storefront: old, ...rest } = valid;
-  const { site: globals, ...keys } = old!;
-  const renamed = { ...rest, site: { ...keys, globals } };
+describe("storefront: the website's name before 0.8.0, a problem since 1.0", () => {
+  const { site, ...rest } = valid;
+  const { globals, ...keys } = site;
+  const old = { ...rest, storefront: { ...keys, site: globals } };
 
-  it("with the new names: loads silently, as the same config the old names give", () => {
-    expect(configWarnings(renamed)).toEqual([]);
-    expect(configProblems(renamed)).toEqual([]);
-    expect(validateConfig(renamed, "x")).toEqual(validateConfig(valid, "x"));
-    expect(validateConfig(renamed, "x").storefront?.site).toEqual({ title: "Docs", footer: "Made here", social: { links: ["a"] } });
-  });
-
-  it("with the old names: loads, with one warning per old key", () => {
-    expect(configProblems(valid)).toEqual([]);
-    expect(configWarnings(valid)).toEqual([
+  it("names the key, then each key under it by its new name", () => {
+    expect(configProblems(old)).toEqual([
+      "storefront is now site: rename the key",
       "storefront.pagesDir is now site.pagesDir", "storefront.outDir is now site.outDir", "storefront.host is now site.host",
-      "storefront.workbenchUrl is now site.workbenchUrl", "storefront.site is now site.globals", "storefront.images is now site.images",
+      "storefront.workbenchUrl is now site.workbenchUrl", "storefront.images is now site.images", "storefront.site is now site.globals",
     ]);
+    expect(() => validateConfig(old, "pattern-dump.config.ts")).toThrow(
+      "pattern-dump.config.ts: invalid config\n  - storefront is now site: rename the key\n  - storefront.pagesDir is now site.pagesDir");
   });
 
-  it("with both: a config problem", () => {
-    const both = { ...renamed, storefront: old };
-    expect(configProblems(both)).toEqual([`both "site" and "storefront" are set: storefront is the old name of site, keep site only`]);
-    expect(() => validateConfig(both, "x")).toThrow(/both "site" and "storefront" are set/);
+  it("is a problem with site beside it, and when it is not an object", () => {
+    expect(configProblems({ ...valid, storefront: {} })).toEqual(["storefront is now site: rename the key"]);
+    expect(configProblems({ ...rest, storefront: true })).toEqual(["storefront is now site: rename the key"]);
   });
 
-  it("names a problem by the new path, whichever name the config uses", () => {
+  it("names a problem under site by its path; site.site is not a key", () => {
     expect(configProblems({ ...rest, site: { pagesDir: "./pages", outDir: 3 } })).toEqual([`"site.outDir" must be a string`]);
-    expect(configProblems({ ...rest, storefront: { pagesDir: "./pages", outDir: 3 } })).toEqual([`"site.outDir" must be a string`]);
     expect(configProblems({ ...rest, site: { pagesDir: "./pages", outDir: "./www", site: {} } })).toEqual([`unknown key "site.site"`]);
     expect(configProblems({ ...rest, site: { pagesDir: "./pages", outDir: "./www", globals: 1 } }))
       .toEqual([`"site.globals" must be an object of the site's values, such as { title: "My site" }`]);
   });
 
-  it("refuses storefront.globals: the new key under the old name", () => {
-    expect(configProblems({ ...rest, storefront: { pagesDir: "./pages", outDir: "./www", globals: {} } }))
-      .toEqual([`"storefront.globals" is not a key of the old storefront: write the website under site, and its globals there`]);
+  it("loads the website under site, with its globals, as the file writes it", () => {
+    expect(validateConfig(valid, "x").site?.globals).toEqual({ title: "Docs", footer: "Made here", social: { links: ["a"] } });
   });
 });
 
 describe("storefrontBasePath — the path the site is published under", () => {
-  const base = (url?: string) => storefrontBasePath(validateConfig({ ...valid, storefront: { pagesDir: "./pages", outDir: "./www",
-    ...(url !== undefined ? { url } : {}) } }, "test").storefront);
+  const base = (url?: string) => storefrontBasePath(validateConfig({ ...valid, site: { pagesDir: "./pages", outDir: "./www",
+    ...(url !== undefined ? { url } : {}) } }, "test").site);
 
   it("is the path of site.url, with one trailing slash", () => {
     expect(base("https://example.github.io/project")).toBe("/project/");
@@ -730,12 +722,12 @@ describe("storefrontBasePath — the path the site is published under", () => {
 });
 
 describe("site.socialImages", () => {
-  const withSocial = (socialImages: unknown) => ({ ...valid, storefront: { ...valid.storefront, socialImages } });
+  const withSocial = (socialImages: unknown) => ({ ...valid, site: { ...valid.site, socialImages } });
 
   it("takes a component's id; whether it exists is checked with the site's pages", () => {
     expect(configProblems(withSocial({ component: "components/social-image" }))).toEqual([]);
     expect(configProblems(withSocial({ component: "social-image" }))).toEqual([]);
-    expect(validateConfig(withSocial({ component: "components/social-image" }), "test").storefront?.socialImages)
+    expect(validateConfig(withSocial({ component: "components/social-image" }), "test").site?.socialImages)
       .toEqual({ component: "components/social-image" });
   });
 

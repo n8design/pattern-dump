@@ -34,7 +34,7 @@ beforeAll(async () => {
   const config = validateConfig(defineConfig({
     sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
     styles: { strategy: "parallel", dir: "./src/styles" }, assets: { dir: "./src/assets" },
-    storefront: { pagesDir: "./pages", outDir: "./site", url: "https://site.test/", workbenchUrl: "https://wb.test/" },
+    site: { pagesDir: "./pages", outDir: "./site", url: "https://site.test/", workbenchUrl: "https://wb.test/" },
   }), "test");
   server = await startDevServer(config, tmp, { port: 0, wsPort: 0, live: false });
 }, 60_000);

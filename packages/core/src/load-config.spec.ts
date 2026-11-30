@@ -19,6 +19,16 @@ async function project(name: string, file: string, text: string): Promise<string
 }
 
 describe("loadConfig", () => {
+  it("rejects the website under its name before 0.8.0 (storefront), naming the new one", async () => {
+    const root = await project("storefront", "pattern-dump.config.json",
+      JSON.stringify({ outDir: "o", storefront: { pagesDir: "./pages", outDir: "./www", site: { title: "T" } } }));
+    await expect(loadConfig(root)).rejects.toMatchObject({
+      name: "ConfigError",
+      message: "pattern-dump.config.json: invalid config\n  - storefront is now site: rename the key\n"
+        + "  - storefront.pagesDir is now site.pagesDir\n  - storefront.outDir is now site.outDir\n  - storefront.site is now site.globals",
+    });
+  });
+
   it("rejects a .json config with a typo, naming the key", async () => {
     const root = await project("json", "pattern-dump.config.json",
       JSON.stringify({ sourceDir: "s", patternsDir: "p", outDir: "o", style: { dir: "d" } }));
@@ -91,15 +101,14 @@ describe("loadConfig", () => {
 });
 
 describe("runDev with a config that fails validation", () => {
-  it("prints the config's warnings before the error, as they often explain it", async () => {
-    // storefront.title gives a warning (its new name is site.title); the unknown key then fails validation.
-    const root = await project("warn-then-fail", "pattern-dump.config.json",
+  it("rejects with the config's problems, the old name storefront among them, and warns of nothing", async () => {
+    const root = await project("old-name-then-fail", "pattern-dump.config.json",
       JSON.stringify({ outDir: "o", storefront: { title: "T" }, overview: false }));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      await expect(runDev(root, {}, undefined, { clearScreen: false })).rejects.toMatchObject({ name: "ConfigError" });
-      expect(warn.mock.calls.map(c => String(c[0])))
-        .toEqual(["[pd] warning: pattern-dump.config.json: storefront.title is now site.title"]);
+      await expect(runDev(root, {}, undefined, { clearScreen: false })).rejects.toMatchObject({ name: "ConfigError",
+        message: "pattern-dump.config.json: invalid config\n  - storefront is now site: rename the key\n  - storefront.title is now site.title" });
+      expect(warn).not.toHaveBeenCalled();
     } finally {
       warn.mockRestore();
     }

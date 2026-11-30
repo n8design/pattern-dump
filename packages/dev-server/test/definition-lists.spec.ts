@@ -58,9 +58,9 @@ describe("the teaser", () => {
 describe("definition lists on a site page", () => {
   const config = defineConfig({
     sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
-    styles: { strategy: "parallel", dir: "./src/styles" }, storefront: { pagesDir: "./pages", outDir: "./site" },
+    styles: { strategy: "parallel", dir: "./src/styles" }, site: { pagesDir: "./pages", outDir: "./site" },
   });
-  const SITE = config.storefront!.host ?? PD_HOSTS.storefront;
+  const SITE = config.site!.host ?? PD_HOSTS.storefront;
   let root = "";
   let server: DevServer;
   beforeAll(async () => {

@@ -35,8 +35,8 @@ async function project(head: string | null): Promise<string> {
 }
 const config = (over: Record<string, unknown> = {}) => validateConfig(defineConfig({
   outDir: "./.out/wb",
-  storefront: { pagesDir: "./pages", outDir: "./.out/site", workbenchUrl: "https://wb.test/", head: "./head.hbs",
-    site: { analyticsKey: "site-42" }, ...over },
+  site: { pagesDir: "./pages", outDir: "./.out/site", workbenchUrl: "https://wb.test/", head: "./head.hbs",
+    globals: { analyticsKey: "site-42" }, ...over },
 }), "test");
 
 async function serve(root: string): Promise<DevServer> {

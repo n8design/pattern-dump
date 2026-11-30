@@ -17,7 +17,7 @@ const fixtures = fileURLToPath(new URL("../../build/test/fixtures/images/", impo
 const config = validateConfig(defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" },
-  storefront: { pagesDir: "./pages", outDir: "./site" },
+  site: { pagesDir: "./pages", outDir: "./site" },
 }), "page-images-watch");
 const SITE = PD_HOSTS.storefront;
 

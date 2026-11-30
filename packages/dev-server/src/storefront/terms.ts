@@ -17,7 +17,7 @@
 // A term page lists its pages through a query its layout declares, with `tags: same` (`categories: same`): the page's
 // own terms, which for a term page is its term (query.ts).
 
-import type { StorefrontTermPages } from "@pattern-dump/config";
+import type { SiteTermPages } from "@pattern-dump/config";
 import type { TermIndex, TermKind } from "./categories.js";
 import type { TermPage } from "./derived.js";
 
@@ -49,7 +49,7 @@ const KINDS: Readonly<Record<TermKind, { term: string; index: string; path: stri
 
 export interface TermPagesInput {
   indexes: Readonly<Record<TermKind, TermIndex>>;
-  settings: Readonly<Record<TermKind, boolean | StorefrontTermPages | undefined>>;
+  settings: Readonly<Record<TermKind, boolean | SiteTermPages | undefined>>;
   /** The skin's layouts, by name. Without it (nothing knows the skin yet) no page is generated. */
   layouts: ReadonlySet<string> | undefined;
   /** Every published page (not a draft, not scheduled). */

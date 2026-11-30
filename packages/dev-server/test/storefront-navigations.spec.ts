@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { StorefrontNavEntry } from "@pattern-dump/config";
+import type { SiteNavEntry } from "@pattern-dump/config";
 import { checkNavigations, isAllowedHref, listedNavigations, resolveNavigations } from "../src/storefront/navigations.js";
 import { readPages, type PageModel } from "../src/storefront/pages.js";
 import { save } from "../../../test-support/save.js";
@@ -135,7 +135,7 @@ describe("resolveNavigations", () => {
     })),
     problems: [],
   } as unknown as PageModel;
-  const footer: StorefrontNavEntry[] = [
+  const footer: SiteNavEntry[] = [
     { page: "about.md" },
     { href: "https://example.test/source", label: "Source" },
     { label: "Guides", children: [
@@ -194,8 +194,8 @@ describe("resolveNavigations — a page with children", () => {
   });
   afterAll(async () => { if (dir) await rm(dir, { recursive: true, force: true }); });
 
-  const nav = (entries: StorefrontNavEntry[], route: string) => resolveNavigations({ footer: entries }, ["footer"], model, route)["footer"];
-  const folder: StorefrontNavEntry = { page: "how-to/index.md", label: "How To's", children: "folder" };
+  const nav = (entries: SiteNavEntry[], route: string) => resolveNavigations({ footer: entries }, ["footer"], model, route)["footer"];
+  const folder: SiteNavEntry = { page: "how-to/index.md", label: "How To's", children: "folder" };
 
   it("gives a page with a list of children its route and its children", () => {
     expect(nav([{ page: "how-to/index.md", children: [{ page: "about.md" }, { href: "/feed.xml", label: "Feed" }] }], "/")).toEqual([

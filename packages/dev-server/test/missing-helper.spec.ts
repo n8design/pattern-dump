@@ -25,7 +25,7 @@ async function write(rel: string, text: string): Promise<void> {
 const config = validateConfig(defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" },
-  storefront: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/" },
+  site: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/" },
 }), "site");
 
 /** GET with an explicit Host header (fetch ignores an overridden one). */

@@ -213,7 +213,7 @@ describe("checkSite — the storefront bench", () => {
   it("accepts the bench's site against its partials/base", async () => {
     const bench = fileURLToPath(new URL("../../../storefront-bench/", import.meta.url));
     const map = (await buildDiscoveryMap(join(bench, "src", "patterns"))).discoveryMap;
-    const site = validateConfig(benchConfig, "storefront-bench").storefront?.site;
+    const site = validateConfig(benchConfig, "storefront-bench").site?.globals;
     const pages = new Set([...(await readPages(join(bench, "pages"))).files.values()].map(f => f.path));
     const r = await checkSite(site, map, pages);
     expect(vp(r)).toEqual({

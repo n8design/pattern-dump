@@ -50,7 +50,7 @@ async function project(layout: string, body = "Text."): Promise<string> {
 const config = validateConfig(defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" },
-  storefront: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://wb.test/" },
+  site: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://wb.test/" },
 }), "test");
 const SOUND = `<header><p>Site</p></header><main><h1>{{title}}</h1>{{{body}}}</main><footer><p>Footer</p></footer>\n`;
 
@@ -92,7 +92,7 @@ describe("the page basics in pd dev", () => {
     const log = vi.spyOn(console, "log");
     const server = await startDevServer(config, root, { port: 0, wsPort: 0 });
     try {
-      const host = config.storefront!.host ?? PD_HOSTS.storefront;
+      const host = config.site!.host ?? PD_HOSTS.storefront;
       for (let i = 0; i < 2; i++) {
         const status = await new Promise<number>((resolve, reject) => {
           const req = request({ host: "127.0.0.1", port: server.port, path: "/", headers: { host: `${host}:${server.port}` } },

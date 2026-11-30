@@ -15,7 +15,7 @@ import { save } from "../../../test-support/save.js";
 const fixtures = fileURLToPath(new URL("../../build/test/fixtures/images/", import.meta.url));
 const config = validateConfig(defineConfig({
   outDir: "./dist", packages: ["@acme/ds"], assets: { strategy: "central", dir: ["./media/content"] },
-  storefront: { pagesDir: "./pages", outDir: "./site" },
+  site: { pagesDir: "./pages", outDir: "./site" },
 }), "site");
 const SITE = PD_HOSTS.storefront;
 const SLOT = { widths: [160, 320], sizes: "100vw" };

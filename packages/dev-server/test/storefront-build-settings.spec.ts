@@ -130,7 +130,7 @@ describe("pd build — the storefront's settings", () => {
     expect(() => config({ outDir: "." })).toThrow(/"site\.pagesDir" \("\.\/pages"\) is inside "site\.outDir" \("\."\)/);
     // The build reads a config in its validated shape (the site under `storefront`): one with outDir "." set after.
     const valid = config();
-    const unvalidated: PatternDumpConfig = { ...valid, storefront: { ...valid.storefront!, outDir: "." } };
+    const unvalidated: PatternDumpConfig = { ...valid, site: { ...valid.site!, outDir: "." } };
     await expect(build(root, join(root, "..", "wb-y"), unvalidated)).rejects.toThrow(/site\.outDir .* would contain the project itself/);
   });
 });

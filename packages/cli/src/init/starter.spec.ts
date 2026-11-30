@@ -180,8 +180,8 @@ describe("the starter project with a website (--with-site, no examples)", () => 
   it("has a config that validates: a same-host workbench at /workbench/, built for that path", async () => {
     const config = await loadConfig(siteDir);
     // lang written out, though it is the default: it decides how dates are written, so it is where people look.
-    expect(config.storefront).toMatchObject({ pagesDir: "./pages", outDir: "./site", workbenchUrl: "/workbench/", lang: "en",
-      site: { title: "Starter Check", footer: "Made with Pattern Dump." } });
+    expect(config.site).toMatchObject({ pagesDir: "./pages", outDir: "./site", workbenchUrl: "/workbench/", lang: "en",
+      globals: { title: "Starter Check", footer: "Made with Pattern Dump." } });
     expect(config.build?.basePath).toBe("/workbench/");
   });
 

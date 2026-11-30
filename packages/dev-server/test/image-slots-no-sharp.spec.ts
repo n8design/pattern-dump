@@ -26,7 +26,7 @@ const NAMED = `Pattern Dump could not load sharp, which encodes its responsive i
 const config = defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" }, assets: { dir: "./src/assets" },
-  storefront: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/" },
+  site: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://workbench.example.test/" },
 });
 let root = "";
 
@@ -55,7 +55,7 @@ describe("images when sharp can't be loaded", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const server = await startDevServer(config, root, { port: 0, wsPort: 0, live: true });
     try {
-      const site = config.storefront!.host ?? PD_HOSTS.storefront;
+      const site = config.site!.host ?? PD_HOSTS.storefront;
       const get = (path: string, host: string) => new Promise<string>((resolve, reject) => {
         const req = request({ host: "127.0.0.1", port: server.port, path, headers: { host: `${host}:${server.port}` } }, r => {
           let body = ""; r.setEncoding("utf8"); r.on("data", c => { body += c; }); r.on("end", () => resolve(body));

@@ -18,9 +18,9 @@ const fixtures = fileURLToPath(new URL("../../build/test/fixtures/images/", impo
 const config = defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" }, assets: { dir: "./src/assets" },
-  storefront: { pagesDir: "./pages", outDir: "./site" },
+  site: { pagesDir: "./pages", outDir: "./site" },
 });
-const SITE = config.storefront!.host ?? PD_HOSTS.storefront;
+const SITE = config.site!.host ?? PD_HOSTS.storefront;
 const SLOT = { widths: [160, 320], sizes: "(min-width: 50rem) 40rem, 100vw" };
 let root = "";
 let server: DevServer;
@@ -108,7 +108,7 @@ describe("prose images on the storefront", () => {
     await rm(join(root, "pages", "no-slot.md"));
     await rm(join(root, "pages", "no-alt.md"));
     try {
-      await buildStaticSite(defineConfig({ ...config, storefront: { ...config.storefront!, workbenchUrl: "/workbench/" }, build: { basePath: "/workbench/" } }), root, { outDir: out, pdVersion: "0.0.0-test" });
+      await buildStaticSite(defineConfig({ ...config, site: { ...config.site!, workbenchUrl: "/workbench/" }, build: { basePath: "/workbench/" } }), root, { outDir: out, pdVersion: "0.0.0-test" });
       const html = await readFile(join(root, "site", "chart", "index.html"), "utf8");
       expect(html).toContain(`<source media="(prefers-color-scheme: dark)"`);
       const files = await readdir(join(root, "site", "_pd", "images", "images"));

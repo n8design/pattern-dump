@@ -33,7 +33,7 @@ beforeAll(async () => {
     "pages/index.md": `---\ntitle: Home\n---\n\n${body}`,
     "pages/placed.md": `---\ntitle: Placed\n---\n\n<pd-atoms-note>\n\n${body}\n</pd-atoms-note>\n`,
   })) await save(join(root, rel), text);
-  const config = validateConfig(defineConfig({ outDir: "./.out/wb", storefront: { pagesDir: "./pages", outDir: "./.out/site" } }), "test");
+  const config = validateConfig(defineConfig({ outDir: "./.out/wb", site: { pagesDir: "./pages", outDir: "./.out/site" } }), "test");
   server = await startDevServer(config, root, { port: 0, live: false });
 });
 afterAll(async () => {

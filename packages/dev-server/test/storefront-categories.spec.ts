@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { StorefrontCategory } from "@pattern-dump/config";
+import type { SiteCategory } from "@pattern-dump/config";
 import type { RenderInput } from "@pattern-dump/contracts";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { createRenderer } from "@pattern-dump/renderer";
@@ -18,7 +18,7 @@ import { save } from "../../../test-support/save.js";
 const roots: string[] = [];
 afterAll(async () => { await Promise.all(roots.map(r => rm(r, { recursive: true, force: true }))); });
 
-const CATEGORIES: Record<string, StorefrontCategory> = {
+const CATEGORIES: Record<string, SiteCategory> = {
   "design-systems": { label: "Design systems", description: "How they are built", aliases: ["ds"] },
   guides: { label: "Guides" },
 };
@@ -29,7 +29,7 @@ const page = (title: string, extra = ""): string => `---\ntitle: ${title}\n${ext
 
 /** A project whose layout declares `page` with `declared` and whose base declares `base`; assembles `route`. */
 async function assemble(route: string, files: Record<string, string>, o: {
-  declared?: string[]; base?: unknown; site?: Record<string, unknown>; categories?: Record<string, StorefrontCategory> | undefined;
+  declared?: string[]; base?: unknown; site?: Record<string, unknown>; categories?: Record<string, SiteCategory> | undefined;
   extra?: Partial<PageAssembly>;
 } = {}) {
   const root = await mkdtemp(join(tmpdir(), "pd-categories-"));

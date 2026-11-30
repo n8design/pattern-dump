@@ -13,8 +13,8 @@ import { tmpdir } from "node:os";
 import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { ConfigError, configWarnings, validateConfig, withOwnManifest, type PatternDumpConfig } from "@pattern-dump/config";
-import { backgroundTheme, clearScreen, say, terminal, useBackground } from "@pattern-dump/config/console";
+import { ConfigError, validateConfig, withOwnManifest, type PatternDumpConfig } from "@pattern-dump/config";
+import { backgroundTheme, clearScreen, terminal, useBackground } from "@pattern-dump/config/console";
 
 export async function runDev(
   root: string,
@@ -23,24 +23,15 @@ export async function runDev(
   dev: { clearScreen?: boolean } = {},
 ): Promise<void> {
   // pd dev starts on a clean screen (on a terminal only; earlier output stays in the scrollback), unless
-  // --no-clear-screen or dev.clearScreen: false says not to. The config decides, so its warnings wait for the clear.
-  // A config that fails validation never clears: its warnings are printed before the error, which they often explain.
-  const warnings: string[] = [];
-  let config: PatternDumpConfig;
-  try {
-    config = await loadConfig(root, configPath, line => { warnings.push(line); });
-  } catch (e) {
-    for (const line of warnings) sayWarning(line);
-    throw e;
-  }
+  // --no-clear-screen or dev.clearScreen: false says not to. The config decides; one that fails validation never clears.
+  const config = await loadConfig(root, configPath);
   if (dev.clearScreen ?? config.dev?.clearScreen ?? true) clearScreen();
-  for (const line of warnings) sayWarning(line);
   // The start line's brand colour needs the terminal's background: asked once, of a terminal with colour only.
   const out = terminal(process.stdout);
   const theme = out.colour && out.tty ? await backgroundTheme() : undefined;
   // Every line after this takes its colours for that background: darker ones on a light terminal.
   useBackground(theme);
-  // The config file is watched: a change to storefront.site alone is taken live (DevServerOptions.configPath).
+  // The config file is watched: a change to site.globals alone is taken live (DevServerOptions.configPath).
   const file = configFileOf(root, configPath);
   await startDevServer(config, root, { ...opts, ...(theme ? { theme } : {}), startLine: true, configPath: file, reloadConfig: () => loadConfig(root, configPath) });
   // dev-server runs indefinitely; do not close unless signalled.
@@ -90,8 +81,8 @@ export async function checkSitePages(root: string): Promise<string[]> {
   console.log = capture; console.error = capture; console.warn = capture;
   try {
     const config = await loadConfig(root);
-    if (!config.storefront) return ["the project has no site: there are no pages to check"];
-    const host = config.storefront.host ?? PD_HOSTS.storefront;
+    if (!config.site) return ["the project has no site: there are no pages to check"];
+    const host = config.site.host ?? PD_HOSTS.storefront;
     const server = await startDevServer(config, root, { port: 0, wsPort: 0, live: false });
     try {
       const get = (path: string) => new Promise<{ status: number; body: string }>((ok, fail) => {
@@ -143,7 +134,7 @@ export async function runBuild(
     pdVersion: options.pdVersion,
     log: line => console.log(`[pd build] ${line}`),
   });
-  for (const line of buildReportLines(report, config.storefront?.workbenchUrl)) console.log(line);
+  for (const line of buildReportLines(report, config.site?.workbenchUrl)) console.log(line);
 }
 
 /** What `pd build` prints when it's done, one line each, in order: `workbenchUrl` is site.workbenchUrl as the config
@@ -467,28 +458,20 @@ export async function runExport(root: string, configPath?: string, outDir?: stri
  * The loaded value is validated (unknown keys, missing required keys, wrong types) before anything
  * reads it, so a typo is reported by name instead of failing later in whichever reader hits it.
  */
-export async function loadConfig(root: string, configPath?: string, warn: (line: string) => void = sayWarning): Promise<PatternDumpConfig> {
+export async function loadConfig(root: string, configPath?: string): Promise<PatternDumpConfig> {
   if (configPath) {
     if (!existsSync(configPath)) {
       throw new ConfigError(`--config file not found: ${configPath}`);
     }
-    return loaded(await withRootManifest(root, await readConfigFile(configPath), configPath), configPath, warn);
+    return validateConfig(await withRootManifest(root, await readConfigFile(configPath), configPath), configPath);
   }
 
   const path = configFileOf(root);
-  if (path) return loaded(await withRootManifest(root, await readConfigFile(path), basename(path)), basename(path), warn);
+  if (path) return validateConfig(await withRootManifest(root, await readConfigFile(path), basename(path)), basename(path));
 
   throw new ConfigError(
     `No pattern-dump.config.ts or pattern-dump.config.json found in ${root} (and no --config given)`
   );
-}
-
-const sayWarning = (line: string): void => { say("pd", line, "warn"); };
-
-/** The config, validated, after a warning for each key it writes with its name before 0.8.0 (storefront is now site). */
-function loaded(raw: unknown, source: string, warn: (line: string) => void): PatternDumpConfig {
-  for (const w of configWarnings(raw)) warn(`warning: ${source}: ${w}`);
-  return validateConfig(raw, source);
 }
 
 /** A project that is also a pattern package takes the folders its config doesn't name from its own package.json's

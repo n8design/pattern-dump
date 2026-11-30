@@ -32,7 +32,7 @@ import { orderSiblings, parseOrder, type Orderable } from "../tree-order.js";
 import { redirectProblems, redirectsOf, workbenchPlace } from "./redirects.js";
 import { readChildLayout, readDate, readDraft, readSort, readTerms, readUpdated, type SortBy } from "./listing-keys.js";
 import { termIndex, termOf, type Category, type CategoryIndex, type Term, type TermIndex } from "./categories.js";
-import type { StorefrontCategory, StorefrontTermPages } from "@pattern-dump/config";
+import type { SiteCategory, SiteTermPages } from "@pattern-dump/config";
 import { termPages, type GeneratedPage } from "./terms.js";
 import type { KioskModel } from "./kiosk/index.js";
 import { applyFolderDefaults, type DefaultOrigin } from "./folder-defaults.js";
@@ -209,9 +209,9 @@ function listedImage(image: string | undefined, f: PageFile, images: ReadonlySet
  */
 export async function readPages(pagesDir: string, opts: {
   workbenchPath?: string | undefined; drafts?: "show" | "leave-out"; scheduled?: "show" | "leave-out"; today?: string | undefined;
-  categories?: Readonly<Record<string, StorefrontCategory>> | undefined;
-  tags?: Readonly<Record<string, StorefrontCategory>> | undefined;
-  tagPages?: boolean | StorefrontTermPages | undefined; categoryPages?: boolean | StorefrontTermPages | undefined;
+  categories?: Readonly<Record<string, SiteCategory>> | undefined;
+  tags?: Readonly<Record<string, SiteCategory>> | undefined;
+  tagPages?: boolean | SiteTermPages | undefined; categoryPages?: boolean | SiteTermPages | undefined;
   /** The skin's layouts, by name: tag and category pages are generated only when it is given (terms.ts). */
   layouts?: ReadonlySet<string> | undefined;
 } = {}): Promise<PageModel> {

@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { StorefrontCategory, StorefrontTermPages } from "@pattern-dump/config";
+import type { SiteCategory, SiteTermPages } from "@pattern-dump/config";
 import type { RenderInput } from "@pattern-dump/contracts";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { createRenderer } from "@pattern-dump/renderer";
@@ -34,8 +34,8 @@ const INDEX_LAYOUT = {
 };
 
 interface Site {
-  tags?: Record<string, StorefrontCategory>; categories?: Record<string, StorefrontCategory>;
-  tagPages?: boolean | StorefrontTermPages; categoryPages?: boolean | StorefrontTermPages;
+  tags?: Record<string, SiteCategory>; categories?: Record<string, SiteCategory>;
+  tagPages?: boolean | SiteTermPages; categoryPages?: boolean | SiteTermPages;
   /** The skin's layouts besides page: tag, tags, category, categories (default: all four). */
   layouts?: string[];
   /** Templates to replace or add, by path under patterns. */

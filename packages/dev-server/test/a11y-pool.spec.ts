@@ -56,7 +56,7 @@ describe("pd build with several check workers", () => {
   const config = validateConfig(defineConfig({
     sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
     styles: { strategy: "parallel", dir: "./src/styles" },
-    storefront: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://wb.test/" },
+    site: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://wb.test/" },
   }), "test");
   const files = (withError: boolean): Record<string, string> => {
     const f: Record<string, string> = {

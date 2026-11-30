@@ -13,13 +13,13 @@ import benchConfig from "../../../storefront-bench/pattern-dump.config.js";
 
 const bench = fileURLToPath(new URL("../../../storefront-bench/", import.meta.url));
 const config = validateConfig(benchConfig, "storefront-bench");
-const SITE = config.storefront!.host ?? PD_HOSTS.storefront;
+const SITE = config.site!.host ?? PD_HOSTS.storefront;
 // Skin E's demo: a skin with web fonts in its CSS, used as a pattern package.
 const skinRoot = fileURLToPath(new URL("../../../skins/experimental/demo/", import.meta.url));
 let server: DevServer;
 let skin: DevServer;
 let skinConfig: ReturnType<typeof validateConfig>;
-const skinSite = () => skinConfig.storefront!.host ?? PD_HOSTS.storefront;
+const skinSite = () => skinConfig.site!.host ?? PD_HOSTS.storefront;
 
 beforeAll(async () => {
   server = await startDevServer(config, bench, { port: 0, live: false });

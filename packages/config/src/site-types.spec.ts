@@ -1,17 +1,25 @@
-// The website's types are named Site*; each Storefront* name from before 0.8.0 is a deprecated alias of the same type
-// until 1.0, so a config typed with either still compiles. Checked by the type checker (npm run typecheck).
+// The website's types are named Site*. Their Storefront* names from before 0.8.0 were removed in 1.0, and the loaded
+// config carries the website under `site`, as the file writes it. Checked by the type checker (npm run typecheck).
 import { describe, expectTypeOf, it } from "vitest";
-import type {
-  SiteCategory, SiteChecks, SiteNavEntry, SiteTag, SiteTermPages,
-  StorefrontCategory, StorefrontChecks, StorefrontNavEntry, StorefrontTag, StorefrontTermPages,
-} from "./index.js";
+import type { PatternDumpConfig, PatternDumpConfigInput, SiteConfig } from "./index.js";
+
+// @ts-expect-error StorefrontConfig was removed in 1.0: SiteConfig
+type GoneConfig = import("./index.js").StorefrontConfig;
+// @ts-expect-error StorefrontNavEntry was removed in 1.0: SiteNavEntry
+type GoneNavEntry = import("./index.js").StorefrontNavEntry;
 
 describe("the site's type names", () => {
-  it("each Storefront* type is the same type as its Site* name", () => {
-    expectTypeOf<StorefrontChecks>().toEqualTypeOf<SiteChecks>();
-    expectTypeOf<StorefrontTermPages>().toEqualTypeOf<SiteTermPages>();
-    expectTypeOf<StorefrontTag>().toEqualTypeOf<SiteTag>();
-    expectTypeOf<StorefrontCategory>().toEqualTypeOf<SiteCategory>();
-    expectTypeOf<StorefrontNavEntry>().toEqualTypeOf<SiteNavEntry>();
+  it("has no Storefront* names", () => {
+    expectTypeOf<GoneConfig>().toBeAny();
+    expectTypeOf<GoneNavEntry>().toBeAny();
+  });
+
+  it("carries the website under site, with its globals, in the loaded config and the written one alike", () => {
+    expectTypeOf<PatternDumpConfig["site"]>().toEqualTypeOf<SiteConfig | undefined>();
+    expectTypeOf<PatternDumpConfigInput["site"]>().toEqualTypeOf<SiteConfig | undefined>();
+    expectTypeOf<keyof PatternDumpConfig>().not.toEqualTypeOf<"storefront">();
+    expectTypeOf<"storefront">().not.toMatchTypeOf<keyof PatternDumpConfigInput>();
+    expectTypeOf<"site">().not.toMatchTypeOf<keyof SiteConfig>();
+    expectTypeOf<"globals">().toMatchTypeOf<keyof SiteConfig>();
   });
 });

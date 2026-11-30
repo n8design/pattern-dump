@@ -11,7 +11,7 @@
 // Dump checks the entries, and resolves them per page.
 
 import type { DiscoveryMap } from "@pattern-dump/contracts";
-import type { StorefrontNavEntry } from "@pattern-dump/config";
+import type { SiteNavEntry } from "@pattern-dump/config";
 import { checkJsonKeys, readSchema, type PropertySchema } from "./declared-values.js";
 import { checkNavigations, NAVIGATIONS_KEY } from "./navigations.js";
 import { checkCollections, COLLECTIONS_KEY } from "./collections.js";
@@ -26,7 +26,7 @@ export interface CheckedSite {
    *  there are problems. */
   values: Record<string, unknown>;
   /** The declared navigations, checked; resolved per page by resolveNavigations. */
-  navigations: Record<string, StorefrontNavEntry[]>;
+  navigations: Record<string, SiteNavEntry[]>;
   /** The navigation names partials/base lists: the skin's, whatever problems the config has. */
   listed: string[];
   /** The collection names partials/base lists (collections.ts): folders' paths, filled per page. */

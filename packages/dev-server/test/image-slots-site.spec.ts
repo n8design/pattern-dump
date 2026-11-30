@@ -19,9 +19,9 @@ const config = defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" }, assets: { dir: "./src/assets" },
   images: { quality: 75 },
-  storefront: { pagesDir: "./pages", outDir: "./site", images: { quality: 50 } },
+  site: { pagesDir: "./pages", outDir: "./site", images: { quality: 50 } },
 });
-const SITE = config.storefront!.host ?? PD_HOSTS.storefront;
+const SITE = config.site!.host ?? PD_HOSTS.storefront;
 const WORKBENCH = PD_HOSTS.workbench;
 let root = "";
 let server: DevServer;

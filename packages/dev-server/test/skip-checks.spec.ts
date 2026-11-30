@@ -50,7 +50,7 @@ async function htmlFindings(dir: string): Promise<string[]> {
 const config = (build?: PatternDumpConfig["build"]): PatternDumpConfig => validateConfig(defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" },
-  storefront: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://wb.test/" },
+  site: { pagesDir: "./pages", outDir: "./site", workbenchUrl: "https://wb.test/" },
   ...(build ? { build } : {}),
 }), "test");
 const opts = (root: string) => ({ outDir: join(root, ".out"), pdVersion: "0.0.0-test" });

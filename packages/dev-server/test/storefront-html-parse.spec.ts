@@ -28,7 +28,7 @@ afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: true });
 const config = validateConfig(defineConfig({
   sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
   styles: { strategy: "parallel", dir: "./src/styles" },
-  storefront: { pagesDir: "./pages", outDir: "./site" },
+  site: { pagesDir: "./pages", outDir: "./site" },
 }), "site");
 
 function get(port: number, path: string): Promise<{ status: number; body: string }> {
