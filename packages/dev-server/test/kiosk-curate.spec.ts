@@ -201,5 +201,7 @@ describe("the documentation model in a .md", () => {
     expect(firstSentence("> A quoted lead_with_underscores.")).toBe("A quoted lead_with_underscores.");
     expect(firstSentence("Heading\n=======\n\n- First item. Second.")).toBe("First item.");
     expect(firstSentence("### Only a heading")).toBeNull();
+    // A code block ends the paragraph, as a heading does (review finding 3).
+    expect(firstSentence("Use it like this\n```html\n<x-a></x-a>\n```\nMore text.")).toBe("Use it like this");
   });
 });

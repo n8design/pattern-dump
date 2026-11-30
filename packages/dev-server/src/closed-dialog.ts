@@ -7,8 +7,8 @@ import { parse, type HTMLElement, type Node } from "node-html-parser";
 
 /** Elements that are never shown, wherever they are. */
 const UNSHOWN = new Set(["script", "style", "template", "link", "meta", "noscript"]);
-/** Elements that show something with no text inside: replaced and form elements, rules, line breaks aside. */
-const SHOWN_EMPTY = new Set(["img", "svg", "video", "audio", "canvas", "iframe", "object", "embed", "input", "select", "textarea", "progress", "meter", "hr", "picture"]);
+/** Elements that show something with no text inside: replaced and form elements (a button whose icon is CSS), rules. */
+const SHOWN_EMPTY = new Set(["img", "svg", "video", "audio", "canvas", "iframe", "object", "embed", "input", "select", "textarea", "button", "progress", "meter", "hr", "picture"]);
 
 /** Whether `html` shows nothing but closed dialogs: at least one `<dialog>` without `open`, and outside them only
  *  wrappers with nothing of their own to show (no text, no image or control). */

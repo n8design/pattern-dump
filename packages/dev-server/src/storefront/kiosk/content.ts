@@ -91,7 +91,12 @@ export function firstSentence(markdown: string): string | null {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
     const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-    if (f) { fence = fence === null ? f[1]![0]! : fence === f[1]![0] ? null : fence; continue; }
+    if (f) {
+      // A code block ends the paragraph, as a heading does.
+      if (fence === null && paragraph.length) break;
+      fence = fence === null ? f[1]![0]! : fence === f[1]![0] ? null : fence;
+      continue;
+    }
     if (fence !== null) continue;
     const blank = !line.trim();
     const skipped = /^\s{0,3}#{1,6}(\s|$)/.test(line) || /^\s{0,3}(=+|-+|\*{3,}|_{3,})\s*$/.test(line) || /^\s*\|/.test(line)

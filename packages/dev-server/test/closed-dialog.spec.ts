@@ -14,6 +14,8 @@ describe("closedDialogOnly", () => {
     expect(closedDialogOnly(`<button type="button">Open</button><dialog></dialog>`)).toBe(false);
     expect(closedDialogOnly(`<dialog></dialog> Some text`)).toBe(false);
     expect(closedDialogOnly(`<div><img src="a.png" alt=""><dialog></dialog></div>`)).toBe(false);
+    // A button with no text of its own (an icon drawn by CSS) is shown (review finding 4).
+    expect(closedDialogOnly(`<button class="icon-button" aria-label="Open"><span class="icon"></span></button><dialog></dialog>`)).toBe(false);
     expect(closedDialogOnly(`<div class="empty"></div>`)).toBe(false);
     expect(closedDialogOnly(``)).toBe(false);
   });
