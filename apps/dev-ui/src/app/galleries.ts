@@ -1,4 +1,4 @@
-// The Stage's gallery views — every variant of one component, and a folder's overview.
+// The Stage's gallery views — every variant of one component, a folder's overview, and the style guide's.
 //
 // Split out of navigation.ts, where it had pushed the module past its size ceiling while being a
 // separate concern: navigation decides WHAT to show, galleries RENDER a grid of live previews. The
@@ -11,7 +11,7 @@
 // Each tile's iframe gets its own load listener to re-apply theme and height, because a gallery tile
 // is a separate document and the main preview's listener does not reach it.
 
-import type { FolderOverview } from "@pattern-dump/contracts";
+import type { FolderOverview, FolderOverviewFolder } from "@pattern-dump/contracts";
 import { previewUrl } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { session } from "../core/session.js";
@@ -92,6 +92,10 @@ export function renderOverview(overview: FolderOverview): void {
     docDiv.innerHTML = overview.doc;
     dom.categoryOverview.appendChild(docDiv);
   }
+  if (overview.folders) {
+    renderFolders(overview.folders);
+    return;
+  }
   if (overview.components.length === 0) {
     const p = document.createElement("p");
     p.textContent = "No components found.";
@@ -129,4 +133,35 @@ export function renderOverview(overview: FolderOverview): void {
     gallery.appendChild(fig);
   }
   dom.categoryOverview.appendChild(gallery);
+}
+
+/** The style guide's overview (the root without shell.start): each top folder with its index.md text, its title
+ *  linking to the folder's overview. The folder gallery's markup and classes, with text in place of a preview. */
+function renderFolders(folders: FolderOverviewFolder[]): void {
+  const list = document.createElement("div");
+  list.className = "gallery";
+  for (const folder of folders) {
+    const section = document.createElement("section");
+    section.className = "gallery-item";
+    const h2 = document.createElement("h2");
+    h2.className = "gallery-label";
+    if (folder.hasOverview) {
+      const lnk = document.createElement("a");
+      lnk.className = "gallery-label-link";
+      lnk.href = routeHref(`/${folder.path}`);
+      lnk.textContent = folder.title;
+      h2.appendChild(lnk);
+    } else {
+      h2.textContent = folder.title;
+    }
+    section.appendChild(h2);
+    if (folder.doc) {
+      const docDiv = document.createElement("div");
+      docDiv.className = "overview-doc";
+      docDiv.innerHTML = folder.doc;
+      section.appendChild(docDiv);
+    }
+    list.appendChild(section);
+  }
+  dom.categoryOverview.appendChild(list);
 }

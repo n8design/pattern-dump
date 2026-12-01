@@ -84,7 +84,8 @@ export interface ShellConfig {
   /** Brand slot rendered at the top of the left rail. */
   brand?: ShellBrandConfig;
   /** The component the workbench opens on at its root, by id (`layouts/home`, `atoms/button`), in pd dev and in the
-   *  static build. One that doesn't exist stops pd dev and pd build at start. Without it, the root opens on nothing. */
+   *  static build. One that doesn't exist stops pd dev and pd build at start. Without it, the root shows the whole
+   *  style guide: `patterns/index.md` as its introduction, then the top folders with their `index.md` text. */
   start?: string;
   /** The space around a component in the Stage, in rem: the preview frame's own margin, so a component doesn't touch
    *  its edge. `0` for none. Layouts and partials, whole pages, get none. Default: 1. */

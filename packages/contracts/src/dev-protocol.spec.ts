@@ -400,6 +400,8 @@ describe("staticPathFor — every builder's URL maps to one file", () => {
     expect(staticPathFor(renderedSourceUrl("molecules/field"))).toBe("source/molecules/field/rendered.html");
     expect(staticPathFor(dataSourceUrl("molecules/field", "big"))).toBe("source/molecules/field/data~big.html");
     expect(staticPathFor(overviewUrl("atoms/input"))).toBe("api/overview/atoms/input/index.json");
+    // The style guide's overview, the empty folder path: one file beside the folders', not "api/overview//index.json".
+    expect(staticPathFor(overviewUrl(""))).toBe("api/overview/index.json");
   });
 
   it("keeps asset and _pd paths, without cache-busters", () => {
