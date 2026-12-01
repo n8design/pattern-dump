@@ -3,6 +3,7 @@ title: A harbour of cable cars
 date: 2026-11-01
 tags: [images, layout]
 image: /assets/images/cable-cars.jpg
+lede: Cable cars on a clear day, and the image a listing shows for them.
 ---
 
 This article has no description, so its listing shows this first paragraph instead: the text of the page as it

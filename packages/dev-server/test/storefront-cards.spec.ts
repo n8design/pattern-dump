@@ -1,7 +1,8 @@
 // A listing's card (x-pd-card on a layout's page.children): every page in the listing is checked against the
 // card's schema. A field the card requires that a page doesn't have fails the listing page, naming that page and
-// what to add; a card may declare only the fields of a listing's entry (Pattern Dump's shape, the base every card
-// shares); its sample data is checked against that shape, not against the layout's keys.
+// what to add. The entry's fields are Pattern Dump's, the base every card shares; a field the card declares beyond
+// them (a supporter's logo and link) each listed page fills from its own front matter, as a key its own layout
+// declares. A card's sample data never reaches a page.
 import { afterAll, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -55,8 +56,6 @@ async function assemble(route: string, patterns: Record<string, string>, pages: 
   return page;
 }
 
-const ENTRY_FIELDS = "route, title, description, date, dateText, updated, updatedText, image, tags, categories, draft, scheduled";
-
 describe("x-pd-card: each page of a listing, checked against its card", () => {
   it("renders a listing whose pages have every field the card requires", async () => {
     const p = await assemble("/articles/", { ...LISTING, ...card({ required: ["route", "title", "date"], properties: { route: { type: "string" }, title: { type: "string" }, date: { type: ["string", "null"] } } }) });
@@ -98,10 +97,13 @@ describe("x-pd-card: each page of a listing, checked against its card", () => {
       + `since 0.5.0 (key, label, description, route): declare its items as "type": "object", or leave items out`]);
   });
 
-  it("refuses a card that declares a field a listing's page doesn't have, once", async () => {
+  it("names each listed page whose layout doesn't declare a field the card declares beyond the entry", async () => {
     const p = await assemble("/articles/", { ...LISTING, ...card({ required: ["author"], properties: { title: { type: "string" }, author: { type: "string" } } }) });
     expect(p.problems).toEqual([
-      `components/card (the listing's card, layouts/listing) declares "author", which a page in a listing doesn't have: a card declares only the fields Pattern Dump fills (${ENTRY_FIELDS})`,
+      `articles/index.md: articles/one.md can't give "author" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "author" in that layout's schema, or list only pages whose layout does`,
+      `articles/index.md: articles/two.md can't give "author" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "author" in that layout's schema, or list only pages whose layout does`,
+      `articles/index.md: articles/one.md has no author, which the listing's card (components/card) requires: give it one (author: <value>, a key its layout declares)`,
+      `articles/index.md: articles/two.md has no author, which the listing's card (components/card) requires: give it one (author: <value>, a key its layout declares)`,
     ]);
   });
 
@@ -126,5 +128,68 @@ describe("x-pd-card: each page of a listing, checked against its card", () => {
       properties: { title: { type: "string" }, page: { type: "object", properties: { children: {} } } },
     }) });
     expect(p.problems).toEqual([]);
+  });
+});
+
+/** Supporters: a folder whose pages take the supporter layout, which declares logo and link. */
+const SUPPORTER = {
+  "layouts/supporter/supporter.hbs": `<main><h1>{{title}}</h1><a href="{{link}}"><img src="{{logo}}" alt=""></a></main>`,
+  "layouts/supporter/supporter.schema.json": JSON.stringify({ required: ["title"], properties: {
+    title: { type: "string" }, logo: { type: "string" }, link: { type: "string" }, since: { type: "integer" },
+  } }),
+  "components/card/card.hbs": `<a class="supporter" href="{{link}}"><img src="{{logo}}" alt="{{title}}" width="160" height="80"></a>`,
+};
+const SUPPORTERS = {
+  "index.md": md("Home"),
+  "supporters/index.md": md("Supporters", "layout: listing\nchildLayout: supporter\n"),
+  "supporters/acme.md": md("Acme", "logo: /assets/images/acme.svg\nlink: https://acme.example/\nsince: 2024\n"),
+  "supporters/globex.md": md("Globex", "logo: /assets/images/globex.svg\nlink: https://globex.example/\n"),
+};
+const LOGO_CARD = card({ required: ["title", "logo", "link"], properties: { title: { type: "string" }, logo: { type: "string" }, link: { type: "string" } } });
+
+describe("x-pd-card: fields beyond the entry, from each listed page's own front matter", () => {
+  it("lists pages whose layout declares the card's extra fields, and their values reach the card", async () => {
+    const p = await assemble("/supporters/", { ...LISTING, ...SUPPORTER, ...LOGO_CARD }, SUPPORTERS);
+    expect(p.problems).toEqual([]);
+    expect(p.html).toContain(`<li><a class="supporter" href="https://acme.example/"><img src="/assets/images/acme.svg" alt="Acme" width="160" height="80"></a></li>`);
+    expect(p.html).toContain(`<li><a class="supporter" href="https://globex.example/"><img src="/assets/images/globex.svg" alt="Globex" width="160" height="80"></a></li>`);
+  });
+
+  it("names a listed page whose layout doesn't declare an extra field, with its layout", async () => {
+    const p = await assemble("/supporters/", { ...LISTING, ...SUPPORTER, ...LOGO_CARD },
+      { ...SUPPORTERS, "supporters/initech.md": md("Initech", "layout: page\n") });
+    expect(p.status).toBe(500);
+    expect(p.problems).toEqual([
+      `supporters/index.md: supporters/initech.md can't give "logo" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "logo" in that layout's schema, or list only pages whose layout does`,
+      `supporters/index.md: supporters/initech.md can't give "link" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "link" in that layout's schema, or list only pages whose layout does`,
+      `supporters/index.md: supporters/initech.md has no logo, which the listing's card (components/card) requires: give it one (logo: <value>, a key its layout declares)`,
+      `supporters/index.md: supporters/initech.md has no link, which the listing's card (components/card) requires: give it one (link: <value>, a key its layout declares)`,
+    ]);
+  });
+
+  it("names a page that leaves out an extra field the card requires", async () => {
+    const p = await assemble("/supporters/", { ...LISTING, ...SUPPORTER, ...LOGO_CARD },
+      { ...SUPPORTERS, "supporters/globex.md": md("Globex", "logo: /assets/images/globex.svg\n") });
+    expect(p.problems).toEqual([
+      `supporters/index.md: supporters/globex.md has no link, which the listing's card (components/card) requires: give it one (link: <value>, a key its layout declares)`,
+    ]);
+  });
+
+  it("passes the value as the page's layout coerces it, and refuses one of another type than the card's", async () => {
+    const shows = { ...LISTING, ...SUPPORTER, "components/card/card.hbs": `<b>{{title}} {{since}}</b>` };
+    const p = await assemble("/supporters/", { ...shows, ...card({ properties: { title: { type: "string" }, since: { type: ["integer", "null"] } } }) }, SUPPORTERS);
+    expect(p.problems).toEqual([]);
+    expect(p.html).toContain(`<li><b>Acme 2024</b></li>`);
+    expect(p.html).toContain(`<li><b>Globex </b></li>`);
+    const wrong = await assemble("/supporters/", { ...shows, ...card({ properties: { title: { type: "string" }, since: { type: "string" } } }) }, SUPPORTERS);
+    expect(wrong.problems).toEqual([`supporters/index.md: supporters/acme.md: since must be text (got 2024) for the listing's card (components/card)`]);
+  });
+
+  it("refuses a card field that a page sets for the build, or that Pattern Dump fills, since no layout declares it", async () => {
+    const p = await assemble("/supporters/", { ...LISTING, ...SUPPORTER, ...card({ properties: { title: { type: "string" }, order: { type: "string" }, body: { type: "string" } } }) }, SUPPORTERS);
+    expect(p.problems).toEqual([
+      `components/card (the listing's card, layouts/listing) declares "order", which a page sets for the build, not for its layout, so no page in a listing can give it: rename it in the card's schema`,
+      `components/card (the listing's card, layouts/listing) declares "body", which Pattern Dump fills for a page, not a page itself, so no page in a listing can give it: rename it in the card's schema`,
+    ]);
   });
 });

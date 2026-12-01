@@ -55,7 +55,7 @@ import { checkImages, type ImageFinding } from "./image-checks.js";
 import { checkLinks } from "./links.js";
 import { checkPageBasics } from "./page-basics.js";
 import { dateOf, entriesOf, resolveCollections, type Entry } from "./collections.js";
-import { cardOf, checkEntries, readCard } from "./cards.js";
+import { cardOf, checkEntries, readCard, withExtras } from "./cards.js";
 import { DEFAULT_VIEW_KEY, resolveView } from "./views.js";
 import { termOf, type Category, type Term } from "./categories.js";
 import type { GeneratedPage } from "./terms.js";
@@ -728,7 +728,11 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     if (layoutCard !== undefined) {
       const read = await readCard(layoutCard, checked.layoutId, "the listing's card", a.discoveryMap);
       problems.push(...read.problems);
-      if (read.card) problems.push(...checkEntries(listed.entries, read.card, page.path, model));
+      if (read.card) {
+        const filled = await withExtras(listed.entries, read.card, page.path, model, a.discoveryMap);
+        listing.children = filled.entries;
+        problems.push(...filled.problems, ...checkEntries(filled.entries, read.card, page.path, model));
+      }
     }
   }
   // The listing through the view the page names (views.ts), for a layout that shows one (page.listing): every page
@@ -749,8 +753,9 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
         problems.push(...listed.problems);
         notes.push(...listed.notes);
       }
-      problems.push(...checkEntries(entries, resolved.view.card, page.path, model));
-      view = { id: resolved.view.id, entries };
+      const filled = await withExtras(entries, resolved.view.card, page.path, model, a.discoveryMap);
+      problems.push(...filled.problems, ...checkEntries(filled.entries, resolved.view.card, page.path, model));
+      view = { id: resolved.view.id, entries: filled.entries };
     }
   }
   // The layout's queries (query.ts): each resolved for the page, its options checked, its pages checked against its

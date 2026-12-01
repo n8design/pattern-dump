@@ -18,7 +18,7 @@ import type { DatesMode, GitDates } from "./git-dates.js";
 import type { PageModel } from "./pages.js";
 import type { Category, Term } from "./categories.js";
 
-/** One page in a listing. */
+/** One page in a listing. A card that declares fields beyond these gets them on each entry too (withExtras, cards.ts). */
 export interface Entry {
   route: string;
   title: string;

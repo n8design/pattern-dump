@@ -2,5 +2,6 @@
   {{#if image}}{{pd-image image alt=""}}{{/if}}
   {{#if title}}<h2 class="card-title"><a href="{{route}}">{{title}}</a></h2>{{/if}}
   {{#if date}}<p class="card-date"><time datetime="{{date}}">{{dateText}}</time>{{#if draft}} <span class="card-draft">Draft</span>{{/if}}{{#if scheduled}} <span class="card-scheduled">Scheduled</span>{{/if}}</p>{{/if}}
+  {{#if lede}}<p class="card-lede">{{lede}}</p>{{/if}}
   {{#if description}}<p class="card-teaser">{{description}}</p>{{/if}}
 </article>

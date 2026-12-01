@@ -198,6 +198,46 @@ describe("a query's pages", () => {
   });
 });
 
+describe("a query's pages with the fields their card declares beyond the entry", () => {
+  // The home page's "Supported by": a query over the supporters folder, whose pages take the supporter layout.
+  const skin = { ...SKIN,
+    "layouts/supporter/supporter.hbs": `<main><h1>{{title}}</h1></main>`,
+    "layouts/supporter/supporter.schema.json": json({ properties: { title: { type: "string" }, logo: { type: "string" }, link: { type: "string" } } }),
+    "layouts/home/home.hbs": `<main><h1>{{title}}</h1>R[{{#each page.supported.entries}}{{title}} {{link}};{{/each}}]L[{{{page.supported.listing}}}]</main>`,
+    "layouts/home/home.schema.json": json({ properties: { title: { type: "string" }, page: { type: "object", properties: { supported: {
+      "x-pd-query": { collections: ["supporters"], sort: "title", view: "logos" }, properties: { entries: { "x-pd-card": "components/link-card" } } } } } } }),
+    "components/link-card/link-card.hbs": `{{link}}`,
+    "components/link-card/link-card.schema.json": json({ required: ["link"], properties: { title: { type: "string" }, link: { type: "string" } } }),
+    "components/logo-card/logo-card.hbs": `<img src="{{logo}}" alt="{{title}}">`,
+    "components/logo-card/logo-card.schema.json": json({ required: ["logo"], properties: { title: { type: "string" }, logo: { type: "string" } } }),
+    "views/logos/logos.hbs": `<ul class="view-logos">{{#each entries}}<li>{{> components-logo-card }}</li>{{/each}}</ul>`,
+    "views/logos/logos.schema.json": json({ properties: { entries: { type: "array", "x-pd-card": "components/logo-card" } } }),
+  };
+  const supporters = (extra: Record<string, string> = {}) => site("", {
+    "supporters/index.md": md("Supporters", "childLayout: supporter\n"),
+    "supporters/acme.md": md("Acme", "logo: /assets/images/acme.svg\nlink: https://acme.example/\n"),
+    "supporters/globex.md": md("Globex", "logo: /assets/images/globex.svg\nlink: https://globex.example/\n"),
+    ...extra,
+  });
+
+  it("gives the view's card and the query's own card each the fields they declare, from each page's front matter", async () => {
+    const p = await assemble("/", supporters(), { skin });
+    expect(p.problems).toEqual([]);
+    expect(p.titles).toEqual(["Acme https://acme.example/", "Globex https://globex.example/"]);
+    expect(p.listing).toBe(`<ul class="view-logos"><li><img src="/assets/images/acme.svg" alt="Acme"></li><li><img src="/assets/images/globex.svg" alt="Globex"></li></ul>`);
+  });
+
+  it("names a page in the query whose layout doesn't declare a field a card declares", async () => {
+    const p = await assemble("/", supporters({ "supporters/initech.md": md("Initech", "layout: page\n") }), { skin });
+    expect(p.problems).toEqual([
+      `index.md: supporters/initech.md can't give "logo" to the card of view "logos" (components/logo-card): its layout "page" (layouts/page) doesn't declare it, so declare "logo" in that layout's schema, or list only pages whose layout does`,
+      `index.md: supporters/initech.md has no logo, which the card of view "logos" (components/logo-card) requires: give it one (logo: <value>, a key its layout declares)`,
+      `index.md: supporters/initech.md can't give "link" to the card of page.supported (components/link-card): its layout "page" (layouts/page) doesn't declare it, so declare "link" in that layout's schema, or list only pages whose layout does`,
+      `index.md: supporters/initech.md has no link, which the card of page.supported (components/link-card) requires: give it one (link: <value>, a key its layout declares)`,
+    ]);
+  });
+});
+
 describe("a query's values, checked", () => {
   const fails = async (extra: string) => (await assemble("/articles/a/", site(extra))).problems;
 

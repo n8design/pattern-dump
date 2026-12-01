@@ -27,6 +27,13 @@
       ],
       "description": "The page's date as the site writes it for readers (site.lang, site.dates)"
     },
+    "lede": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Not an entry's field: each listed page gives it from its own front matter, as its layout declares it (article and doc do)"
+    },
     "image": {
       "type": [
         "string",

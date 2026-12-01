@@ -29,7 +29,7 @@ import type { DatesMode, GitDates } from "./git-dates.js";
 import type { PageFile, PageModel } from "./pages.js";
 import { placeOf } from "./folder-defaults.js";
 import { entryOf, type Entry } from "./collections.js";
-import { checkEntries, readCard, cardOf, type Card } from "./cards.js";
+import { checkEntries, readCard, cardOf, withExtras, type Card } from "./cards.js";
 import { viewOf, type ResolvedView } from "./views.js";
 import { readTerms } from "./listing-keys.js";
 import { TERM_WORDS } from "./categories.js";
@@ -350,12 +350,14 @@ export async function resolveQuery(q: DeclaredQuery, ctx: QueryContext): Promise
     return byDate(a, b) || byRoute(a, b);
   });
   entries.push(...filled);
-  const listed = limit !== undefined ? entries.slice(0, limit) : entries;
+  let listed: Entry[] = limit !== undefined ? entries.slice(0, limit) : entries;
 
-  // ---- each page against the view's card, and the query's own ----
-  if (view) {
-    problems.push(...checkEntries(listed, view.card, ctx.path, model));
+  // ---- each page against the view's card, and the query's own, with the extra fields each declares ----
+  for (const c of [view?.card, card]) {
+    if (!c) continue;
+    const filled = await withExtras(listed, c, ctx.path, model, ctx.discoveryMap);
+    listed = filled.entries;
+    problems.push(...filled.problems, ...checkEntries(listed, c, ctx.path, model));
   }
-  if (card) problems.push(...checkEntries(listed, card, ctx.path, model));
   return { name: q.name, entries: listed, ...(view ? { view } : {}), problems: [...new Set(problems)], notes: [...new Set(notes)] };
 }
