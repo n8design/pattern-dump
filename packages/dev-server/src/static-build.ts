@@ -233,9 +233,11 @@ async function buildOnce(
     ...(opts.configFile ? [{ kind: "the config file", path: resolve(opts.configFile) }] : []),
   ];
   /** Refuses an output root that is, holds, or sits inside anything the build reads, or that is in a node_modules
-   *  folder: emptied, it would take the installed packages with it. */
+   *  folder: emptied, it would take the installed packages with it. Inside the project, only the path below it
+   *  counts, so a project that is itself in a node_modules folder (a package built where it is installed) can
+   *  still build into ./dist; outside it, the whole path. */
   const clearOfInputs = (name: string, out: string): void => {
-    if (out.split(/[\\/]/).includes("node_modules")) {
+    if ((inside(out, project) ? relative(project, out) : out).split(/[\\/]/).includes("node_modules")) {
       throw new Error(`pd build: ${name} ${out} is in a node_modules folder, which holds installed packages: choose another folder, like ./dist`);
     }
     for (const { kind, path } of reads) {

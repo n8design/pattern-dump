@@ -25,8 +25,8 @@ beforeAll(async () => { tmp = await mkdtemp(join(tmpdir(), "pd-output-guard-"));
 afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: true }); });
 
 let n = 0;
-async function benchCopy(): Promise<string> {
-  const root = join(tmp, `bench-${n++}`);
+async function benchCopy(parent = tmp): Promise<string> {
+  const root = join(parent, `bench-${n++}`);
   for (const file of execFileSync("git", ["ls-files", "storefront-bench"], { cwd: repo, encoding: "utf8" }).split("\n").filter(Boolean)) {
     const to = join(root, file.slice("storefront-bench/".length));
     await mkdir(dirname(to), { recursive: true });
@@ -124,6 +124,18 @@ describe("pd build — an output folder on an input", () => {
     await expect(build(root, join(root, "node_modules")))
       .rejects.toThrow(message("--out", join(root, "node_modules")));
     expect(await readFile(installed, "utf8")).toBe("module.exports = 1;\n");
+    await inputsKept(root);
+  }, 120_000);
+
+  it("counts only the path below the project for a project that is itself in a node_modules folder", async () => {
+    const root = await benchCopy(join(tmp, "node_modules"));
+    // A folder of its own passes this check: the overlap with the data folder is what stops this build.
+    await expect(build(root, join(root, "src", "_data"))).rejects.toThrow(
+      `pd build: --out ${join(root, "src", "_data")} overlaps the data folder ${join(root, "src", "_data")}, which Pattern Dump reads: choose another folder`);
+    // An installed package beside it is refused.
+    const sibling = join(tmp, "node_modules", "other");
+    await expect(build(root, sibling)).rejects.toThrow(
+      `pd build: --out ${sibling} is in a node_modules folder, which holds installed packages: choose another folder, like ./dist`);
     await inputsKept(root);
   }, 120_000);
 
