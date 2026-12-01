@@ -64,6 +64,10 @@ async function after(messages: Message[], act: () => Promise<void>, match: (m: M
   return messages.slice(from).filter(match);
 }
 const pageChanged = (m: Message) => m.type === "page-changed";
+/** The bench's tag and category pages (terms.ts), after its own pages: the watcher reads the same model as the routes,
+ *  so a change to every page reloads these too. Before the one page model, the watcher read the pages without the
+ *  skin's layouts, so an open tag page was never told. */
+const termPages = ["/tags/", "/tags/design/", "/tags/images/", "/tags/layout/", "/categories/", "/categories/design-systems/", "/categories/guides/"];
 
 beforeAll(async () => { tmp = await mkdtemp(join(tmpdir(), "pd-sf-watch-")); });
 afterAll(async () => {
@@ -113,7 +117,7 @@ describe("a change to the base layer, with no workbench open", () => {
   // The base layer is in every page's head, so every page changed. Nothing has asked for a component
   // (state.lastComponentId is unset), so the workbench's own reload message has no component to name.
   // In the page list's order.
-  const everyPage = ["/", "/guides/", "/guides/setup/", "/about/", "/articles/", "/articles/harbour/", "/articles/plain/"]
+  const everyPage = ["/", "/guides/", "/guides/setup/", "/about/", "/articles/", "/articles/harbour/", "/articles/plain/", ...termPages]
     .map(route => ({ type: "page-changed", route }));
   let root = "";
   let messages: Message[] = [];
@@ -137,6 +141,13 @@ describe("a change to the base layer, with no workbench open", () => {
     await settled(() => append(join(root, "src", "styles", "site", "tokens.scss"), "\n:root {\n  --sk-probe: 1;\n}\n"));
     expect(messages.slice(from).filter(pageChanged)).toEqual(everyPage);
   }, 20_000);
+
+  // The message an open tag page reloads on (page.ts's live client reloads when page-changed names its route).
+  it("sends page-changed for a tag page, which shows the base layer like any other page", async () => {
+    const from = messages.length;
+    await settled(() => append(join(root, "src", "styles", "site", "tokens.scss"), "\n:root {\n  --sk-probe-tag: 1;\n}\n"));
+    expect(messages.slice(from).filter(pageChanged)).toContainEqual({ type: "page-changed", route: "/tags/design/" });
+  }, 20_000);
 });
 
 describe("a pages folder beside the patterns, with a name that starts the same", () => {
@@ -154,7 +165,7 @@ describe("script edits and new components, with no workbench open", () => {
   // Storefront pages load scripts and embed components whether or not a workbench is open, so each page
   // is told, page by page (watch-harness.ts: no waiting for quiet).
   afterAll(closeAll);
-  const everyPage = ["/", "/about/", "/articles/", "/articles/harbour/", "/articles/plain/", "/guides/", "/guides/setup/"]
+  const everyPage = ["/", "/about/", "/articles/", "/articles/harbour/", "/articles/plain/", "/guides/", "/guides/setup/", ...termPages]
     .map(route => JSON.stringify({ type: "page-changed", route })).sort();
   async function bench(name: string): Promise<Bench> {
     const root = await benchCopy(name);
