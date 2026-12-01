@@ -315,24 +315,26 @@ test.describe("shell dividers", () => {
     expect(color).toBe(restColor);
   });
 
-  test("cvd-type-btn borders resolve to --pd-border-rest", async ({ page }) => {
+  // A control's edge is --pd-border-control (3:1 on the surface), not the decorative --pd-border-rest
+  // (palette.md, "Which border token, where").
+  test("cvd-type-btn borders resolve to --pd-border-control", async ({ page }) => {
     await gotoShell(page);
     // Open the a11y-picker to make cvd buttons accessible.
     await page.locator(".a11y-picker > .a11y-picker-summary").click();
-    const restColor = await resolveToken(page, "--pd-border-rest");
+    const controlColor = await resolveToken(page, "--pd-border-control");
     const color = await page.evaluate(
       () => getComputedStyle(document.querySelector("button.cvd-type-btn")!).borderTopColor,
     );
-    expect(color).toBe(restColor);
+    expect(color).toBe(controlColor);
   });
 
-  test("dock-copy-btn borders resolve to --pd-border-rest", async ({ page }) => {
+  test("dock-copy-btn borders resolve to --pd-border-control", async ({ page }) => {
     await gotoShell(page);
-    const restColor = await resolveToken(page, "--pd-border-rest");
+    const controlColor = await resolveToken(page, "--pd-border-control");
     const color = await page.evaluate(
       () => getComputedStyle(document.querySelector("button.dock-copy-btn")!).borderTopColor,
     );
-    expect(color).toBe(restColor);
+    expect(color).toBe(controlColor);
   });
 
   // ---- Tab-style controls carry no border box at all ----
@@ -442,12 +444,14 @@ test.describe("shell dividers", () => {
     expect(Number(checked!.fontWeight)).toBeGreaterThan(Number(rest!.fontWeight));
   });
 
-  test("selected dock facet is distinguished by opacity and font-weight", async ({ page }) => {
+  // The colour carries the muting, not opacity: the rest are --pd-ink-muted, the selected one --pd-ink and bold.
+  test("selected dock facet is distinguished by ink and font-weight", async ({ page }) => {
     await gotoShell(page);
     const states = await page.evaluate(() => {
       const facets = Array.from(document.querySelectorAll("button.dock-facet"));
       return facets.map(f => ({
         selected: f.getAttribute("aria-selected") === "true",
+        color: getComputedStyle(f).color,
         opacity: parseFloat(getComputedStyle(f).opacity),
         fontWeight: getComputedStyle(f).fontWeight,
       }));
@@ -456,7 +460,11 @@ test.describe("shell dividers", () => {
     const rest = states.find(f => !f.selected);
     expect(sel).toBeDefined();
     expect(rest).toBeDefined();
-    expect(sel!.opacity).toBeGreaterThan(rest!.opacity);
+    const [ink, muted] = await Promise.all([resolveToken(page, "--pd-ink"), resolveToken(page, "--pd-ink-muted")]);
+    expect(sel!.color).toBe(ink);
+    expect(rest!.color).toBe(muted);
+    expect(sel!.opacity).toBe(1);
+    expect(rest!.opacity).toBe(1);
     expect(Number(sel!.fontWeight)).toBeGreaterThan(Number(rest!.fontWeight));
   });
 

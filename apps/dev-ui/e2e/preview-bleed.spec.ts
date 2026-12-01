@@ -211,7 +211,7 @@ test.describe("preview-bleed: no shell-chrome injection", () => {
 });
 
 test.describe("preview-frame element — Canvas backdrop (shell scope)", () => {
-  test("#preview-frame bg is Canvas (not --pd-surface), resolved via shell color-scheme:light", async ({ page }) => {
+  test("#preview-frame bg is Canvas (not --pd-surface), resolved via --pd-preview-scheme (light)", async ({ page }) => {
     await page.goto("/atoms/button");
     await page.waitForSelector("#preview-frame[srcdoc]");
 

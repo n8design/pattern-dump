@@ -104,7 +104,7 @@
 
   &:hover,
   &:focus-visible {
-    color: color-mix(in oklch, var(--pd-link), black 20%); // hover strengthens (matches diag docs-link)
+    color: var(--pd-link-hover); // hover strengthens (matches diag docs-link)
     text-decoration-thickness: 0.1em;
   }
 }

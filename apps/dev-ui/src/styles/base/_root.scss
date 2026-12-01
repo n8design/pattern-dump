@@ -1,34 +1,40 @@
 // Shell design tokens — transcribed from docs/development/palette.md (the value authority).
-// light-dark() wrappers are ready for the dark pass; flip color-scheme to `light dark` then.
+// The frame (Nav Rail, Inspector, dock, Console) follows the system setting: each colour token is
+// light-dark(<light>, <dark>). The Stage's preview frame keeps its own scheme (--pd-preview-scheme).
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
+
+  /* The colour scheme the previews are shown in: the preview frame, the gallery tiles, the full-page dialog's frame
+     and the Docs tab's live examples. They show the design system's own themes, so they don't follow the frame. */
+  --pd-preview-scheme: light;
 
   /* ── Cool family — structure + text ── */
-  --pd-surface:       light-dark(#F4F7FA, #F4F7FA); /* dark: stub */
-  --pd-border-rest:   light-dark(#D4DAE0, #D4DAE0); /* dark: stub */
-  --pd-border-hover:  light-dark(#B7C0C8, #B7C0C8); /* dark: stub */
-  --pd-border-active: light-dark(#9AA5AE, #9AA5AE); /* dark: stub */
+  --pd-surface:       light-dark(#F4F7FA, oklch(22% 0.012 248deg));
+  --pd-border-rest:   light-dark(#D4DAE0, oklch(31% 0.012 245deg));   /* decorative separators: 1.31 / 1.32:1 */
+  --pd-border-control: light-dark(oklch(64% 0.018 242.5deg), oklch(51% 0.012 245deg)); /* control edges: 3.12 / 3.02:1 */
+  --pd-border-active: light-dark(oklch(61% 0.018 242.5deg), oklch(60% 0.012 245deg)); /* focus, active, drag: 3.51 / 4.39:1 */
 
-  --pd-ink:         light-dark(#3B4B59, #3B4B59); /* dark: stub */
-  --pd-ink-muted:   light-dark(color-mix(in srgb, #3B4B59 80%, transparent), color-mix(in srgb, #3B4B59 80%, transparent)); /* dark: stub */
-  --pd-ink-overlay: light-dark(color-mix(in srgb, #3B4B59 80%, transparent), color-mix(in srgb, #3B4B59 80%, transparent)); /* dark: stub */
+  --pd-ink:         light-dark(#3B4B59, oklch(89% 0.018 245deg));     /* 8.36 / 12.47:1 */
+  --pd-ink-muted:   color-mix(in srgb, var(--pd-ink) 80%, transparent); /* 4.91 / 8.37:1 on the surface */
+  --pd-ink-overlay: color-mix(in srgb, #3B4B59 80%, transparent); /* scrim under the full-page close button: over the preview, which keeps its own scheme, so one value */
 
   /* Link tone — the ink slate pushed bluer (raised chroma + a lightness step) so a link reads as
      interactive: a recognizable sibling of --pd-ink, not a foreign accent, and NOT the severity
-     red/orange. In-gamut; #2A6CBA, 4.94:1 on --pd-surface (#F4F7FA) — above the 4.5:1 link ideal.
-     Eye-picked from 3 candidates (bluer/brighter of the set). dark: stub */
-  --pd-link:        light-dark(oklch(53% 0.14 255deg), oklch(53% 0.14 255deg));
+     red/orange. In-gamut; 4.95:1 on the light surface, 8.06:1 on the dark one.
+     Eye-picked from 3 candidates (bluer/brighter of the set). Hover strengthens: darker in light, lighter in dark. */
+  --pd-link:        light-dark(oklch(53% 0.14 255deg), oklch(76% 0.12 255deg));
+  --pd-link-hover:  light-dark(color-mix(in oklch, var(--pd-link), black 20%), color-mix(in oklch, var(--pd-link), white 20%)); /* 7.78 / 9.53:1 */
 
   /* ── Warm family — signal + warm structure ── */
   --pd-brand:      #CD0B0B; /* theming swap point — brand themes set this, nothing else */
-  --pd-accent:     light-dark(var(--pd-brand), var(--pd-brand)); /* dark: stub */
-  --pd-accent-ink: light-dark(white, white); /* dark: stub */
-  --pd-warning:    light-dark(oklch(72% 0.16 65deg), oklch(72% 0.16 65deg)); /* #E78C08 — warning signal; approved by eye through PD's CVD sim, in-gamut, CVD-separable from --pd-accent by luminance. dark: stub */
-  --pd-warm-sand:  light-dark(#E0CCC5, #E0CCC5); /* dark: stub */
+  --pd-accent:     light-dark(var(--pd-brand), oklch(from var(--pd-brand) 66% c h)); /* dark: the brand at 66% lightness, so a brand theme still swaps one token; 5.35 / 5.03:1 */
+  --pd-accent-ink: light-dark(white, var(--pd-surface)); /* on the accent: 5.76 / 5.03:1 */
+  --pd-warning:    oklch(72% 0.16 65deg); /* #E78C08 — warning signal, marks only (never text); one value: 2.39 / 6.72:1. Approved by eye through PD's CVD sim, in-gamut, CVD-separable from --pd-accent by luminance. */
+  --pd-warm-sand:  light-dark(#E0CCC5, oklch(33.5% 0.025 40deg)); /* 1.43 / 1.43:1 */
 
   --pd-region-radius: 0;
 
-  --pd-divider: light-dark(var(--pd-warm-sand), var(--pd-warm-sand)); /* dark: stub */
+  --pd-divider: var(--pd-warm-sand);
 
   --pd-rail-icon-size: 2rem; /* icon-button hit target — applies to .rail-toggle and .rail-vp-btn */
   --pd-rail-min: 19.75rem;   /* track floor: 8 icons + readout/label row clears overflow:hidden */
