@@ -915,7 +915,8 @@ export interface ShellClientConfig {
   site: boolean;
 }
 
-/** One storefront page: a markdown file in `storefront.pagesDir`, at the route its path defines. */
+/** One site page: a markdown file in `site.pagesDir`, at the route its path defines, or a file of `site.pages`, at its
+ *  route. */
 export interface StorefrontPage {
   /** Root-relative and slash-wrapped: "/" for pages/index.md, "/guides/setup/" for pages/guides/setup.md. */
   route: string;

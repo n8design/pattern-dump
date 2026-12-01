@@ -25,9 +25,10 @@
 // every page.
 
 import { readdir, readFile, stat } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { PD_ROUTES, type StorefrontNavItem, type StorefrontPage, type StorefrontPagesResponse } from "@pattern-dump/contracts";
-import { frontmatterBody, readFrontmatterStrict, type FrontmatterReading } from "../frontmatter.js";
+import { frontmatterBody, opensFrontmatter, readFrontmatterStrict, type FrontmatterReading } from "../frontmatter.js";
+import type { SitePageSource } from "../server-config.js";
 import { orderSiblings, parseOrder, type Orderable } from "../tree-order.js";
 import { redirectProblems, redirectsOf, workbenchPlace } from "./redirects.js";
 import { readChildLayout, readDate, readDraft, readSort, readTerms, readUpdated, type SortBy } from "./listing-keys.js";
@@ -58,7 +59,14 @@ export interface PageFile {
   /** The frontmatter it took from folders above it (folder-defaults.ts), by key ("tags", "related.limit"), each with
    *  the index.md and line it came from. Already merged into `frontmatter`. Absent when it took none. */
   defaults?: Record<string, DefaultOrigin>;
+  /** A page from a file outside the pages folder (site.pages): `file` is that file, `path` the one its route names in
+   *  the pages folder, and its frontmatter is the entry's. Absent for a file of the pages folder. */
+  source?: PageSource;
 }
+
+/** Where a page from site.pages comes from: its entry, by index and `from` as the config writes it, and how far its
+ *  headings move down. */
+export interface PageSource { entry: string; headingOffset?: number }
 
 /** A default layout from a folder: the name its index.md's `childLayout` gives, and that index.md's path. */
 export interface InheritedLayout { layout: string; from: string }
@@ -214,6 +222,8 @@ export async function readPages(pagesDir: string, opts: {
   tagPages?: boolean | SiteTermPages | undefined; categoryPages?: boolean | SiteTermPages | undefined;
   /** The skin's layouts, by name: tag and category pages are generated only when it is given (terms.ts). */
   layouts?: ReadonlySet<string> | undefined;
+  /** site.pages: markdown files outside the pages folder, each a page at its route. */
+  sources?: readonly SitePageSource[] | undefined;
 } = {}): Promise<PageModel> {
   const problems: string[] = [];
   // Fresh per reading: the generated pages set the terms' routes on them.
@@ -237,6 +247,37 @@ export async function readPages(pagesDir: string, opts: {
     if (text === null) continue;
     if (path === NOT_FOUND_FILE) { notFound = { route: PD_ROUTES.notFound, file, path, frontmatter: readFrontmatterStrict(text) }; continue; }
     files.set(route, { route, file, path, frontmatter: readFrontmatterStrict(text) });
+    bodies.set(route, text);
+  }
+
+  // Pages from files outside the folder (site.pages): each is the page at the path its route names in the folder, so
+  // the nav, folder rules and childLayout take it as that file. The entry is its frontmatter; the file has none.
+  for (const [i, src] of (opts.sources ?? []).entries()) {
+    const route = src.route;
+    const path = `${route.slice(1, -1)}.md`;
+    const entry = `site.pages[${i}] (${src.name})`;
+    const inFolder = relative(pagesDir, src.file);
+    if (inFolder !== "" && !inFolder.startsWith("..") && !isAbsolute(inFolder)) {
+      problems.push(`${entry}: the file is in the pages folder, so it is a page already: site.pages is for files outside it`);
+      continue;
+    }
+    const other = files.get(route);
+    if (other) { problems.push(`${other.path} and ${entry} are both the page at ${route}`); continue; }
+    const text = await readFile(src.file, "utf8").catch((e: NodeJS.ErrnoException) => {
+      if (e.code === "ENOENT" || e.code === "EISDIR" || e.code === "ENOTDIR") return null;
+      throw e;
+    });
+    if (text === null) { problems.push(`${entry}: there is no file ${src.file}`); continue; }
+    if (opensFrontmatter(text)) {
+      problems.push(`${entry}: the file starts with a frontmatter block (its first line is ---), and a page from site.pages takes its `
+        + `frontmatter from its entry: remove the block from the file, or move the file into the pages folder`);
+      continue;
+    }
+    const values = { title: src.title, ...(src.layout !== undefined ? { layout: src.layout } : {}) };
+    files.set(route, {
+      route, file: src.file, path, frontmatter: { values, maps: {}, errors: [], lines: {} },
+      source: { entry, ...(src.headingOffset !== undefined ? { headingOffset: src.headingOffset } : {}) },
+    });
     bodies.set(route, text);
   }
 

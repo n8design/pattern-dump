@@ -32,6 +32,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Added
 
+- **A markdown file outside the pages folder, such as a package's changelog, can be a page.** List it in
+  `site.pages` with its route and title; see
+  [Pages from files outside the pages folder](docs/guide/storefront.md#pages-from-files-outside-the-pages-folder).
 - **A listing's card can show fields beyond the entry, such as a logo and a link.** Each listed page gives them
   from its own front matter, as keys its layout declares; see [Collections](docs/guide/storefront.md#collections).
 - **`pd build` can write a documentation page for every curated component, and an overview.** Turn it on with

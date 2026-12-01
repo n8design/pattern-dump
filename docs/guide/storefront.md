@@ -260,6 +260,43 @@ index.md:22:21: <pd-components-note>.tone must be one of "tip", "warning" (got "
 
 `pd-` tags work on site pages. In a component's own documentation they are shown as text.
 
+### Pages from files outside the pages folder
+
+A markdown file that lives elsewhere, such as a package's `CHANGELOG.md`, can be a page of the site without a copy.
+`site.pages` lists each one with its route and title:
+
+```ts
+export default defineConfig({
+  site: {
+    pagesDir: "./pages",
+    outDir: "./.out/site",
+    pages: [
+      {
+        from: "../htwoo-core/CHANGELOG.md",
+        route: "/changelog/htwoo-core-cl/",
+        title: "hTWOo Core changelog",
+        headingOffset: 1,
+      },
+    ],
+  },
+});
+```
+
+The page counts as the file its route names in `pagesDir`, here `changelog/htwoo-core-cl.md`. So the navigation, a
+`page:` entry of a declared navigation, the folder's `index.md` (which it needs) and its `childLayout` treat it as
+that file. A real file at that place is the same page twice, and `pd build` stops.
+
+The entry is the page's front matter: `title`, and `layout` when it names one. The file itself has none, since it
+is usually someone else's file. One that starts with a front matter block is a problem.
+
+`headingOffset` moves every heading of the file down that many levels, from 1 to 5, before the anchors are set.
+With 1, `#` is an `<h2>` and `##` an `<h3>`, so the layout's title stays the page's one `<h1>`. A heading already at
+`<h6>` stays there. Without it, a changelog's `#` lines are more `<h1>`s, and `pd build` warns about them.
+
+The page's dates come from the git history of its file, in the repository that holds it, a submodule's included.
+That repository's history counts for the shallow-clone check too. `pd dev` watches the file and reloads the page
+when it changes. A change to `site.pages` itself needs a restart, as any config change but `site.globals` does.
+
 ---
 
 ## Frontmatter
@@ -610,6 +647,9 @@ it: a new commit is seen on restart. Two limits:
   (`fetch-depth: 0` with `actions/checkout`). `pd dev` notes it.
 - **A page moved into the pages folder from outside it** counts as created at the move: the history read
   is limited to the pages folder, so that move reads as an add.
+
+A page from a file outside the pages folder ([`site.pages`](#pages-from-files-outside-the-pages-folder)) has the
+history of that file, through its renames, from the repository that holds it.
 
 A date is a day, written `YYYY-MM-DD`. A date with a time, a date written email style (as feeds and Hugo write
 them) and a value with a `#` after it are each a problem that names the day to write. That day is the one written,

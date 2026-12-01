@@ -433,7 +433,7 @@ export async function startDevServer(
   // The storefront pages' dates from git: read once, the first time a page's layout asks for them.
   const pagesDir = cfg.storefront?.pagesDir;
   const dates = pagesDir
-    ? createGitDates(pagesDir, async () => [...(await sitePages())!.files.values()].map(f => f.path))
+    ? createGitDates(pagesDir, async () => [...(await sitePages())!.files.values()].map(f => f.source ? { path: f.path, file: f.file } : f.path))
     : undefined;
   // TEST ONLY: with PD_TEST_HOOKS=1, a live server serves POST /_pd/__test/settle (routes.ts), through the
   // watcher once it runs.

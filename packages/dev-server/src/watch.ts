@@ -231,7 +231,10 @@ const watchDirs = [
   ...watched.patterns, ...watched.styles.map(r => r.dir), ...watched.themes, ...watched.scripts,
   ...watched.data, ...watched.assets, ...watched.helpers.map(h => h.scope), ...(pagesDir ? [pagesDir] : []),
 ];
-const watcher   = chokidar.watch(watchDirs, { ignoreInitial: true, persistent: true });
+// The files of site.pages, outside the pages folder: watched one by one, each the page at its route. Not among
+// watchDirs (folders, where settle writes its barriers and new folders are rescanned).
+const sourcePages = new Map((cfg.storefront?.pages ?? []).map(p => [resolve(p.file), p.route]));
+const watcher   = chokidar.watch([...watchDirs, ...sourcePages.keys()], { ignoreInitial: true, persistent: true });
 
 // TEST ONLY, not a feature: settle, behind PD_TEST_HOOKS=1 (routes.ts serves it as POST /_pd/__test/settle;
 // documented in packages/dev-server/test/watch-harness.ts). It appends to `.__testOnly_barrier` in every
@@ -1151,7 +1154,7 @@ async function handleConfig(filePath: string): Promise<boolean> {
 // listing and in site.collections, so then every page reloads. A file or folder added or removed can change the nav (or the folder's problems), so every page
 // reloads. Dotfiles are not pages and change nothing. Checked first, with a folder boundary, because the
 // other handlers match on a path prefix.
-const inPages = (p: string): boolean => pagesDir !== null && within(pagesDir, p);
+const inPages = (p: string): boolean => pagesDir !== null && (within(pagesDir, p) || sourcePages.has(resolve(p)));
 
 /** What every page shows of the others: the nav, each page's route, title and layout, what a listing shows of it
  *  (its description or first paragraph, date, image, tags, categories, draft), each folder's listing, and each
@@ -1166,15 +1169,17 @@ async function pagesFingerprint(): Promise<string | null> {
 
 async function handlePages(filePath: string, event: "change" | "add" | "unlink" | "addDir" | "unlinkDir"): Promise<boolean> {
   if (!inPages(filePath)) return false;
-  const rel = relative(pagesDir!, filePath).split(sep).join("/");
-  if (rel.split("/").some(seg => seg.startsWith("."))) return true;
+  // A file of site.pages is the page at its route, wherever the file is.
+  const sourceRoute = sourcePages.get(resolve(filePath));
+  const rel = sourceRoute !== undefined ? shown(filePath) : relative(pagesDir!, filePath).split(sep).join("/");
+  if (sourceRoute === undefined && rel.split("/").some(seg => seg.startsWith("."))) return true;
   const before = pagesPrint;
   pagesPrint = await pagesFingerprint();
   // A page saved, added or removed can change what git status says of it (committed, changed, untracked).
   dates?.statusChanged();
   // The 404 page has no route of its own: it is shown at every address with no page, so any open page may be it.
-  const notFound = rel === NOT_FOUND_FILE;
-  const own = event === "change" && rel.endsWith(".md") && !notFound ? routeFor(rel) : null;
+  const notFound = sourceRoute === undefined && rel === NOT_FOUND_FILE;
+  const own = event === "change" && rel.endsWith(".md") && !notFound ? sourceRoute ?? routeFor(rel) : null;
   const route = own !== null && pagesPrint === before ? own : null;
   hmr.push({ type: "page-changed", route });
   const why = notFound ? " (the 404 page, shown at every address with no page)"

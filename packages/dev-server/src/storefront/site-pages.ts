@@ -25,7 +25,7 @@ export async function sitePagesRead(sf: Site, o: {
   const layouts = o.discoveryMap ? [...(await layoutIndex(o.discoveryMap)).names] : undefined;
   const pages = (): ReturnType<typeof readPages> => readPages(sf.pagesDir, {
       workbenchPath: sameHostWorkbenchPath(sf), drafts: o.live ? "show" : "leave-out", scheduled: o.live || o.scheduled === "show" ? "show" : "leave-out",
-      today: o.today, categories: sf.categories, tags: sf.tags, tagPages: sf.tagPages, categoryPages: sf.categoryPages,
+      today: o.today, categories: sf.categories, tags: sf.tags, tagPages: sf.tagPages, categoryPages: sf.categoryPages, sources: sf.pages,
       ...(layouts ? { layouts: new Set(layouts) } : {}),
     });
   return {

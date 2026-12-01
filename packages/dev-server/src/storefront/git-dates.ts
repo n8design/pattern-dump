@@ -23,9 +23,16 @@
 //    dates from a shallow clone (in CI, check out with fetch-depth: 0); `pd dev` notes it.
 //  - A page moved into the pages folder from outside it counts as created at the move: the log is limited
 //    to the pages folder, so a rename whose old name is outside it reads as an add.
+//
+// A page from a file outside the pages folder (site.pages) has the dates of that file: its own log, in the
+// repository that holds it (a submodule's, for a file in one), followed through its renames, with that
+// repository's shallow check:
+//
+//   git rev-parse --show-toplevel / --show-prefix (in the file's folder) / --verify HEAD / --is-shallow-repository
+//   git log --follow -M --name-status -z --format=%x01%aI -- <file>
 
 import { execFile } from "node:child_process";
-import { relative, sep } from "node:path";
+import { basename, dirname, relative, sep } from "node:path";
 
 export interface PageDates { created: string | null; modified: string | null }
 
@@ -115,8 +122,10 @@ export interface GitHistory {
   repoPath(path: string): string;
   /** The top level, where `status` runs. */
   top: string;
-  /** The pages folder, repository-relative ("." at the top). */
+  /** The pages folder, repository-relative ("." at the top); for one file's history, that file. */
   scope: string;
+  /** The history of one page's own file (site.pages), not of the pages folder: `none` is then that page's alone. */
+  single?: true;
 }
 
 /** The one log pass over `pagesDir`, for the pages at `paths` (relative to it, with forward slashes). */
@@ -135,6 +144,24 @@ export async function readHistory(pagesDir: string, paths: string[], git: RunGit
   // Repository-relative, as the log names them; the pages folder's own form, as every other path here.
   for (const [page, path] of oldest) oldest.set(page, prefix && path.startsWith(`${prefix}/`) ? path.slice(prefix.length + 1) : path);
   return { shallow, dates, oldest, repoPath, top, scope };
+}
+
+/** The history of the file of one page from outside the pages folder (site.pages), in the repository that holds
+ *  the file, its dates under `page` (the page's path, as createGitDates is asked for it). */
+export async function readFileHistory(file: string, page: string, git: RunGit = runGit): Promise<GitHistory> {
+  const dir = dirname(file);
+  const empty = (none: string): GitHistory => ({ none, shallow: false, dates: new Map(), oldest: new Map(), repoPath: p => p, top: dir, scope: ".", single: true });
+  let top: string, prefix: string;
+  try {
+    top = (await git(dir, ["rev-parse", "--show-toplevel"])).trim();
+    prefix = (await git(dir, ["rev-parse", "--show-prefix"])).trim();
+  } catch { return empty(`${page}: its file ${file} is not in a git repository`); }
+  try { await git(top, ["rev-parse", "--verify", "-q", "HEAD"]); } catch { return empty(`${page}: the repository of its file ${file} has no commits`); }
+  const shallow = (await git(top, ["rev-parse", "--is-shallow-repository"])).trim() === "true";
+  const repoFile = `${prefix}${basename(file)}`;
+  const log = await git(top, ["log", "--follow", "-M", "--name-status", "-z", "--format=%x01%aI", "--", repoFile]);
+  const dates = parseLog(log, new Map([[repoFile, page]]));
+  return { shallow, dates, oldest: new Map(), repoPath: () => repoFile, top, scope: repoFile, single: true };
 }
 
 /** Which pages git does not track, and which have changes not yet committed: the working tree now. */
@@ -158,7 +185,10 @@ export interface DatedPage {
 
 /** The dates of the page at `path`, and what to say about them. */
 export function datesOf(path: string, history: GitHistory, status: { untracked: Set<string>; changed: Set<string> }, mode: DatesMode): DatedPage {
-  if (history.none) return { dates: { created: null, modified: null }, notes: [`${history.none}: no page has dates`], problems: [], shallow: false };
+  if (history.none) {
+    return { dates: { created: null, modified: null }, notes: [history.single ? `${history.none}, so it has no dates` : `${history.none}: no page has dates`],
+      problems: [], shallow: false };
+  }
   const dates = history.dates.get(path) ?? { created: null, modified: null };
   const notes: string[] = [], problems: string[] = [];
   const repo = history.repoPath(path);
@@ -186,20 +216,41 @@ export interface GitDates {
   oldestOf?(path: string): Promise<string | null>;
 }
 
-export function createGitDates(pagesDir: string, listPages: () => Promise<string[]>, git: RunGit = runGit): GitDates {
-  let history: Promise<GitHistory> | null = null;
-  let status: Promise<{ untracked: Set<string>; changed: Set<string> }> | null = null;
-  const read = () => history ??= listPages().then(paths => readHistory(pagesDir, paths, git));
+/** A page createGitDates is told of: its path in the pages folder, or, for a page from site.pages, that path and the
+ *  file it is read from. */
+export type ListedPage = string | { path: string; file: string };
+
+export function createGitDates(pagesDir: string, listPages: () => Promise<ListedPage[]>, git: RunGit = runGit): GitDates {
+  type Status = { untracked: Set<string>; changed: Set<string> };
+  let read: Promise<{ folder: GitHistory; files: Map<string, string> }> | null = null;
+  /** The history of each site.pages file, by page path, read the first time that page asks. */
+  const fileHistories = new Map<string, Promise<GitHistory>>();
+  const statuses = new Map<GitHistory, Promise<Status>>();
+  const pages = () => read ??= listPages().then(async listed => {
+    const files = new Map(listed.flatMap(p => typeof p === "string" ? [] : [[p.path, p.file] as const]));
+    const paths = listed.flatMap(p => typeof p === "string" ? [p] : []);
+    return { folder: await readHistory(pagesDir, paths, git), files };
+  });
+  const historyOf = async (path: string): Promise<GitHistory> => {
+    const { folder, files } = await pages();
+    const file = files.get(path);
+    if (file === undefined) return folder;
+    let h = fileHistories.get(path);
+    if (!h) { h = readFileHistory(file, path, git); fileHistories.set(path, h); }
+    return h;
+  };
   return {
     async of(path: string, mode: DatesMode): Promise<DatedPage> {
-      const h = await read();
-      status ??= readStatus(h, git);
+      const h = await historyOf(path);
+      let status = statuses.get(h);
+      if (!status) { status = readStatus(h, git); statuses.set(h, status); }
       return datesOf(path, h, await status, mode);
     },
-    statusChanged(): void { status = null; },
+    statusChanged(): void { statuses.clear(); },
     async oldestOf(path: string): Promise<string | null> {
-      const h = await read();
-      return h.none || h.shallow ? null : h.oldest.get(path) ?? null;
+      const h = await historyOf(path);
+      // A page from site.pages has no first place in the pages folder.
+      return h.none || h.shallow || h.single ? null : h.oldest.get(path) ?? null;
     },
   };
 }

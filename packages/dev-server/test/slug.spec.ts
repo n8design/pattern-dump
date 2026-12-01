@@ -67,6 +67,16 @@ describe("renderDoc's heading pass", () => {
     expect((await frame("## A\n\n## A")).headings.map(h => h.anchor)).toEqual(["a", "a-1"]);
   });
 
+  it("moves every heading down by headingOffset first, capped at h6, and keeps the anchors unique", async () => {
+    const headings: PageHeading[] = [];
+    const html = await renderDoc("# 1.0\n\n## Fixes\n\n# 0.9\n\n## Fixes\n\n##### Five\n\n###### Six\n\n<h1>Raw</h1>\n", async () => "", new Map(),
+      { embed: "frame", problems: [], headings, headingOffset: 1 });
+    expect(headings.map(h => `h${h.level}#${h.anchor}`)).toEqual(["h2#10", "h3#fixes", "h2#09", "h3#fixes-1", "h6#five", "h6#six"]);
+    expect(html).toContain(`<h2 id="10">1.0</h2>`);
+    expect(html).toContain(`<h6 id="six">Six</h6>`);
+    expect(html).not.toMatch(/<h1 id=/);
+  });
+
   it("sets no ids in inline mode (the workbench's docs panel)", async () => {
     expect(await renderDoc("## Layouts\n\n### Größe", async () => "", new Map())).toBe(`<h2>Layouts</h2>\n<h3>Größe</h3>\n`);
   });

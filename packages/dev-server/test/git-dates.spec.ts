@@ -8,7 +8,7 @@ import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { save } from "../../../test-support/save.js";
-import { createGitDates, datesOf, parseLog, parseStatus, readHistory, readStatus, type RunGit } from "../src/storefront/git-dates.js";
+import { createGitDates, datesOf, parseLog, parseStatus, readFileHistory, readHistory, readStatus, type RunGit } from "../src/storefront/git-dates.js";
 
 // Recorded from `git log -M --name-status -z --format=%x01%aI -- pages`, newest first: a copy (git -C),
 // a rename with an edit (R095), a pure rename (R100), a modification, and the first commit adding two pages.
@@ -214,5 +214,60 @@ describe("createGitDates", () => {
     await dates.of("index.md", "dev");
     expect(calls.filter(c => c === "log")).toHaveLength(1);
     expect(calls.filter(c => c === "status")).toHaveLength(2);
+  });
+});
+
+describe("a page from a file outside the pages folder (site.pages)", () => {
+  let site = "", other = "", file = "";
+  beforeAll(async () => {
+    // The site's repository, and the changelog's own one beside it; the changelog renamed once.
+    site = join(tmp, "outside-site");
+    await put(join(site, "pages", "index.md"), body("index"));
+    sh(site, ["init", "-q", "-b", "main"]); sh(site, ["add", "-A"]); commit(site, "site", "2026-01-10T10:00:00+01:00");
+    other = join(tmp, "outside-core");
+    await put(join(other, "docs", "HISTORY.md"), body("changes"));
+    sh(other, ["init", "-q", "-b", "main"]); sh(other, ["add", "-A"]); commit(other, "one", "2025-03-04T10:00:00+01:00");
+    sh(other, ["mv", "docs/HISTORY.md", "docs/CHANGELOG.md"]); commit(other, "two", "2025-05-06T10:00:00+02:00");
+    file = join(other, "docs", "CHANGELOG.md");
+  });
+
+  it("has its file's dates, from that file's repository, through its renames", async () => {
+    const h = await readFileHistory(file, "changelog/core.md", git);
+    expect(datesOf("changelog/core.md", h, await readStatus(h, git), "build")).toEqual({
+      dates: { created: "2025-03-04T10:00:00+01:00", modified: "2025-05-06T10:00:00+02:00" }, notes: [], problems: [], shallow: false,
+    });
+  });
+
+  it("notes an uncommitted change to the file in pd build", async () => {
+    await put(file, body("changes") + "unsaved\n");
+    const h = await readFileHistory(file, "changelog/core.md", git);
+    expect(datesOf("changelog/core.md", h, await readStatus(h, git), "build").notes)
+      .toEqual(["changelog/core.md: has uncommitted changes; its dates are its last commit's"]);
+    sh(other, ["checkout", "-q", "--", "docs/CHANGELOG.md"]);
+  });
+
+  it("has no dates, said for it alone, when its file is in no repository", async () => {
+    const loose = join(tmp, "loose", "CHANGELOG.md");
+    await put(loose, "x\n");
+    const h = await readFileHistory(loose, "changelog/loose.md", git);
+    expect(datesOf("changelog/loose.md", h, await readStatus(h, git), "build").notes)
+      .toEqual([`changelog/loose.md: its file ${loose} is not in a git repository, so it has no dates`]);
+  });
+
+  it("is dated from its file by createGitDates, beside the folder's pages, with no first place in the folder", async () => {
+    const dates = createGitDates(join(site, "pages"), async () => ["index.md", { path: "changelog/core.md", file }], git);
+    expect((await dates.of("index.md", "build")).dates.created).toBe("2026-01-10T10:00:00+01:00");
+    expect((await dates.of("changelog/core.md", "build")).dates.created).toBe("2025-03-04T10:00:00+01:00");
+    expect(await dates.oldestOf!("index.md")).toBe("index.md");
+    expect(await dates.oldestOf!("changelog/core.md")).toBeNull();
+  });
+
+  it("is a problem in pd build when the file's own repository is a shallow clone", async () => {
+    const clone = join(tmp, "outside-shallow");
+    sh(tmp, ["clone", "-q", "--depth", "1", `file://${other}`, clone]);
+    const h = await readFileHistory(join(clone, "docs", "CHANGELOG.md"), "changelog/core.md", git);
+    expect(datesOf("changelog/core.md", h, await readStatus(h, git), "build").problems).toEqual([
+      "changelog/core.md: the repository is a shallow clone, so page.created would be wrong (the history stops at the clone's depth); "
+      + "build from the full history (in CI, check out with fetch-depth: 0)"]);
   });
 });
