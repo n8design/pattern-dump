@@ -19,6 +19,13 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-01: The workbench frame in dark
+
+- `_pd/main.css`: the frame follows the system's light or dark setting (every colour token is `light-dark()`, the
+  root is `color-scheme: light dark`); the previews keep `--pd-preview-scheme`. The new `--pd-border-control`
+  (control edges) and `--pd-link-hover` tokens, the light `--pd-border-active` raised to 3:1, the run button
+  restyled like the copy button, the dock facets muted by colour instead of opacity, `--pd-border-hover` removed.
+
 ## 2026-12-01: The style guide at the workbench root
 
 - `api/overview/index.json`: new. test-bench sets no `shell.start`, so the root shows the style guide's overview:
