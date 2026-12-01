@@ -124,8 +124,11 @@ export async function runBuild(
 ): Promise<void> {
   const config = await loadConfig(root, configPath);
   const outDir = resolve(root, options.out ?? config.build?.outDir ?? config.outDir ?? "dist");
+  // The config file is an input like the others: no output folder may hold it (StaticBuildOptions.configFile).
+  const configFile = configFileOf(root, configPath);
   const report = await buildStaticSite(config, root, {
     outDir,
+    ...(configFile !== undefined ? { configFile: resolve(configFile) } : {}),
     ...(options.base !== undefined ? { basePath: options.base } : {}),
     ...(options.audit !== undefined ? { audit: options.audit } : {}),
     ...(options.browser ? { browser: true } : {}),

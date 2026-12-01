@@ -1,7 +1,8 @@
 // pd build empties its output folders and puts the new build in their place, so neither may be, or hold, or sit
 // inside anything the build reads: every input the build stamps (patterns, styles, data, helpers, scripts, themes,
-// assets, the pages and the site's head file). A slip of the path (`--out src/_data`) must be refused before
-// anything is written, naming what it would have hit, and leave that input as it was.
+// assets, the pages, the site's head file and the config file). Nor may one be in a node_modules folder. A slip of
+// the path (`--out src/_data`) must be refused before anything is written, naming what it would have hit, and leave
+// that input as it was.
 // Each case runs on a copy of the storefront bench with a data folder, a helpers file and a head file added.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
@@ -94,6 +95,35 @@ describe("pd build — an output folder on an input", () => {
     await expect(build(root, join(root, "..", `wb-${n}`), cfg)).rejects.toThrow(
       `pd build: site.outDir ${join(root, "docs-out")} overlaps the file ./docs-out/CHANGELOG.md (site.pages) ${changelog}, which Pattern Dump reads: choose another folder`);
     expect(await readFile(changelog, "utf8")).toBe("# 1.0.0\n");
+    await inputsKept(root);
+  }, 120_000);
+
+  it("refuses an output folder that holds the config file, which --config can put outside the root (#204)", async () => {
+    const root = await benchCopy();
+    const conf = join(root, "..", `conf-${n}`);
+    const configFile = join(conf, "pd.config.ts");
+    await save(configFile, "export default {};\n");
+    await expect(buildStaticSite(config({ outDir: `../conf-${n}` }), root, { outDir: join(root, "..", `wb-${n}`), pdVersion: "0.0.0-test", configFile }))
+      .rejects.toThrow(`pd build: site.outDir ${conf} overlaps the config file ${configFile}, which Pattern Dump reads: choose another folder`);
+    await expect(buildStaticSite(config(), root, { outDir: conf, pdVersion: "0.0.0-test", configFile }))
+      .rejects.toThrow(`pd build: --out ${conf} overlaps the config file ${configFile}, which Pattern Dump reads: choose another folder`);
+    expect(await readFile(configFile, "utf8")).toBe("export default {};\n");
+    await inputsKept(root);
+  }, 120_000);
+
+  it("refuses an output folder in a node_modules folder, and leaves the installed packages as they were (#204)", async () => {
+    const root = await benchCopy();
+    const installed = join(root, "node_modules", "some-dep", "index.js");
+    await save(installed, "module.exports = 1;\n");
+    const message = (name: string, out: string) =>
+      `pd build: ${name} ${out} is in a node_modules folder, which holds installed packages: choose another folder, like ./dist`;
+    await expect(build(root, join(root, "..", `wb-${n}`), config({ outDir: "./node_modules" })))
+      .rejects.toThrow(message("site.outDir", join(root, "node_modules")));
+    await expect(build(root, join(root, "..", `wb-${n}`), config({ outDir: "./node_modules/.cache/site" })))
+      .rejects.toThrow(message("site.outDir", join(root, "node_modules", ".cache", "site")));
+    await expect(build(root, join(root, "node_modules")))
+      .rejects.toThrow(message("--out", join(root, "node_modules")));
+    expect(await readFile(installed, "utf8")).toBe("module.exports = 1;\n");
     await inputsKept(root);
   }, 120_000);
 

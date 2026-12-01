@@ -115,6 +115,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- **`pd build` no longer deletes the `--config` file or `node_modules` when an output folder holds them.** It now refuses
+  such a folder, for `--out` and `site.outDir` alike. See
+  [Troubleshooting](docs/guide/static-build.md#troubleshooting).
 - **A folder page loaded with a trailing slash shows the folder.** A static host serves `/atoms` as `/atoms/`, and the
   workbench said there was no folder `atoms/`.
 
