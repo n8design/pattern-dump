@@ -1,0 +1,63 @@
+import { fileURLToPath } from "node:url";
+import { compile } from "sass";
+import { describe, expect, it } from "vitest";
+
+// The frame's colour tokens as compiled: each one light-dark(<light>, <dark>). The dark pass left the light frame as
+// it was, apart from the control edges and focus/active outlines raised to 3:1 (docs/development/palette.md); these
+// tests hold the light values there, and keep a token from going back to a stub (the same value twice).
+
+const { css } = compile(fileURLToPath(new URL("./shell.scss", import.meta.url)));
+const root = css.match(/:root\s*\{([^}]*)\}/)![1]!.replace(/\/\*[\s\S]*?\*\//g, "");
+const tokens = new Map([...root.matchAll(/(--pd-[a-z-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
+
+/** The two arguments of a light-dark() value, split at its top-level comma. */
+function lightDark(value: string): [string, string] | null {
+  const m = value.match(/^light-dark\((.*)\)$/);
+  if (!m) return null;
+  let depth = 0;
+  for (let i = 0; i < m[1]!.length; i++) {
+    const c = m[1]![i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if (c === "," && depth === 0) return [m[1]!.slice(0, i).trim(), m[1]!.slice(i + 1).trim()];
+  }
+  return null;
+}
+
+describe("the frame's colour tokens", () => {
+  it("follow the system setting, and the previews keep their own scheme", () => {
+    expect(root).toMatch(/color-scheme:\s*light dark;/);
+    expect(tokens.get("--pd-preview-scheme")).toBe("light");
+  });
+
+  it("keep the light values the frame had before the dark pass", () => {
+    const light: Record<string, string> = {
+      "--pd-surface": "#F4F7FA",
+      "--pd-border-rest": "#D4DAE0",
+      "--pd-ink": "#3B4B59",
+      "--pd-link": "oklch(53% 0.14 255deg)",
+      "--pd-link-hover": "color-mix(in oklch, var(--pd-link), black 20%)",
+      "--pd-accent": "var(--pd-brand)",
+      "--pd-accent-ink": "white",
+      "--pd-warm-sand": "#E0CCC5",
+      // Raised to 3:1 in the dark pass (Stefan, 2026-12-01): the edges of controls and focus/active outlines.
+      "--pd-border-control": "oklch(64% 0.018 242.5deg)",
+      "--pd-border-active": "oklch(61% 0.018 242.5deg)",
+    };
+    for (const [name, value] of Object.entries(light)) expect(lightDark(tokens.get(name) ?? "")?.[0], name).toBe(value);
+    expect(tokens.get("--pd-brand")).toBe("#CD0B0B");
+    expect(tokens.get("--pd-warning")).toBe("oklch(72% 0.16 65deg)");
+    expect(tokens.get("--pd-ink-muted")).toBe("color-mix(in srgb, var(--pd-ink) 80%, transparent)");
+    expect(tokens.get("--pd-divider")).toBe("var(--pd-warm-sand)");
+  });
+
+  it("have a dark value of their own: none is a stub", () => {
+    const pairs = [...tokens].filter(([, v]) => v.startsWith("light-dark("));
+    expect(pairs.length).toBeGreaterThanOrEqual(10);
+    for (const [name, value] of pairs) {
+      const split = lightDark(value);
+      expect(split, name).not.toBeNull();
+      expect(split![1], name).not.toBe(split![0]);
+    }
+  });
+});

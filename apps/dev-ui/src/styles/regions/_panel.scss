@@ -48,6 +48,12 @@
   margin-top: 0.5rem;
   padding: 0.25rem 0.5rem;
 
+  // A docs page's live example (a `pattern` block) is the component's own HTML in this document: it takes the
+  // previews' scheme (--pd-preview-scheme, _root.scss), not the frame's, so its controls don't turn dark with it.
+  .doc-example {
+    color-scheme: var(--pd-preview-scheme);
+  }
+
   pre {
     margin: 0;
     white-space: pre-wrap;

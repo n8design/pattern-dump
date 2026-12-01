@@ -118,5 +118,6 @@ no colour.
 
 ## Themes and the workbench
 
-The theme picker changes only the preview inside the Stage. The Nav Rail, Inspector and Console keep
-their own look, and code in the Console follows your operating system's light or dark setting.
+The theme picker changes only the preview inside the Stage. The Nav Rail, Inspector, dock and Console keep their
+own look, and follow your operating system's light or dark setting. The preview doesn't: it shows the theme you
+picked, so in dark the Stage is dark around it.

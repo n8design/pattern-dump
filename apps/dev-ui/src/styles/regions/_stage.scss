@@ -32,10 +32,10 @@
 
   // appearance:none is the ONE mechanism that works in every browser (no @supports fork): it kills the
   // UA arrow AND the base-select default box, and makes the border styleable. Hairline outline in the
-  // shell's STRUCTURAL tone (--pd-border-rest cool-gray — same as the nav line / tab baseline; NOT the
+  // edge of a control (--pd-border-control, 3:1 on the surface; NOT the decorative --pd-border-rest or the
   // sand --pd-divider), square (--pd-region-radius: 0, the flat shell). Right padding clears the chevron.
   appearance: none;
-  border: thin solid var(--pd-border-rest);
+  border: thin solid var(--pd-border-control);
   border-radius: var(--pd-region-radius);
   padding: 0.1rem 1.5rem 0.1rem 0.4rem;
 }
@@ -141,10 +141,11 @@ figure.preview {
 
 // The preview document is intentionally transparent (zero shell-authored style in the srcdoc).
 // Canvas backdrop lives here on the ELEMENT — shell styles its own furniture, not the doc.
-// Shell :root { color-scheme: light } pins Canvas → white even on dark OS.
-// TODO: dark-mode pass — conditional the color-scheme pin and let Canvas track the OS.
+// The frame follows the system setting; the preview doesn't: it shows the design system's own themes, so the frame
+// element takes the previews' scheme (--pd-preview-scheme, _root.scss) and its Canvas stays that scheme's.
 // stylelint-disable-next-line selector-max-specificity -- #preview-frame is the shell's one styleable hook on the preview (an id by contract)
 #preview-frame {
+  color-scheme: var(--pd-preview-scheme);
   background: Canvas;
 }
 
@@ -256,6 +257,7 @@ figure.preview {
   padding-top: 0.5rem;
 
   iframe {
+    color-scheme: var(--pd-preview-scheme); // a tile is a preview: its scheme, not the frame's (_root.scss)
     // A centered component's tile fits its content's width and is centred (stage/content-width.ts).
     width: var(--vp-w, 100%);
     max-width: 100%;

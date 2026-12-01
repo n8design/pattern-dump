@@ -1,6 +1,6 @@
 # Pattern Dump: Design Palette (canonical source of truth)
 
-This file is the **single point of truth** for the shell's design-language colors.
+This file is the **single point of truth** for the shell's design-language colors, in light and dark.
 Every shell color anchor is defined here, with its hex, OKLCH, role, and basis. The token layer (`_root.scss` / `_palette.scss`) transcribes these; it
 does not invent values. If a color is not here, it is not a shell anchor.
 
@@ -24,17 +24,57 @@ is the rule, not a guideline.
 
 ---
 
+## Two schemes: the frame follows the system, the previews don't
+
+The workbench frame (Nav Rail, Inspector, dock, Console) follows the system setting: `:root` has
+`color-scheme: light dark`, and every colour token is `light-dark(<light>, <dark>)`. The previews don't: the Stage's
+preview frame, the gallery tiles, the full-page dialog's frame and the Docs tab's live examples take
+`--pd-preview-scheme` (`light`),
+because they show the design system's own themes. So in dark, the Stage is dark around a preview that keeps its own
+look (Stefan, 2026-12-01). A later colour-scheme switcher for previews changes only `--pd-preview-scheme`.
+
+Every ratio below is WCAG 2 contrast against `--pd-surface` of the same scheme, measured with alpha composited onto
+the ground, written as light / dark. Gates: 4.5:1 for text, 3:1 for control edges, focus/active outlines and status
+edges. Decorative separators carry no gate: they stay as quiet as the light hairlines were. The E2E spec
+`apps/dev-ui/e2e/dark-mode.spec.ts` checks the gated pairs as painted, in both schemes.
+
+| Token | Light | Dark | Ratio (light / dark) | Gate |
+| --- | --- | --- | --- | --- |
+| `--pd-surface` | `#F4F7FA` | `oklch(22% 0.012 248)` | ground | |
+| `--pd-ink` | `#3B4B59` | `oklch(89% 0.018 245)` | 8.36 / 12.47 | text |
+| `--pd-ink-muted` | ink at 80% | ink at 80% | 4.91 / 8.37 | text |
+| `--pd-link` | `oklch(53% 0.14 255)` | `oklch(76% 0.12 255)` | 4.95 / 8.06 | text |
+| `--pd-link-hover` (new) | link + black 20% | link + white 20% | 7.78 / 9.53 | text |
+| `--pd-accent` | `var(--pd-brand)` | `oklch(from var(--pd-brand) 66% c h)` | 5.35 / 5.03 | text |
+| `--pd-accent-ink` on the accent | `white` | `var(--pd-surface)` | 5.76 / 5.03 | text |
+| `--pd-warning` | `oklch(72% 0.16 65)` | the same | 2.39 / 6.72 | marks only, never text |
+| `--pd-border-control` (new) | `oklch(64% 0.018 242.5)` | `oklch(51% 0.012 245)` | 3.12 / 3.02 | control edge |
+| `--pd-border-active` | `oklch(61% 0.018 242.5)` | `oklch(60% 0.012 245)` | 3.51 / 4.39 | focus, active, drag |
+| `--pd-border-rest` | `#D4DAE0` | `oklch(31% 0.012 245)` | 1.31 / 1.32 | decorative |
+| `--pd-warm-sand` (`--pd-divider`) | `#E0CCC5` | `oklch(33.5% 0.025 40)` | 1.43 / 1.43 | decorative |
+| `--pd-ink-overlay` | ink at 80% | the same | white on it ≥ 5.15 | sits over a preview |
+
+**Which border token, where.** `--pd-border-rest` and `--pd-divider` are decorative: region edges, tab-strip
+baselines, section rules, guide-lines, and the edges of the chip, badge and tag labels. `--pd-border-control` is the
+edge of a control: the variant select, the dock's copy and "Run rendered checks" buttons, the CVD type buttons and
+the CVD slider's track (a disabled track falls back to `--pd-border-rest`). `--pd-border-active` is focus and active
+state: the Stage frame's focus outline, a region's `:focus-within` edge, the splitter drag bars and `--pd-mark`.
+The old `--pd-border-hover` had no use and is gone.
+
+The light values of `--pd-border-control` and `--pd-border-active` were raised to 3:1 in the dark pass (from
+`#D4DAE0` and `#9AA5AE`, 1.31:1 and 2.33:1); every other light value is as it was.
+
 ## Cool family: structure + text
 
 | Token                | Hex                                            | OKLCH (L C h)        | Role                   | Basis                                                                                                                                                                                                                                                                                                  |
 | -------------------- | ---------------------------------------------- | -------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `--pd-surface`       | `#F4F7FA`                                      | 97.5 · 0.005 · 247.9 | Plane / region fill    | Lightened from prior `#EEF1F4`, cool seam held (L raised, hue/chroma fixed)                                                                                                                                                                                                                            |
 | `--pd-ink`           | `#3B4B59`                                      | 40.5 · 0.031 · 245.1 | Primary text           | Slate Blue: the one sourced original anchor                                                                                                                                                                                                                                                            |
-| `--pd-ink-muted`     | `color-mix(in srgb, #3B4B59 80%, transparent)` | derived              | Secondary text         | Ink-derived; fades text not element, follows any dark-mode ink swap. **80%**: at 70% muted text on surface is 3.81:1 (fails AA-normal); 80% clears it (~4.9:1) while staying visibly secondary vs the 8.36:1 primary. Backdrop-dependent (it's alpha): valid while muted text sits on `--pd-surface`.  |
+| `--pd-ink-muted`     | `color-mix(in srgb, var(--pd-ink) 80%, transparent)` | derived              | Secondary text         | Ink-derived; fades text not element, follows any dark-mode ink swap. **80%**: at 70% muted text on surface is 3.81:1 (fails AA-normal); 80% clears it (~4.9:1) while staying visibly secondary vs the 8.36:1 primary. Backdrop-dependent (it's alpha): valid while muted text sits on `--pd-surface`.  |
 | `--pd-ink-overlay`   | `color-mix(in srgb, #3B4B59 80%, transparent)` | derived              | Scrim (fullpage close) | Ink-derived at 80%: must be dark enough to keep white glyph legible over **arbitrary** preview content. 80% clears AA over the worst case (white backdrop: 5.15:1). 55% fails (2.79:1). Precompute `rgba(59,75,89,.8)` only if `color-mix` lints.                                                      |
-| `--pd-border-rest`   | `#D4DAE0`                                      | ~86 · ~0.01 · ~245   | Region hairline, rest  | Existing cool ladder                                                                                                                                                                                                                                                                                   |
-| `--pd-border-hover`  | `#B7C0C8`                                      | ~78 · ~0.01 · ~245   | Region hairline, hover | Existing cool ladder                                                                                                                                                                                                                                                                                   |
-| `--pd-border-active` | `#9AA5AE`                                      | ~70 · ~0.01 · ~245   | Region hairline, drag  | Existing cool ladder                                                                                                                                                                                                                                                                                   |
+| `--pd-border-rest`   | `#D4DAE0`                                      | 88.6 · 0.011 · 247.9 | Decorative hairline    | Existing cool ladder                                                                                                                                                                                                                                                                                   |
+| `--pd-border-control`| `#838E96`                                      | 64 · 0.018 · 242.5   | Control edge           | The ladder's hue at 3:1 on the surface (3.12:1), added in the dark pass                                                                                                                                                                                                                                |
+| `--pd-border-active` | `#7A858D`                                      | 61 · 0.018 · 242.5   | Focus, active, drag    | Was `#9AA5AE` (2.33:1); raised to 3.51:1 in the dark pass, firmer than the control edge                                                                                                                                                                                                                |
 
 Cool = region boundaries + text. Never carries signal.
 
@@ -87,11 +127,15 @@ accent and its on-accent ink only:
 ```
 :root {
   --pd-brand: #CD0B0B;          /* house default; a brand theme sets this */
-  --pd-accent: var(--pd-brand);
-  --pd-accent-ink: white;       /* brand theme flips to a dark ink if its
+  --pd-accent: light-dark(var(--pd-brand), oklch(from var(--pd-brand) 66% c h));
+  --pd-accent-ink: light-dark(white, var(--pd-surface));
+                                /* brand theme flips to a dark ink if its
                                    brand color is light (e.g. a yellow brand) */
 }
 ```
+
+In dark, the accent is the brand at 66% OKLCH lightness, its chroma and hue kept, so a brand theme still sets one
+token for both schemes. The two requirements below hold in each scheme.
 
 Everything that means "active/selected/acquired" resolves through `--pd-accent`,
 so one override re-themes the shell. Two hard requirements for any brand override,
@@ -108,31 +152,11 @@ shipped silently. (Same verify-on-rendered-DOM gate as everything else.)
 
 ---
 
-## Token definitions: for `_root.scss` / a new `_palette.scss`
+## Token definitions
 
-`light-dark()` stub form, both slots identical (seed state; preserves the
-dark-mode seam, consistent with existing tokens). Dark-mode values deferred.
-
-```scss
-/* ── Cool family: structure + text ── */
---pd-surface: light-dark(#f4f7fa, #f4f7fa);
---pd-ink: light-dark(#3b4b59, #3b4b59);
---pd-ink-muted: light-dark(
-  color-mix(in srgb, #3b4b59 80%, transparent),
-  color-mix(in srgb, #3b4b59 80%, transparent)
-);
---pd-ink-overlay: light-dark(
-  color-mix(in srgb, #3b4b59 80%, transparent),
-  color-mix(in srgb, #3b4b59 80%, transparent)
-);
-/* border ladder unchanged: --pd-border-rest/hover/active */
-
-/* ── Warm family: signal + warm structure ── */
---pd-brand: #cd0b0b; /* theming swap point */
---pd-accent: light-dark(var(--pd-brand), var(--pd-brand));
---pd-accent-ink: light-dark(white, white);
---pd-warm-sand: light-dark(#e0ccc5, #e0ccc5);
-```
+`apps/dev-ui/src/styles/base/_root.scss` transcribes the table above; its comments carry the ratios.
+`apps/dev-ui/src/styles/root-tokens.spec.ts` holds the light values and fails on a token that has the same value
+in both schemes (a stub).
 
 ---
 
@@ -161,7 +185,7 @@ dark-mode seam, consistent with existing tokens). Dark-mode values deferred.
 - **Divider → warm-sand wiring** remains a FOUNDATION-B decision (blast radius:
   10 separators + 6 control borders; the token should feed the 10 separator lines
   only: control box-borders are a separate styling choice).
-- **Dark-mode values**: stubs only; deferred.
+- **Dark-mode values**: in place (2026-12-01), see "Two schemes" above.
 - **OKLCH ramp** (tonal ink step, ladder extension): deferred to the ramp pass.
 - **Exact accent value**: `#CD0B0B` is sampled from the Catalyst progression
   screen. If a binary-extracted value is pulled later it is a one-line swap of
