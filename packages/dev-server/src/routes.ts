@@ -129,8 +129,9 @@ function componentTitles(ctx: RouteContext, discoveryMap: DiscoveryMap): Promise
 const pagesCaches = new WeakMap<RouteContext, PagesCache>();
 
 /** The website's pages as this server serves them: pd dev shows drafts and scheduled pages; pd build leaves them out,
- *  as if their files weren't there. */
-async function readStorefrontPages(ctx: RouteContext, sf: NonNullable<RouteContext["cfg"]["storefront"]>, discoveryMap?: DiscoveryMap): ReturnType<typeof readPages> {
+ *  as if their files weren't there. Every reader in a server takes its pages from here (the routes, and index.ts
+ *  sitePages for the others), so they read one model with one set of options. */
+export async function readStorefrontPages(ctx: RouteContext, sf: NonNullable<RouteContext["cfg"]["storefront"]>, discoveryMap?: DiscoveryMap): ReturnType<typeof readPages> {
   const { key, read } = await sitePagesRead(sf, { live: ctx.live, today: ctx.today ?? todayOf(ctx.now()), ...(discoveryMap ? { discoveryMap } : {}),
     ...(ctx.scheduled ? { scheduled: ctx.scheduled } : {}),
     // The component pages: pd build writes them, pd dev serves none (storefront/kiosk/).

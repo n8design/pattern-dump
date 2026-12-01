@@ -258,6 +258,7 @@ describe("the watcher on the storefront bench", () => {
     ["a partial's stylesheet", b => b.edit("src/styles/partials/footer.scss", "\n.zz-char { color: red; }\n"), [["change", "src/styles/partials/footer.scss"]], [
       "{\"type\":\"css-link-swap\",\"componentId\":\"partials/footer\",\"href\":\"/_pd/components/partials/footer.css?v=<t>\",\"orderedHrefs\":[\"/_pd/components/components/callout.css?v=<t>\"]}",
     ]],
+    // Every page, the bench's tag and category pages too (the watcher reads the routes' page model).
     ["a base-layer file", b => b.edit("src/styles/site/tokens.scss", "\n:root { --wf-char: 1; }\n"), [["change", "src/styles/site/tokens.scss"]], [
       "{\"type\":\"content-swap\",\"componentId\":\"components/callout\"}",
       "{\"type\":\"page-changed\",\"route\":\"/\"}",
@@ -265,8 +266,15 @@ describe("the watcher on the storefront bench", () => {
       "{\"type\":\"page-changed\",\"route\":\"/articles/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/articles/harbour/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/articles/plain/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/categories/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/categories/design-systems/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/categories/guides/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/guides/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/guides/setup/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/tags/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/tags/design/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/tags/images/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/tags/layout/\"}",
     ]],
     ["a new base-layer file", b => b.create("src/styles/site/zz-char.scss", ".site { --wf-char2: 1; }\n"), [["add", "src/styles/site/zz-char.scss"]], [
       "{\"type\":\"content-swap\",\"componentId\":\"components/callout\"}",
@@ -275,8 +283,15 @@ describe("the watcher on the storefront bench", () => {
       "{\"type\":\"page-changed\",\"route\":\"/articles/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/articles/harbour/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/articles/plain/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/categories/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/categories/design-systems/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/categories/guides/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/guides/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/guides/setup/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/tags/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/tags/design/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/tags/images/\"}",
+      "{\"type\":\"page-changed\",\"route\":\"/tags/layout/\"}",
     ]],
     ["the component's data", b => b.edit("src/patterns/components/callout/callout.json", "\n"), [["change", "src/patterns/components/callout/callout.json"]], [
       "{\"type\":\"content-swap\",\"componentId\":\"components/callout\"}",

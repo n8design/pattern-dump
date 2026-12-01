@@ -55,6 +55,21 @@ describe("pd build — llms.txt", () => {
     expect(llms).toContain("- [About](https://bench.example.test/about/)");
   }, 60_000);
 
+  it("lists the pages as they are when the build starts, never a reading kept from an earlier build", async () => {
+    // pd build takes its page model from its own server (one page model), whose reading is kept for the whole build.
+    // A second build in the same process, after an edit, starts a server of its own and reads the edit.
+    const root = await benchCopy();
+    const out = join(root, "..", "wb-llms-twice");
+    await build(root, out);
+    expect(await readFile(join(root, ".out", "site", "llms.txt"), "utf8")).toContain("- [About](https://bench.example.test/about/)");
+    const about = join(root, "pages", "about.md");
+    await save(about, (await readFile(about, "utf8")).replace("title: About\n", "title: About the bench\n"));
+    await build(root, out);
+    const llms = await readFile(join(root, ".out", "site", "llms.txt"), "utf8");
+    expect(llms).toContain("- [About the bench](https://bench.example.test/about/)");
+    expect(llms).not.toContain("- [About](");
+  }, 60_000);
+
   it("writes no llms.txt with site.llms: false, or for a site with index: false", async () => {
     const root = await benchCopy();
     await build(root, join(root, "..", "wb-llms-off"), config({ llms: false }));
