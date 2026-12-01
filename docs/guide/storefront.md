@@ -488,7 +488,7 @@ some head content is the site's, not the skin's: an analytics script, a search e
 Handlebars file of the site's in the config:
 
 ```ts
-site: { …, head: "./head.hbs", site: { analyticsKey: "…" } },
+site: { …, head: "./head.hbs", globals: { analyticsKey: "…" } },
 ```
 
 ```hbs
@@ -761,12 +761,14 @@ children nest to any depth:
 
 ```ts
 site: {
-  navigations: {
-    footer: [
-      { page: "about.md" },                                   // labelled with the page's title
-      { href: "https://github.com/acme/ds", label: "Source" }, // https:, http:, mailto:, or a path from /
-      { label: "Guides", children: [{ page: "guides/setup.md" }, { page: "guides/index.md", label: "All guides" }] },
-    ],
+  globals: {
+    navigations: {
+      footer: [
+        { page: "about.md" },                                   // labelled with the page's title
+        { href: "https://github.com/acme/ds", label: "Source" }, // https:, http:, mailto:, or a path from /
+        { label: "Guides", children: [{ page: "guides/setup.md" }, { page: "guides/index.md", label: "All guides" }] },
+      ],
+    },
   },
 },
 ```
@@ -777,11 +779,13 @@ A page added to the folder then appears with no config change.
 
 ```ts
 site: {
-  navigations: {
-    footer: [
-      { page: "guides/index.md", children: [{ page: "guides/setup.md" }, { href: "/feed.xml", label: "Feed" }] },
-      { page: "how-to/index.md", label: "How To's", children: "folder" },
-    ],
+  globals: {
+    navigations: {
+      footer: [
+        { page: "guides/index.md", children: [{ page: "guides/setup.md" }, { href: "/feed.xml", label: "Feed" }] },
+        { page: "how-to/index.md", label: "How To's", children: "folder" },
+      ],
+    },
   },
 },
 ```
