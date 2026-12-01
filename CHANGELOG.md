@@ -15,6 +15,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Upgrading from 0.10.1
 
+- **The text below the front matter of `src/patterns/index.md` is now shown.** Without `shell.start`, the workbench
+  root shows it as the style guide's introduction, and `pd build` publishes it. Move notes not meant for readers out
+  of it.
 - **A script that waits for `[dev-server]` lines must wait for the new labels.** `Ready in` is now `[pd] Ready in`.
 - **`pd dev` no longer prints `Listening at`.** Its start line is now `<pd> pattern-dump <version> · <address>`; a
   script that reads the port from it should wait for `[pd] Ready in` and read the `<pd>` line.
