@@ -73,6 +73,9 @@ export interface StaticBuildOptions {
   /** Checks to leave out (SKIPPABLE_CHECKS in @pattern-dump/config). Default: config.build.skipChecks, else none.
    *  The report lists them (`skippedChecks`). */
   skipChecks?: readonly string[];
+  /** The config file the build's config was read from (`pd build --config`, else the root's). An input like the
+   *  others: no output folder may be, hold or sit inside it, and a save to it during the build stops the build. */
+  configFile?: string;
 }
 
 /** Not a test's watcher barrier (`.__testOnly_barrier`, which tests and the settle hook write into watched
@@ -226,9 +229,17 @@ async function buildOnce(
     ...(storefront?.mounts ?? []).map(m => ({ kind: `the mounted folder ${m.name} (site.mounts)`, path: m.from })),
     // A file of site.pages: a page's text, wherever the file is.
     ...(storefront?.pages ?? []).map(p => ({ kind: `the file ${p.name} (site.pages)`, path: p.file })),
+    // The config file: with --config it can be outside the root, in a folder nothing else here names.
+    ...(opts.configFile ? [{ kind: "the config file", path: resolve(opts.configFile) }] : []),
   ];
-  /** Refuses an output root that is, holds, or sits inside anything the build reads. */
+  /** Refuses an output root that is, holds, or sits inside anything the build reads, or that is in a node_modules
+   *  folder: emptied, it would take the installed packages with it. Inside the project, only the path below it
+   *  counts, so a project that is itself in a node_modules folder (a package built where it is installed) can
+   *  still build into ./dist; outside it, the whole path. */
   const clearOfInputs = (name: string, out: string): void => {
+    if ((inside(out, project) ? relative(project, out) : out).split(/[\\/]/).includes("node_modules")) {
+      throw new Error(`pd build: ${name} ${out} is in a node_modules folder, which holds installed packages: choose another folder, like ./dist`);
+    }
     for (const { kind, path } of reads) {
       if (inside(out, path) || inside(path, out)) {
         throw new Error(`pd build: ${name} ${out} overlaps ${kind} ${path}, which Pattern Dump reads: choose another folder`);

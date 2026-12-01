@@ -271,7 +271,8 @@ How a live URL maps to a file (for example `/api/component/atoms/button?variant=
 | Page loads without styling; `_pd/…` returns 404 | Built for a different base path than it is served from: rebuild with `--base` matching the address. On GitHub Pages, check that `.nojekyll` was published. |
 | A preview shows a second workbench inside it | The host rewrites missing files to `index.html` (a "single-page app" setting), so a component that failed to render gets the workbench page as its preview. Turn the rewrite off; every route already has its own page. |
 | The site shows old content | Rebuild. The site is a snapshot; nothing updates on its own. |
-| `pd build: --out … overlaps …` | The output folder would overwrite folders Pattern Dump reads. Choose a separate folder such as `dist`. |
+| `pd build: --out … overlaps …` | The output folder would overwrite files Pattern Dump reads: its folders, or the config file, which `--config` can put outside the root. Choose a separate folder such as `dist`. The same holds for `site.outDir`. |
+| `pd build: --out … is in a node_modules folder` | Emptying the output folder would remove installed packages. Choose a folder outside every `node_modules`, such as `dist`. The same holds for `site.outDir`. |
 | `pd build: site.workbenchUrl is /workbench/, so the workbench must be built for /workbench/` | The workbench is linked at that path on the site's host. Set `build.basePath` (or `--base`) to the same path. |
 | `[pd] Error: unknown command "build"` | The installed Pattern Dump predates `pd build`: update the `pattern-dump` dependency. |
 | Build is slow on a large design system | Most time goes into per-component checks. `--no-audit` skips the corpus audit; the rest scales with the number of components and variants (about 20 s for hTWOo's 261 components). |
