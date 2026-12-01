@@ -122,7 +122,8 @@ for (const [pkg, target] of [["config", "config"], ["contracts", "contracts"]]) 
 // The entry declares as values only what dist/index.js exports at runtime (esbuild's metafile lists them), and every
 // other name as a type: `export *` would also offer the config package's own functions and constants, which
 // type-check in a project and are missing at runtime. verify-install.mjs checks the installed pair.
-const entry = Object.entries(result.metafile.outputs).find(([file]) => file.endsWith("/index.js"))[1];
+const entry = Object.values(result.metafile.outputs).find(o => o.entryPoint?.endsWith("packages/cli/src/lib.ts"));
+if (!entry) throw new Error("pack: the bundle has no output for the library entry (packages/cli/src/lib.ts)");
 const runtimeExports = [...entry.exports].sort();
 await writeFile(join(dist, "index.d.ts"),
   `export { ${runtimeExports.join(", ")} } from "./types/config/index.js";\n` +

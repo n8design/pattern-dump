@@ -148,9 +148,8 @@ function renderAuditText(r: AuditRollup): string {
   return lines.join("\n");
 }
 
-/** JSON renderer — the rollup itself (the CI-consumable report shape). Distinct from the raw
- *  bipartite graph JSON, which is persisted separately and reachable via its printed path. */
-/** The rollup as JSON, with its version first, so a reader can tell a shape it doesn't know (AUDIT_JSON_VERSION). */
+/** JSON renderer: the rollup with its version first, so a reader can tell a shape it doesn't know (AUDIT_JSON_VERSION).
+ *  Distinct from the raw bipartite graph JSON, which is persisted separately and reachable via its printed path. */
 function renderAuditJson(r: AuditRollup): string {
   return JSON.stringify({ version: AUDIT_JSON_VERSION, ...r } satisfies AuditJson, null, 2);
 }
