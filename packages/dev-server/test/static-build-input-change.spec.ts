@@ -97,6 +97,20 @@ describe("pd build: a file changed while it runs", () => {
     expect(await exists(join(root, ".out", "site"))).toBe(false);
   }, 120_000);
 
+  it("stops for a file of site.pages, outside the pages folder, saved while it runs", async () => {
+    const root = await benchCopy();
+    const changelog = join(root, "CHANGELOG.md");
+    await save(changelog, "# 1.0.0\n\nFirst.\n");
+    const withPages = validateConfig({ ...benchConfig, site: { ...benchConfig.site!, pages: [{ from: "./CHANGELOG.md", route: "/core-changelog/", title: "Changelog", headingOffset: 1 }] } }, "test");
+    const out = join(root, ".out", "workbench");
+    const result = buildStaticSite(withPages, root, {
+      outDir: out, pdVersion: "0.0.0-test", now: NOW,
+      loadPagefind: async () => { await save(changelog, "# 1.0.1\n\n# 1.0.0\n\nFirst.\n"); return undefined; },
+    });
+    await expect(result).rejects.toThrow(/^pd build: the project changed while it was being built, so nothing was written\. Run pd build again once the files are saved:\n  - CHANGELOG\.md \(changed\)$/);
+    expect(await exists(out)).toBe(false);
+  }, 120_000);
+
   it("names an added component file and a removed page", async () => {
     const { result } = await buildWith(async r => {
       await save(join(r, "src", "patterns", "components", "zz-added.hbs"), "<p>Added</p>\n");

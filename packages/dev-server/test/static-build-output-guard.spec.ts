@@ -86,6 +86,17 @@ describe("pd build — an output folder on an input", () => {
     ["the site's head file", "./head.hbs", root => join(root, "head.hbs")],
   ];
 
+  it("refuses site.outDir on the folder of a file of site.pages, and leaves the file as it was", async () => {
+    const root = await benchCopy();
+    const changelog = join(root, "docs-out", "CHANGELOG.md");
+    await save(changelog, "# 1.0.0\n");
+    const cfg = config({ outDir: "./docs-out", pages: [{ from: "./docs-out/CHANGELOG.md", route: "/core-changelog/", title: "Changelog", headingOffset: 1 }] });
+    await expect(build(root, join(root, "..", `wb-${n}`), cfg)).rejects.toThrow(
+      `pd build: site.outDir ${join(root, "docs-out")} overlaps the file ./docs-out/CHANGELOG.md (site.pages) ${changelog}, which Pattern Dump reads: choose another folder`);
+    expect(await readFile(changelog, "utf8")).toBe("# 1.0.0\n");
+    await inputsKept(root);
+  }, 120_000);
+
   for (const [kind, outDir, path] of siteCases) {
     it(`refuses site.outDir on ${kind}, and leaves it as it was`, async () => {
       const root = await benchCopy();

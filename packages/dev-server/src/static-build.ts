@@ -224,6 +224,8 @@ async function buildOnce(
     ...(storefront?.socialImages ? [{ kind: "the social images folder", path: socialDir(storefront.pagesDir) }] : []),
     // A mount's folder (site.mounts): copied, never read for content, but a file saved during the build stops it all the same.
     ...(storefront?.mounts ?? []).map(m => ({ kind: `the mounted folder ${m.name} (site.mounts)`, path: m.from })),
+    // A file of site.pages: a page's text, wherever the file is.
+    ...(storefront?.pages ?? []).map(p => ({ kind: `the file ${p.name} (site.pages)`, path: p.file })),
   ];
   /** Refuses an output root that is, holds, or sits inside anything the build reads. */
   const clearOfInputs = (name: string, out: string): void => {
