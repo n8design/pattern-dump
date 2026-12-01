@@ -20,7 +20,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { appendFile, readdir } from "node:fs/promises";
-import { basename, extname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import chokidar, { type FSWatcher } from "chokidar";
 import { componentCssUrl, type DiscoveryResult, type HmrMessage } from "@pattern-dump/contracts";
 import { compileSassFile } from "@pattern-dump/build";
@@ -231,11 +231,12 @@ const watchDirs = [
   ...watched.patterns, ...watched.styles.map(r => r.dir), ...watched.themes, ...watched.scripts,
   ...watched.data, ...watched.assets, ...watched.helpers.map(h => h.scope), ...(pagesDir ? [pagesDir] : []),
 ];
-// The files of site.pages, outside the pages folder: watched one by one, each the page at its routes (one file can be
-// listed at more than one). Not among watchDirs (folders, where settle writes its barriers and new folders are rescanned).
+// The files of site.pages, outside the pages folder, each the page at its routes (one file can be listed at more
+// than one). Not among watchDirs (folders, where settle writes its barriers and new folders are rescanned): they have
+// a watcher of their own, below.
 const sourcePages = new Map<string, string[]>();
 for (const p of cfg.storefront?.pages ?? []) sourcePages.set(resolve(p.file), [...(sourcePages.get(resolve(p.file)) ?? []), p.route]);
-const watcher   = chokidar.watch([...watchDirs, ...sourcePages.keys()], { ignoreInitial: true, persistent: true });
+const watcher   = chokidar.watch(watchDirs, { ignoreInitial: true, persistent: true });
 
 // TEST ONLY, not a feature: settle, behind PD_TEST_HOOKS=1 (routes.ts serves it as POST /_pd/__test/settle;
 // documented in packages/dev-server/test/watch-harness.ts). It appends to `.__testOnly_barrier` in every
@@ -283,11 +284,33 @@ async function settle(): Promise<void> {
 const configWatcher = configFile
   ? chokidar.watch(configFile.path, { ignoreInitial: true, persistent: true, useFsEvents: false })
   : null;
+// The files of site.pages, by a watcher of their own that watches each file's folder, not the file: chokidar 3
+// watches a single file by its inode, which a save by rename (an editor's atomic save) replaces, and two of its
+// watchers of one file in a process (two servers) then both stop seeing it after the first such save. Only the
+// folder's own entries (depth 0), and of them only the site.pages files. Without fsevents, as for the config file:
+// its stream would carry every write under the folder, a whole repository's.
+const sourceFolders = new Set([...sourcePages.keys()].map(f => dirname(f)));
+const sourceWatcher = sourcePages.size
+  ? chokidar.watch([...sourceFolders], {
+    ignoreInitial: true, persistent: true, useFsEvents: false, depth: 0,
+    ignored: (p: string) => !sourceFolders.has(resolve(p)) && !sourcePages.has(resolve(p)),
+  })
+  : null;
 // Listened for at once: its ready can come before the main watcher's.
-const configReady = configWatcher ? new Promise<void>(resolve => configWatcher.once("ready", () => resolve())) : Promise.resolve();
+const configReady = Promise.all([configWatcher, sourceWatcher].map(w => w
+  ? new Promise<void>(resolve => w.once("ready", () => resolve())) : Promise.resolve()));
 // The config file's events, through the dispatchers of `on` below (handleConfig is first in change and add).
 configWatcher?.on("change", path => dispatchers.change?.(path));
 configWatcher?.on("add", path => dispatchers.add?.(path));
+// A site.pages file's events, through the same dispatchers (handlePages is first after handleConfig).
+sourceWatcher?.on("change", path => dispatchers.change?.(path));
+sourceWatcher?.on("add", path => dispatchers.add?.(path));
+sourceWatcher?.on("unlink", path => dispatchers.unlink?.(path));
+sourceWatcher?.on("error", (e: unknown) => {
+  const message = describeWatchError(e);
+  hmr.push({ type: "error", scope: "build", message });
+  say("reload", message, "error");
+});
 configWatcher?.on("error", (e: unknown) => {
   const message = describeWatchError(e);
   hmr.push({ type: "error", scope: "build", message });
@@ -760,6 +783,7 @@ const close = async (): Promise<void> => {
   lastHandled.clear();
   await watcher.close();
   await configWatcher?.close();
+  await sourceWatcher?.close();
 };
 
 // Single source of truth for link-set membership: a component is linkable iff it has
