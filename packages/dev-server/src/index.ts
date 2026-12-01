@@ -204,6 +204,10 @@ export interface DevServer {
   schemaProblems(): Promise<string[]>;
   /** For pd build, not part of the HTTP contract: every symbol image, what can't be used, and what to say about it. */
   symbols(): Promise<SymbolReport>;
+  /** For pd build, not part of the HTTP contract: the site's pages as this server reads them, the model its routes
+   *  serve (routes.ts readStorefrontPages); null without a site. pd build's server reads the pages folder once
+   *  (`pagesOnce`), so this is the very model the build crawled. */
+  pages(): Promise<PageModel | null>;
   /** For pd build and pd social, not part of the HTTP contract: each site page's social image, by route, as its head
    *  last worked it out (social-images.ts). A page gets one in here when it is served. */
   socialCards(): SocialCard[];
@@ -524,6 +528,7 @@ export async function startDevServer(
       return { stylesheets: [...state.perComponentCss.values(), state.baseCss, ...state.themeCss.values()], templates };
     },
     symbols: () => symbols.report(),
+    pages: sitePages,
     socialCards: () => [...routeCtx.socialCards.values()],
     async schemaProblems() {
       return unreadableSchemas((await currentDiscovery(state, patternRoots)).discoveryMap, displayPath);

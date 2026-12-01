@@ -28,7 +28,7 @@ import { socialDir } from "./storefront/social-images.js";
 import { loadPatternPackages } from "./packages.js";
 import { resolveServerConfig, shadowedAssetRoots } from "./server-config.js";
 import { createSnapshotWriter } from "./snapshot-writer.js";
-import { readPages, todayOf, type ScheduledPage } from "./storefront/pages.js";
+import { todayOf, type PageModel, type ScheduledPage } from "./storefront/pages.js";
 import { isPageImageUrl } from "./storefront/page-images.js";
 import { crawlStorefront, hostTransport } from "./storefront/crawl.js";
 import { discoverThemeFiles } from "./themes.js";
@@ -423,7 +423,7 @@ async function buildOnce(
     // workbench to a component and variant the workbench snapshot has. Other hosts are listed in the notes.
     let linkSummary: StaticBuildReport["links"];
     let classSummary: StaticBuildReport["classes"];
-    let pageModel: Awaited<ReturnType<typeof readPages>> | undefined;
+    let pageModel: PageModel | undefined;
     let a11ySummary: StaticBuildReport["accessibility"];
     let imageSummary: StaticBuildReport["images"];
     const externalNotes: string[] = [];
@@ -467,9 +467,10 @@ async function buildOnce(
       // The style checks, also before anything is written (class-check.ts, property-check.ts): every class a site page
       // carries is defined by the style guide (a warning unless storefront.checks.classes says otherwise), and every
       // var() the skin's own styles read without a fallback has a definition somewhere (an error).
-      pageModel = await readPages(storefront.pagesDir, {
-        drafts: "leave-out", scheduled: "leave-out", today, categories: storefront.categories, tags: storefront.tags,
-      });
+      // The pages as the server read them for the crawl (one page model: routes.ts readStorefrontPages), never a reading
+      // of the build's own. The server is this build's, started above, so its reading is no older than the build, and
+      // the pages folder is one of the inputs assertUnchanged stamps: a change while the build runs stops it.
+      pageModel = (await server.pages())!;
       const guide = await server.styleGuide();
       const stylesheets = [...guide.stylesheets, ...sfCrawl.stylesheets.values()];
       const fail = async (what: string, lines: string[]): Promise<never> => {
