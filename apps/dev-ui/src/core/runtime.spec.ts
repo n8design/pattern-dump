@@ -17,6 +17,9 @@ describe("runtime — live", () => {
     expect(r.resourceUrl("/api/component/atoms/button?variant=ghost")).toBe("/api/component/atoms/button?variant=ghost");
     expect(r.routeHref("/atoms/button")).toBe("/atoms/button");
     expect(r.routeFromPathname("/atoms/button")).toBe("/atoms/button");
+    // A folder loaded with a trailing slash is the same route.
+    expect(r.routeFromPathname("/atoms/")).toBe("/atoms");
+    expect(r.routeFromPathname("/")).toBe("/");
   });
 });
 
@@ -44,5 +47,8 @@ describe("runtime — static under a subpath", () => {
     expect(r.routeHref("/")).toBe("/docs/htwoo/");
     expect(r.routeFromPathname("/docs/htwoo/atoms/button")).toBe("/atoms/button");
     expect(r.routeFromPathname("/docs/htwoo/")).toBe("/");
+    // A static host serves a folder route as its folder: /docs/htwoo/atoms/ is the route /atoms.
+    expect(r.routeFromPathname("/docs/htwoo/atoms/")).toBe("/atoms");
+    expect(r.routeFromPathname("/docs/htwoo/atoms/button/")).toBe("/atoms/button");
   });
 });
