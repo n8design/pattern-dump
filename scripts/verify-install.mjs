@@ -154,6 +154,7 @@ if (failures.length === 0) {
     const report = JSON.parse(json);
     // Every component the starter has, whatever their number (a new starter component must not break this): 0 defects.
     check(report.totals.defects === 0 && report.totals.components > 0, `pd audit: ${report.totals.components} components, 0 defects`, report.headline);
+    check(report.version === 1, "pd audit --format json says its version, 1", `version: ${report.version}`);
   } catch (e) {
     check(false, "pd audit --format json parses through a pipe", String(e).slice(0, 500));
   }

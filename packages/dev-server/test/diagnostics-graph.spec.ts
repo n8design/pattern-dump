@@ -5,6 +5,7 @@ import { readFile, cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 
 import { startDevServer, formatAuditReport, formatAudit, buildAuditRollup, AUDIT_SCOPE } from "@pattern-dump/dev-server";
+import { AUDIT_JSON_VERSION } from "@pattern-dump/contracts";
 import type { DiagnosticsGraph } from "@pattern-dump/contracts";
 import { defineConfig } from "@pattern-dump/config";
 import { save } from "../../../test-support/save.js";
@@ -225,6 +226,10 @@ describe("pd audit — report formats (--format md|text|json)", () => {
   it("json: CI-consumable rollup — pure JSON, scope + headline travel WITH the count", () => {
     const json = formatAudit(FIXTURE, "json");
     const parsed = JSON.parse(json); // must parse — no human meta mixed into the report string
+    // The version comes first, so a reader can tell a shape it doesn't know before reading the rest.
+    expect(parsed.version).toBe(AUDIT_JSON_VERSION);
+    expect(AUDIT_JSON_VERSION).toBe(1);
+    expect(Object.keys(parsed)[0]).toBe("version");
     // the caveat rides alongside the number: a CI consumer never reads a bare count
     expect(parsed.headline).toBe("2 machine-detectable static defects across 1 of 2 components, 50% clean of static machine-detectable defects.");
     expect(parsed.scope).toEqual(AUDIT_SCOPE);
@@ -250,7 +255,7 @@ describe("pd audit — report formats (--format md|text|json)", () => {
     expect(r.totals.defects).toBe(2);
     expect(r.rulesByBlast).toHaveLength(2);
     expect(r.perComponent).toHaveLength(2);
-    // md/text/json all render from this one object
-    expect(formatAudit(FIXTURE, "json")).toBe(JSON.stringify(r, null, 2));
+    // md/text/json all render from this one object; json adds only its version
+    expect(formatAudit(FIXTURE, "json")).toBe(JSON.stringify({ version: AUDIT_JSON_VERSION, ...r }, null, 2));
   });
 });

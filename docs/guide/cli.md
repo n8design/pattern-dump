@@ -158,6 +158,9 @@ to standard error, so it can be piped:
 npx pd audit --format json | jq '.totals'
 ```
 
+The JSON report starts with `version`, now `1`. It goes up only when a field is removed or renamed, or changes its
+meaning; a new field leaves it as it is, so a reader skips fields it doesn't know.
+
 Results are cached per component and reused when nothing changed, or when nothing a component includes
 changed.
 

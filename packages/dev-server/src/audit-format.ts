@@ -6,8 +6,8 @@
 // No I/O, no server state. `formatAudit` and `AuditFormat` are part of the package's public
 // contract (packages/core imports both), so index.ts re-exports them.
 
-import { buildAuditRollup } from "@pattern-dump/contracts";
-import type { AuditRollup, AuditScope, AuditStyle, DiagnosticsGraph } from "@pattern-dump/contracts";
+import { AUDIT_JSON_VERSION, buildAuditRollup } from "@pattern-dump/contracts";
+import type { AuditJson, AuditRollup, AuditScope, AuditStyle, DiagnosticsGraph } from "@pattern-dump/contracts";
 
 /** The `pd audit` output formats. The renderers below serialize the shared `AuditRollup`
  *  (now defined in `@pattern-dump/contracts`, so the workbench facet renders from the same builder). */
@@ -150,8 +150,9 @@ function renderAuditText(r: AuditRollup): string {
 
 /** JSON renderer — the rollup itself (the CI-consumable report shape). Distinct from the raw
  *  bipartite graph JSON, which is persisted separately and reachable via its printed path. */
+/** The rollup as JSON, with its version first, so a reader can tell a shape it doesn't know (AUDIT_JSON_VERSION). */
 function renderAuditJson(r: AuditRollup): string {
-  return JSON.stringify(r, null, 2);
+  return JSON.stringify({ version: AUDIT_JSON_VERSION, ...r } satisfies AuditJson, null, 2);
 }
 
 /** Serialize the audit report in the requested format. `md`/`text`/`json` all render one rollup. */

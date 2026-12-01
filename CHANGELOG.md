@@ -79,6 +79,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **Without `shell.start`, the workbench root shows the whole style guide.** The text of `src/patterns/index.md`
   comes first, then each top-level folder with its `index.md` text and a link to its folder page; see
   [Folders](docs/guide/authoring.md#folders-indexmd).
+- **`pd audit --format json` starts with `version`, now `1`.** It goes up only when a field is removed, renamed or
+  changes its meaning; see [`pd audit`](docs/guide/cli.md#pd-audit).
 
 ### Changed
 
