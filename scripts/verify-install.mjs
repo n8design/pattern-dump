@@ -31,6 +31,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createContext, runInContext } from "node:vm";
 import WebSocket from "ws";
+import { publishedValues } from "./published-values.mjs";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const { values } = parseArgs({ options: { keep: { type: "boolean" }, project: { type: "string" } } });
@@ -68,6 +69,15 @@ if (!project) {
 
 const pd = join(project, "node_modules/.bin/pd");
 check(existsSync(pd), "pd is installed in the project");
+
+// The types offer as values only what the runtime exports: a name that type-checks must also import.
+try {
+  const { declared, runtime } = await publishedValues(project);
+  check(JSON.stringify(declared) === JSON.stringify(runtime), "the types declare as values exactly what pattern-dump exports",
+    `declared: ${declared.join(", ")}; runtime: ${runtime.join(", ")}`);
+} catch (e) {
+  check(false, "the types declare as values exactly what pattern-dump exports", String(e).slice(0, 500));
+}
 
 // sharp, as the project installed it: the exact version Pattern Dump pins, with a binary for this platform. An
 // image in the project's assets is asked for as a variant below, which only works if sharp loads here.
