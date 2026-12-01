@@ -55,6 +55,18 @@ describe("the pages cache of pd dev", () => {
     expect(c.readings).toBe(3);
   });
 
+  it("reads again when a file of site.pages, outside the folder, changes", async () => {
+    const source = join(tmp, "CHANGELOG.md");
+    await save(source, "# 1.0.0\n");
+    const cache = createPagesCache(pages, false, [source]);
+    const c = counting();
+    const first = await cache.get("a", c.read);
+    expect(await cache.get("a", c.read)).toBe(first);
+    await save(source, "# 1.0.1\n\n# 1.0.0\n");
+    await cache.get("a", c.read);
+    expect(c.readings).toBe(2);
+  });
+
   it("reads again for other options", async () => {
     const cache = createPagesCache(pages, false);
     const c = counting();

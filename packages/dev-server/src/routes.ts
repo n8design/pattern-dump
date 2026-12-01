@@ -137,9 +137,10 @@ export async function readStorefrontPages(ctx: RouteContext, sf: NonNullable<Rou
     // The component pages: pd build writes them, pd dev serves none (storefront/kiosk/).
     ...(discoveryMap && !ctx.live ? { kiosk: { patternDirs: ctx.cfg.patternDirs,
       tree: () => buildComponentTree(ctx.cfg.patternDirs, ctx.cfg.overviewsEnabled, discoveryMap) } } : {}) });
-  // Not read again for every request (pages-cache.ts): once in pd build, and in pd dev until the folder changes.
+  // Not read again for every request (pages-cache.ts): once in pd build, and in pd dev until the folder, or a file of
+  // site.pages, changes.
   let cache = pagesCaches.get(ctx);
-  if (!cache) { cache = createPagesCache(sf.pagesDir, ctx.pagesOnce === true); pagesCaches.set(ctx, cache); }
+  if (!cache) { cache = createPagesCache(sf.pagesDir, ctx.pagesOnce === true, sf.pages.map(p => p.file)); pagesCaches.set(ctx, cache); }
   return cache.get(key, read);
 }
 

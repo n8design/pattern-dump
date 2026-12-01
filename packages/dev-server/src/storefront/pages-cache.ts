@@ -5,6 +5,7 @@
 //  - pd dev, and any other server: the model is kept only while the pages folder is as it was when the model was
 //    read. Before each use the folder is listed and every file's size and time stamps are compared (no file is
 //    read), so a new, changed, renamed or deleted page is seen by the next request, with or without the watcher.
+//    The files of site.pages, outside the folder, are compared the same way.
 //
 // `options` names everything else the reading depends on (the day, the skin's layouts): another value is another
 // reading. One model is held at a time. Callers share it, so it is frozen, all the way down: code that changes it
@@ -19,18 +20,22 @@ export interface PagesCache {
   get(options: string, read: () => Promise<PageModel>): Promise<PageModel>;
 }
 
-/** What the pages folder holds now: every entry under it by its path, each file with its size and time stamps.
- *  A link is followed, as reading the page follows it. */
-export async function pagesFingerprint(pagesDir: string): Promise<string> {
+/** A file by its path, size and time stamps; "gone" when there is none. A link is followed, as reading it follows it. */
+async function fileLine(path: string): Promise<string> {
+  const s = await stat(path).catch(() => null);
+  return s ? `${path}\0${s.size}\0${s.mtimeMs}\0${s.ctimeMs}` : `${path}\0gone`;
+}
+
+/** What the pages folder holds now: every entry under it by its path, each file with its size and time stamps; then
+ *  each file of `sources` (site.pages, absolute) the same way. */
+export async function pagesFingerprint(pagesDir: string, sources: readonly string[] = []): Promise<string> {
   const entries = await readdir(pagesDir, { recursive: true, withFileTypes: true }).catch(() => null);
   if (entries === null) return "no folder";
   const lines = await Promise.all(entries.map(async e => {
     const path = join(e.parentPath, e.name);
-    if (e.isDirectory()) return `${path}/`;
-    const s = await stat(path).catch(() => null);
-    return s ? `${path}\0${s.size}\0${s.mtimeMs}\0${s.ctimeMs}` : `${path}\0gone`;
+    return e.isDirectory() ? `${path}/` : fileLine(path);
   }));
-  return lines.sort().join("\n");
+  return [...lines.sort(), ...await Promise.all(sources.map(fileLine))].join("\n");
 }
 
 /** A Map's or Set's methods that change it: Object.freeze leaves its entries open, so these throw instead. */
@@ -76,13 +81,14 @@ export function renderError(e: unknown): string {
     + `changing it${at ? ` (changed at ${at})` : ""}`;
 }
 
-export function createPagesCache(pagesDir: string, once: boolean): PagesCache {
+/** `sources`: the files of site.pages, absolute: a change to one is a change to the pages. */
+export function createPagesCache(pagesDir: string, once: boolean, sources: readonly string[] = []): PagesCache {
   let held: { key: string; model: Promise<PageModel> } | undefined;
   return {
     async get(options, read) {
       // The fingerprint is taken before the reading: a file that changes in between gives a model newer than its
       // key, and the next request reads again. A held model is never older than its key.
-      const key = once ? options : `${options}\n${await pagesFingerprint(pagesDir)}`;
+      const key = once ? options : `${options}\n${await pagesFingerprint(pagesDir, sources)}`;
       if (held?.key === key) return held.model;
       const entry = { key, model: read().then(frozen) };
       held = entry;

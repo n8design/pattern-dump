@@ -11,7 +11,7 @@ type Rule =
   | { values: readonly string[]; unsupported?: readonly string[] }
   | { keys: Shape; required?: readonly string[] }
   | "packages" | "logo" | "workbench-url" | "site-url" | "lang" | "asset-path" | "color-token" | "host" | "inset" | "plain-object" | "hbs-file"
-  | "quality" | "effort" | "date-format" | "count" | "feed-path" | "feeds" | "categories" | "tags" | "term-pages" | "skip-checks" | "component-id" | "mounts" | "kiosk" | "kiosk-sections";
+  | "quality" | "effort" | "date-format" | "count" | "feed-path" | "feeds" | "categories" | "tags" | "term-pages" | "skip-checks" | "component-id" | "mounts" | "kiosk" | "kiosk-sections" | "site-pages" | "heading-offset";
 type Shape = Readonly<Record<string, Rule>>;
 
 /** How responsive image variants are encoded: for the project, and overridden per site. */
@@ -74,7 +74,7 @@ const SHAPE: Shape = {
       categories: "categories", tags: "tags", tagPages: "term-pages", categoryPages: "term-pages", search: "boolean",
       llms: "boolean", socialImages: { keys: { component: "component-id" }, required: ["component"] },
       checks: { keys: { classes: { values: ["warning", "error", "off"] }, allowClasses: "strings", allowProperties: "strings" } },
-      feeds: "feeds", mounts: "mounts", kiosk: "kiosk",
+      feeds: "feeds", mounts: "mounts", kiosk: "kiosk", pages: "site-pages",
     },
     required: ["pagesDir", "outDir"],
   },
@@ -256,6 +256,29 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
     });
     return;
   }
+  if (rule === "heading-offset") {
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 5) {
+      fail("a whole number from 1 to 5: how many levels the file's headings move down (1: # becomes <h2>)");
+    }
+    return;
+  }
+  if (rule === "site-pages") {
+    const example = `{ from: "../core/CHANGELOG.md", route: "/changelog/core/", title: "Changelog" }`;
+    if (!Array.isArray(value)) { fail(`a list of { from, route, title, layout?, headingOffset? }, such as [${example}]`); return; }
+    value.forEach((p, i) => {
+      const here = `${at}[${i}]`;
+      if (!isObject(p)) { problems.push(`"${here}" must be { from, route, title, layout?, headingOffset? }, such as ${example}`); return; }
+      checkObject(p, SITE_PAGE, ["from", "route", "title"], `${here}.`, problems);
+      if (typeof p.from === "string" && (!/\.md$/.test(p.from) || /^(?:\/|[a-zA-Z]:|~)/.test(p.from))) {
+        problems.push(`"${here}.from" must be a markdown file relative to the project's root, such as "../core/CHANGELOG.md"`);
+      }
+      if (typeof p.route === "string" && !PAGE_ROUTE.test(p.route)) {
+        problems.push(`"${here}.route" must be a route below the site's root that starts and ends with "/", each segment lowercase letters, digits and hyphens, such as "/changelog/core/"`);
+      }
+      if (typeof p.title === "string" && p.title.trim() === "") problems.push(`"${here}.title" must be the page's title, such as "Changelog"`);
+    });
+    return;
+  }
   if (rule === "kiosk-sections") {
     if (!Array.isArray(value)) { fail(`a list of { title, folders?, components? }, such as [{ title: "Forms", folders: ["atoms/inputs"] }]`); return; }
     value.forEach((s, i) => {
@@ -376,6 +399,12 @@ const MOUNT: Shape = { from: "string", to: "string", sitemap: "boolean" };
 /** A mount's route: "/", or plain segments, each followed by "/", none of them "." or "..". */
 const MOUNT_ROUTE = /^\/(?:(?!\.{1,2}\/)[A-Za-z0-9._~-]+\/)*$/;
 
+/** One of site.pages: a markdown file outside the pages folder, published as a page at `route`. */
+const SITE_PAGE: Shape = { from: "string", route: "string", title: "string", layout: "string", headingOffset: "heading-offset" };
+/** A page's route below the root: segments a page's file and folder names could have (lowercase letters, digits and
+ *  hyphens), each followed by "/". */
+const PAGE_ROUTE = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)+$/;
+
 /** site.kiosk; sections, slugs and the path's form are checked by the "kiosk" rule. */
 const KIOSK: Shape = { path: "string", sections: "kiosk-sections", components: "strings", slugs: "plain-object" };
 /** One of site.kiosk.sections. */
@@ -484,6 +513,16 @@ function checkRelations(raw: Record<string, unknown>, problems: string[]): void 
           + `publish the mount at another route, or give the workbench another address`);
       });
     }
+  }
+  // Two of site.pages at one route: one route is one page.
+  if (Array.isArray(sf.pages)) {
+    const at = new Map<string, number>();
+    sf.pages.forEach((p, i) => {
+      if (!isObject(p) || typeof p.route !== "string") return;
+      const first = at.get(p.route);
+      if (first === undefined) at.set(p.route, i);
+      else problems.push(`"site.pages[${i}].route": "${p.route}" is site.pages[${first}]'s route too: each page needs a route of its own`);
+    });
   }
   // Tag pages and category pages each under a path of their own (when both are on).
   const pathOf = (v: unknown, fallback: string): string | undefined =>

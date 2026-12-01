@@ -627,8 +627,9 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     }
     const prose: ProseImages | undefined = imageLookup ? {
       layoutId: checked.layoutId, lookup: imageLookup, lineOffset: frontmatterBodyOffset(source), problems: [],
-      // A page from the pages folder: its relative images are the ones beside it (page-images.ts).
-      ...(page.file !== "" ? { pagePath: page.path } : {}),
+      // A page from the pages folder: its relative images are the ones beside it (page-images.ts). A page from site.pages
+      // is not in the folder, so none is beside it.
+      ...(page.file !== "" && !page.source ? { pagePath: page.path } : {}),
       ...(proseSlot.slot ? { slot: proseSlot.slot } : {}), ...(proseSlot.problem ? { slotProblem: proseSlot.problem } : {}),
     } : undefined;
     const symbols: SymbolImages | undefined = symbolIndex ? {
@@ -654,6 +655,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       a.discoveryMap,
       {
         embed: "frame", ...(a.workbenchUrl !== undefined ? { workbenchUrl: a.workbenchUrl } : {}), problems: docProblems, headings, takenIds, ...(prose ? { prose } : {}), ...(symbols ? { symbols } : {}),
+        // A page from site.pages: its headings moved down as its entry says, before the anchors and the one-h1 check.
+        ...(page.source?.headingOffset ? { headingOffset: page.source.headingOffset } : {}),
         // Components placed with values (pd- tags): checked against their schemas, rendered into the page.
         placed: { lineOffset: frontmatterBodyOffset(source), problems: placedProblems, deps, regions },
       },

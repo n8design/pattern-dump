@@ -58,6 +58,9 @@ export type DocEmbed =
     prose?: ProseImages;
     /** Ids the page already has besides its headings (its layout's): a heading's anchor never takes one. */
     takenIds?: string[];
+    /** How many levels every heading moves down before the anchors are set (site.pages headingOffset, 1 to 5): `#` is
+     *  then an <h2> with an offset of 1. Capped at h6. Default: 0. */
+    headingOffset?: number;
     /** The page's symbol images (`![Alt](#stem)`, symbolImages below). Without it, `#` images are left as markdown
      *  writes them. */
     symbols?: SymbolImages;
@@ -275,6 +278,7 @@ export async function renderDoc(
 
   // Frame mode only (a storefront page): every heading gets its anchor as its id.
   if (embed.embed === "frame") {
+    if (embed.headingOffset) shiftHeadings(tokens, embed.headingOffset);
     const headings = headingAnchors(tokens, embed.takenIds);
     embed.headings?.push(...headings);
   }
@@ -428,6 +432,15 @@ function headingText(inline: { children: { type: string; content: string }[] | n
     .filter(c => c.type === "text" || c.type === "text_special" || c.type === "code_inline")
     .map(c => c.content)
     .join("");
+}
+
+/** Moves every markdown heading `offset` levels down, capped at h6: both its tags. A raw HTML heading is the
+ *  author's and stays as written. */
+function shiftHeadings(tokens: ReturnType<MarkdownIt["parse"]>, offset: number): void {
+  for (const tok of tokens) {
+    if (tok.type !== "heading_open" && tok.type !== "heading_close") continue;
+    tok.tag = `h${Math.min(6, Number(tok.tag.slice(1)) + offset)}`;
+  }
 }
 
 /**

@@ -297,6 +297,23 @@ describe("configProblems — storefront", () => {
       `"site.mounts[2].to": "/x/" is site.mounts[0]'s route too: publish each folder at a route of its own`]);
   });
 
+  it("takes pages: markdown files outside the pages folder, each at a route of its own, with a title", () => {
+    const base = { pagesDir: "./pages", outDir: "./www" };
+    const pages = (p: unknown) => siteProblems({ ...base, pages: p });
+    const ok = { from: "../core/CHANGELOG.md", route: "/changelog/core/", title: "Changelog" };
+    expect(pages([ok, { from: "docs/notes.md", route: "/notes/", title: "Notes", layout: "doc", headingOffset: 5 }])).toEqual([]);
+    expect(pages(ok)).toEqual([`"site.pages" must be a list of { from, route, title, layout?, headingOffset? }, such as [{ from: "../core/CHANGELOG.md", route: "/changelog/core/", title: "Changelog" }]`]);
+    expect(pages([{ from: "../core/CHANGELOG.md", route: "/changelog/core/" }])).toEqual([`missing required "site.pages[0].title"`]);
+    const fromRule = `"site.pages[0].from" must be a markdown file relative to the project's root, such as "../core/CHANGELOG.md"`;
+    for (const bad of ["/abs/CHANGELOG.md", "C:/x.md", "~/x.md", "../core/CHANGELOG.txt", "../core/"]) expect(pages([{ ...ok, from: bad }]), bad).toEqual([fromRule]);
+    const routeRule = `"site.pages[0].route" must be a route below the site's root that starts and ends with "/", each segment lowercase letters, digits and hyphens, such as "/changelog/core/"`;
+    for (const bad of ["/", "changelog/", "/changelog", "/Changelog/", "/a b/", "/a//b/", "/../"]) expect(pages([{ ...ok, route: bad }]), bad).toEqual([routeRule]);
+    expect(pages([{ ...ok, title: " " }])).toEqual([`"site.pages[0].title" must be the page's title, such as "Changelog"`]);
+    const offsetRule = `"site.pages[0].headingOffset" must be a whole number from 1 to 5: how many levels the file's headings move down (1: # becomes <h2>)`;
+    for (const bad of [0, 6, 1.5, "1"]) expect(pages([{ ...ok, headingOffset: bad }]), String(bad)).toEqual([offsetRule]);
+    expect(pages([ok, { ...ok, from: "../b.md" }])).toEqual([`"site.pages[1].route": "/changelog/core/" is site.pages[0]'s route too: each page needs a route of its own`]);
+  });
+
   it("takes kiosk: the component pages' path below the root, sections of folders or ids, a list of ids and slugs", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     const kiosk = (k: unknown) => siteProblems({ ...base, kiosk: k });

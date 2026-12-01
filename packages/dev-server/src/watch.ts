@@ -20,7 +20,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { appendFile, readdir } from "node:fs/promises";
-import { basename, extname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import chokidar, { type FSWatcher } from "chokidar";
 import { componentCssUrl, type DiscoveryResult, type HmrMessage } from "@pattern-dump/contracts";
 import { compileSassFile } from "@pattern-dump/build";
@@ -231,6 +231,11 @@ const watchDirs = [
   ...watched.patterns, ...watched.styles.map(r => r.dir), ...watched.themes, ...watched.scripts,
   ...watched.data, ...watched.assets, ...watched.helpers.map(h => h.scope), ...(pagesDir ? [pagesDir] : []),
 ];
+// The files of site.pages, outside the pages folder, each the page at its routes (one file can be listed at more
+// than one). Not among watchDirs (folders, where settle writes its barriers and new folders are rescanned): they have
+// a watcher of their own, below.
+const sourcePages = new Map<string, string[]>();
+for (const p of cfg.storefront?.pages ?? []) sourcePages.set(resolve(p.file), [...(sourcePages.get(resolve(p.file)) ?? []), p.route]);
 const watcher   = chokidar.watch(watchDirs, { ignoreInitial: true, persistent: true });
 
 // TEST ONLY, not a feature: settle, behind PD_TEST_HOOKS=1 (routes.ts serves it as POST /_pd/__test/settle;
@@ -279,11 +284,33 @@ async function settle(): Promise<void> {
 const configWatcher = configFile
   ? chokidar.watch(configFile.path, { ignoreInitial: true, persistent: true, useFsEvents: false })
   : null;
+// The files of site.pages, by a watcher of their own that watches each file's folder, not the file: chokidar 3
+// watches a single file by its inode, which a save by rename (an editor's atomic save) replaces, and two of its
+// watchers of one file in a process (two servers) then both stop seeing it after the first such save. Only the
+// folder's own entries (depth 0), and of them only the site.pages files. Without fsevents, as for the config file:
+// its stream would carry every write under the folder, a whole repository's.
+const sourceFolders = new Set([...sourcePages.keys()].map(f => dirname(f)));
+const sourceWatcher = sourcePages.size
+  ? chokidar.watch([...sourceFolders], {
+    ignoreInitial: true, persistent: true, useFsEvents: false, depth: 0,
+    ignored: (p: string) => !sourceFolders.has(resolve(p)) && !sourcePages.has(resolve(p)),
+  })
+  : null;
 // Listened for at once: its ready can come before the main watcher's.
-const configReady = configWatcher ? new Promise<void>(resolve => configWatcher.once("ready", () => resolve())) : Promise.resolve();
+const configReady = Promise.all([configWatcher, sourceWatcher].map(w => w
+  ? new Promise<void>(resolve => w.once("ready", () => resolve())) : Promise.resolve()));
 // The config file's events, through the dispatchers of `on` below (handleConfig is first in change and add).
 configWatcher?.on("change", path => dispatchers.change?.(path));
 configWatcher?.on("add", path => dispatchers.add?.(path));
+// A site.pages file's events, through the same dispatchers (handlePages is first after handleConfig).
+sourceWatcher?.on("change", path => dispatchers.change?.(path));
+sourceWatcher?.on("add", path => dispatchers.add?.(path));
+sourceWatcher?.on("unlink", path => dispatchers.unlink?.(path));
+sourceWatcher?.on("error", (e: unknown) => {
+  const message = describeWatchError(e);
+  hmr.push({ type: "error", scope: "build", message });
+  say("reload", message, "error");
+});
 configWatcher?.on("error", (e: unknown) => {
   const message = describeWatchError(e);
   hmr.push({ type: "error", scope: "build", message });
@@ -756,6 +783,7 @@ const close = async (): Promise<void> => {
   lastHandled.clear();
   await watcher.close();
   await configWatcher?.close();
+  await sourceWatcher?.close();
 };
 
 // Single source of truth for link-set membership: a component is linkable iff it has
@@ -1151,7 +1179,7 @@ async function handleConfig(filePath: string): Promise<boolean> {
 // listing and in site.collections, so then every page reloads. A file or folder added or removed can change the nav (or the folder's problems), so every page
 // reloads. Dotfiles are not pages and change nothing. Checked first, with a folder boundary, because the
 // other handlers match on a path prefix.
-const inPages = (p: string): boolean => pagesDir !== null && within(pagesDir, p);
+const inPages = (p: string): boolean => pagesDir !== null && (within(pagesDir, p) || sourcePages.has(resolve(p)));
 
 /** What every page shows of the others: the nav, each page's route, title and layout, what a listing shows of it
  *  (its description or first paragraph, date, image, tags, categories, draft), each folder's listing, and each
@@ -1166,18 +1194,23 @@ async function pagesFingerprint(): Promise<string | null> {
 
 async function handlePages(filePath: string, event: "change" | "add" | "unlink" | "addDir" | "unlinkDir"): Promise<boolean> {
   if (!inPages(filePath)) return false;
-  const rel = relative(pagesDir!, filePath).split(sep).join("/");
-  if (rel.split("/").some(seg => seg.startsWith("."))) return true;
+  // A file of site.pages is the page at its route, wherever the file is; listed at more than one route, it is
+  // several pages, so every page reloads.
+  const sourceRoutes = sourcePages.get(resolve(filePath));
+  const rel = sourceRoutes !== undefined ? shown(filePath) : relative(pagesDir!, filePath).split(sep).join("/");
+  if (sourceRoutes === undefined && rel.split("/").some(seg => seg.startsWith("."))) return true;
   const before = pagesPrint;
   pagesPrint = await pagesFingerprint();
   // A page saved, added or removed can change what git status says of it (committed, changed, untracked).
   dates?.statusChanged();
   // The 404 page has no route of its own: it is shown at every address with no page, so any open page may be it.
-  const notFound = rel === NOT_FOUND_FILE;
-  const own = event === "change" && rel.endsWith(".md") && !notFound ? routeFor(rel) : null;
+  const notFound = sourceRoutes === undefined && rel === NOT_FOUND_FILE;
+  const several = sourceRoutes !== undefined && sourceRoutes.length > 1;
+  const own = event === "change" && rel.endsWith(".md") && !notFound && !several ? sourceRoutes?.[0] ?? routeFor(rel) : null;
   const route = own !== null && pagesPrint === before ? own : null;
   hmr.push({ type: "page-changed", route });
   const why = notFound ? " (the 404 page, shown at every address with no page)"
+    : several ? ` (the page at ${sourceRoutes.join(" and ")})`
     : own !== null && route === null ? " (it changed what other pages show of it)" : "";
   changed("site", `Page ${event}: ${rel || "."} → page-changed ${route ?? "(every page)"}${why}`);
   return true;

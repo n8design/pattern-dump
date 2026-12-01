@@ -356,6 +356,30 @@ export interface SiteConfig {
    * `components` here. Private components never get a page. Left out, there are none.
    */
   kiosk?: SiteKiosk;
+  /**
+   * Pages from markdown files outside `pagesDir`, such as a package's CHANGELOG.md: each file is a page of the site at
+   * its `route`, as if it were the file in `pagesDir` that route names (`/changelog/core/` is `changelog/core.md`), so
+   * navigation `page:` entries, folder rules and `childLayout` take it as they take that file. The entry is the page's
+   * front matter: the file itself has none. A file of the pages folder at the same route stops the build. Its dates
+   * come from the file's own git history.
+   */
+  pages?: SitePage[];
+}
+
+/** One of site.pages. */
+export interface SitePage {
+  /** The markdown file, relative to the project's root like every path in the config, such as "../core/CHANGELOG.md". */
+  from: string;
+  /** The page's route: starts and ends with "/", such as "/changelog/core/". Its folder needs an `index.md` in
+   *  `pagesDir`, as every page's does. */
+  route: string;
+  /** The page's title, as `title:` in a page's front matter. */
+  title: string;
+  /** The page's layout, as `layout:` in a page's front matter. Default: its folder's `childLayout`, else `page`. */
+  layout?: string;
+  /** How many levels the file's headings move down, 1 to 5, capped at h6: with 1, `#` is an <h2>, so the layout's
+   *  title is the page's only <h1>. Default: none. */
+  headingOffset?: number;
 }
 
 /** site.kiosk: where the component pages go, how they are grouped, and which components get one. */

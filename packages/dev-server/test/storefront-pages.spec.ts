@@ -282,3 +282,66 @@ describe("readPages — the path of a workbench published on the same host", () 
     expect((await readPages(dir)).problems).toEqual([]);
   });
 });
+
+describe("readPages: pages from files outside the folder (site.pages)", () => {
+  /** A file outside any pages folder, absolute. */
+  const outside = async (text: string): Promise<string> => {
+    const dir = await mkdtemp(join(tmpdir(), "pd-pages-outside-"));
+    roots.push(dir);
+    const file = join(dir, "CHANGELOG.md");
+    await save(file, text);
+    return file;
+  };
+  const source = (file: string, extra: Record<string, unknown> = {}) =>
+    ({ name: "../core/CHANGELOG.md", file, route: "/changelog/core/", title: "Core changelog", ...extra });
+
+  it("is the page its route names, with the entry as its frontmatter and the whole file as its body", async () => {
+    const file = await outside("# 1.0.0\n\nThe first release.\n");
+    const dir = await pages({ "index.md": page("Home"), "changelog/index.md": page("Changelogs") });
+    const model = await readPages(dir, { sources: [source(file, { layout: "doc", headingOffset: 1 })] });
+    expect(model.problems).toEqual([]);
+    expect(model.files.get("/changelog/core/")).toEqual({
+      route: "/changelog/core/", file, path: "changelog/core.md",
+      frontmatter: { values: { title: "Core changelog", layout: "doc" }, maps: {}, errors: [], lines: {} },
+      source: { entry: "site.pages[0] (../core/CHANGELOG.md)", headingOffset: 1 },
+    });
+    expect(model.pages.find(p => p.route === "/changelog/core/")).toEqual({ route: "/changelog/core/", title: "Core changelog", layout: "doc" });
+    // Siblings in segment order: changelog before index.
+    expect(navRoutes(model.nav)).toEqual(["/changelog/ [/changelog/core/]", "/"]);
+    // What a listing shows of it: its first paragraph, from its body.
+    expect(model.entries.get("/changelog/core/")?.description).toBe("The first release.");
+  });
+
+  it("takes its folder's childLayout when its entry names no layout, as the file at its path would", async () => {
+    const file = await outside("Text.\n");
+    const dir = await pages({ "index.md": page("Home"), "changelog/index.md": page("Changelogs", "childLayout: doc\n") });
+    const model = await readPages(dir, { sources: [source(file)] });
+    expect(model.pages.find(p => p.route === "/changelog/core/")).toMatchObject({ layout: "doc", layoutFrom: "changelog/index.md" });
+  });
+
+  it("needs its folder's index.md, as every page does", async () => {
+    const file = await outside("Text.\n");
+    const model = await readPages(await pages({ "index.md": page("Home") }), { sources: [source(file)] });
+    expect(model.problems).toEqual(["the folder changelog/ holds pages but has no index.md: it needs one, as the folder's own page"]);
+  });
+
+  it("is the existing problem when a file of the folder is the page at the same route", async () => {
+    const file = await outside("Text.\n");
+    const dir = await pages({ "index.md": page("Home"), "changelog/index.md": page("Changelogs"), "changelog/core.md": page("Core") });
+    const model = await readPages(dir, { sources: [source(file)] });
+    expect(model.problems).toEqual(["changelog/core.md and site.pages[0] (../core/CHANGELOG.md) are both the page at /changelog/core/"]);
+    expect(model.files.get("/changelog/core/")?.path).toBe("changelog/core.md");
+  });
+
+  it("is a problem when its file is missing, has frontmatter of its own, or is in the pages folder", async () => {
+    const dir = await pages({ "index.md": page("Home"), "changelog/index.md": page("Changelogs"), "notes.md": page("Notes") });
+    const missing = join(dir, "..", "gone", "CHANGELOG.md");
+    expect((await readPages(dir, { sources: [source(missing)] })).problems).toEqual([`site.pages[0] (../core/CHANGELOG.md): there is no file ${missing}`]);
+    const own = await outside("---\ntitle: Own\n---\n\nText.\n");
+    expect((await readPages(dir, { sources: [source(own)] })).problems).toEqual([
+      "site.pages[0] (../core/CHANGELOG.md): the file starts with a frontmatter block (its first line is ---), and a page from site.pages takes its "
+      + "frontmatter from its entry: remove the block from the file, or move the file into the pages folder"]);
+    expect((await readPages(dir, { sources: [source(join(dir, "notes.md"))] })).problems).toEqual([
+      "site.pages[0] (../core/CHANGELOG.md): the file is in the pages folder, so it is a page already: site.pages is for files outside it"]);
+  });
+});

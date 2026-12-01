@@ -234,6 +234,9 @@ export function readFrontmatterStrict(md: string): FrontmatterReading {
   return scan(md);
 }
 
+/** Whether the file opens a frontmatter block (its first line is `---`), closed or not. */
+export const opensFrontmatter = (md: string): boolean => block(md).end !== null;
+
 /** The number of lines before frontmatterBody's text in the file: 0 without a block. Line n of the body is
  *  line n + this of the file. */
 export function frontmatterBodyOffset(md: string): number {

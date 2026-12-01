@@ -132,6 +132,9 @@ export interface ResolvedConfig {
     /** storefront.mounts (mounts.ts): each folder resolved against the root, as the config names it, its route, and
      *  whether its pages are in the sitemap. Empty without mounts. */
     readonly mounts: readonly SiteMountConfig[];
+    /** site.pages (storefront/pages.ts): the markdown files outside pagesDir that are pages, each resolved against the
+     *  root. Empty without any. */
+    readonly pages: readonly SitePageSource[];
     /** site.kiosk (storefront/kiosk/): the component pages; undefined when there are none. */
     readonly kiosk: KioskConfig | undefined;
   } | null;
@@ -178,6 +181,11 @@ export interface KioskConfig {
   readonly slugs: Readonly<Record<string, string>>;
 }
 
+/** One of site.pages: `file` resolved against the root, `name` as the config writes it (for messages). */
+export interface SitePageSource {
+  readonly name: string; readonly file: string; readonly route: string; readonly title: string;
+  readonly layout?: string; readonly headingOffset?: number;
+}
 /** One of site.mounts, resolved: `from` against the root, `name` as the config writes it (for messages). */
 export interface SiteMountConfig { readonly name: string; readonly from: string; readonly to: string; readonly sitemap: boolean }
 
@@ -329,6 +337,8 @@ export function resolveServerConfig(
       llms: config.site.index !== false && config.site.llms !== false,
       feeds: feedConfig(config.site.feeds),
       mounts: (config.site.mounts ?? []).map(m => ({ name: m.from, from: resolve(cwd, m.from), to: m.to, sitemap: m.sitemap === true })),
+      pages: (config.site.pages ?? []).map(p => ({ name: p.from, file: resolve(cwd, p.from), route: p.route, title: p.title,
+        ...(p.layout !== undefined ? { layout: p.layout } : {}), ...(p.headingOffset !== undefined ? { headingOffset: p.headingOffset } : {}) })),
       kiosk: config.site.kiosk ? {
         path: config.site.kiosk.path, sections: (config.site.kiosk.sections ?? []).map(s => ({ title: s.title, folders: s.folders ?? [], components: s.components ?? [] })),
         components: config.site.kiosk.components ?? [], slugs: config.site.kiosk.slugs ?? {},
