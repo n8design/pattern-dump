@@ -88,7 +88,7 @@ import { applyStyleData, cachedDiscovery, compositionFor, createServerState, cur
 import { resolveServerConfig } from "./server-config.js";
 import { createImageService } from "./image-service.js";
 // HTTP route handling — takes an explicit RouteContext instead of closing over this scope.
-import { handleRequest, mcpHandlerFor, type RouteContext, type BootStamp } from "./routes.js";
+import { handleRequest, mcpHandlerFor, readStorefrontPages, type RouteContext, type BootStamp } from "./routes.js";
 import { createSiteValues } from "./storefront/site-values.js";
 import { resolveDevUiDist, servedAxeVersion } from "./assets.js";
 import { assertAxeVersion } from "@pattern-dump/a11y";
@@ -106,7 +106,7 @@ import { readMounts } from "./storefront/mounts.js";
 import type { SocialCard } from "./storefront/social-images.js";
 import { createDevCardRenderer } from "./social-dev.js";
 import type { PlaywrightModule } from "./storefront/browser-checks.js";
-import { readPages } from "./storefront/pages.js";
+import type { PageModel } from "./storefront/pages.js";
 import { projectPagefindEntry, type SearchRecord } from "./storefront/search.js";
 // The style index — class ownership attributed from compiled CSS + source maps, and the SCSS
 // module graph. Substrate for the style and style-modules graphs.
@@ -421,10 +421,15 @@ export async function startDevServer(
 
   // storefront.site as the server holds it: replaced live by the watcher (site-values.ts).
   const site = createSiteValues(cfg.storefront?.site);
+  // The site's pages as this server reads them (routes.ts readStorefrontPages), for the current discovery: the one
+  // model every reader in this server takes besides the routes, so none can disagree with what the routes serve.
+  const sitePages = async (): Promise<PageModel | null> => cfg.storefront
+    ? readStorefrontPages(routeCtx, cfg.storefront, (await currentDiscovery(state, patternRoots)).discoveryMap)
+    : null;
   // The storefront pages' dates from git: read once, the first time a page's layout asks for them.
   const pagesDir = cfg.storefront?.pagesDir;
   const dates = pagesDir
-    ? createGitDates(pagesDir, async () => [...(await readPages(pagesDir)).files.values()].map(f => f.path))
+    ? createGitDates(pagesDir, async () => [...(await sitePages())!.files.values()].map(f => f.path))
     : undefined;
   // TEST ONLY: with PD_TEST_HOOKS=1, a live server serves POST /_pd/__test/settle (routes.ts), through the
   // watcher once it runs.
