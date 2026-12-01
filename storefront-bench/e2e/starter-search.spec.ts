@@ -63,6 +63,8 @@ async function measure(fontSize: number, colorScheme: "light" | "dark") {
   try {
     const page = context.pages()[0] ?? await context.newPage();
     await page.goto("http://site.localhost/search/");
+    // The section list, which the search script adds to the form once the index is loaded, is measured too.
+    await page.locator("#search-section").waitFor();
     return await page.evaluate(() => {
       const right = (s: string) => document.querySelector(s)!.getBoundingClientRect().right;
       return {
@@ -70,7 +72,7 @@ async function measure(fontSize: number, colorScheme: "light" | "dark") {
         background: getComputedStyle(document.body).backgroundColor,
         scrollWidth: document.documentElement.scrollWidth,
         form: right(".search-form"),
-        parts: Object.fromEntries([".search-label", ".search-row", ".search-input", ".search-button"].map(s => [s, right(s)])),
+        parts: Object.fromEntries([".search-label", ".search-row", ".search-input", ".search-button", ".search-section"].map(s => [s, right(s)])),
       };
     });
   } finally {
