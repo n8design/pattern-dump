@@ -41,11 +41,11 @@ import { auditInputs, auditWithHash, componentContentHash } from "./diagnostics.
 import { extractThemeTokens, reorderThemes } from "./themes.js";
 import { surfaceCollisions, surfaceFlattening, type Standing } from "./surfacing.js";
 import { verboseTiming } from "./timing.js";
-import { sameHostWorkbenchPath, type PatternDumpConfig } from "@pattern-dump/config";
+import type { PatternDumpConfig } from "@pattern-dump/config";
 import { classifyConfigChange } from "./config-change.js";
 import type { SiteValuesHandle } from "./storefront/site-values.js";
 import type { GitDates } from "./storefront/git-dates.js";
-import { NOT_FOUND_FILE, readPages, routeFor } from "./storefront/pages.js";
+import { NOT_FOUND_FILE, routeFor, type PageModel } from "./storefront/pages.js";
 import { readGlobalData, readHelperRegistrars, type LoadProblem } from "./project-loaders.js";
 import { createDisplayPath } from "./display-path.js";
 import type { HelperRegistrar, RenderingHandle } from "./rendering.js";
@@ -64,6 +64,8 @@ export interface WatchContext {
   readonly standing: Standing;
   /** storefront.site as the server holds it: replaced when the config file changes only it. */
   readonly site: SiteValuesHandle;
+  /** The site's pages as the server reads them (index.ts sitePages): null without a storefront. */
+  readonly pages: () => Promise<PageModel | null>;
   /** The storefront pages' dates from git, when there is a storefront: a page change re-reads git status. */
   readonly dates?: GitDates;
   /** The config the server was started with. */
@@ -198,7 +200,7 @@ const unchanged = (now: Seen | null, before: Seen | undefined): boolean =>
  * Console, never silent.
  */
 export async function startWatching(ctx: WatchContext): Promise<WatchHandle> {
-  const { cfg, state, render, rendering, tracker, hotreloader, standing, site, configFile, dates } = ctx;
+  const { cfg, state, render, rendering, tracker, hotreloader, standing, site, configFile, dates, pages } = ctx;
   // Destructured so the body below reads exactly as it did inside startDevServer.
   const { patternsDir, styleRoots, patternRoots, patternDirs, swatchSlots, cwd } = cfg;
   // The source roots watched, by kind: the project's, and every linked package's (watch-roots.ts). Each
@@ -222,12 +224,6 @@ export async function startWatching(ctx: WatchContext): Promise<WatchHandle> {
 
 // The storefront's pages folder (a folder of its own, outside patternsDir — config guarantees it).
 const pagesDir = cfg.storefront?.pagesDir ?? null;
-// Where a same-host workbench is published, which no page may claim (readPages reports it).
-const workbenchPath = sameHostWorkbenchPath(cfg.storefront ?? undefined);
-// A page's categories are resolved against the config's (a change to them restarts the server).
-const categories = cfg.storefront?.categories;
-// Tags too, when the site declares them: their labels are in every listing.
-const tags = cfg.storefront?.tags;
 // What every page shows of the others (handlePages): read before the watcher starts, then after each event
 // in the pages folder.
 let pagesPrint = await pagesFingerprint();
@@ -1148,7 +1144,7 @@ async function handleConfig(filePath: string): Promise<boolean> {
   return true;
 }
 
-// Storefront pages. Nothing is cached server-side — every page request reads the folder — so all a
+// Storefront pages. The server keeps its reading only while the folder is as it was (pages-cache.ts), so all a
 // change needs is a reload of the pages it touches. An edited page reloads itself, unless the edit changed
 // what other pages show of it: its title, description or order is in every page's nav, and what a listing shows
 // of it (its date, tags, image, draft, or its first paragraph when it has no description) is on its folder's
@@ -1162,7 +1158,7 @@ const inPages = (p: string): boolean => pagesDir !== null && within(pagesDir, p)
  *  folder's childDefaults (what the pages under it take). Null without a storefront. Compared, never parsed. */
 async function pagesFingerprint(): Promise<string | null> {
   if (!pagesDir) return null;
-  const model = await readPages(pagesDir, { workbenchPath, categories, tags });
+  const model = (await pages())!;
   // A folder's childDefaults (folder-defaults.ts) is part of every page under it: a change to it changes them all.
   const defaults = [...model.files].flatMap(([route, f]) => f.frontmatter.childDefaults ? [[route, f.frontmatter.childDefaults]] : []);
   return JSON.stringify({ nav: model.nav, pages: model.pages, problems: model.problems, entries: [...model.entries], folders: [...model.folders], defaults });
@@ -1356,7 +1352,8 @@ async function handleComponentJson(filePath: string, event: "add" | "unlink"): P
 
 /** Every storefront page changed: one page-changed per page (none without a storefront). */
 async function everyPageChanged(): Promise<void> {
-  if (pagesDir) for (const { route } of (await readPages(pagesDir, { workbenchPath })).pages) hmr.push({ type: "page-changed", route });
+  // Tag and category pages too: an open one shows the base layer like any other.
+  if (pagesDir) for (const { route } of (await pages())!.pages) hmr.push({ type: "page-changed", route });
 }
 
 on("add", async (filePath) => {

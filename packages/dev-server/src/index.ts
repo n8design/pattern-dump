@@ -496,7 +496,7 @@ export async function startDevServer(
   if (live) {
     try {
       watcher = await startWatching({
-        cfg, state, render, rendering, tracker, hotreloader, standing, site, config, ...(dates ? { dates } : {}),
+        cfg, state, render, rendering, tracker, hotreloader, standing, site, config, pages: sitePages, ...(dates ? { dates } : {}),
         ...(opts.configPath && opts.reloadConfig ? { configFile: { path: opts.configPath, reload: opts.reloadConfig } } : {}),
       });
       settleWatcher = watcher.settle;
