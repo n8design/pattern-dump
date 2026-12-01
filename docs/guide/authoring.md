@@ -264,6 +264,11 @@ The smallest building blocks.
 
 `src/patterns/index.md` orders the top-level folders.
 
+The text below the front matter is for the people reading your style guide: it is what they see above the folder's
+gallery, so say what belongs in the folder. The front matter sets how the workbench shows it. Without `shell.start`,
+the workbench root shows the text of `src/patterns/index.md` as the style guide's introduction, then each top-level
+folder with its own text.
+
 ### Order
 
 Siblings in the Nav Rail and in folder galleries are sorted by:

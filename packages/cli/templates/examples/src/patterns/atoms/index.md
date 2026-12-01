@@ -3,4 +3,5 @@ title: Atoms
 preview: centered
 ---
 
-The smallest building blocks. Each renders centered in the stage, hugging its content.
+The smallest parts of the interface: buttons, inputs, labels, icons. An atom doesn't contain other components,
+so this is where a style is set once for everything built from it.
