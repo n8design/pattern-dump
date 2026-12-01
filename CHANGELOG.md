@@ -79,6 +79,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **Without `shell.start`, the workbench root shows the whole style guide.** The text of `src/patterns/index.md`
   comes first, then each top-level folder with its `index.md` text and a link to its folder page; see
   [Folders](docs/guide/authoring.md#folders-indexmd).
+- **`pd audit --format json` starts with `version`, now `1`.** It goes up only when a field is removed, renamed or
+  changes its meaning; see [`pd audit`](docs/guide/cli.md#pd-audit).
 
 ### Changed
 
@@ -115,6 +117,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- **The package's types offer only `defineConfig` as a value, as its code does.** `validateConfig` and ten other
+  names type-checked in a config, then failed when it ran. Type-checking a config now needs TypeScript 5.0 or later.
 - **`pd build` no longer deletes the `--config` file or `node_modules` when an output folder holds them.** It now refuses
   such a folder, for `--out` and `site.outDir` alike. See
   [Troubleshooting](docs/guide/static-build.md#troubleshooting).

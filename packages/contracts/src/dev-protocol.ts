@@ -343,6 +343,15 @@ export interface AuditStyle {
   undeclared: Array<{ component: ComponentId; property: string; selectors: string[] }>;
 }
 
+/**
+ * The version of `pd audit --format json`. Raised for a change a reader must know about (a field removed or renamed,
+ * or its meaning changed); an added field leaves it, and readers ignore what they don't know. GRAPH_VERSION's rule.
+ */
+export const AUDIT_JSON_VERSION = 1;
+
+/** `pd audit --format json`: the rollup, with its version first. */
+export type AuditJson = { version: typeof AUDIT_JSON_VERSION } & AuditRollup;
+
 export interface AuditRollup {
   subjectSha?: string;
   /** The headline sentence, plain (no markdown emphasis); renderers wrap/position it. */
