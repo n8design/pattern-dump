@@ -315,8 +315,8 @@ async function refreshTree(): Promise<void> {
 
       // A folder page shows its index.md and a gallery in tree order — both may have changed.
       if (!dom.categoryOverview.hidden && !session.current) {
-        const folderPath = routeFromPathname(window.location.pathname).slice(1);
-        if (folderPath) void navigateOverview(folderPath);
+        // The root ("") is the style guide's overview: its folders and their index.md texts may have changed too.
+        void navigateOverview(routeFromPathname(window.location.pathname).slice(1));
       }
 
       // Re-render the relationships facet: usedBy edges may have changed when a

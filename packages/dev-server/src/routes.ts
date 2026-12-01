@@ -46,7 +46,7 @@ import { buildShellHtml, json, mimeType, serveFile, servesShell, workbenchTitle 
 import { auditedComponentIds, baseComponentIds } from "./discovery-index.js";
 import { buildComponentTree, type TreeNotes } from "./component-tree.js";
 import { buildComponentDetail, previewTitle } from "./detail.js";
-import { buildFolderOverview } from "./overview.js";
+import { buildFolderOverview, buildRootOverview } from "./overview.js";
 import { buildPreviewDocument, normalizeAssetRefs } from "./preview-document.js";
 import { resolveDocumentAssets } from "./document-layers.js";
 import { resolveLayoutMode } from "./layout-mode.js";
@@ -806,7 +806,10 @@ async function routeRequest(
       const folderPath = pathname.slice(PD_ROUTE_PREFIX.overview.length);
       try {
         const discovery = await currentDiscovery(state, patternRoots);
-        const overview = await buildFolderOverview(folderPath, patternDirs, render, discovery.discoveryMap);
+        // The empty folder path is the whole style guide's overview (the workbench root without shell.start).
+        const overview = folderPath
+          ? await buildFolderOverview(folderPath, patternDirs, render, discovery.discoveryMap)
+          : await buildRootOverview(patternDirs, render, discovery.discoveryMap, overviewsEnabled);
         json(res, 200, overview satisfies FolderOverview);
       } catch (e) {
         json(res, 404, { error: e instanceof Error ? e.message : String(e) } satisfies ApiError);

@@ -127,3 +127,32 @@ test.describe("static build — the workbench without a server", () => {
     expect(unexpected(seen.notFound)).toEqual([]);
   });
 });
+
+test.describe("static build — folder routes and the root", () => {
+  // A static host serves a folder route as its folder ("atoms/", its index.html); the route is still "atoms".
+  for (const route of ["atoms", "atoms/"]) {
+    test(`a folder overview opens at "${route}"`, async ({ page }) => {
+      const seen = watch(page);
+      await page.goto(route);
+      await expect(page.locator("#category-overview .gallery-item iframe").first()).toBeVisible();
+      await expect(page.locator("#category-overview .overview-doc")).toContainText("Foundational building blocks");
+      await expect(page.locator(".stage-message")).toHaveCount(0);
+      await expect(page).toHaveTitle("Atoms · Test bench");
+      expect(unexpected(seen.notFound)).toEqual([]);
+    });
+  }
+
+  test("the root without shell.start shows the introduction and the top folders, linked", async ({ page }) => {
+    const seen = watch(page);
+    await page.goto("");
+    const overview = page.locator("#category-overview");
+    await expect(overview.locator(":scope > .overview-doc")).toContainText("The fixtures the workbench end-to-end tests run against.");
+    const atoms = overview.locator(".gallery > .gallery-item").filter({ has: page.locator('a[href="/pd/atoms"]') });
+    await expect(atoms.locator(".overview-doc")).toContainText("Foundational building blocks");
+    await atoms.locator("a.gallery-label-link").click();
+    await expect(page).toHaveURL(/\/pd\/atoms$/);
+    await expect(page.locator("#category-overview .gallery-item iframe").first()).toBeVisible();
+    expect(unexpected(seen.notFound)).toEqual([]);
+    expect(seen.outside).toEqual([]);
+  });
+});

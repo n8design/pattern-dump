@@ -49,4 +49,15 @@ test.describe("the static workbench", () => {
   test("the root opens the start item", async ({ page }) => {
     await opensOnStart(page, base);
   });
+
+  // The build writes no style guide overview with a start item, so a root with a hash that names no route must not
+  // ask for one (it showed "Could not load" on a 404).
+  test("a root with a hash asks for no style guide overview", async ({ page }) => {
+    const asked: string[] = [];
+    page.on("request", r => { if (r.url().includes("/api/overview")) asked.push(r.url()); });
+    await page.goto(`${base}/#intro`, { waitUntil: "networkidle" });
+    await expect(page.locator(".sidebar-tree a.tree-link").first()).toBeAttached();
+    await expect(page.locator(".stage-message")).toHaveCount(0);
+    expect(asked).toEqual([]);
+  });
 });

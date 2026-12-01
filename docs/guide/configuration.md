@@ -163,6 +163,7 @@ How the site's images are encoded as WebP variants ([Site: Images](storefront.md
 | `shell.brand.logo` | string or `{ light, dark }` | Image shown instead of the title; `{ light, dark }` switches with the colour scheme |
 | `shell.brand.logoAlt` | string | Alternative text for the logo |
 | `shell.brand.href` | string | Makes the brand a link |
+| `shell.start` | string | The component the workbench opens on at its root, by id (`layouts/home`). One that doesn't exist stops `pd dev` and `pd build`. Without it, the root shows the whole style guide: the text of `src/patterns/index.md`, then each top-level folder with its `index.md` text and a link to its folder page |
 | `dev.clearScreen` | boolean | `pd dev` clears the terminal once when it starts. Default `true`; `false` keeps what it showed. `--no-clear-screen` and `--clear-screen` override it ([cli.md](cli.md#pd-dev)) |
 
 ### Pattern packages

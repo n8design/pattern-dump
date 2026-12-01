@@ -15,6 +15,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Upgrading from 0.10.1
 
+- **The text below the front matter of `src/patterns/index.md` is now shown.** Without `shell.start`, the workbench
+  root shows it as the style guide's introduction, and `pd build` publishes it. Move notes not meant for readers out
+  of it.
 - **A script that waits for `[dev-server]` lines must wait for the new labels.** `Ready in` is now `[pd] Ready in`.
 - **`pd dev` no longer prints `Listening at`.** Its start line is now `<pd> pattern-dump <version> · <address>`; a
   script that reads the port from it should wait for `[pd] Ready in` and read the `<pd>` line.
@@ -68,7 +71,14 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **`pd dev` starts on a clean screen with a `<pd> pattern-dump <version>` line.** Earlier output stays in the
   scrollback. `--no-clear-screen` or `dev.clearScreen: false` keeps it; see [`pd dev`](docs/guide/cli.md#pd-dev).
 
+- **Without `shell.start`, the workbench root shows the whole style guide.** The text of `src/patterns/index.md`
+  comes first, then each top-level folder with its `index.md` text and a link to its folder page; see
+  [Folders](docs/guide/authoring.md#folders-indexmd).
+
 ### Changed
+
+- **The starter's folder texts say what belongs in each folder.** They are what readers see above the gallery; how
+  the workbench shows a folder stays in the front matter. Only new projects get them.
 
 - **Each source's base layer reaches only the documents that show its components.** A skin's base no longer reaches
   the design system's examples. The design system's no longer reaches a component page, nor a regular page that
@@ -99,6 +109,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   `landmark-complementary-is-top-level` and `aria-roledescription`. `target-size` stays: it is WCAG 2.2 AA 2.5.8.
 
 ### Fixed
+
+- **A folder page loaded with a trailing slash shows the folder.** A static host serves `/atoms` as `/atoms/`, and the
+  workbench said there was no folder `atoms/`.
 
 - **`pd build` writes every theme a site's examples can switch to.** Only the default one was written, so the others
   lost their colours.

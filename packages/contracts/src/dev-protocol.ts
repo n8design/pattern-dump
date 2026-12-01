@@ -615,9 +615,12 @@ export type Relationships = RelationshipsAvailable;
  * `index.md` is optional: with none, `doc` is absent and the gallery is auto-generated from
  * `components` using the folder's default layout. Component nodes do NOT get a folder overview
  * (their "all variants" gallery is M4.4); overviews belong to group/category folders.
+ *
+ * GET /api/overview/ (the empty path) is the whole style guide's overview, which the workbench root shows when no
+ * shell.start is set: `doc` is `patterns/index.md`'s body, `components` is empty and `folders` lists the top folders.
  */
 export interface FolderOverview {
-  /** Folder path — "atoms" or "atoms/input". */
+  /** Folder path — "atoms" or "atoms/input"; "" for the style guide's overview. */
   path: string;
   /** Rendered `index.md` body, if the folder has one (M4.1 highlighting applies to its fences). */
   doc?: string;
@@ -626,6 +629,18 @@ export interface FolderOverview {
   /** The public components in this folder's subtree, in tree order (pre-order, siblings as in
    *  ComponentTree) — the same order the Nav Rail shows. Each rendered live. */
   components: FolderOverviewItem[];
+  /** The style guide's overview only (path ""): the top folders with a public component, in tree order. */
+  folders?: FolderOverviewFolder[];
+}
+
+/** A top folder in the style guide's overview. */
+export interface FolderOverviewFolder {
+  path: string;
+  title: string;
+  /** Rendered `index.md` body, if the folder has one. */
+  doc?: string;
+  /** Whether the folder has an overview page to link to (TreeNode.hasOverview). */
+  hasOverview: boolean;
 }
 
 export interface FolderOverviewItem {
@@ -989,6 +1004,7 @@ export type ComponentDetailResponse = ComponentDetail & { document: string };
 //   /api/component/atoms/button                → api/component/atoms/button/index.json
 //   /api/component/atoms/button?variant=ghost  → api/component/atoms/button/~ghost.json
 //   /api/overview/atoms/input                  → api/overview/atoms/input/index.json
+//   /api/overview/  (the style guide's)        → api/overview/index.json
 //   /preview/atoms/button?variant=ghost&theme=x → preview/atoms/button/~ghost.html   (theme: see below)
 //   /source/atoms/button/rendered?variant=ghost → source/atoms/button/rendered~ghost.html (also data)
 //   /_pd/components/atoms/button.css?v=123     → _pd/components/atoms/button.css      (cache-busters dropped)
@@ -1035,7 +1051,11 @@ export function staticPathFor(liveUrl: string): string {
   const under = (prefix: string): string => path.slice(prefix.length);
 
   if (path.startsWith(PD_ROUTE_PREFIX.component)) return `api/component/${under(PD_ROUTE_PREFIX.component)}/${suffix(".json")}`;
-  if (path.startsWith(PD_ROUTE_PREFIX.overview)) return `api/overview/${under(PD_ROUTE_PREFIX.overview)}/index.json`;
+  // The style guide's overview (/api/overview/, the empty folder path) at api/overview/index.json.
+  if (path.startsWith(PD_ROUTE_PREFIX.overview)) {
+    const folder = under(PD_ROUTE_PREFIX.overview).replace(/\/+$/, "");
+    return folder ? `api/overview/${folder}/index.json` : "api/overview/index.json";
+  }
   if (path.startsWith("/api/")) return `${path.slice(1)}.json`;
   if (path.startsWith(PD_ROUTE_PREFIX.preview)) return `preview/${under(PD_ROUTE_PREFIX.preview)}/${suffix(".html")}`;
   if (path.startsWith(PD_ROUTE_PREFIX.source)) {

@@ -19,6 +19,15 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-01: The style guide at the workbench root
+
+- `api/overview/index.json`: new. test-bench sets no `shell.start`, so the root shows the style guide's overview:
+  the text of `src/patterns/index.md` (new in test-bench, an introduction only) and the top folders in tree order,
+  each with its `index.md` text and whether it has a folder page.
+- `_pd/main.js`: the root renders that overview; a route loaded with a trailing slash (`/atoms/`) is the route
+  without it; the crossfade writes at once in a hidden tab and catches an aborted View Transition. The tree is
+  unchanged: the new `index.md` has no `order:`.
+
 ## 2026-11-30: The newest preview stays in the frame
 
 - `_pd/main.js`: every write to the preview frame goes through one function, and a View Transition's write of an

@@ -630,6 +630,9 @@ async function buildOnce(
         await capture(overviewUrl(path), { optional: true });
       }
 
+      // The style guide's overview, which the root shows when no start item is configured.
+      if (!config.shell?.start) await capture(overviewUrl(""));
+
       log(`… ${folders.length} folder overviews`);
 
       // ---- 4. The corpus audit, as of now — unless left out, in which case it never runs (the audit

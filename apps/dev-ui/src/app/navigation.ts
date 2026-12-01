@@ -314,7 +314,8 @@ export async function navigateOverview(folderPath: string): Promise<void> {
     await renderPanel();
   } catch (e) {
     console.error("[pd] Overview error:", e);
-    showStageMessage(`Could not load “${folderPath}”: ${e instanceof Error ? e.message : String(e)}`);
+    const what = folderPath ? `“${folderPath}”` : "the style guide’s overview";
+    showStageMessage(`Could not load ${what}: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 

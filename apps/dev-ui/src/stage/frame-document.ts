@@ -12,10 +12,18 @@ const asked = new WeakMap<object, number>();
 let asks = 0;
 
 /** The View Transition crossfade, when the browser has it and motion is ok; null otherwise. It fades from the old
- *  component's pixels to the new one's, with no white flash between. */
+ *  component's pixels to the new one's, with no white flash between.
+ *  In a hidden tab there is nothing to fade, and the browser aborts the transition ("Document hidden"), so the update
+ *  runs at once. A transition aborted anyway (the tab hidden meanwhile, or a newer transition) still runs its update;
+ *  only its promises reject, and nothing waits on them, so they are caught here rather than reach the console. */
 export function crossfade(): Transition | null {
   if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
-  return update => { document.startViewTransition(update); };
+  return update => {
+    if (document.hidden) { update(); return; }
+    const transition = document.startViewTransition(update);
+    transition.ready.catch(() => {});
+    transition.finished.catch(() => {});
+  };
 }
 
 /**

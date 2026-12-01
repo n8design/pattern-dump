@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { showDocument, type Transition } from "./frame-document.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { crossfade, showDocument, type Transition } from "./frame-document.js";
 
 /** A transition whose updates run only when `run()` is called, as a browser runs them after the next frame. */
 function lateTransition(): { transition: Transition; run: () => void } {
@@ -52,5 +52,51 @@ describe("showDocument", () => {
     late.run();
     expect(a.srcdoc).toBe("a");
     expect(b.srcdoc).toBe("b");
+  });
+});
+
+describe("crossfade", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  /** A browser with View Transitions that aborts every one, as Chromium does in a hidden tab: the update still runs,
+   *  `ready` and `finished` reject. */
+  function aborting(hidden: boolean): { started: number } {
+    const seen = { started: 0 };
+    const aborted = (): Promise<void> => Promise.reject(new DOMException("Transition was aborted", "InvalidStateError"));
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal("document", {
+      hidden,
+      startViewTransition: (update: () => void) => {
+        seen.started++;
+        update();
+        return { ready: aborted(), finished: aborted(), updateCallbackDone: Promise.resolve() };
+      },
+    });
+    return seen;
+  }
+
+  it("writes at once in a hidden tab, with no transition", () => {
+    const seen = aborting(true);
+    const frame = { srcdoc: "" };
+    showDocument(frame, "new", crossfade());
+    expect(frame.srcdoc).toBe("new");
+    expect(seen.started).toBe(0);
+  });
+
+  it("writes, and leaves no rejection uncaught, when the browser aborts the transition", async () => {
+    const seen = aborting(false);
+    const uncaught: unknown[] = [];
+    const onUnhandled = (reason: unknown): void => { uncaught.push(reason); };
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const frame = { srcdoc: "" };
+      showDocument(frame, "new", crossfade());
+      await new Promise(resolve => setTimeout(resolve, 10));
+      expect(frame.srcdoc).toBe("new");
+      expect(seen.started).toBe(1);
+      expect(uncaught).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
   });
 });

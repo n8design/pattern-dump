@@ -75,7 +75,12 @@ export async function routeFromCurrentLocation(): Promise<void> {
   const shown = path.endsWith("/variants") && resolvePathKind(path.slice(0, -"/variants".length)) === "component"
     ? path.slice(0, -"/variants".length) : path;
   document.title = documentTitle(session.brandTitle, path ? findTreeNode(shown)?.title : undefined);
-  if (!path) return;
+  // The root without a start item: the whole style guide's overview (patterns/index.md, then the top folders). With
+  // one, a root that still has a hash (#intro) shows nothing, as before: pd build writes no style guide overview then.
+  if (!path) {
+    if (!session.startItem) await navigateOverview("");
+    return;
+  }
 
   if (path.endsWith("/variants")) {
     const componentId = path.slice(0, -"/variants".length);

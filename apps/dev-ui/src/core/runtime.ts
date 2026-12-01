@@ -33,10 +33,11 @@ export function routeHref(route: string): string {
   return basePath === "/" ? route : `${basePath}${route.replace(/^\/+/, "")}`;
 }
 
-/** The in-app route for a location pathname: the base path removed, always starting with "/". */
+/** The in-app route for a location pathname: the base path removed, always starting with "/", and without a trailing
+ *  slash. A static host serves a route's folder as "/atoms/" (its index.html); the route is still "/atoms". */
 export function routeFromPathname(pathname: string): string {
-  if (basePath === "/" || !pathname.startsWith(basePath)) return pathname;
-  return `/${pathname.slice(basePath.length)}`;
+  const route = basePath === "/" || !pathname.startsWith(basePath) ? pathname : `/${pathname.slice(basePath.length)}`;
+  return route.replace(/\/+$/, "") || "/";
 }
 
 /**
