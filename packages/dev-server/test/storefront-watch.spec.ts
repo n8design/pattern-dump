@@ -142,7 +142,8 @@ describe("a change to the base layer, with no workbench open", () => {
     expect(messages.slice(from).filter(pageChanged)).toEqual(everyPage);
   }, 20_000);
 
-  it("reloads an open tag page, which shows the base layer like any other page", async () => {
+  // The message an open tag page reloads on (page.ts's live client reloads when page-changed names its route).
+  it("sends page-changed for a tag page, which shows the base layer like any other page", async () => {
     const from = messages.length;
     await settled(() => append(join(root, "src", "styles", "site", "tokens.scss"), "\n:root {\n  --sk-probe-tag: 1;\n}\n"));
     expect(messages.slice(from).filter(pageChanged)).toContainEqual({ type: "page-changed", route: "/tags/design/" });
