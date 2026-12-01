@@ -179,4 +179,27 @@ describe("pd dev watches the file", () => {
       .toEqual([{ type: "page-changed", route: null }]);
     expect(headings((await get(s, "/changelog/htwoo-core-cl/")).html)[0]).toBe("h2#unreleased: Unreleased");
   }, 60_000);
+
+  it("reloads every page when the file is the page at two routes, so both open pages get the change", async () => {
+    const twice: SitePage[] = [PAGES[0]!, { ...PAGES[0]!, route: "/changelog/core-again/", title: "Core again" }];
+    const { server: s, wsPort } = await startOnFreeWsPort(configWith(twice), root);
+    servers.push(s);
+    const ws = new WebSocket(`ws://127.0.0.1:${wsPort}`);
+    sockets.push(ws);
+    const messages: Message[] = [];
+    ws.on("message", (data: Buffer) => {
+      const { generation: _generation, ...message } = JSON.parse(data.toString()) as Message & { generation?: string };
+      messages.push(message);
+    });
+    await new Promise<void>((resolve, reject) => { ws.once("open", () => resolve()); ws.once("error", reject); });
+    const file = join(tmp, "core", "CHANGELOG.md");
+    await get(s, "/changelog/core-again/");
+
+    // At the end, so what the listing shows stays: a file at one route would reload that page alone.
+    expect(await after(messages, async () => { await save(file, `${await readFile(file, "utf8")}\n# 2.9.5\n\nAgain.\n`); }))
+      .toEqual([{ type: "page-changed", route: null }]);
+    for (const route of ["/changelog/htwoo-core-cl/", "/changelog/core-again/"]) {
+      expect(headings((await get(s, route)).html).at(-1), route).toBe("h2#295: 2.9.5");
+    }
+  }, 60_000);
 });
