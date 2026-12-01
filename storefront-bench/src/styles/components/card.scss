@@ -7,7 +7,7 @@
   border: 1px solid;
 
   img {
-    grid-row: span 3;
+    grid-row: span 4;
     inline-size: 8rem;
     block-size: auto;
   }
@@ -15,6 +15,7 @@
 
 .card-title,
 .card-date,
+.card-lede,
 .card-teaser {
   grid-column: 2;
   margin: 0;

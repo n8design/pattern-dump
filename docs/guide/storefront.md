@@ -815,11 +815,68 @@ card's schema:
   page, once per page, naming it and what to add: `articles/index.md: articles/plain.md has no image, which the
   listing's card (components/card) requires: give it one (image: ...)`.
 - **A value a page has** is checked against the type the card declares.
-- **A card declares only fields of an entry** (the table above). The entry's shape is Pattern Dump's and the base
-  every card shares: a page can't add fields to it, so a card says which of them it shows and which it needs.
-- **Its sample data** may set only an entry's fields, since the card renders with an entry as its context. Without
-  `x-pd-card`, a component the layout includes may only have sample data of keys the layout declares; give it a
+- **The entry's fields** (the table above) are Pattern Dump's and the base every card shares: a card says which of
+  them it shows and which it needs. Any other field it declares comes from each listed page, as below.
+- **Its sample data** stays in the workbench: it may set any key, and none of it reaches a page. Give the card a
   variant (`card~article.json`) to show it filled in the workbench.
+
+**Fields beyond the entry.** A card can declare fields of its own, such as a supporter's logo and link. Each
+listed page then gives them from its own front matter, as keys its own layout declares. The card says what it
+shows, and each page's layout says what the page has. A folder of supporters, whose pages take a `supporter` layout:
+
+```md
+---
+title: Acme
+logo: /assets/images/acme.svg
+link: https://acme.example/
+---
+```
+
+The `supporter` layout's schema declares both keys, as for any key a page sets:
+
+```json
+{
+  "properties": {
+    "title": { "type": "string" },
+    "logo": { "type": "string" },
+    "link": { "type": "string" }
+  }
+}
+```
+
+The card the listing names declares them too, and gets them on each entry:
+
+```json
+{
+  "required": ["title", "logo", "link"],
+  "properties": {
+    "title": { "type": "string" },
+    "logo": { "type": "string" },
+    "link": { "type": "string" }
+  }
+}
+```
+
+```hbs
+<a href="{{link}}"><img src="{{logo}}" alt="{{title}}" width="160" height="80"></a>
+```
+
+Give an `<img>` the card writes itself its `width` and `height`: without them, the listing page reports that it
+shifts as it loads.
+
+Each value reaches the card as the page's layout reads it (`since: 2024` is a number where the layout declares an
+integer), then it is checked against the card's type. A page that leaves a field out gives `null`, and a field
+the card requires gives the message above. A value is passed as the page writes it: a path isn't resolved against
+the page, as `image` is, so write it from the site's root (`/assets/images/acme.svg`). The cards of [views](#listing-views) and [queries](#queries) take
+fields of their own the same way; `site.collections` has no card, so its entries carry none.
+
+A listed page whose layout doesn't declare such a field fails the listing page, once per page and field:
+`supporters/index.md: supporters/initech.md can't give "logo" to the listing's card (components/card): its layout
+"page" (layouts/page) doesn't declare it, so declare "logo" in that layout's schema, or list only pages whose layout
+does`. A near miss of an entry's field (`descripton`) is more likely the card's typo, so it is one problem with a "did
+you mean", not one per page. A field a page sets for the build (`order`, `layout` and the other [frontmatter](#frontmatter) keys), or one
+Pattern Dump fills (`body`, `nav`, `site`, `page`), can't be one of the card's own: no layout declares it, so the
+card is the problem.
 
 With `sort: date`, a page with no date at all (no `date` and no commit, such as a new file) is a problem in
 `pd build` and a note in `pd dev`, where it is listed last. From a shallow clone, a date git would give is
@@ -875,7 +932,7 @@ them like any component.
 - **Checked:** a view that doesn't exist fails the page with the views there are (and a "did you mean"); a listing
   page whose layout shows `page.listing` must name its view, unless the layout names a default; a `view:` on a page whose layout shows no listing, or on
   a page that is not a folder's `index.md`, is a problem; a view whose schema names no card is a problem.
-- **Sample data:** a view's may set only `entries`, each an entry; its card's only an entry's fields.
+- **Sample data** of a view and its card stays in the workbench, as for any component: none of it reaches a page.
 - **Styles and scripts** of the view and its card load on the page as those of a placed component do.
 
 The starter (`pd init --with-site`) ships four plain views, each with its card in `components/`: `list` (title,

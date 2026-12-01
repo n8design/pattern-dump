@@ -29,6 +29,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Added
 
+- **A listing's card can show fields beyond the entry, such as a logo and a link.** Each listed page gives them
+  from its own front matter, as keys its layout declares; see [Collections](docs/guide/storefront.md#collections).
 - **`pd build` can write a documentation page for every curated component, and an overview.** Turn it on with
   `site.kiosk`; see [Component pages](docs/guide/storefront.md#component-pages).
 - **A component's `.md` has a model for its documentation: a lead and five fixed sections.** See

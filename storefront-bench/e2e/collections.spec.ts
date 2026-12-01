@@ -1,6 +1,7 @@
 // Collections on the rendered page, in pd dev and on the built root: the articles folder's index.md lists its pages
 // newest first as cards (page.children), the one without a description by its first paragraph, unshortened in the
-// markup and clamped to three lines by the card's CSS; the home page shows the two newest (a query, query.spec.ts). In pd
+// markup and clamped to three lines by the card's CSS, and a field the card declares beyond the entry (lede) from the
+// page's own front matter; the home page shows the two newest (a query, query.spec.ts). In pd
 // dev a draft, and a page dated after today, written while the site is open is listed, marked, and removing it takes
 // it away.
 import { rm } from "node:fs/promises";
@@ -23,6 +24,13 @@ test("the listing shows the folder's pages newest first, each card linking to it
   // The harbour card's image, with its variants for an 8rem box.
   await expect(page.locator(".card img")).toHaveCount(1);
   await expect(page.locator(".card img")).toHaveAttribute("sizes", "8rem");
+});
+
+test("a field the card declares beyond the entry comes from each page's own front matter", async ({ page }) => {
+  await page.goto("/articles/");
+  // lede: the card declares it, harbour sets it (its article layout declares it), plain sets none.
+  await expect(page.locator(".card").nth(0).locator(".card-lede")).toHaveText("Cable cars on a clear day, and the image a listing shows for them.");
+  await expect(page.locator(".card").nth(1).locator(".card-lede")).toHaveCount(0);
 });
 
 test("a page with no description: the first paragraph, whole in the markup, three lines on screen", async ({ page }) => {
