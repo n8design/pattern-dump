@@ -181,12 +181,12 @@ export interface KioskConfig {
   readonly slugs: Readonly<Record<string, string>>;
 }
 
-/** One of site.mounts, resolved: `from` against the root, `name` as the config writes it (for messages). */
 /** One of site.pages: `file` resolved against the root, `name` as the config writes it (for messages). */
 export interface SitePageSource {
   readonly name: string; readonly file: string; readonly route: string; readonly title: string;
   readonly layout?: string; readonly headingOffset?: number;
 }
+/** One of site.mounts, resolved: `from` against the root, `name` as the config writes it (for messages). */
 export interface SiteMountConfig { readonly name: string; readonly from: string; readonly to: string; readonly sitemap: boolean }
 
 /** site.feeds, with its defaults (Atom, 20 pages, every dated collection, the site feed at feed.xml). */
