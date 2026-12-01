@@ -866,13 +866,15 @@ shifts as it loads.
 
 Each value reaches the card as the page's layout reads it (`since: 2024` is a number where the layout declares an
 integer), then it is checked against the card's type. A page that leaves a field out gives `null`, and a field
-the card requires gives the message above. The cards of [views](#listing-views) and [queries](#queries) take
+the card requires gives the message above. A value is passed as the page writes it: a path isn't resolved against
+the page, as `image` is, so write it from the site's root (`/assets/images/acme.svg`). The cards of [views](#listing-views) and [queries](#queries) take
 fields of their own the same way; `site.collections` has no card, so its entries carry none.
 
 A listed page whose layout doesn't declare such a field fails the listing page, once per page and field:
 `supporters/index.md: supporters/initech.md can't give "logo" to the listing's card (components/card): its layout
 "page" (layouts/page) doesn't declare it, so declare "logo" in that layout's schema, or list only pages whose layout
-does`. A field a page sets for the build (`order`, `layout` and the other [frontmatter](#frontmatter) keys), or one
+does`. A near miss of an entry's field (`descripton`) is more likely the card's typo, so it is one problem with a "did
+you mean", not one per page. A field a page sets for the build (`order`, `layout` and the other [frontmatter](#frontmatter) keys), or one
 Pattern Dump fills (`body`, `nav`, `site`, `page`), can't be one of the card's own: no layout declares it, so the
 card is the problem.
 

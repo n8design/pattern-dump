@@ -231,9 +231,7 @@ describe("a query's pages with the fields their card declares beyond the entry",
     const p = await assemble("/", supporters({ "supporters/initech.md": md("Initech", "layout: page\n") }), { skin });
     expect(p.problems).toEqual([
       `index.md: supporters/initech.md can't give "logo" to the card of view "logos" (components/logo-card): its layout "page" (layouts/page) doesn't declare it, so declare "logo" in that layout's schema, or list only pages whose layout does`,
-      `index.md: supporters/initech.md has no logo, which the card of view "logos" (components/logo-card) requires: give it one (logo: <value>, a key its layout declares)`,
       `index.md: supporters/initech.md can't give "link" to the card of page.supported (components/link-card): its layout "page" (layouts/page) doesn't declare it, so declare "link" in that layout's schema, or list only pages whose layout does`,
-      `index.md: supporters/initech.md has no link, which the card of page.supported (components/link-card) requires: give it one (link: <value>, a key its layout declares)`,
     ]);
   });
 });

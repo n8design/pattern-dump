@@ -731,7 +731,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       if (read.card) {
         const filled = await withExtras(listed.entries, read.card, page.path, model, a.discoveryMap);
         listing.children = filled.entries;
-        problems.push(...filled.problems, ...checkEntries(filled.entries, read.card, page.path, model));
+        problems.push(...filled.problems, ...checkEntries(filled.entries, read.card, page.path, model, filled.unfilled));
       }
     }
   }
@@ -754,7 +754,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
         notes.push(...listed.notes);
       }
       const filled = await withExtras(entries, resolved.view.card, page.path, model, a.discoveryMap);
-      problems.push(...filled.problems, ...checkEntries(filled.entries, resolved.view.card, page.path, model));
+      problems.push(...filled.problems, ...checkEntries(filled.entries, resolved.view.card, page.path, model, filled.unfilled));
       view = { id: resolved.view.id, entries: filled.entries };
     }
   }

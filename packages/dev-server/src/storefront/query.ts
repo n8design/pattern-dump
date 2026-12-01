@@ -357,7 +357,7 @@ export async function resolveQuery(q: DeclaredQuery, ctx: QueryContext): Promise
     if (!c) continue;
     const filled = await withExtras(listed, c, ctx.path, model, ctx.discoveryMap);
     listed = filled.entries;
-    problems.push(...filled.problems, ...checkEntries(listed, c, ctx.path, model));
+    problems.push(...filled.problems, ...checkEntries(listed, c, ctx.path, model, filled.unfilled));
   }
   return { name: q.name, entries: listed, ...(view ? { view } : {}), problems: [...new Set(problems)], notes: [...new Set(notes)] };
 }

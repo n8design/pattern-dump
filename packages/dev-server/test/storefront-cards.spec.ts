@@ -97,13 +97,11 @@ describe("x-pd-card: each page of a listing, checked against its card", () => {
       + `since 0.5.0 (key, label, description, route): declare its items as "type": "object", or leave items out`]);
   });
 
-  it("names each listed page whose layout doesn't declare a field the card declares beyond the entry", async () => {
+  it("names each listed page whose layout doesn't declare a field the card declares beyond the entry, and asks it for no value", async () => {
     const p = await assemble("/articles/", { ...LISTING, ...card({ required: ["author"], properties: { title: { type: "string" }, author: { type: "string" } } }) });
     expect(p.problems).toEqual([
       `articles/index.md: articles/one.md can't give "author" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "author" in that layout's schema, or list only pages whose layout does`,
       `articles/index.md: articles/two.md can't give "author" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "author" in that layout's schema, or list only pages whose layout does`,
-      `articles/index.md: articles/one.md has no author, which the listing's card (components/card) requires: give it one (author: <value>, a key its layout declares)`,
-      `articles/index.md: articles/two.md has no author, which the listing's card (components/card) requires: give it one (author: <value>, a key its layout declares)`,
     ]);
   });
 
@@ -155,15 +153,13 @@ describe("x-pd-card: fields beyond the entry, from each listed page's own front 
     expect(p.html).toContain(`<li><a class="supporter" href="https://globex.example/"><img src="/assets/images/globex.svg" alt="Globex" width="160" height="80"></a></li>`);
   });
 
-  it("names a listed page whose layout doesn't declare an extra field, with its layout", async () => {
+  it("names a listed page whose layout doesn't declare an extra field, with its layout, once per field", async () => {
     const p = await assemble("/supporters/", { ...LISTING, ...SUPPORTER, ...LOGO_CARD },
       { ...SUPPORTERS, "supporters/initech.md": md("Initech", "layout: page\n") });
     expect(p.status).toBe(500);
     expect(p.problems).toEqual([
       `supporters/index.md: supporters/initech.md can't give "logo" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "logo" in that layout's schema, or list only pages whose layout does`,
       `supporters/index.md: supporters/initech.md can't give "link" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "link" in that layout's schema, or list only pages whose layout does`,
-      `supporters/index.md: supporters/initech.md has no logo, which the listing's card (components/card) requires: give it one (logo: <value>, a key its layout declares)`,
-      `supporters/index.md: supporters/initech.md has no link, which the listing's card (components/card) requires: give it one (link: <value>, a key its layout declares)`,
     ]);
   });
 
@@ -183,6 +179,24 @@ describe("x-pd-card: fields beyond the entry, from each listed page's own front 
     expect(p.html).toContain(`<li><b>Globex </b></li>`);
     const wrong = await assemble("/supporters/", { ...shows, ...card({ properties: { title: { type: "string" }, since: { type: "string" } } }) }, SUPPORTERS);
     expect(wrong.problems).toEqual([`supporters/index.md: supporters/acme.md: since must be text (got 2024) for the listing's card (components/card)`]);
+  });
+
+  it("names a near miss of an entry's field once, as the card's typo, not on every page", async () => {
+    const p = await assemble("/articles/", { ...LISTING, ...card({ required: ["descripton"], properties: { title: { type: "string" }, descripton: { type: "string" } } }) });
+    expect(p.problems).toEqual([
+      `articles/index.md: the listing's card (components/card) declares "descripton", which is no field of a listing's entry, and articles/one.md's layout "page" doesn't declare it: did you mean "description"?`,
+    ]);
+  });
+
+  it("asks a page whose value its own layout refuses for no value: its own page names the value", async () => {
+    const shows = { ...LISTING, ...SUPPORTER, "components/card/card.hbs": `<b>{{title}} {{since}}</b>` };
+    const p = await assemble("/supporters/", { ...shows, ...card({ required: ["since"], properties: { title: { type: "string" }, since: { type: "integer" } } }) },
+      { ...SUPPORTERS, "supporters/globex.md": md("Globex", "since: soon\n") });
+    expect(p.problems).toEqual([]);
+    expect(p.html).toContain(`<li><b>Acme 2024</b></li>`);
+    expect(p.html).toContain(`<li><b>Globex </b></li>`);
+    const own = await assemble("/supporters/globex/", { ...shows, ...card({ properties: {} }) }, { ...SUPPORTERS, "supporters/globex.md": md("Globex", "since: soon\n") });
+    expect(own.problems.join("\n")).toContain(`"since"`);
   });
 
   it("refuses a card field that a page sets for the build, or that Pattern Dump fills, since no layout declares it", async () => {

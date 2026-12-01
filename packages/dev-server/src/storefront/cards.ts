@@ -16,6 +16,7 @@
 // listing can't be checked against a card that isn't there.
 
 import type { DiscoveryMap } from "@pattern-dump/contracts";
+import { suggest } from "@pattern-dump/config";
 import { checkDeclared, readSchema, type ObjectSchema, type PropertySchema } from "./declared-values.js";
 import { ENTRY } from "./derived.js";
 import type { Entry } from "./collections.js";
@@ -93,59 +94,77 @@ const HINTS: Readonly<Record<string, string>> = {
 /**
  * The entries of a listing with `card`'s extra fields: each from the listed page's own front matter, coerced as its
  * layout declares the key, null where the page sets none (or a value its own check refuses, which that page reports).
- * A page whose layout doesn't declare one is a problem naming `index` (the listing page's path), the page and its layout.
- * A page whose layout isn't one, or can't be read, has that problem of its own, and gets null here. Entries are
- * copied, never changed: a model's entries are shared by every page.
+ * A page whose layout doesn't declare one is a problem naming `index` (the listing page's path), the page and its layout;
+ * a key that is a near miss of an entry's field ("descripton") is more likely the card's typo, so it is one problem
+ * naming the field, not one per page. A page whose layout isn't one, or can't be read, has that problem of its own, and
+ * gets null here. `unfilled` holds each page and key that has no value for one of these reasons, or a value its own
+ * layout refuses: checkEntries asks such a page for no value it can't give. Entries are copied, never changed: a
+ * model's entries are shared by every page.
  */
 export async function withExtras(entries: readonly Entry[], card: Card, index: string, model: PageModel,
-  discoveryMap: DiscoveryMap): Promise<{ entries: Entry[]; problems: string[] }> {
-  if (!card.extras.length) return { entries: [...entries], problems: [] };
+  discoveryMap: DiscoveryMap): Promise<{ entries: Entry[]; problems: string[]; unfilled: ReadonlySet<string> }> {
+  const unfilled = new Set<string>();
+  if (!card.extras.length) return { entries: [...entries], problems: [], unfilled };
   const layouts = await layoutIndex(discoveryMap);
   const files = designFiles(discoveryMap);
   const problems: string[] = [];
+  const typos = new Set<string>();
   const out: Entry[] = [];
   for (const e of entries) {
     const page = model.files.get(e.route);
     const extra: Record<string, unknown> = {};
     for (const key of card.extras) extra[key] = null;
-    if (page) {
-      const raw = page.frontmatter.values["layout"];
-      const name = typeof raw === "string" ? raw : raw === undefined ? page.inherited?.layout ?? DEFAULT_LAYOUT : undefined;
-      const layoutId = name !== undefined ? layouts.idOf(name) : undefined;
-      const schemaPath = layoutId !== undefined ? discoveryMap.get(layoutId)?.schemaPath : undefined;
-      const read = layoutId !== undefined ? await readSchema(schemaPath, files) : undefined;
-      if (read && read.error === undefined) {
-        const props: Record<string, PropertySchema> = read.schema?.properties ?? {};
-        for (const key of card.extras) {
-          const prop = Object.hasOwn(props, key) ? props[key] : undefined;
-          if (!prop) {
-            problems.push(`${index}: ${page.path} can't give "${key}" to ${card.label}: its layout "${name}" (${layoutId}) doesn't `
-              + `declare it, so declare "${key}" in that layout's schema, or list only pages whose layout does`);
+    const raw = page?.frontmatter.values["layout"];
+    const name = !page ? undefined : typeof raw === "string" ? raw : raw === undefined ? page.inherited?.layout ?? DEFAULT_LAYOUT : undefined;
+    const layoutId = name !== undefined ? layouts.idOf(name) : undefined;
+    const read = layoutId !== undefined ? await readSchema(discoveryMap.get(layoutId)?.schemaPath, files) : undefined;
+    if (!page || !read || read.error !== undefined) {
+      for (const key of card.extras) unfilled.add(unfilledKey(e.route, key));
+    } else {
+      const props: Record<string, PropertySchema> = read.schema?.properties ?? {};
+      for (const key of card.extras) {
+        const prop = Object.hasOwn(props, key) ? props[key] : undefined;
+        if (!prop) {
+          unfilled.add(unfilledKey(e.route, key));
+          const near = suggest(key, [...ENTRY_FIELDS]);
+          if (near !== undefined) {
+            if (!typos.has(key)) problems.push(`${index}: ${card.label} declares "${key}", which is no field of a listing's entry, and `
+              + `${page.path}'s layout "${name}" doesn't declare it: did you mean "${near}"?`);
+            typos.add(key);
             continue;
           }
-          const value = page.frontmatter.values[key];
-          if (value === undefined) continue;
-          const r = checkDeclared(prop, value, "frontmatter");
-          if (r.ok) extra[key] = r.value;
+          problems.push(`${index}: ${page.path} can't give "${key}" to ${card.label}: its layout "${name}" (${layoutId}) doesn't `
+            + `declare it, so declare "${key}" in that layout's schema, or list only pages whose layout does`);
+          continue;
         }
+        const value = page.frontmatter.values[key];
+        if (value === undefined) continue;
+        const r = checkDeclared(prop, value, "frontmatter");
+        if (r.ok) extra[key] = r.value;
+        else unfilled.add(unfilledKey(e.route, key)); // the page's own check names the value
       }
     }
     out.push({ ...e, ...extra });
   }
-  return { entries: out, problems };
+  return { entries: out, problems, unfilled };
 }
+
+/** A page and one of its card's keys, in withExtras's `unfilled`. */
+const unfilledKey = (route: string, key: string): string => `${route}\n${key}`;
 
 const missing = (v: unknown): boolean => v === null || v === undefined || (Array.isArray(v) && v.length === 0);
 
-/** Every page of a listing against its card: `index`, the listing page's path in the pages folder. */
-export function checkEntries(entries: readonly Entry[], card: Card, index: string, model: PageModel): string[] {
+/** Every page of a listing against its card: `index`, the listing page's path in the pages folder. `unfilled`: the
+ *  pages and keys withExtras couldn't fill, each already a problem, so not asked for again. */
+export function checkEntries(entries: readonly Entry[], card: Card, index: string, model: PageModel,
+  unfilled: ReadonlySet<string> = new Set()): string[] {
   const problems: string[] = [];
   const props: Record<string, PropertySchema> = card.schema.properties ?? {};
   for (const e of entries) {
     const file = model.files.get(e.route)?.path ?? e.route;
     const values = e as unknown as Record<string, unknown>;
     for (const key of card.schema.required ?? []) {
-      if (!missing(values[key])) continue;
+      if (!missing(values[key]) || unfilled.has(unfilledKey(e.route, key))) continue;
       const hint = HINTS[key] ?? (card.extras.includes(key) ? `${key}: <value>, a key its layout declares` : undefined);
       problems.push(`${index}: ${file} has no ${key}, which ${card.label} requires: give it one${hint ? ` (${hint})` : ""}`);
     }
