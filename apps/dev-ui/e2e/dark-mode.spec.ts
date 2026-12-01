@@ -32,13 +32,14 @@ async function contrasts(page: Page, pairs: Pair[]): Promise<Record<string, numb
 }
 
 /** A colour of an element, its ground and its opacity. Text sits on the nearest painted background from the element
- *  itself (a button paints its own); an edge or outline on the one from its parent. */
+ *  itself (a button paints its own), and so does an outline drawn inside it (a negative offset); an edge or any
+ *  other outline sits on the one from its parent. */
 async function onGround(page: Page, name: string, selector: string, property: string): Promise<Pair> {
   return page.locator(selector).first().evaluate((el, [n, prop]) => {
-    const isText = prop === "color";
+    const inside = prop === "color" || (prop === "outline-color" && parseFloat(getComputedStyle(el).outlineOffset) < 0);
     const transparent = (c: string) => c === "transparent" || /^rgba\(.*,\s*0\)$/.test(c);
     let ground = "";
-    for (let e: Element | null = isText ? el : el.parentElement; e && !ground; e = e.parentElement) {
+    for (let e: Element | null = inside ? el : el.parentElement; e && !ground; e = e.parentElement) {
       const bg = getComputedStyle(e).backgroundColor;
       if (!transparent(bg)) ground = bg;
     }
@@ -75,12 +76,22 @@ for (const colorScheme of ["light", "dark"] as const) {
           bodyIsDark: (r! + g! + b!) / 3 < 128,
           frame: getComputedStyle(document.getElementById("preview-frame")!).colorScheme,
           fullpage: getComputedStyle(document.getElementById("fullpage-frame")!).colorScheme,
+          // The Docs tab's live example and a gallery tile, as their markup is built (markdown.ts, galleries.ts).
           docExample: (() => {
             const probe = document.createElement("div");
             probe.className = "doc-example";
             document.querySelector(".panel-content")!.appendChild(probe);
             const v = getComputedStyle(probe).colorScheme;
             probe.remove();
+            return v;
+          })(),
+          galleryTile: (() => {
+            const item = document.createElement("div");
+            item.className = "gallery-item";
+            const tile = item.appendChild(document.createElement("iframe"));
+            document.querySelector(".stage-view")!.appendChild(item);
+            const v = getComputedStyle(tile).colorScheme;
+            item.remove();
             return v;
           })(),
           previewScheme: getComputedStyle(document.documentElement).getPropertyValue("--pd-preview-scheme").trim(),
@@ -91,6 +102,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(s.previewScheme).toBe("light");
       expect(s.frame).toBe(s.previewScheme);
       expect(s.docExample).toBe(s.previewScheme);
+      expect(s.galleryTile).toBe(s.previewScheme);
       expect(s.fullpage).toBe(s.previewScheme);
     });
 
@@ -132,7 +144,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       pairs.push(await onGround(page, "CVD type button edge", '.cvd-type-btn[aria-checked="true"]', "border-top-color"));
       await page.click("#dock-tab-diagnostics");
       pairs.push(await onGround(page, "run rendered checks edge", ".pd-run-rendered", "border-top-color"));
-      // The Stage frame's focus outline.
+      // The Stage frame's focus outline: drawn inside the frame (outline-offset -1px), on its Canvas.
       await page.locator("#preview-frame").evaluate((f) => f.classList.add("frame-focused"));
       pairs.push(await onGround(page, "preview frame focus outline", "#preview-frame", "outline-color"));
       const r = await contrasts(page, pairs);

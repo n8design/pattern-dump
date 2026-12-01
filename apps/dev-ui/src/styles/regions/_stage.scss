@@ -257,6 +257,7 @@ figure.preview {
   padding-top: 0.5rem;
 
   iframe {
+    color-scheme: var(--pd-preview-scheme); // a tile is a preview: its scheme, not the frame's (_root.scss)
     // A centered component's tile fits its content's width and is centred (stage/content-width.ts).
     width: var(--vp-w, 100%);
     max-width: 100%;

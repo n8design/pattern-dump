@@ -28,7 +28,8 @@ is the rule, not a guideline.
 
 The workbench frame (Nav Rail, Inspector, dock, Console) follows the system setting: `:root` has
 `color-scheme: light dark`, and every colour token is `light-dark(<light>, <dark>)`. The previews don't: the Stage's
-preview frame, the full-page dialog's frame and the Docs tab's live examples take `--pd-preview-scheme` (`light`),
+preview frame, the gallery tiles, the full-page dialog's frame and the Docs tab's live examples take
+`--pd-preview-scheme` (`light`),
 because they show the design system's own themes. So in dark, the Stage is dark around a preview that keeps its own
 look (Stefan, 2026-12-01). A later colour-scheme switcher for previews changes only `--pd-preview-scheme`.
 
