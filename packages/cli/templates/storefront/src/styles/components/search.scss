@@ -1,10 +1,16 @@
 @use "../base/tokens";
 
 .search { display: block; margin-block: tokens.$space-md; }
-.search-form { display: grid; gap: tokens.$space-xs; max-inline-size: 40rem; }
+
+// One column as wide as the form, not its content: at a large text size the row would push it off a narrow screen.
+.search-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: tokens.$space-xs; max-inline-size: 40rem; }
+
 .search-label { font-weight: 700; }
-.search-row { display: flex; gap: tokens.$space-sm; }
-.search-input { flex: 1; min-inline-size: 0; padding: tokens.$space-sm; border: 1px solid var(--color-border, #6b7280); border-radius: tokens.$radius; font: inherit; }
+
+// The button goes under the field when the row has no room for both: 20ch is what an input of size 20 asks for.
+.search-row { display: flex; flex-wrap: wrap; gap: tokens.$space-sm; }
+
+.search-input { flex: 1 1 20ch; min-inline-size: 0; padding: tokens.$space-sm; border: 1px solid var(--color-border, #6b7280); border-radius: tokens.$radius; font: inherit; }
 .search-button,
 .search-section { padding: tokens.$space-sm tokens.$space-md; border: 1px solid var(--color-border, #6b7280); border-radius: tokens.$radius; font: inherit; }
 .search-status { margin-block: tokens.$space-md; }

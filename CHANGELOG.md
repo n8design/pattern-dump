@@ -121,6 +121,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   page links it only when it renders one of its components, and then before the skin's.
 - **The examples' theme swatches show their colours without any CSS.** A thin grey outline shows a white band on a
   light page. A skin only restyles them.
+- **The starter's search form fits a phone screen at a large text size.** At 200% text it was wider than a 390px
+  screen; now the button moves under the field. Only new projects get it.
 - **The site navigation marks the component pages as current.** Link them with an `href` entry for their path; see
   [Declared navigations](docs/guide/storefront.md#declared-navigations).
 
