@@ -300,7 +300,7 @@ describe("a query's values, checked", () => {
   it("the layout's own declaration: an unknown option, an unknown value, a name Pattern Dump fills", async () => {
     const unknown = await assemble("/articles/a/", site(), { skin: { ...SKIN, ...articleLayout({ ...RELATED, limt: 3, sort: "newest" }) } });
     expect(unknown.problems).toEqual([
-      `layouts/article (x-pd-query of page.related): "limt" is not an option of a query: did you mean "limit"? (pages, collections, categories, tags, match, sort, order, limit, view)`,
+      `layouts/article (x-pd-query of page.related): "limt" is not an option of a query: did you mean "limit"? (pages, collections, categories, tags, where, match, sort, order, limit, view)`,
       `layouts/article (x-pd-query of page.related): sort "newest" is not "relevance", "date" or "title"`,
     ]);
     const taken = await assemble("/articles/a/", site(), { skin: { ...SKIN,
@@ -316,5 +316,108 @@ describe("a query's values, checked", () => {
       "layouts/article/article.json": json({ title: "T", page: { related: { entries: [{ route: "/x/", title: "SAMPLE-X", rating: 4 }], listing: "<ul></ul>", heading: "SAMPLE-MORE" } } }) } });
     expect(p.problems).toEqual([]);
     expect(p.html).not.toMatch(/SAMPLE-/);
+  });
+});
+
+describe("a query's where: the pages with the values the layout names", () => {
+  /** The home page lists the upcoming episode; an episode's layout declares next, season and host. */
+  const skin = (where: unknown, extra: Record<string, string> = {}) => ({
+    ...SKIN,
+    "layouts/home/home.schema.json": json({ properties: { title: { type: "string" }, page: { type: "object", properties: {
+      latest: { "x-pd-query": { collections: "episodes", sort: "date", where } } } } } }),
+    "layouts/episode/episode.hbs": `<main><h1>{{title}}</h1>{{{body}}}</main>`,
+    "layouts/episode/episode.schema.json": json({ properties: { title: { type: "string" }, next: { type: "boolean" },
+      season: { type: "integer" }, host: { type: "string" } } }),
+    ...extra,
+  });
+  const episodes = (extra: Record<string, string> = {}): Record<string, string> => ({
+    "index.md": md("Home", "layout: home\n"),
+    "episodes/index.md": md("Episodes", "childLayout: episode\n"),
+    "episodes/e1.md": md("One", "date: 2026-10-01\nnext: false\nseason: 1\nhost: Julie\n"),
+    "episodes/e2.md": md("Two", "date: 2026-10-15\nnext: false\nseason: 2\nhost: Stefan\n"),
+    "episodes/e3.md": md("Three", "date: 2026-11-01\nnext: true\nseason: 2\nhost: Julie\n"),
+    "episodes/e4.md": md("Four", "date: 2026-11-10\nseason: 2\n"),
+    ...extra,
+  });
+  const home = (where: unknown, pages = episodes(), extra?: Record<string, string>) => assemble("/", pages, { skin: skin(where, extra) });
+
+  it("keeps the pages whose value is the one named: true, false, a number, text; every key at once", async () => {
+    const next = await home({ next: true });
+    expect(next.problems).toEqual([]);
+    expect(next.titles).toEqual(["Three"]);
+    // Four sets no next: it matches neither true nor false.
+    expect((await home({ next: false })).titles).toEqual(["Two", "One"]);
+    expect((await home({ season: 2 })).titles).toEqual(["Four", "Three", "Two"]);
+    expect((await home({ host: "Julie" })).titles).toEqual(["Three", "One"]);
+    expect((await home({ season: 2, host: "Julie" })).titles).toEqual(["Three"]);
+  });
+
+  it("compares the value the page's layout receives: a page whose layout doesn't declare the key matches nothing", async () => {
+    // Five sets host: Julie, but its layout (page) doesn't declare host, so its layout never receives it.
+    const p = await home({ host: "Julie" }, episodes({ "episodes/e5.md": md("Five", "layout: page\ndate: 2026-11-12\nhost: Julie\n") }));
+    expect(p.problems).toEqual([]);
+    expect(p.titles).toEqual(["Three", "One"]);
+  });
+
+  it("takes a value from the folder's childDefaults like the page's own", async () => {
+    const p = await home({ host: "Julie" }, episodes({
+      "episodes/index.md": md("Episodes", "childLayout: episode\nchildDefaults:\n  host: Julie\n"),
+      "episodes/e2.md": md("Two", "date: 2026-10-15\nnext: false\nseason: 2\n"),
+    }));
+    expect(p.problems).toEqual([]);
+    expect(p.titles).toEqual(["Four", "Three", "Two", "One"]);
+  });
+
+  it("lists hand-picked pages whatever their values", async () => {
+    const p = await home({ next: true }, episodes({ "index.md": md("Home", "layout: home\nlatest:\n  pages: [episodes/e1.md]\n") }));
+    expect(p.problems).toEqual([]);
+    expect(p.titles).toEqual(["One", "Three"]);
+  });
+
+  it("checks the key and the value: declared by the pages' layouts, not the build's, of the declared type", async () => {
+    const at = "layouts/home (x-pd-query of page.latest)";
+    expect((await home({ nxt: true })).problems).toEqual([
+      `${at}: where names "nxt", which no layout of the pages in the query's folders declares: did you mean "next"?`]);
+    expect((await home({ rating: 5 })).problems).toEqual([
+      `${at}: where names "rating", which no layout of the pages in the query's folders declares (they declare "host", "next", "season", "title")`]);
+    expect((await home({ draft: false })).problems).toEqual([
+      `${at}: where can't filter on "draft", which a page sets for Pattern Dump, not for its layout: filter on a key the pages' layouts declare`]);
+    expect((await home({ tags: "css" })).problems).toEqual([
+      `${at}: where can't filter on tags: use the query's tags option, such as "tags": ["css"]`]);
+    expect((await home({ next: "yes" })).problems).toEqual([
+      `${at}: where.next must be true or false (got "yes"), as the pages' layouts declare "next"`]);
+    expect((await home({ season: 1.5 })).problems).toEqual([
+      `${at}: where.season must be a whole number (got 1.5), as the pages' layouts declare "season"`]);
+    for (const bad of [["next"], {}, { next: null }]) {
+      expect((await home(bad)).problems).toEqual([`${at}: where must be an object of frontmatter keys, each with the one value a page must `
+        + `have: text, a number, true or false, such as { "next": true }`]);
+    }
+  });
+
+  it("compares a value as written when the key's declaration also takes text, or names no type", async () => {
+    const loose = (next: unknown) => home({ next: true }, episodes(), { "layouts/episode/episode.schema.json": json({ properties: {
+      title: { type: "string" }, next, season: { type: "integer" }, host: { type: "string" } } }) });
+    for (const next of [{ type: ["string", "boolean"] }, {}]) {
+      const p = await loose(next);
+      expect(p.problems).toEqual([]);
+      expect(p.titles).toEqual(["Three"]);
+    }
+  });
+
+  it("checks no key when the queried folders have no published page: an empty collection, as in pd build", async () => {
+    const drafts = episodes({ "episodes/index.md": md("Episodes", "childLayout: episode\ndraft: true\n") });
+    const p = await assemble("/", drafts, { skin: skin({ next: true }), build: true });
+    expect(p.problems).toEqual([]);
+    expect(p.titles).toEqual([]);
+    // A typo in collections is one problem, not a second one about where.
+    const typo = await assemble("/", episodes(), { skin: { ...skin({ next: true }), "layouts/home/home.schema.json": json({ properties: {
+      title: { type: "string" }, page: { type: "object", properties: { latest: { "x-pd-query": { collections: "episods", where: { next: true } } } } } } }) } });
+    expect(typo.problems).toEqual([`layouts/home (x-pd-query of page.latest): collections names "episods", which is no folder of the pages: did you mean "episodes"?`]);
+  });
+
+  it("is the layout's alone: a page's where is a problem naming the layout", async () => {
+    const p = await home({ next: true }, episodes({ "index.md": md("Home", "layout: home\nlatest:\n  where: next\n") }));
+    expect(p.problems).toEqual([`index.md:5: where is set by the layout (x-pd-query of page.latest in layouts/home), not by a page: `
+      + `use a layout whose query has the where you need`]);
   });
 });

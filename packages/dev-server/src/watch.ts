@@ -46,6 +46,7 @@ import { classifyConfigChange } from "./config-change.js";
 import type { SiteValuesHandle } from "./storefront/site-values.js";
 import type { GitDates } from "./storefront/git-dates.js";
 import { NOT_FOUND_FILE, routeFor, type PageModel } from "./storefront/pages.js";
+import { whereKeys } from "./storefront/query.js";
 import { readGlobalData, readHelperRegistrars, type LoadProblem } from "./project-loaders.js";
 import { createDisplayPath } from "./display-path.js";
 import type { HelperRegistrar, RenderingHandle } from "./rendering.js";
@@ -1182,14 +1183,18 @@ async function handleConfig(filePath: string): Promise<boolean> {
 const inPages = (p: string): boolean => pagesDir !== null && (within(pagesDir, p) || sourcePages.has(resolve(p)));
 
 /** What every page shows of the others: the nav, each page's route, title and layout, what a listing shows of it
- *  (its description or first paragraph, date, image, tags, categories, draft), each folder's listing, and each
- *  folder's childDefaults (what the pages under it take). Null without a storefront. Compared, never parsed. */
+ *  (its description or first paragraph, date, image, tags, categories, draft), each folder's listing, each
+ *  folder's childDefaults (what the pages under it take), and each page's values of the keys a layout's query filters
+ *  on (`where`, query.ts). Null without a storefront. Compared, never parsed. */
 async function pagesFingerprint(): Promise<string | null> {
   if (!pagesDir) return null;
   const model = (await pages())!;
   // A folder's childDefaults (folder-defaults.ts) is part of every page under it: a change to it changes them all.
   const defaults = [...model.files].flatMap(([route, f]) => f.frontmatter.childDefaults ? [[route, f.frontmatter.childDefaults]] : []);
-  return JSON.stringify({ nav: model.nav, pages: model.pages, problems: model.problems, entries: [...model.entries], folders: [...model.folders], defaults });
+  // A key a query's where reads (`next: true`) decides whether the page is on other pages, as its date does.
+  const keys = await whereKeys((await currentDiscovery(state, patternRoots)).discoveryMap);
+  const filtered = keys.length ? [...model.files].map(([route, f]) => [route, keys.map(k => f.frontmatter.values[k] ?? null)]) : [];
+  return JSON.stringify({ nav: model.nav, pages: model.pages, problems: model.problems, entries: [...model.entries], folders: [...model.folders], defaults, filtered });
 }
 
 async function handlePages(filePath: string, event: "change" | "add" | "unlink" | "addDir" | "unlinkDir"): Promise<boolean> {

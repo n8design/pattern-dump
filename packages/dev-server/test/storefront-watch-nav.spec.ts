@@ -1,5 +1,6 @@
 // An edited page reloads every page when the edit changes what other pages show of it: its title,
-// description or order, which are in every page's nav. Any other edit reloads only the page itself. On a
+// description or order, which are in every page's nav, or a value a layout's query filters on (where). Any other
+// edit reloads only the page itself. On a
 // copy of the storefront bench, so the repo is never written to (watch-harness.ts).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
@@ -31,6 +32,11 @@ beforeAll(async () => {
     "pages/guides/deep/index.md": "---\ntitle: Deep\n---\nDeep.\n",
     "pages/guides/deep/more/index.md": "---\ntitle: More\n---\nMore.\n",
     "pages/guides/deep/more/leaf.md": "---\nlayout: doc\ntitle: Leaf\n---\nLeaf.\n",
+    // A layout whose query lists the pages with featured: true (where), and a page of it: its featured is on other pages.
+    "src/patterns/layouts/spotlight/spotlight.hbs": "<main><h1>{{title}}</h1>{{#each page.spotlight.entries}}<a href=\"{{route}}\">{{title}}</a>{{/each}}</main>",
+    "src/patterns/layouts/spotlight/spotlight.schema.json": JSON.stringify({ properties: { title: { type: "string" }, featured: { type: "boolean" },
+      page: { type: "object", properties: { spotlight: { "x-pd-query": { collections: ["guides"], where: { featured: true } } } } } } }),
+    "pages/guides/spotlit.md": "---\nlayout: spotlight\ntitle: Spotlit\nfeatured: false\n---\nSpotlit.\n",
   })) {
     await mkdir(dirname(join(root, rel)), { recursive: true });
     await save(join(root, rel), text);
@@ -115,6 +121,11 @@ describe("an edited page", () => {
     const removed = await b.step(() => b.remove("pages/articles/new.md"));
     expect(removed.messages.filter(m => m.startsWith(`{"type":"page-changed"`))).toEqual(every);
     expect(await footer("/about/")).toEqual(["/articles/", "/articles/harbour/", "/articles/plain/"]);
+  }, 60_000);
+
+  it("reloads every page when a value a query's where reads changes, and only itself for its body", async () => {
+    expect(await pageChanges("pages/guides/spotlit.md", t => t.replace("featured: false", "featured: true"))).toEqual(every);
+    expect(await pageChanges("pages/guides/spotlit.md", t => `${t}\nMore.\n`)).toEqual(own("/guides/spotlit/"));
   }, 60_000);
 
   it("compares against the last edit, not the start: the next body edit reloads only itself again", async () => {

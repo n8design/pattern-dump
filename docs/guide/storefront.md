@@ -1013,6 +1013,7 @@ page is checked against it. A query's name is letters, digits, `_` and `-`, star
 | `collections` | Folders' paths (`articles`, `blog/news`), or `same` for the page's own folder | every folder |
 | `categories` | Declared categories (an old key works, with a warning), or `same` for the page's own | none |
 | `tags` | Tags (declared ones, when the config declares tags), or `same` for the page's own | none |
+| `where` | Frontmatter keys, each with the one value a page must have: `{ "next": true }`. The layout's only, see below | none |
 | `match` | `any`: a page needs one of the listed tags, and one of the categories; `all`: every one | `any` |
 | `sort` | `relevance` (the number of tags and categories a page shares with the current one, then the date), `date` or `title` | `date` |
 | `order` | `asc` or `desc`; not with `relevance`, which always lists the most relevant first | newest first; A to Z |
@@ -1023,6 +1024,26 @@ With both `tags` and `categories`, a page must match both. `same` is the current
 with none the query lists no page. On a tag page it is that tag. A page with no date sorts last. Always: the current page
 is left out, a page never comes twice (a picked page isn't repeated), and drafts and scheduled pages never appear,
 in `pd dev` either.
+
+**`where` keeps the pages with the values it names.** The home page's upcoming episode, and the archive without it:
+
+```json
+"page": { "properties": {
+  "upcoming": { "x-pd-query": { "collections": "episodes", "where": { "next": true }, "limit": 1 } },
+  "archive": { "x-pd-query": { "collections": "episodes", "where": { "next": false }, "sort": "date" } }
+} }
+```
+
+Each key is a frontmatter key the layout of the listed pages declares (here the episode layout declares
+`"next": { "type": "boolean" }`), and its value is text, a number, `true` or `false`, as that declaration takes it.
+A page matches when the value its own layout receives is the one named, for every key: equality only. A page that
+doesn't set the key matches nothing, neither `true` nor `false`, and neither does a page whose layout doesn't declare
+it. A value from the folder's `childDefaults` counts like the page's own. `where` filters the pages of the
+collections; pages picked by hand are listed whatever their values, as whatever their tags. It can't name a key a
+page sets for Pattern Dump (`date`, `draft`, ...): `tags` and `categories` have their own options.
+
+`where` is set in the layout only: a page can't change it in its block. A page that needs another filter uses a
+layout whose query has it.
 
 **A page changes options** in its frontmatter, in a block under the query's name, with the same option names:
 
@@ -1043,10 +1064,14 @@ doesn't exist (with a "did you mean"), a folder that isn't one, a category that 
 tag no page has), an
 unknown `sort`, `match` or `order`, `order` with `relevance`, a `limit` that isn't a whole number from 1, more picked
 pages than the limit, a page picked twice, and a view that isn't one; every page is checked against the view's card.
+In `where`: a key no layout of the queried folders' pages declares (with a "did you mean"; folders with no published
+page are an empty collection, so nothing is checked there), a key a page sets for
+Pattern Dump, a value that isn't text, a number, `true` or `false` or doesn't fit the key's declaration, and a page
+that sets `where` in its block.
 A picked draft or scheduled page fails `pd build`; in `pd dev` it is a warning, and left out.
 
-In `pd dev`, an edit to what a query reads of a page (its date, tags, categories, title or draft) reloads every open
-page, as for a listing.
+In `pd dev`, an edit to what a query reads of a page (its date, tags, categories, title or draft, or a key a query's
+`where` names) reloads every open page, as for a listing.
 
 The starter (`pd init --with-site`) shows both: the article layout's `related` (three, from the same folder, by
 relevance, in the compact view) and the home layout's `latest` (the three newest articles, in the list view).

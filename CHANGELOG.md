@@ -32,6 +32,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Added
 
+- **A query can keep the pages with a front matter value, such as `next: true`.** Name it with `where` in the
+  layout's `x-pd-query`; see [Queries](docs/guide/storefront.md#queries).
 - **The workbench follows the system's dark setting.** The Nav Rail, Inspector, dock and Console turn dark with it;
   the preview keeps the theme you picked. See [Themes and the workbench](docs/guide/themes.md#themes-and-the-workbench).
 - **A markdown file outside the pages folder, such as a package's changelog, can be a page.** List it in
