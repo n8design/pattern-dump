@@ -16,9 +16,15 @@
 //
 // What a query lists: its hand-picked `pages` first, in their order, then the pages of its `collections` (folders'
 // paths, or `same`: the page's own folder; every folder without it) that match its `categories` and `tags` (`match`:
-// any one, or all, of each list), sorted (`sort`: relevance, date or title; `order`: asc or desc), to `limit` pages in
-// all. The current page is always left out, a page never comes twice, and drafts and scheduled pages never appear.
-// Every value is checked, each problem at the line of the page's key or in the layout's declaration.
+// any one, or all, of each list) and have every value its `where` names, sorted (`sort`: relevance, date or title;
+// `order`: asc or desc), to `limit` pages in all. The current page is always left out, a page never comes twice, and
+// drafts and scheduled pages never appear. Every value is checked, each problem at the line of the page's key or in
+// the layout's declaration.
+//
+// `where` is the layout's alone (a page's block can't hold an object): `{ "next": true }` keeps the pages whose
+// `next` is true, compared with the value each page's own layout receives (a page that doesn't set the key matches
+// nothing). Equality only; each key one a layout of the pages in the queried folders declares, never one a page sets
+// for the build. Hand-picked `pages` are listed whatever their values, as whatever their tags.
 
 import { suggest } from "@pattern-dump/config";
 import { QUERY_OPTIONS } from "@pattern-dump/renderer";
@@ -29,13 +35,19 @@ import type { DatesMode, GitDates } from "./git-dates.js";
 import type { PageFile, PageModel } from "./pages.js";
 import { placeOf } from "./folder-defaults.js";
 import { entryOf, type Entry } from "./collections.js";
-import { checkEntries, readCard, cardOf, withExtras, type Card } from "./cards.js";
+import { checkEntries, readCard, cardOf, withExtras, layoutPropsOf, type Card } from "./cards.js";
+import { checkDeclared, readSchema, type PropertySchema } from "./declared-values.js";
+import { designFiles } from "./design-files.js";
+import { layoutIndex } from "./layout-index.js";
+import { ASSEMBLY_KEYS, RESERVED_KEYS } from "./frontmatter-contract.js";
 import { viewOf, type ResolvedView } from "./views.js";
 import { readTerms } from "./listing-keys.js";
 import { TERM_WORDS } from "./categories.js";
 
 export const QUERY_KEY = "x-pd-query";
 export type QueryOption = typeof QUERY_OPTIONS[number];
+/** The options a page may set in its block: every option but `where`, which is the layout's alone. */
+const PAGE_OPTIONS = QUERY_OPTIONS.filter(o => o !== "where");
 /** The keyword for the page's own folder in `collections`. */
 export const SAME = "same";
 const SORTS = ["relevance", "date", "title"] as const;
@@ -62,6 +74,23 @@ export function declaredQueries(schema: unknown): DeclaredQuery[] {
     out.push({ name, defaults: isObject(prop[QUERY_KEY]) ? prop[QUERY_KEY] : {}, ...(card !== undefined ? { card } : {}) });
   }
   return out;
+}
+
+/**
+ * Every frontmatter key a layout's query filters on (`where`), sorted: what a page sets that other pages' queries read.
+ * pd dev reloads every page when one of these changes on a page (watch.ts), as it does for a title.
+ */
+export async function whereKeys(discoveryMap: DiscoveryMap): Promise<string[]> {
+  const files = designFiles(discoveryMap);
+  const keys = new Set<string>();
+  for (const layout of (await layoutIndex(discoveryMap)).entries()) {
+    const read = await readSchema(discoveryMap.get(layout.id)?.schemaPath, files);
+    for (const q of declaredQueries(read.schema)) {
+      const where = q.defaults["where"];
+      if (isObject(where)) for (const k of Object.keys(where)) keys.add(k);
+    }
+  }
+  return [...keys].sort();
 }
 
 /**
@@ -157,10 +186,13 @@ export async function resolveQuery(q: DeclaredQuery, ctx: QueryContext): Promise
   const block = Object.hasOwn(maps, q.name) ? maps[q.name]! : undefined;
   for (const [k, v] of Object.entries(block ?? {})) {
     const at = pageAt(`${q.name}.${k}`);
-    if ((QUERY_OPTIONS as readonly string[]).includes(k)) set[k as QueryOption] = { value: v, at };
+    if (k === "where") {
+      problems.push(`${at}: where is set by the layout (${QUERY_KEY} of page.${q.name} in ${ctx.layoutId}), not by a page: `
+        + `use a layout whose query has the where you need`);
+    } else if ((PAGE_OPTIONS as readonly string[]).includes(k)) set[k as QueryOption] = { value: v, at };
     else {
-      const near = suggest(k, [...QUERY_OPTIONS]);
-      problems.push(`${at}: "${k}" is not an option of ${q.name}${near ? `: did you mean "${near}"?` : ""} (${QUERY_OPTIONS.join(", ")})`);
+      const near = suggest(k, [...PAGE_OPTIONS]);
+      problems.push(`${at}: "${k}" is not an option of ${q.name}${near ? `: did you mean "${near}"?` : ""} (${PAGE_OPTIONS.join(", ")})`);
     }
   }
   let off = false;
@@ -226,6 +258,60 @@ export async function resolveQuery(q: DeclaredQuery, ctx: QueryContext): Promise
         const near = suggest(n, [...folders, SAME]);
         problems.push(`${set.collections.at}: collections names "${n}", which is no folder of the pages: `
           + (near ? `did you mean "${near}"?` : folders.length ? `the folders are ${quoted(folders)}, or "${SAME}"` : `the pages have no folders; "${SAME}" is the page's own`));
+      }
+    }
+  }
+
+  // `where` (the layout's only): frontmatter keys, each with the one value a page must have. Each key is one a layout of
+  // the pages in the queried folders declares, and its value one that layout's declaration takes.
+  let where: Array<{ key: string; value: string | number | boolean }> | undefined;
+  /** Each page of the queried folders (drafts too, so the check doesn't depend on what is published): its layout's
+   *  declared properties, by route. */
+  const layoutsOf = new Map<string, Record<string, PropertySchema>>();
+  if (set.where) {
+    const w = set.where.value;
+    const at = set.where.at;
+    const scalar = (v: unknown): v is string | number | boolean =>
+      typeof v === "string" || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v));
+    if (!isObject(w) || Object.keys(w).length === 0 || !Object.values(w).every(scalar)) {
+      problems.push(`${at}: where must be an object of frontmatter keys, each with the one value a page must have: text, a number, `
+        + `true or false, such as { "next": true }`);
+    } else {
+      for (const folder of pool ?? [...model.folders.keys()]) {
+        for (const r of model.folders.get(folder)?.children ?? []) {
+          const file = model.files.get(r);
+          const layout = file && !layoutsOf.has(r) ? await layoutPropsOf(file, ctx.discoveryMap) : undefined;
+          if (layout) layoutsOf.set(r, layout.props);
+        }
+      }
+      const forBuild: readonly string[] = [...RESERVED_KEYS, ...ASSEMBLY_KEYS];
+      const declaredKeys = [...new Set([...layoutsOf.values()].flatMap(p => Object.keys(p)))].filter(k => !forBuild.includes(k)).sort();
+      where = [];
+      for (const [key, value] of Object.entries(w) as Array<[string, string | number | boolean]>) {
+        if (key === "tags" || key === "categories") {
+          problems.push(`${at}: where can't filter on ${key}: use the query's ${key} option, such as "${key}": ["${key === "tags" ? "css" : "guides"}"]`);
+          continue;
+        }
+        if (forBuild.includes(key)) {
+          problems.push(`${at}: where can't filter on "${key}", which a page sets for Pattern Dump, not for its layout: `
+            + `filter on a key the pages' layouts declare`);
+          continue;
+        }
+        const props = [...layoutsOf.values()].flatMap(p => Object.hasOwn(p, key) ? [p[key]!] : []);
+        if (!props.length) {
+          const near = suggest(key, declaredKeys);
+          problems.push(`${at}: where names "${key}", which no layout of the pages in the query's folders declares`
+            + (near ? `: did you mean "${near}"?` : declaredKeys.length ? ` (they declare ${quoted(declaredKeys)})` : ""));
+          continue;
+        }
+        const tries = props.map(p => checkDeclared(p, value, "json"));
+        const fits = tries.find(r => r.ok);
+        if (!fits) {
+          const first = tries[0]!;
+          problems.push(`${at}: where.${key} ${first.ok ? "" : first.message}, as the pages' layouts declare "${key}"`);
+          continue;
+        }
+        where.push({ key, value });
       }
     }
   }
@@ -317,9 +403,18 @@ export async function resolveQuery(q: DeclaredQuery, ctx: QueryContext): Promise
   }
   const matches = (have: readonly string[], want: readonly string[] | undefined) =>
     want === undefined || want.length === 0 || (match === "all" ? want.every(w => have.includes(w)) : want.some(w => have.includes(w)));
+  /** Whether page `r` has every value `where` asks for: the value its layout receives, so a page that doesn't set
+   *  the key (null), or whose layout doesn't declare it, matches nothing. */
+  const fits = (r: string): boolean => (where ?? []).every(({ key, value }) => {
+    const prop = layoutsOf.get(r)?.[key];
+    const raw = model.files.get(r)?.frontmatter.values[key];
+    if (!prop || raw === undefined) return false;
+    const got = checkDeclared(prop, raw, "frontmatter");
+    return got.ok && got.value === value;
+  });
   const filtered = candidates.filter(r => {
     const e = model.entries.get(r)!;
-    return matches(e.tags.map(t => t.key), tags) && matches(e.categories.map(c => c.key), categories);
+    return matches(e.tags.map(t => t.key), tags) && matches(e.categories.map(c => c.key), categories) && fits(r);
   });
 
   const entries: Entry[] = [];

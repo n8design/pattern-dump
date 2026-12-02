@@ -164,12 +164,22 @@ describe("the placement schema extensions", () => {
       listing: { "x-pd-view": "gird" },
       c: { "x-pd-view": 3 },
     } } } })).toEqual([
-      `#/properties/page/properties/a/x-pd-query: x-pd-query must be an object of options (pages, collections, categories, tags, match, sort, order, limit, view)`,
-      `#/properties/page/properties/b/x-pd-query: "limt" is not an option of a query (pages, collections, categories, tags, match, sort, order, limit, view)`,
+      `#/properties/page/properties/a/x-pd-query: x-pd-query must be an object of options (pages, collections, categories, tags, where, match, sort, order, limit, view)`,
+      `#/properties/page/properties/b/x-pd-query: "limt" is not an option of a query (pages, collections, categories, tags, where, match, sort, order, limit, view)`,
       `#/properties/page/properties/b/x-pd-query: view "grid" is not a view (a component in views/)`,
       `#/properties/page/properties/listing/x-pd-view: view "gird" is not a view (a component in views/)`,
       `#/properties/page/properties/c/x-pd-view: x-pd-view must name a view`,
     ]);
+  });
+
+  it("x-pd-query's where: an object of frontmatter keys, each with one value that is text, a number, true or false", () => {
+    const views = { componentExists: () => false, hasSchema: () => true };
+    const run = (where: unknown) => checkSchemaExtensions({ properties: { page: { properties: { upcoming: { "x-pd-query": { where } } } } } }, undefined, views)
+      .map(p => `${p.path}: ${p.message}`);
+    expect(run({ next: true, season: 3, host: "Julie" })).toEqual([]);
+    const bad = `#/properties/page/properties/upcoming/x-pd-query: where must be an object of frontmatter keys, each with the one value a page `
+      + `must have: text, a number, true or false, such as { "next": true }`;
+    for (const where of [true, "next", ["next"], {}, { next: null }, { next: [true] }, { next: { is: true } }]) expect(run(where)).toEqual([bad]);
   });
 
   it("x-pd-query doesn't make a layout placeable: its template is not checked", () => {

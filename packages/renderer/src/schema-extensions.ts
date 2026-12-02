@@ -62,7 +62,7 @@ const KNOWN_LIST = "x-pd-card, x-pd-component, x-pd-content, x-pd-example-height
   + "x-pd-regions, x-pd-toc, x-pd-view";
 /** The options of a query (x-pd-query), in the order the docs list them. Their values are checked by the storefront,
  *  against the site's pages, folders and categories (query.ts in the dev-server). */
-export const QUERY_OPTIONS = ["pages", "collections", "categories", "tags", "match", "sort", "order", "limit", "view"] as const;
+export const QUERY_OPTIONS = ["pages", "collections", "categories", "tags", "where", "match", "sort", "order", "limit", "view"] as const;
 const isObject = (v: unknown): v is Prop => typeof v === "object" && v !== null && !Array.isArray(v);
 const typesOf = (p: Prop): unknown[] => p["type"] === undefined ? [] : Array.isArray(p["type"]) ? p["type"] : [p["type"]];
 
@@ -161,6 +161,12 @@ export function checkSchemaExtensions(schema: unknown, template: string | undefi
           if (!(QUERY_OPTIONS as readonly string[]).includes(key)) problems.push({ path: at, message: `"${key}" is not an option of a query (${options})` });
         }
         if (query["view"] !== undefined && !isView(query["view"])) problems.push({ path: at, message: `view ${JSON.stringify(query["view"])} is not a view (a component in views/)` });
+        const where = query["where"];
+        if (where !== undefined && (!isObject(where) || Object.keys(where).length === 0
+          || Object.values(where).some(v => typeof v !== "string" && typeof v !== "boolean" && (typeof v !== "number" || !Number.isFinite(v))))) {
+          problems.push({ path: at, message: `where must be an object of frontmatter keys, each with the one value a page must have: text, a number, `
+            + `true or false, such as { "next": true }` });
+        }
       }
     }
     const view = prop["x-pd-view"];

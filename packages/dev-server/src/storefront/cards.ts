@@ -20,7 +20,7 @@ import { suggest } from "@pattern-dump/config";
 import { checkDeclared, readSchema, type ObjectSchema, type PropertySchema } from "./declared-values.js";
 import { ENTRY } from "./derived.js";
 import type { Entry } from "./collections.js";
-import type { PageModel } from "./pages.js";
+import type { PageFile, PageModel } from "./pages.js";
 import { designFiles } from "./design-files.js";
 import { layoutIndex } from "./layout-index.js";
 import { ASSEMBLY_KEYS, RESERVED_KEYS } from "./frontmatter-contract.js";
@@ -105,8 +105,6 @@ export async function withExtras(entries: readonly Entry[], card: Card, index: s
   discoveryMap: DiscoveryMap): Promise<{ entries: Entry[]; problems: string[]; unfilled: ReadonlySet<string> }> {
   const unfilled = new Set<string>();
   if (!card.extras.length) return { entries: [...entries], problems: [], unfilled };
-  const layouts = await layoutIndex(discoveryMap);
-  const files = designFiles(discoveryMap);
   const problems: string[] = [];
   const typos = new Set<string>();
   const out: Entry[] = [];
@@ -114,14 +112,11 @@ export async function withExtras(entries: readonly Entry[], card: Card, index: s
     const page = model.files.get(e.route);
     const extra: Record<string, unknown> = {};
     for (const key of card.extras) extra[key] = null;
-    const raw = page?.frontmatter.values["layout"];
-    const name = !page ? undefined : typeof raw === "string" ? raw : raw === undefined ? page.inherited?.layout ?? DEFAULT_LAYOUT : undefined;
-    const layoutId = name !== undefined ? layouts.idOf(name) : undefined;
-    const read = layoutId !== undefined ? await readSchema(discoveryMap.get(layoutId)?.schemaPath, files) : undefined;
-    if (!page || !read || read.error !== undefined) {
+    const layout = page ? await layoutPropsOf(page, discoveryMap) : undefined;
+    if (!page || !layout) {
       for (const key of card.extras) unfilled.add(unfilledKey(e.route, key));
     } else {
-      const props: Record<string, PropertySchema> = read.schema?.properties ?? {};
+      const { name, id: layoutId, props } = layout;
       for (const key of card.extras) {
         const prop = Object.hasOwn(props, key) ? props[key] : undefined;
         if (!prop) {
@@ -147,6 +142,19 @@ export async function withExtras(entries: readonly Entry[], card: Card, index: s
     out.push({ ...e, ...extra });
   }
   return { entries: out, problems, unfilled };
+}
+
+/**
+ * The layout a page renders with (its own `layout`, else its folder's childLayout, else the default) and the properties
+ * its schema declares; undefined when that is no layout, or its schema can't be read (the page's own check says so).
+ */
+export async function layoutPropsOf(page: PageFile, discoveryMap: DiscoveryMap): Promise<{ name: string; id: string; props: Record<string, PropertySchema> } | undefined> {
+  const raw = page.frontmatter.values["layout"];
+  const name = typeof raw === "string" ? raw : raw === undefined ? page.inherited?.layout ?? DEFAULT_LAYOUT : undefined;
+  const id = name !== undefined ? (await layoutIndex(discoveryMap)).idOf(name) : undefined;
+  if (name === undefined || id === undefined) return undefined;
+  const read = await readSchema(discoveryMap.get(id)?.schemaPath, designFiles(discoveryMap));
+  return read.error !== undefined ? undefined : { name, id, props: read.schema?.properties ?? {} };
 }
 
 /** A page and one of its card's keys, in withExtras's `unfilled`. */
