@@ -11,7 +11,8 @@ type Rule =
   | { values: readonly string[]; unsupported?: readonly string[] }
   | { keys: Shape; required?: readonly string[] }
   | "packages" | "logo" | "workbench-url" | "site-url" | "lang" | "asset-path" | "color-token" | "host" | "inset" | "plain-object" | "hbs-file"
-  | "quality" | "effort" | "date-format" | "count" | "feed-path" | "feeds" | "categories" | "tags" | "term-pages" | "skip-checks" | "component-id" | "mounts" | "kiosk" | "kiosk-sections" | "site-pages" | "heading-offset";
+  | "quality" | "effort" | "date-format" | "count" | "feed-path" | "feeds" | "categories" | "tags" | "term-pages" | "skip-checks" | "component-id" | "mounts" | "kiosk" | "kiosk-sections" | "site-pages" | "heading-offset"
+  | "http-url" | "http-urls" | "authors";
 type Shape = Readonly<Record<string, Rule>>;
 
 /** How responsive image variants are encoded: for the project, and overridden per site. */
@@ -75,6 +76,9 @@ const SHAPE: Shape = {
       llms: "boolean", socialImages: { keys: { component: "component-id" }, required: ["component"] },
       checks: { keys: { classes: { values: ["warning", "error", "off"] }, allowClasses: "strings", allowProperties: "strings" } },
       feeds: "feeds", mounts: "mounts", kiosk: "kiosk", pages: "site-pages",
+      // Structured data (JSON-LD): the organisation behind the site, on the home page, and the authors pages name.
+      organization: { keys: { name: "string", url: "http-url", logo: "asset-path", profiles: "http-urls" }, required: ["name"] },
+      authors: "authors",
     },
     required: ["pagesDir", "outDir"],
   },
@@ -351,6 +355,18 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
     if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 6) fail("a whole number from 0 to 6 (WebP effort: 0 fastest, 6 smallest)");
     return;
   }
+  if (rule === "http-url" || rule === "http-urls") {
+    const ok = (v: unknown) => { try { return typeof v === "string" && /^https?:$/.test(new URL(v).protocol); } catch { return false; } };
+    if (rule === "http-url" ? !ok(value) : !(Array.isArray(value) && value.every(ok))) {
+      fail(rule === "http-url" ? `an absolute http(s) URL, such as "https://example.com/"`
+        : `a list of absolute http(s) URLs, such as ["https://www.linkedin.com/company/example"]`);
+    }
+    return;
+  }
+  if (rule === "authors") {
+    checkAuthors(value, at, problems);
+    return;
+  }
   if (rule === "categories" || rule === "tags") {
     checkTerms(value, at, problems, rule === "tags" ? TAG_WORDS : CATEGORY_WORDS);
     return;
@@ -458,6 +474,22 @@ function checkTerms(value: unknown, at: string, problems: string[], w: TermWords
         problems.push(`"${at}.${key}.aliases": "${alias}" is an old key of "${claimed.get(alias)}" already: one old key leads to one ${w.one}`);
       } else claimed.set(alias, key);
     }
+  }
+}
+
+/**
+ * site.authors: `{ <key>: { name, url? } }`, the people a page names with `author: <key>`. A key is lowercase letters,
+ * digits and hyphens, as a category's is.
+ */
+function checkAuthors(value: unknown, at: string, problems: string[]): void {
+  if (!isObject(value)) {
+    problems.push(`"${at}" must be an object of authors by key, such as { julie: { name: "Julie Turner" } }`);
+    return;
+  }
+  for (const [key, author] of Object.entries(value)) {
+    if (!SEGMENT.test(key)) { problems.push(`"${at}.${key}": an author's key is lowercase letters, digits and hyphens only`); continue; }
+    if (!isObject(author)) { problems.push(`"${at}.${key}" must be an object, such as { name: "Julie Turner" }`); continue; }
+    checkObject(author, { name: "string", url: "http-url" }, ["name"], `${at}.${key}.`, problems);
   }
 }
 

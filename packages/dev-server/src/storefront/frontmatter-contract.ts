@@ -5,7 +5,7 @@
 // (where in the nav), `nav` (`false` leaves the page out of the nav; the layout's `nav`, the tree, is filled as
 // before), the page's search and link-preview keys — `redirectFrom` (old routes that forward
 // here), `index` (`false` keeps the page out of search engines and the sitemap), `sitemap` (`false` keeps it out of the
-// sitemap and llms.txt only, still indexed), `seo` (`seo.title` and `seo.description` indented under it: the <title> and
+// sitemap and llms.txt only, still indexed), `author` (a key of site.authors; authors.ts), `seo` (`seo.title` and `seo.description` indented under it: the <title> and
 // the meta description for search engines, overriding `title` and `description` there only; seo.ts) and `image` (its link-preview
 // image, a raster file in the assets or beside the page; checked against the files in page-image.ts) — and its listing keys
 // (listing-keys.ts): `date`, `updated`, `tags`, `categories` (declared in storefront.categories), `draft`, and `sort` and `view` on a
@@ -36,6 +36,8 @@ import { CHILD_DEFAULTS } from "../frontmatter.js";
 import { designFiles } from "./design-files.js";
 import { readSocialImage, socialVariants, type SocialChoice } from "./social-images.js";
 import { readSeo, type SeoOverrides } from "./seo.js";
+import { readAuthor } from "./authors.js";
+import type { SiteAuthor } from "@pattern-dump/config";
 
 /** Hugo's date keys, which a page brought over from Hugo still has: what each is in Pattern Dump. */
 const HUGO_KEYS: Readonly<Record<string, string>> = {
@@ -45,7 +47,7 @@ const HUGO_KEYS: Readonly<Record<string, string>> = {
 };
 
 /** Keys the build owns: they are read by the storefront, never passed to the layout. */
-export const RESERVED_KEYS = ["layout", "childLayout", "order", "redirectFrom", "index", "image", "date", "updated", "tags", "categories", "draft", "sort", "view", "toc", "socialImage", "feed", "sitemap", "seo"] as const;
+export const RESERVED_KEYS = ["layout", "childLayout", "order", "redirectFrom", "index", "image", "date", "updated", "tags", "categories", "draft", "sort", "view", "toc", "socialImage", "feed", "sitemap", "seo", "author"] as const;
 /** Keys the storefront fills for every page: a page cannot set them. */
 export const ASSEMBLY_KEYS = ["body", "nav", "site", "page"] as const;
 
@@ -67,6 +69,8 @@ export interface BuildKeys {
   sitemap?: boolean;
   /** Overrides for search engines only (seo.ts): the whole <title>, and the meta and og:description. */
   seo?: SeoOverrides;
+  /** A declared author's key (site.authors): the page's author, a Person in its article's JSON-LD and page.author. */
+  author?: string;
   /** true: the table of contents in its region (toc.ts); false: none, whatever the layout says. */
   toc?: boolean;
   /** false: the page is left out of the nav, and so has no prev or next and is no neighbour's (pages.ts). */
@@ -102,7 +106,7 @@ const OLD_ROUTE = /^\/(?:(?:(?!\.\.?\/)[^/?#\s]+\/)+|(?:(?!\.\.?\/)[^/?#\s]+\/)*
 const ASSET_PATH = /^\/assets\/[^?#]+[^/?#]$/;
 
 function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, at: (key: string, message: string) => void,
-  terms: { categories: CategoryIndex; tags: TermIndex }, renamed: (kind: TermKind, from: string, to: string) => void,
+  terms: { categories: CategoryIndex; tags: TermIndex; authors?: Readonly<Record<string, SiteAuthor>> }, renamed: (kind: TermKind, from: string, to: string) => void,
   /** The file a relative `image` is resolved against: the page, or the index.md whose childDefaults gave it. */
   imageFrom: string = path,
   /** The social image component and its variants, which `socialImage` names one of; undefined when the site has none. */
@@ -185,6 +189,11 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
     if (r.ok) out.socialImage = r.value;
     else at("socialImage", r.message);
   }
+  if (v("author") !== undefined) {
+    const r = readAuthor(v("author")!, terms.authors ?? {});
+    if (r.ok) out.author = r.value;
+    else at("author", r.message);
+  }
   if (v("seo") !== undefined || maps["seo"] !== undefined) {
     const r = readSeo(maps["seo"]);
     for (const p of r.problems) at(p.key, p.message);
@@ -221,7 +230,7 @@ export async function layoutNames(discoveryMap: DiscoveryMap): Promise<string[]>
 /** `socialComponent`: site.socialImages.component, whose variants a page's `socialImage` names; undefined when off. */
 export async function checkPageFrontmatter(page: PageFile, discoveryMap: DiscoveryMap, categories: CategoryIndex = categoryIndex(undefined),
   tags: TermIndex = termIndex("tag", undefined), shownPath: (path: string) => string = p => p,
-  socialComponent?: string): Promise<CheckedPage> {
+  socialComponent?: string, authors: Readonly<Record<string, SiteAuthor>> = {}): Promise<CheckedPage> {
   const { values, errors, lines } = page.frontmatter;
   const problems: PageProblem[] = errors.map(e => ({ file: page.path, line: e.line, message: e.message }));
   // A value a folder set (folder-defaults.ts) is named with the index.md and line it came from, in place of a line.
@@ -237,7 +246,7 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   };
   const social: SocialChoice | undefined = socialComponent !== undefined
     ? { component: socialComponent, variants: socialVariants(socialComponent, discoveryMap) } : undefined;
-  const buildKeys = () => checkBuildKeys(values, page.path, at, { categories, tags }, renamed, imageBase(page), social, page.frontmatter.maps,
+  const buildKeys = () => checkBuildKeys(values, page.path, at, { categories, tags, authors }, renamed, imageBase(page), social, page.frontmatter.maps,
     key => { const o = originOf(page, key); return o ? defaultsNote(o) : ""; });
 
   // ---- layout: its own, else its folder's childLayout (pages.ts), else the default ----
@@ -262,7 +271,7 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
       problems.push({ file: page.path, ...(line !== undefined ? { line } : {}), message: `${CHILD_DEFAULTS}.${message}` });
     };
     const defaultable = Object.fromEntries(Object.entries(block.values).filter(([k]) => !(NOT_DEFAULTABLE as readonly string[]).includes(k)));
-    checkBuildKeys(defaultable, page.path, defaultsAt, { categories, tags }, () => {}, page.path, social);
+    checkBuildKeys(defaultable, page.path, defaultsAt, { categories, tags, authors }, () => {}, page.path, social);
     const childLayout = block.values["layout"];
     if (childLayout !== undefined) {
       const r = readChildLayout(childLayout, page.path);

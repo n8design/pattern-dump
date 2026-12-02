@@ -1062,6 +1062,7 @@ async function routeRequest(
         siteIndex: cfg.storefront.index, basePath: cfg.storefront.basePath,
         ...(cfg.storefront.head !== undefined ? { siteHead: { path: cfg.storefront.head, name: cfg.storefront.headName ?? cfg.storefront.head } } : {}),
         ...(cfg.storefront.image !== undefined ? { siteImage: cfg.storefront.image } : {}),
+        ...(cfg.storefront.organization !== undefined ? { organization: cfg.storefront.organization } : {}),
         ...(cfg.storefront.socialImages ? {
           socialComponent: cfg.storefront.socialImages.component,
           // The card's hash, over its document stamped as this host serves it; its URL when its bytes are there.

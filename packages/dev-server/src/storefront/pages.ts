@@ -33,7 +33,7 @@ import { orderSiblings, parseOrder, type Orderable } from "../tree-order.js";
 import { redirectProblems, redirectsOf, workbenchPlace } from "./redirects.js";
 import { readChildLayout, readDate, readDraft, readSort, readTerms, readUpdated, type SortBy } from "./listing-keys.js";
 import { termIndex, termOf, type Category, type CategoryIndex, type Term, type TermIndex } from "./categories.js";
-import type { SiteCategory, SiteTermPages } from "@pattern-dump/config";
+import type { SiteAuthor, SiteCategory, SiteTermPages } from "@pattern-dump/config";
 import { termPages, type GeneratedPage } from "./terms.js";
 import type { KioskModel } from "./kiosk/index.js";
 import { applyFolderDefaults, type DefaultOrigin } from "./folder-defaults.js";
@@ -132,6 +132,8 @@ export interface PageModel extends StorefrontPagesResponse {
   categories: CategoryIndex;
   /** The declared tags (storefront.tags), which pages' `tags:` are checked against when there are any. */
   tags: TermIndex;
+  /** The declared authors (site.authors), by key, which a page's `author:` names; empty when the site declares none. */
+  authors: Readonly<Record<string, SiteAuthor>>;
   /** The tag and category pages (terms.ts), by route: in `pages` too, never in `files`, the nav or a listing. */
   generated: Map<string, GeneratedPage>;
   /** The component pages (kiosk/), in `pages` too, never in `files`, the nav or a listing: pd build only, with
@@ -219,6 +221,8 @@ export async function readPages(pagesDir: string, opts: {
   workbenchPath?: string | undefined; drafts?: "show" | "leave-out"; scheduled?: "show" | "leave-out"; today?: string | undefined;
   categories?: Readonly<Record<string, SiteCategory>> | undefined;
   tags?: Readonly<Record<string, SiteCategory>> | undefined;
+  /** site.authors: what a page's `author:` may name. */
+  authors?: Readonly<Record<string, SiteAuthor>> | undefined;
   tagPages?: boolean | SiteTermPages | undefined; categoryPages?: boolean | SiteTermPages | undefined;
   /** The skin's layouts, by name: tag and category pages are generated only when it is given (terms.ts). */
   layouts?: ReadonlySet<string> | undefined;
@@ -229,11 +233,12 @@ export async function readPages(pagesDir: string, opts: {
   // Fresh per reading: the generated pages set the terms' routes on them.
   const categories = termIndex("category", opts.categories);
   const tags = termIndex("tag", opts.tags);
+  const authors = opts.authors ?? {};
   const generated = new Map<string, GeneratedPage>();
   const files = new Map<string, PageFile>();
   let notFound: PageFile | undefined;
   if (!await stat(pagesDir).then(s => s.isDirectory(), () => false)) {
-    return { pages: [], nav: [], files, entries: new Map(), folders: new Map(), drafts: [], draftsByDefaults: [], scheduled: [], categories, tags, generated, images: [], problems: [`the pages folder ${pagesDir} does not exist`] };
+    return { pages: [], nav: [], files, entries: new Map(), folders: new Map(), drafts: [], draftsByDefaults: [], scheduled: [], categories, tags, authors, generated, images: [], problems: [`the pages folder ${pagesDir} does not exist`] };
   }
   const bodies = new Map<string, string>();
   const images: string[] = [];
@@ -514,6 +519,6 @@ export async function readPages(pagesDir: string, opts: {
   for (const g of generated.values()) {
     pages.push({ route: g.route, title: g.title, layout: g.layout, ...(g.redirectFrom.length ? { redirectFrom: g.redirectFrom } : {}) });
   }
-  return { pages, nav, files: new Map(routes.map(r => [r, files.get(r)!])), entries, folders: listings, drafts, draftsByDefaults, scheduled, categories, tags, generated,
+  return { pages, nav, files: new Map(routes.map(r => [r, files.get(r)!])), entries, folders: listings, drafts, draftsByDefaults, scheduled, categories, tags, authors, generated,
     images: images.sort(), problems, ...(notFound ? { notFound } : {}) };
 }

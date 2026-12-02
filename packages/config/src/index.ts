@@ -307,6 +307,17 @@ export interface SiteConfig {
    */
   categories?: Record<string, SiteCategory>;
   /**
+   * The organisation behind the site, for search engines: written as a JSON-LD `Organization` on the home page, which
+   * every article names as its `publisher`. `url` defaults to `site.url`; `logo` is a raster image in the assets, as
+   * `site.image` is; `profiles` are its pages elsewhere (JSON-LD `sameAs`). Only with `site.url`.
+   */
+  organization?: SiteOrganization;
+  /**
+   * The people a page can name as its author (`author: <key>`), by key: the only values a page may name. An article's
+   * JSON-LD gets its author as a `Person`; a layout shows it through `page.author`.
+   */
+  authors?: Record<string, SiteAuthor>;
+  /**
    * The tags a page can have (its `tags:`), by key, declared as categories are. Optional: without it every tag works,
    * labelled with its key. With it, it is the list, so a typo fails the build; an alias is an old key that still builds.
    */
@@ -465,6 +476,24 @@ export interface SiteTermPages {
   path?: string;
   /** The index page's title. */
   title?: string;
+}
+
+/** The organisation behind the site (`site.organization`). */
+export interface SiteOrganization {
+  name: string;
+  /** Its address; default `site.url`. */
+  url?: string;
+  /** A raster image in the assets, such as "/assets/images/logo.png". */
+  logo?: string;
+  /** Its profiles elsewhere, as absolute http(s) URLs. */
+  profiles?: string[];
+}
+
+/** A person a page can name as its author (`site.authors.<key>`). */
+export interface SiteAuthor {
+  name: string;
+  /** Their page, an absolute http(s) URL. */
+  url?: string;
 }
 
 /** A declared tag (`site.tags.<key>`): the same shape as a category. */

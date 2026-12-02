@@ -1,8 +1,10 @@
 // A storefront page's structured data: one JSON-LD graph, derived from what the site already has — the
 // site (WebSite), the page (WebPage, with its date and its authored last change) and where it sits (a BreadcrumbList from
 // the folders, ending at the page). A page that is an article (page.ts articleOf, the same pages og:type calls one)
-// adds an Article node, the page's main entity. Richer types (FAQ, …) are not core's; a plugin adds a node to
-// the same @graph.
+// adds an Article node, the page's main entity, with its author as a Person when the page names one (site.authors) and
+// the site's organisation as its publisher, by @id. The home page adds that Organization (site.organization): its
+// name, address, logo and profiles (sameAs), only what the config says. Richer types (FAQ, …) are not core's; a
+// component adds a node to the same @graph.
 
 import type { PageLink } from "./derived.js";
 
@@ -23,7 +25,15 @@ export interface JsonLdPage {
   article?: { published: string; tags: string[]; sections: string[] } | undefined;
   /** A generated tag or category page, or an index of them (terms.ts): a CollectionPage, not a WebPage. */
   collection?: boolean;
+  /** The site's organisation (site.organization), when it has one: written on the home page, the publisher of every
+   *  article. Its `url` and `logo` absolute. */
+  organization?: { name: string; url: string; logo?: string; profiles?: string[] } | undefined;
+  /** The page's author (site.authors), for its Article. */
+  author?: { name: string; url: string | null } | null | undefined;
 }
+
+/** The Organization node's @id: the site's address with #organization, the same on every page. */
+export const organizationId = (siteUrl: string): string => `${siteUrl}#organization`;
 
 /** The page's JSON-LD as a <script> element. Every "<" in it is written as the JSON escape \u003c, so no value can
  *  end the element ("</script>") or open a comment. */
@@ -47,6 +57,14 @@ export function jsonLdScript(p: JsonLdPage): string {
       } : {}),
     },
   ];
+  if (p.organization && p.route === "/") {
+    const o = p.organization;
+    graph.push({
+      "@type": "Organization", "@id": organizationId(p.siteUrl), name: o.name, url: o.url,
+      ...(o.logo !== undefined ? { logo: o.logo } : {}),
+      ...(o.profiles?.length ? { sameAs: o.profiles } : {}),
+    });
+  }
   if (p.article) {
     graph.push({
       "@type": "Article", "@id": `${abs(p.route)}#article`, headline: p.title,
@@ -56,6 +74,8 @@ export function jsonLdScript(p: JsonLdPage): string {
       ...(p.modified ? { dateModified: p.modified } : {}),
       ...(p.article.tags.length ? { keywords: p.article.tags } : {}),
       ...(p.article.sections.length ? { articleSection: p.article.sections.length === 1 ? p.article.sections[0] : p.article.sections } : {}),
+      ...(p.author ? { author: { "@type": "Person", name: p.author.name, ...(p.author.url !== null ? { url: p.author.url } : {}) } } : {}),
+      ...(p.organization ? { publisher: { "@id": organizationId(p.siteUrl) } } : {}),
     });
   }
   const json = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");

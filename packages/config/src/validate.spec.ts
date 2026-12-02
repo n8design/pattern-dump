@@ -767,3 +767,34 @@ describe("site.socialImages", () => {
     }
   });
 });
+
+describe("site.organization and site.authors", () => {
+  const site = (over: Record<string, unknown>) => siteProblems({ ...valid.site, ...over });
+
+  it("takes an organisation with a name, and its address, logo and profiles", () => {
+    expect(site({ organization: { name: "Sympraxis" } })).toEqual([]);
+    expect(site({ organization: { name: "Sympraxis", url: "https://www.sympraxisconsulting.com/", logo: "/assets/images/logo.png",
+      profiles: ["https://www.linkedin.com/company/sympraxis", "https://github.com/sympraxisconsulting"] } })).toEqual([]);
+  });
+
+  it("refuses an organisation without a name, a URL that isn't absolute http(s), a logo outside the assets, an unknown key", () => {
+    expect(site({ organization: { url: "https://x.test/" } })).toEqual([`missing required "site.organization.name"`]);
+    expect(site({ organization: { name: "X", url: "/about/" } })).toEqual([`"site.organization.url" must be an absolute http(s) URL, such as "https://example.com/"`]);
+    expect(site({ organization: { name: "X", logo: "logo.png" } })).toEqual([`"site.organization.logo" must be a path to a file in the assets, such as "/assets/images/share.png"`]);
+    expect(site({ organization: { name: "X", profiles: ["https://ok.test/", "mailto:a@b.test"] } }))
+      .toEqual([`"site.organization.profiles" must be a list of absolute http(s) URLs, such as ["https://www.linkedin.com/company/example"]`]);
+    expect(site({ organization: { name: "X", sameAs: [] } })).toEqual([`unknown key "site.organization.sameAs"`]);
+  });
+
+  it("takes authors by key, each with a name and an optional page", () => {
+    expect(site({ authors: { julie: { name: "Julie Turner", url: "https://julieturner.net/" }, derek: { name: "Derek Cash-Peterson" } } })).toEqual([]);
+  });
+
+  it("refuses a key that isn't a URL segment, an author without a name, a URL that isn't http(s), a list", () => {
+    expect(site({ authors: { Julie: { name: "Julie" } } })).toEqual([`"site.authors.Julie": an author's key is lowercase letters, digits and hyphens only`]);
+    expect(site({ authors: { julie: { url: "https://x.test/" } } })).toEqual([`missing required "site.authors.julie.name"`]);
+    expect(site({ authors: { julie: { name: "Julie", url: "julie" } } })).toEqual([`"site.authors.julie.url" must be an absolute http(s) URL, such as "https://example.com/"`]);
+    expect(site({ authors: { julie: "Julie" } })).toEqual([`"site.authors.julie" must be an object, such as { name: "Julie Turner" }`]);
+    expect(site({ authors: ["julie"] })).toEqual([`"site.authors" must be an object of authors by key, such as { julie: { name: "Julie Turner" } }`]);
+  });
+});
