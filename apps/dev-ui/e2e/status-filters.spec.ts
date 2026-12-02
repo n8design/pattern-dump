@@ -76,6 +76,10 @@ test.describe("Nav Rail · status filters", () => {
     for (const name of ["Show private", "Show deprecated", "Show removed", "Show packages"]) {
       await expect(group.getByRole("checkbox", { name })).toBeVisible();
     }
+    // Each label is the checkbox's target, at least 24px tall (WCAG 2.5.8).
+    for (const h of await group.locator("label").evaluateAll(ls => ls.map(l => l.getBoundingClientRect().height))) {
+      expect(h).toBeGreaterThanOrEqual(24);
+    }
     const tops = await group.locator("label").evaluateAll(ls => ls.map(l => l.getBoundingClientRect().top));
     expect(new Set(tops).size).toBe(4);
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
