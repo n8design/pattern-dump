@@ -19,6 +19,11 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-02: The colour-vision simulation in every preview
+
+- `_pd/main.js`, `_pd/main.css`: the simulation is set on the root (`data-cvd`), and one rule filters the single
+  preview, every gallery tile and the full-page frame. Only the single preview was filtered.
+
 ## 2026-12-01: The workbench frame in dark
 
 - `_pd/main.css`: the frame follows the system's light or dark setting (every colour token is `light-dark()`, the

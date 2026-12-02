@@ -117,6 +117,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- **The colour-vision simulation shows in galleries and the full-page preview.** It reached only the single
+  preview, so the tiles of a folder's or a component's gallery and the full-page view stayed in colour.
 - **The package's types offer only `defineConfig` as a value, as its code does.** `validateConfig` and ten other
   names type-checked in a config, then failed when it ran. Type-checking a config now needs TypeScript 5.0 or later.
 - **`pd build` no longer deletes the `--config` file or `node_modules` when an output folder holds them.** It now refuses
