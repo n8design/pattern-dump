@@ -149,6 +149,14 @@ figure.preview {
   background: Canvas;
 }
 
+// The colour-vision simulation (rail/a11y-control.ts sets data-cvd on the root) paints every preview through the
+// shell's filter: the stage's frame and each gallery tile (both figure.preview; tiles are made after the setting,
+// so a rule, not a style per frame) and the full-page frame. A folder's index.md text is not a preview: its
+// section is a .gallery-item too, so the rule names figure.preview, not .gallery-item.
+:root[data-cvd] :is(figure.preview, dialog.fullpage) iframe {
+  filter: url("#cvd-filter");
+}
+
 // Fit mode: cap the frame at 100% of stage width. This prevents the 2s width transition from
 // overflowing the stage when switching from a wide preset (e.g. mobile=375px) to fit in a narrow
 // stage. Preset mode intentionally omits this class so the fixed width holds and stage scrolls.

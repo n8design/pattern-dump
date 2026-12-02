@@ -1,10 +1,10 @@
 // The CVD (colour-vision-deficiency) simulation control — the rail's a11y picker.
 //
 // Rail chrome: the type radiogroup, the severity slider, and the collapsed-rail signal badge. The
-// simulation MATH lives in core/cvd-math.ts and the filter it drives paints on the stage iframe, so
+// simulation MATH lives in core/cvd-math.ts and the filter it drives paints on every preview frame, so
 // the feature spans two regions by nature. This module owns the CONTROL half only; nothing here
-// reaches into the stage beyond setting the filter value, and the matrix itself is imported from
-// core rather than recomputed.
+// reaches into the stage beyond the filter's values and the root's data-cvd, and the matrix itself
+// is imported from core rather than recomputed.
 //
 // CVD state is URL-only, never localStorage — an accessibility simulation is a thing you share in a
 // link, not a preference that silently persists into someone else's next session.
@@ -16,14 +16,16 @@ import { store } from "../core/store.js";
 
 // ─── CVD overlay ─────────────────────────────────────────────────────────
 
+// The filter reaches every preview through one rule keyed on the root's data-cvd (_stage.scss): the stage's frame,
+// the tiles of a gallery (made later than this runs) and the full-page frame.
 export function applyCvd(): void {
   const { type, severity } = store.url.cvd;
   if (type === "none" || !dom.cvdFeMatrix) {
-    dom.iframe.style.removeProperty("filter");
+    delete document.documentElement.dataset.cvd;
     return;
   }
   dom.cvdFeMatrix.setAttribute("values", cvdMatrixToValues(computeCvdMatrix(type, severity)));
-  dom.iframe.style.setProperty("filter", "url(#cvd-filter)");
+  document.documentElement.dataset.cvd = type;
 }
 
 // Mirror of applyViewport()'s roving-tabindex block — keeps CVD type radiogroup conformant.
