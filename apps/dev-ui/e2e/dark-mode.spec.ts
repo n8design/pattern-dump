@@ -104,6 +104,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(s.docExample).toBe(s.previewScheme);
       expect(s.galleryTile).toBe(s.previewScheme);
       expect(s.fullpage).toBe(s.previewScheme);
+      // Why this checks the frame element's color-scheme and not what the document inside it sees: a browser takes an
+      // embedded document's prefers-color-scheme from its frame's used color-scheme, so the pin above keeps the preview
+      // light. Checked on 2026-12-02: Stefan, in real Chrome 158 on macOS without emulation, both ways (macOS dark, a
+      // frame pinned light reads light; macOS light, a frame pinned dark reads dark: the 1.1 switcher's mechanism).
+      // Firefox and WebKit were checked under Playwright's dark colorScheme, for the light pin only: a frame pinned
+      // light reads light. This test can't show it in Chromium: there Playwright's colorScheme (DevTools' emulated
+      // media) is forced into every frame, so the preview's matchMedia reads the emulated value, not the pin.
     });
 
     test("text is 4.5:1 or more on its ground", async ({ page }) => {
