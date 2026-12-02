@@ -39,6 +39,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Added
 
+- **The workbench has a Colours choice at the foot of the Nav Rail: Auto, Light or Dark.** Auto, the default,
+  follows the system; Light and Dark keep the workbench in one scheme, and the previews keep their own. See
+  [Themes and the workbench](docs/guide/themes.md#themes-and-the-workbench).
 - **The starter's search shows 20 results at a time, with "Show more" for the next ones.** The address keeps how
   many are shown, so Back returns to them; only new projects get it.
 - **The home page's JSON-LD can name the organisation behind the site, and an article its author.** Set

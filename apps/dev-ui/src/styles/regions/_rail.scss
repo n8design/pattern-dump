@@ -566,3 +566,36 @@
 
   .rail-status-icon { display: none; }
 }
+
+// ---- Colours: Auto / Light / Dark, at the foot under the connection status ----
+// Native radios in a fieldset; the legend reads like the status beside it (0.8rem, muted ink) and sits on the same
+// line as its options. A floated legend is an ordinary box, so it lines up in the flex row with them. Wraps when the
+// rail is narrow.
+.rail-scheme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0 0.5rem 0.25rem;
+  border: 0;
+  min-inline-size: 0;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+}
+
+.rail-scheme-label {
+  float: inline-start;
+  padding: 0;
+  color: var(--pd-ink-muted);
+}
+
+.rail-scheme-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 1.5rem; // the label is the target: 24px minimum (WCAG 2.5.8)
+
+  input { margin: 0; }
+}
+

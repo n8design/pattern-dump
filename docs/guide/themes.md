@@ -121,3 +121,7 @@ no colour.
 The theme picker changes only the preview inside the Stage. The Nav Rail, Inspector, dock and Console keep their
 own look, and follow your operating system's light or dark setting. The preview doesn't: it shows the theme you
 picked, so in dark the Stage is dark around it.
+
+**Colours**, at the foot of the Nav Rail, sets that own look: **Auto**, the default, follows the system; **Light**
+and **Dark** keep the workbench in one scheme whatever the system says. The browser remembers the choice. The
+preview keeps the theme you picked in every one of them.

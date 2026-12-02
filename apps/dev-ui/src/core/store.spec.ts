@@ -320,3 +320,14 @@ describe("navFilters status filters persistence", () => {
     expect(fromJSON(JSON.stringify({ navFilters: { showRemoved: "yes" } }))?.navFilters.showRemoved).toBe(false);
   });
 });
+
+describe("colorScheme persistence", () => {
+  it("round-trips, defaults to auto, and drops anything but auto, light and dark", () => {
+    expect(DEFAULT_LOCAL_STATE.colorScheme).toBe("auto");
+    for (const c of ["auto", "light", "dark"] as const) {
+      expect(fromJSON(toJSON({ ...DEFAULT_LOCAL_STATE, colorScheme: c }))?.colorScheme).toBe(c);
+    }
+    expect(fromJSON(JSON.stringify({}))?.colorScheme).toBe("auto");
+    expect(fromJSON(JSON.stringify({ colorScheme: "system" }))?.colorScheme).toBe("auto");
+  });
+});

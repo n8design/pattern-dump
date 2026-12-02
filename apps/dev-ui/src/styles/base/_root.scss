@@ -1,6 +1,8 @@
 // Shell design tokens — transcribed from docs/development/palette.md (the value authority).
 // The frame (Nav Rail, Inspector, dock, Console) follows the system setting: each colour token is
 // light-dark(<light>, <dark>). The Stage's preview frame keeps its own scheme (--pd-preview-scheme).
+// The rail's Colours choice (rail/scheme.ts) can pin the frame: Auto (no attribute) follows the system; Light and Dark
+// set data-pd-scheme on the root, and every light-dark() token follows it.
 :root {
   color-scheme: light dark;
 
@@ -51,6 +53,13 @@
   --pd-mark-bleed:     4px;  /* extra clearance above TL/TR arms so overflow:hidden doesn't clip the V arm tips */
   --pd-drag-thickness: 4px;  /* drag-handle hover bar weight — stacks with region seam-firm to read as one bold edge */
 }
+
+:root[data-pd-scheme="light"] { color-scheme: light; }
+:root[data-pd-scheme="dark"]  { color-scheme: dark; }
+
+// Code blocks (/_pd/shiki.css, shared with site pages) set their own `color-scheme: light dark`, which reads the
+// system. With a choice made, the workbench's blocks take the frame's scheme instead.
+:root[data-pd-scheme] .shiki { color-scheme: inherit; }
 
 // Global reset + root structural shell.
 *,

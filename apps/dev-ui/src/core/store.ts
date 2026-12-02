@@ -113,6 +113,12 @@ export interface NavFilters {
 }
 
 /**
+ * The frame's colours (Stefan, 1.0): "auto", the default, follows the system; "light" and "dark" are an explicit
+ * opt-in. The previews keep their own scheme (--pd-preview-scheme) whatever this is.
+ */
+export type ColorSchemeChoice = "auto" | "light" | "dark";
+
+/**
  * Everything that lives in localStorage.
  * navOpenPaths is ReadonlySet<string> at runtime; string[] on disk (see SerializedLocalState).
  */
@@ -133,6 +139,7 @@ export interface LocalState {
    */
   readonly navOpenPaths:   ReadonlySet<string>;
   readonly navFilters:     NavFilters;
+  readonly colorScheme:    ColorSchemeChoice;
 }
 
 // ─── Serialized shape (localStorage JSON round-trip) ─────────────────────
@@ -150,6 +157,7 @@ export interface SerializedLocalState {
   readonly dock:           { readonly dockTab?: unknown; readonly sourceFacet?: unknown };
   readonly navOpenPaths:   unknown;  // string[] on disk; validated on read
   readonly navFilters:     { readonly showPrivate?: unknown; readonly hidePackages?: unknown; readonly showDeprecated?: unknown; readonly showRemoved?: unknown };
+  readonly colorScheme:    unknown;
 }
 
 // ─── Reconcile context ────────────────────────────────────────────────────
@@ -183,6 +191,7 @@ export const DEFAULT_LOCAL_STATE: LocalState = {
   dock:           { dockTab: "source", sourceFacet: "hbs" },
   navOpenPaths:   new Set(),
   navFilters:     { showPrivate: false, hidePackages: false, showDeprecated: true, showRemoved: false },
+  colorScheme:    "auto",
 };
 
 // ─── Storage key ──────────────────────────────────────────────────────────
@@ -200,6 +209,7 @@ export function toJSON(local: LocalState): string {
     dock:           local.dock,
     navOpenPaths:   [...local.navOpenPaths],  // Set → Array (sole conversion point)
     navFilters:     local.navFilters,
+    colorScheme:    local.colorScheme,
   });
 }
 
@@ -266,7 +276,12 @@ function deserializeLocalState(raw: Partial<SerializedLocalState>): LocalState {
       : DEFAULT_LOCAL_STATE.navFilters.showRemoved,
   };
 
-  return { theme, dims, dockVisibility, panelTab, dock, navOpenPaths, navFilters };
+  const colorScheme: ColorSchemeChoice =
+    raw.colorScheme === "light" || raw.colorScheme === "dark" || raw.colorScheme === "auto"
+      ? raw.colorScheme
+      : DEFAULT_LOCAL_STATE.colorScheme;
+
+  return { theme, dims, dockVisibility, panelTab, dock, navOpenPaths, navFilters, colorScheme };
 }
 
 export function fromJSON(json: string): LocalState | null {

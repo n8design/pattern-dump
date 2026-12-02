@@ -23,6 +23,7 @@ import { renderConsole, switchDockTab } from "../dock/tabs.js";
 import { renderPanel } from "../inspector/panel.js";
 import { applyCvd, initA11yControl } from "../rail/a11y-control.js";
 import { renderBrand } from "../rail/brand.js";
+import { applyStoredColorSchemeEarly, initColorScheme } from "../rail/scheme.js";
 import { populateThemePicker } from "../rail/theme.js";
 import { extractFolderPaths } from "../rail/tree-util.js";
 import { applyPackageFilter, mountSidebar, restoreNavOpenState, syncPackageControl } from "../rail/tree.js";
@@ -41,6 +42,7 @@ export async function init(): Promise<void> {
   // Static build: every request below goes to the snapshot (core/runtime.ts). Before any fetch.
   installStaticFetch();
   mount();
+  applyStoredColorSchemeEarly();
   // A static build made without the audit has no audit.json: no Audit tab (the stored-tab fallback
   // follows store.hydrate below, which would otherwise restore it).
   if (!auditAvailable) document.querySelector(".panel-tabs button[data-tab='audit']")?.remove();
@@ -129,6 +131,8 @@ export async function init(): Promise<void> {
   // reconciliation work correctly. pd-theme moves sessionStorage → localStorage.
   const knownThemes = new Set(session.themes.map(t => t.name));
   const stripThemeParam = store.hydrate({ availableVariants: null, knownFolderPaths: extractFolderPaths(session.tree.roots), knownThemes });
+  // The stored colour choice, once hydrate has read it; after renderBrand, so a <picture> logo's dark source follows it.
+  initColorScheme();
   // Stored "audit" tab in a build without the audit: fall back to Docs before the panel first renders.
   if (!auditAvailable && store.local.panelTab === "audit") store.setLocal({ panelTab: "docs" });
   if (stripThemeParam) {
