@@ -104,8 +104,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 - **The Nav Rail's filters sit under a Filter label, one per line, above the search field.** All four say
   "Show": **Hide packages** is now **Show packages**, checked by default, so packages still show.
-- **The Inspector's Docs keep to a 70-character measure, with more space between lines.** Code blocks keep the panel's
-  full width.
+- **The Inspector keeps its text to a 70-character measure, with more space between lines.** This holds in Docs,
+  Relationships and Audit; code blocks keep the panel's full width. No heading is smaller than the text under it.
 
 - **The starter's folder texts say what belongs in each folder.** They are what readers see above the gallery; how
   the workbench shows a folder stays in the front matter. Only new projects get them.
@@ -140,6 +140,7 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- **The Nav Rail's search field and the variant select are 24 pixels tall, the minimum target size.** They were 20.
 - **The colour-vision types are plain buttons until one is chosen.** The types not chosen were dimmed to an edge
   of about 1.9:1. The chosen type loses its accent fill: like the chosen theme, it is marked by a thicker edge, not
   by colour.

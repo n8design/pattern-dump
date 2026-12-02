@@ -1,8 +1,8 @@
 @use '../abstracts' as a;
 
-// Where @property is supported, --pd-docs-measure computes to a length on .panel-content; elsewhere each
+// Where @property is supported, --pd-panel-measure computes to a length on .panel-content; elsewhere each
 // element resolves 70ch at its own size, still a measure.
-@property --pd-docs-measure {
+@property --pd-panel-measure {
   syntax: "<length>";
   inherits: true;
   initial-value: 0;
@@ -62,22 +62,32 @@
     color-scheme: var(--pd-preview-scheme);
   }
 
-  // Docs: everything keeps to the body-text measure and prose gets a reading line height; code blocks keep the
-  // panel's full width. The measure is registered (@property, top of file) so 70ch is taken at the panel's
-  // own font size and inherited as a length: headings share the prose edge instead of 70 of their larger ch.
-  // The Docs tab is the selected one (aria-selected, set by wiring.ts and bootstrap.ts); Relationships and
-  // Audit render into the same element and are left as they are.
-  .panel:has(:where(.panel-tabs [data-tab="docs"][aria-selected="true"])) & {
-    --pd-docs-measure: 70ch;
+  // Every tab (Docs, Relationships, Audit) keeps to the body-text measure; code blocks and rules keep the panel's
+  // full width. The measure is registered (@property, top of file) so 70ch is taken at the panel's own font size
+  // and inherited as a length: a heading shares the text's edge instead of 70 of its larger ch. Relationships and
+  // Audit render one section each (.rel-panel, .audit-panel), so the cap holds their whole content; their line
+  // height is set in _relationships.scss and _audit.scss.
+  --pd-panel-measure: 70ch;
 
-    // hr has no line length, and capped it would centre itself (the UA's margin-inline: auto): it keeps the width.
-    > :not(.shiki-container, pre, hr) {
-      max-inline-size: var(--pd-docs-measure);
-    }
+  // hr has no line length, and capped it would centre itself (the UA's margin-inline: auto): it keeps the width.
+  > :not(.shiki-container, pre, hr) {
+    max-inline-size: var(--pd-panel-measure);
+  }
 
-    > :is(p, ul, ol, dl, blockquote) {
-      line-height: 1.6;
-    }
+  // Docs prose: a reading line height. Direct children only, so a live example (.doc-example) keeps its own.
+  > :is(p, ul, ol, dl, blockquote) {
+    line-height: 1.6;
+  }
+
+  // Docs headings: the UA draws h5 and h6 smaller than the text under them (0.83em, 0.67em). Every heading is at
+  // least the body size, so each sits visibly above its text; h6 is told from h5 by the muted ink.
+  > :is(h5, h6) {
+    margin-block: 1.33em; // h4's UA margin: the UA's 1.67em and 2.33em were sized for the smaller text
+    font-size: 1rem;
+  }
+
+  > h6 {
+    color: var(--pd-ink-muted);
   }
 
   pre {

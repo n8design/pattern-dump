@@ -68,7 +68,7 @@ test.describe("Inspector — Docs facet", () => {
     await expect(page.locator(panelContent)).toContainText(docsText);
   });
 
-  // Stefan's 1.0 styling decision: everything in the Docs facet keeps to the body-text measure (70ch at the panel's
+  // Stefan's 1.0 styling decision: everything in the Inspector keeps to the body-text measure (70ch at the panel's
   // own size, so a heading shares the prose edge) and prose gets line height 1.6; code blocks keep the panel width.
   test("docs keep to a 70ch measure, prose at line height 1.6; code blocks are not capped", async ({ page }) => {
     await gotoComponent(page, "atoms/md-specimen");
@@ -97,10 +97,35 @@ test.describe("Inspector — Docs facet", () => {
     expect(m.code.width).toBeGreaterThan(m.measure + 50);
   });
 
-  test("the measure is the Docs facet's alone: Relationships keeps the panel width", async ({ page }) => {
+  test("Relationships and Audit keep to the same measure and line height", async ({ page }) => {
     await gotoComponent(page, "atoms/md-specimen");
-    await page.click(PANEL_TAB("relationships"));
-    await expect(page.locator(".rel-panel")).toBeAttached();
-    await expect(page.locator(".rel-panel")).toHaveCSS("max-inline-size", "none");
+    for (const [tab, panel] of [["relationships", ".rel-panel"], ["audit", ".audit-panel"]] as const) {
+      await page.click(PANEL_TAB(tab));
+      await expect(page.locator(panel)).toBeAttached({ timeout: 10_000 });
+      const [cap, measure, ratio] = await page.locator(panel).evaluate(e => {
+        const probe = document.createElement("span");
+        probe.style.cssText = "position:absolute;visibility:hidden;inline-size:70ch";
+        e.parentElement!.appendChild(probe);
+        const w = probe.getBoundingClientRect().width;
+        probe.remove();
+        const c = getComputedStyle(e);
+        return [parseFloat(c.maxInlineSize), w, parseFloat(c.lineHeight) / parseFloat(c.fontSize)];
+      });
+      expect(cap, tab).toBeCloseTo(measure, 0);
+      expect(ratio, tab).toBeCloseTo(1.6, 2);
+    }
+  });
+
+  // Every heading sits visibly above the text under it: none is smaller than the body text, in any of the three tabs.
+  test("headings are never smaller than their tab's text", async ({ page }) => {
+    await gotoComponent(page, "atoms/md-specimen");
+    const sizes = (sel: string) => page.locator(sel).evaluateAll(es => es.map(e => parseFloat(getComputedStyle(e).fontSize)));
+    await page.click(PANEL_TAB("docs"));
+    const body = (await sizes(`${panelContent} > p`))[0];
+    for (const s of await sizes(`${panelContent} > :is(h1, h2, h3, h4, h5, h6)`)) expect(s).toBeGreaterThanOrEqual(body);
+    await page.click(PANEL_TAB("audit"));
+    await expect(page.locator(".audit-h").first()).toBeVisible({ timeout: 10_000 });
+    const row = (await sizes(".audit-finding-msg"))[0];
+    for (const s of await sizes(".audit-h, .audit-subh")) expect(s).toBeGreaterThan(row);
   });
 });

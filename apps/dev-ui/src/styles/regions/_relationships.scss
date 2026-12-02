@@ -7,6 +7,7 @@
 .rel-panel {
   display: flex;
   flex-direction: column;
+  line-height: 1.6; // the Inspector's reading line height (_panel.scss); headings set their own
 }
 
 // ---- Sections ----
@@ -40,18 +41,19 @@
 .rel-group-heading {
   margin: 0 0 0.3rem; // heading → its content — one value
   font-size: 1rem; // 16px
+  line-height: normal;
   font-weight: 600;
   color: var(--pd-ink);
 }
 
-// Tier 2 — Style sub-section heads (<h4>: Style uses / Style modules). Visibly SMALLER + LIGHTER
-// than their parent "Style" — that contrast is what makes the grouping legible. The two sub-groups
-// are separated by breathing room INSIDE the umbrella, never by a hairline (spaced, not ruled).
+// Tier 2 — Style sub-section heads (<h4>: Stylesheet / Style modules …). Smaller than their parent "Style",
+// but in the full ink at 600, so each sits visibly above its rows (14px links, 13px muted leaves) — the Inspector's
+// sub-heading tier, the same in Audit. Separated by breathing room inside the umbrella, never by a hairline.
 .rel-style-umbrella h4.rel-group-heading {
   margin-top: 0.5rem; // content → next sub-heading (also the gap between Style's two sub-groups)
   font-size: 0.875rem; // 14px
-  font-weight: 500;
-  color: var(--pd-ink-muted);
+  font-weight: 600;
+  color: var(--pd-ink);
 }
 
 // Tier 3 — tree category label ("Organisms"). NOT bold, NOT a heading size — it must read as
@@ -86,7 +88,6 @@
 
 .rel-item {
   padding-block: 0.1rem;
-  line-height: 1.4;
 }
 
 // ---- Links ----
@@ -163,7 +164,6 @@
 // one per line. Its own class, not .rel-item, so the plain-group mono rule above doesn't take the link row.
 .rel-coupling {
   padding-block: 0.1rem;
-  line-height: 1.4;
 }
 
 .rel-coupling-sheet {
@@ -190,5 +190,6 @@
 }
 
 .rel-chips > .rel-group-heading {
-  font-weight: 500; // the Style sub-heads' tier
+  font-weight: 600; // the Style sub-heads' tier
+  color: var(--pd-ink);
 }
