@@ -116,10 +116,14 @@
 
 // Swatch strip — flex row of colour bands inside a chip or the summary. The ABC chip below has the same size: six chips
 // (three brand themes, light, dark, system) fit one row of the rail at 100% text; at 200% they may wrap (Stefan, 1.0).
+// A hairline edge, the ABC chip's token, so a band the rail's own colour (a near-white on light, a near-black on dark)
+// doesn't dissolve into it (Stefan, 1.0); box-sizing keeps the strip the ABC chip's size.
 .theme-swatch-strip {
   display: flex;
+  box-sizing: border-box;
   height: 1.4rem;
   width: 2.5rem;
+  border: thin solid var(--pd-border-rest);
 }
 
 // ---- A preference-based theme's chip: "ABC" in its pair (Stefan, 1.0) ----

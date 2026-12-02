@@ -245,6 +245,10 @@ test.describe("Nav Rail — theme picker", () => {
     expect(boxes.length).toBe(6);
     expect(new Set(boxes.map(b => Math.round(b.top))).size).toBe(1);
     expect(new Set(boxes.map(b => Math.round(b.height * 10) / 10)).size).toBe(1);
+    // Both kinds have the same hairline edge, the --pd-border-rest token.
+    for (const sel of [".theme-swatch-strip", ".theme-abc"]) {
+      await expect(page.locator(`${list} ${sel}`).first()).toHaveCSS("border-top-style", "solid");
+    }
   });
 
   test("the closed row shows the chosen theme's chip and name, upright; the System name follows the system live", async ({ page }) => {
