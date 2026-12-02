@@ -146,4 +146,82 @@ test.describe("Nav Rail — theme picker", () => {
     expect(next.matches).toBe(true);
     expect(next.style).toBe("solid");
   });
+
+  // Stefan, 1.0: a theme's declared color-scheme decides its chip. test-bench's light (color-scheme: light), teams-dark
+  // (dark) and system (light dark) show "ABC" in their pair; the brand themes keep their colour swatches.
+  test("preference-based themes show ABC in their pair, brand themes their swatches; the name is the label", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await gotoComponent(page, "atoms/button");
+    await openPicker(page);
+    const chip = (name: string) => page.locator(`.theme-swatch-chip[data-theme="${name}"]`);
+    await expect(chip("light").locator(".theme-abc")).toHaveAttribute("data-scheme", "light");
+    await expect(chip("teams-dark").locator(".theme-abc")).toHaveAttribute("data-scheme", "dark");
+    await expect(chip("system").locator(".theme-abc")).toHaveAttribute("data-scheme", "system");
+    await expect(chip("brand-blue").locator(".theme-swatch-strip")).toBeAttached();
+    await expect(chip("brand-blue").locator(".theme-abc")).toHaveCount(0);
+    // No hatching on a preference-based chip; the "ABC" is decoration, the theme's name the accessible label.
+    await expect(chip("light").locator(".theme-swatch-undefined")).toHaveCount(0);
+    await expect(chip("light").locator(".theme-abc")).toHaveAttribute("aria-hidden", "true");
+    await expect(chip("light")).toHaveAttribute("aria-label", "light");
+    await expect(chip("system")).toHaveAttribute("aria-label", "system (light)");
+    // Text contrast 4.5:1 or more on both pairs (the frame's ink on its surface, pinned per chip).
+    for (const name of ["light", "teams-dark"]) {
+      const ratio = await chip(name).locator(".theme-abc").evaluate(el => {
+        const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+        const rgb = (c: string) => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
+        const lum = (c: number[]) => { const [r, g, b] = c.slice(0, 3).map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
+        const cs = getComputedStyle(el);
+        const [a, b] = [lum(rgb(cs.color)), lum(rgb(cs.backgroundColor))];
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      });
+      expect(ratio, name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // The picker is decoupled from the rail's Colours choice: a System theme names what the PREVIEW resolves to, and
+  // every chip keeps its own colours whatever Colours is set to.
+  for (const [system, colours] of [["light", "dark"], ["dark", "light"]] as const) {
+    test(`Colours ${colours} with the system ${system}: the System chip reads "system (${system})" in the ${system} pair`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: system });
+      await gotoComponent(page, "atoms/button");
+      await page.click(`.rail-scheme-option[for="pd-scheme-${colours}"]`);
+      await openPicker(page);
+      const label = page.locator('.theme-swatch-chip[data-theme="system"]');
+      await expect(label).toHaveAttribute("aria-label", `system (${system})`);
+      const abc = label.locator(".theme-abc");
+      await expect(abc).toHaveAttribute("data-resolved", system);
+      const [ground, expected, corner, other] = await abc.evaluate((el, s) => {
+        const surface = (scheme: string) => {
+          const probe = document.createElement("div");
+          probe.style.cssText = `color-scheme:${scheme};background:var(--pd-surface)`;
+          document.body.appendChild(probe);
+          const c = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return c;
+        };
+        return [getComputedStyle(el).backgroundColor, surface(s), getComputedStyle(el.querySelector(".theme-abc-corner")!).backgroundColor,
+          surface(s === "light" ? "dark" : "light")];
+      }, system);
+      expect(ground).toBe(expected);
+      expect(corner).toBe(other);
+      // The explicit Light chip is the light pair under any Colours choice too.
+      const light = await page.locator('.theme-swatch-chip[data-theme="light"] .theme-abc').evaluate(el => getComputedStyle(el).colorScheme);
+      expect(light).toBe("light");
+    });
+  }
+
+  test("the closed row shows the chosen theme's chip and name, upright; the System name follows the system live", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await gotoComponent(page, "atoms/button");
+    await openPicker(page);
+    await page.click('.theme-swatch-chip[data-theme="system"]');
+    await expect(page.locator(".theme-picker-swatch .theme-abc")).toHaveAttribute("data-scheme", "system");
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("system (light)");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("system (dark)");
+    await expect(page.locator(".theme-picker-swatch .theme-abc")).toHaveAttribute("data-resolved", "dark");
+    for (const sel of [".theme-picker-current-name", ".theme-picker-readout"]) {
+      await expect(page.locator(sel)).toHaveCSS("font-style", "normal");
+    }
+  });
 });

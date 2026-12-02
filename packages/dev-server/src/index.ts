@@ -56,7 +56,7 @@ import { fileURLToPath } from "node:url";
 // The composition graph (uses/usedBy) + its registry type, which css-closure, flattening
 // surfacing and export planning all pass around.
 // Theme discovery + swatch-token extraction.
-import { discoverThemeFiles, extractThemeTokens, unknownThemeNames } from "./themes.js";
+import { discoverThemeFiles, extractThemeTokens, surfaceThemeScheme, unknownThemeNames } from "./themes.js";
 // Read-only queries over the discovery index — no site reconstructs a component file path.
 import { baseComponentIds } from "./discovery-index.js";
 // Project helper/data loaders — one bad file is isolated and logged, never fatal.
@@ -366,6 +366,7 @@ export async function startDevServer(
         state.themeCss.set(name, css);
         const slots = config.themes?.dir && dir === cfg.themeDirs[0] ? swatchSlots : cfg.packageSwatchSlots;
         state.themeTokens.set(name, await extractThemeTokens(name, css, slots, dir));
+        surfaceThemeScheme(name, css);
       } catch (e) {
         say("sass", `Theme compile error (${name}):`, "warn", e);
         state.themeCss.set(name, "");

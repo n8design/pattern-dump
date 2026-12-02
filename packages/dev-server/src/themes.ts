@@ -8,7 +8,8 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { ThemeSummary } from "@pattern-dump/contracts";
+import type { ThemeScheme, ThemeSummary } from "@pattern-dump/contracts";
+import postcss from "postcss";
 import { scopedDeclarations } from "./css-tokens.js";
 import { say } from "@pattern-dump/config/console";
 
@@ -100,3 +101,45 @@ export async function extractThemeTokens(
   // re-extraction (HMR only watches .scss). Acceptable for static fixtures.
   return result;
 }
+
+/** A selector test for a theme's own rule, `[data-theme="name"]` in any quoting (Sass drops the quotes). */
+function themeScope(name: string): (selectors: string[]) => boolean {
+  const wanted = `[data-theme=${name}]`;
+  const unquote = (selector: string): string => selector.replace(/=\s*(["'])(.*?)\1\s*\]/g, "=$2]").replace(/\s+/g, "");
+  return selectors => selectors.some(sel => unquote(sel) === wanted);
+}
+
+/**
+ * A theme's scheme, as its compiled CSS declares it (Stefan, 1.0): `color-scheme` on the theme's own selector. `light`
+ * (or `only light`) is a Light theme, `dark` a Dark one, both (`light dark`, in either order) a System theme that
+ * follows the viewer's setting. Anything else, or none, is a brand theme. `needsScheme` names what the theme uses that
+ * depends on a scheme it doesn't declare: `light-dark()` resolves by color-scheme and needs one, and a
+ * `prefers-color-scheme` query makes it follow the viewer while the picker can't tell. Such a theme stays a brand
+ * theme until it declares one (surfaceThemeScheme warns).
+ */
+export function themeScheme(name: string, compiledCss: string): { scheme?: ThemeScheme; needsScheme?: "light-dark()" | "prefers-color-scheme" } {
+  let scheme: ThemeScheme | undefined;
+  for (const d of scopedDeclarations(compiledCss, themeScope(name), prop => prop === "color-scheme")) {
+    const words = new Set(d.value.toLowerCase().split(/\s+/));
+    scheme = words.has("light") && words.has("dark") ? "system" : words.has("light") ? "light" : words.has("dark") ? "dark" : undefined;
+  }
+  if (scheme) return { scheme };
+  let needsScheme: "light-dark()" | "prefers-color-scheme" | undefined;
+  try {
+    const root = postcss.parse(compiledCss);
+    root.walkAtRules("media", at => { if (/prefers-color-scheme/i.test(at.params)) needsScheme ??= "prefers-color-scheme"; });
+    root.walkDecls(decl => { if (/\blight-dark\(/i.test(decl.value)) needsScheme = "light-dark()"; });
+  } catch { /* a compiled sheet that doesn't parse is reported where it is compiled */ }
+  return needsScheme ? { needsScheme } : {};
+}
+
+/** Warn about a theme that depends on a scheme it doesn't declare (themeScheme): it shows as a brand theme. */
+export function surfaceThemeScheme(name: string, compiledCss: string): void {
+  const { needsScheme } = themeScheme(name, compiledCss);
+  if (!needsScheme) return;
+  const why = needsScheme === "light-dark()" ? "uses light-dark(), which needs a color-scheme"
+    : "follows prefers-color-scheme";
+  say("sass", `The theme "${name}" ${why}, but declares no color-scheme on [data-theme="${name}"]: the picker shows it as a `
+    + "brand theme until it declares one (light, dark, or light dark to follow the viewer)", "warn");
+}
+

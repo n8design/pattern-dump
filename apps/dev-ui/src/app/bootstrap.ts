@@ -24,7 +24,7 @@ import { renderPanel } from "../inspector/panel.js";
 import { applyCvd, initA11yControl } from "../rail/a11y-control.js";
 import { renderBrand } from "../rail/brand.js";
 import { applyStoredColorSchemeEarly, initColorScheme } from "../rail/scheme.js";
-import { populateThemePicker } from "../rail/theme.js";
+import { followPreviewScheme, populateThemePicker } from "../rail/theme.js";
 import { extractFolderPaths } from "../rail/tree-util.js";
 import { applyPackageFilter, mountSidebar, restoreNavOpenState, syncPackageControl } from "../rail/tree.js";
 import { initFullpage, openFullpage } from "../stage/fullpage.js";
@@ -154,6 +154,8 @@ export async function init(): Promise<void> {
       requestAnimationFrame(() => void runRenderedA11yScan());
     }
   });
+  // A System theme's name and chip follow what the preview resolves to (rail/theme.ts).
+  followPreviewScheme();
 
   // On first load with no stored state, default the right panel to open on wide viewports.
   if (isFirstLoad && !isNarrow()) {

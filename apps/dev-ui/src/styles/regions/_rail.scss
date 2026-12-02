@@ -48,9 +48,9 @@
   flex-shrink: 0;
 }
 
-// Name readout in the summary shows the current theme; updates on hover/focus.
+// Name readout in the summary shows the current theme; updates on hover/focus. Upright: italics meant nothing here,
+// and no state in the picker rests on them (Stefan, 1.0).
 .theme-picker-current-name {
-  font-style: italic;
   color: var(--pd-ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -62,7 +62,6 @@
   margin: 0;
   padding: 0.1rem 0.5rem 0.25rem;
   font-size: 0.8rem;
-  font-style: italic;
   color: var(--pd-ink-muted);
   min-height: 1.2em;
 }
@@ -120,6 +119,50 @@
   display: flex;
   height: 1.4rem;
   width: 2.8rem;
+}
+
+// ---- A preference-based theme's chip: "ABC" in its pair (Stefan, 1.0) ----
+// Light: dark text on the light ground; Dark: light text on the dark grey ground; System: the pair it resolves to now
+// (data-resolved, from the preview, rail/theme.ts) with a corner of the other scheme's ground. The pairs are the frame's
+// own --pd-ink on --pd-surface (8.36:1 light, 12.47:1 dark), each chip pinning its color-scheme, so a chip looks the same
+// whatever the rail's Colours choice is. The size is the swatch strip's, so the grid keeps its rhythm. "ABC" stays left
+// of the corner's diagonal: the text is on one ground only.
+.theme-abc {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 1.4rem;
+  width: 2.8rem;
+  padding-inline-start: 0.3rem;
+  overflow: hidden;
+  border: thin solid var(--pd-border-rest); // a hairline, so a light chip shows on the light rail
+  background: var(--pd-surface);
+  color: var(--pd-ink);
+  font-size: 0.7rem;
+  font-weight: var(--pd-font-weight-medium);
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.theme-abc[data-scheme="light"],
+.theme-abc[data-resolved="light"] { color-scheme: light; }
+
+.theme-abc[data-scheme="dark"],
+.theme-abc[data-resolved="dark"] { color-scheme: dark; }
+
+.theme-abc-corner {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(100% 25%, 100% 100%, 60% 100%);
+  background: var(--pd-surface);
+}
+
+.theme-abc[data-resolved="light"] .theme-abc-corner { color-scheme: dark; }
+.theme-abc[data-resolved="dark"] .theme-abc-corner { color-scheme: light; }
+
+.theme-abc-text {
+  position: relative;
 }
 
 // Single colour band inside a strip.

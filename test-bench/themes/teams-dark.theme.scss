@@ -1,1 +1,2 @@
-[data-theme="teams-dark"] { --buttonPrimaryBackground: #6264A7; --buttonPrimaryText: #ffffff; }
+// A Dark theme: it declares color-scheme: dark, so the picker shows it as one (Stefan, 1.0).
+[data-theme="teams-dark"] { color-scheme: dark; --buttonPrimaryBackground: #6264A7; --buttonPrimaryText: #ffffff; }
