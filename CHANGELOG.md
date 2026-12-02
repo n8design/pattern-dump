@@ -15,6 +15,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Upgrading from 0.10.1
 
+- **`pd audit`, the Audit tab and the MCP checks now open with what was checked.** For example
+  `74 components checked: 20 static defects in 18 of them.` A script that matches the old headline must match the
+  new one; the JSON keeps its shape.
 - **The text below the front matter of `src/patterns/index.md` is now shown.** Without `shell.start`, the workbench
   root shows it as the style guide's introduction, and `pd build` publishes it. Move notes not meant for readers out
   of it.

@@ -60,7 +60,7 @@ describe("diagnostics graph — corpus sweep + guards", () => {
     });
   }, 20000);
 
-  it("clean fixture → zero findings + render ok; report says 'clean of static machine-detectable defects', never bare 'clean'", async () => {
+  it("clean fixture → zero findings + render ok; report says how many were checked and 'no static defects found', never bare 'clean'", async () => {
     await withServer(async (port) => {
       const g = await fetchAudit(port);
       const node = g.components.find(c => c.id === "atoms/audit-clean");
@@ -69,7 +69,8 @@ describe("diagnostics graph — corpus sweep + guards", () => {
     });
     // The honest-claim phrasing is embedded verbatim in every report.
     const report = formatAuditReport({ rules: [], components: [{ id: "x", render: "ok" }], occurrences: [] });
-    expect(report).toContain("clean of static machine-detectable defects");
+    expect(report).toContain("1 component checked: no static defects found.");
+    expect(report).not.toMatch(/\bclean\b/);
     // Zero findings is stated for what it is, never as a bare "clean".
     expect(report).toContain("No findings means no static, machine-detectable defects, not that a component is fully accessible or correct.");
   }, 20000);
@@ -155,7 +156,7 @@ describe("pd audit — report formats (--format md|text|json)", () => {
     expect(head).toMatchInlineSnapshot(`
       "# Diagnostics audit
 
-      **2 machine-detectable static defects across 1 of 2 components, 50% clean of static machine-detectable defects.**
+      **2 components checked: 2 static defects in 1 of them.**
 
       Render outcomes: 1 ok, 1 blank, 0 error.
 
@@ -206,7 +207,7 @@ describe("pd audit — report formats (--format md|text|json)", () => {
   it("text: same information, Markdown stripped; headline and scope included", () => {
     const txt = formatAudit(FIXTURE, "text");
     // headline verbatim (plain, no ** emphasis)
-    expect(txt).toContain("2 machine-detectable static defects across 1 of 2 components, 50% clean of static machine-detectable defects.");
+    expect(txt).toContain("2 components checked: 2 static defects in 1 of them.");
     // markdown stripped: no table pipes, no backticked rule ids
     expect(txt).not.toContain("| rule |");
     expect(txt).not.toMatch(/`[a-z-]+:[a-z-]+`/);
@@ -231,7 +232,7 @@ describe("pd audit — report formats (--format md|text|json)", () => {
     expect(AUDIT_JSON_VERSION).toBe(1);
     expect(Object.keys(parsed)[0]).toBe("version");
     // the caveat rides alongside the number: a CI consumer never reads a bare count
-    expect(parsed.headline).toBe("2 machine-detectable static defects across 1 of 2 components, 50% clean of static machine-detectable defects.");
+    expect(parsed.headline).toBe("2 components checked: 2 static defects in 1 of them.");
     expect(parsed.scope).toEqual(AUDIT_SCOPE);
     expect(parsed.scope.note).toBe(SCOPE_NOTE);
     // numbers as data, not strings — the smell the refactor fixed

@@ -115,7 +115,7 @@ test.describe("static build — the workbench without a server", () => {
     await expect(page.locator("#dock-panel-html pre")).toContainText("df-button");
 
     await page.click('.panel-tabs button[data-tab="audit"]');
-    await expect(page.locator(".panel-content .audit-headline")).toContainText("machine-detectable static defects", { timeout: 10_000 });
+    await expect(page.locator(".panel-content .audit-headline")).toContainText(/components? checked: /, { timeout: 10_000 });
     // The audit is the build's, not the current state's — and says so.
     await expect(page.locator(".panel-content .audit-panel")).toContainText("Snapshot from");
 

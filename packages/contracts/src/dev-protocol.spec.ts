@@ -299,9 +299,17 @@ describe("buildAuditRollup — contract guarantees", () => {
     expect(buildAuditRollup(graph(), { subjectSha: "abc123" }).subjectSha).toBe("abc123");
   });
 
-  it("headline never claims bare 'clean' — it names what the number covers", () => {
-    const h = buildAuditRollup(graph({ components: [comp("a")] })).headline;
-    expect(h).toContain("clean of static machine-detectable defects");
+  it("headline never claims bare 'clean' — it names what was checked and that the defects are static", () => {
+    expect(buildAuditRollup(graph({ components: [comp("a"), comp("b")] })).headline)
+      .toBe("2 components checked: no static defects found.");
+    expect(buildAuditRollup(graph({ components: [comp("a")] })).headline).toBe("1 component checked: no static defects found.");
+    const one = buildAuditRollup(graph({ components: [comp("a"), comp("b")], occurrences: [occ("a", "r1")] })).headline;
+    expect(one).toBe("2 components checked: 1 static defect in 1 of them.");
+    const many = buildAuditRollup(graph({
+      components: [comp("a"), comp("b"), comp("c")], occurrences: [occ("a", "r1"), occ("a", "r2"), occ("b", "r1")],
+    })).headline;
+    expect(many).toBe("3 components checked: 3 static defects in 2 of them.");
+    for (const h of [one, many]) expect(h).not.toMatch(/\bclean\b/);
   });
 });
 
