@@ -1,5 +1,13 @@
 @use '../abstracts' as a;
 
+// Where @property is supported, --pd-docs-measure computes to a length on .panel-content; elsewhere each
+// element resolves 70ch at its own size, still a measure.
+@property --pd-docs-measure {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0;
+}
+
 // Right panel — docs + relationships. Width driven by --pd-panel-w custom property.
 .panel {
   position: relative; // anchor for [data-resize="panel-w"] splitter handle
@@ -52,6 +60,24 @@
   // previews' scheme (--pd-preview-scheme, _root.scss), not the frame's, so its controls don't turn dark with it.
   .doc-example {
     color-scheme: var(--pd-preview-scheme);
+  }
+
+  // Docs: everything keeps to the body-text measure and prose gets a reading line height; code blocks keep the
+  // panel's full width. The measure is registered (@property, top of file) so 70ch is taken at the panel's
+  // own font size and inherited as a length: headings share the prose edge instead of 70 of their larger ch.
+  // The Docs tab is the selected one (aria-selected, set by wiring.ts and bootstrap.ts); Relationships and
+  // Audit render into the same element and are left as they are.
+  .panel:has(:where(.panel-tabs [data-tab="docs"][aria-selected="true"])) & {
+    --pd-docs-measure: 70ch;
+
+    // hr has no line length, and capped it would centre itself (the UA's margin-inline: auto): it keeps the width.
+    > :not(.shiki-container, pre, hr) {
+      max-inline-size: var(--pd-docs-measure);
+    }
+
+    > :is(p, ul, ol, dl, blockquote) {
+      line-height: 1.6;
+    }
   }
 
   pre {

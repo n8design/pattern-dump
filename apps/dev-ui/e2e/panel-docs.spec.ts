@@ -67,4 +67,40 @@ test.describe("Inspector — Docs facet", () => {
     await expect(page.locator(PANEL_TAB("docs"))).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(panelContent)).toContainText(docsText);
   });
+
+  // Stefan's 1.0 styling decision: everything in the Docs facet keeps to the body-text measure (70ch at the panel's
+  // own size, so a heading shares the prose edge) and prose gets line height 1.6; code blocks keep the panel width.
+  test("docs keep to a 70ch measure, prose at line height 1.6; code blocks are not capped", async ({ page }) => {
+    await gotoComponent(page, "atoms/md-specimen");
+    await page.click(PANEL_TAB("docs"));
+    await page.evaluate(() => (document.querySelector(".main") as HTMLElement).style.setProperty("--pd-panel-w", "60rem"));
+    const read = () => page.evaluate(() => {
+      const root = document.querySelector(".panel-content")!;
+      const probe = document.createElement("span");
+      probe.style.cssText = "position:absolute;visibility:hidden;inline-size:70ch";
+      root.appendChild(probe);
+      const measure = probe.getBoundingClientRect().width;
+      probe.remove();
+      const box = (sel: string) => {
+        const e = root.querySelector(sel)!;
+        return { width: e.getBoundingClientRect().width, lineHeight: parseFloat(getComputedStyle(e).lineHeight), fontSize: parseFloat(getComputedStyle(e).fontSize) };
+      };
+      return { measure, panel: root.clientWidth, p: box(":scope > p"), h1: box(":scope > h1"), ul: box(":scope > ul"), code: box(":scope > .shiki-container") };
+    });
+    await expect.poll(async () => (await read()).panel).toBeGreaterThan(800);
+    const m = await read();
+    expect(m.panel).toBeGreaterThan(m.measure + 50); // the cap is what narrows the text, not the panel
+    expect(m.p.width).toBeCloseTo(m.measure, 0);
+    expect(m.h1.width).toBeCloseTo(m.measure, 0);
+    expect(m.ul.width).toBeCloseTo(m.measure, 0);
+    expect(m.p.lineHeight / m.p.fontSize).toBeCloseTo(1.6, 2);
+    expect(m.code.width).toBeGreaterThan(m.measure + 50);
+  });
+
+  test("the measure is the Docs facet's alone: Relationships keeps the panel width", async ({ page }) => {
+    await gotoComponent(page, "atoms/md-specimen");
+    await page.click(PANEL_TAB("relationships"));
+    await expect(page.locator(".rel-panel")).toBeAttached();
+    await expect(page.locator(".rel-panel")).toHaveCSS("max-inline-size", "none");
+  });
 });

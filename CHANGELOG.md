@@ -104,6 +104,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 - **The Nav Rail's filters sit under a Filter label, one per line, above the search field.** All four say
   "Show": **Hide packages** is now **Show packages**, checked by default, so packages still show.
+- **The Inspector's Docs keep to a 70-character measure, with more space between lines.** Code blocks keep the panel's
+  full width.
 
 - **The starter's folder texts say what belongs in each folder.** They are what readers see above the gallery; how
   the workbench shows a folder stays in the front matter. Only new projects get them.
