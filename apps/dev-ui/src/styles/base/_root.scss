@@ -34,6 +34,12 @@
 
   --pd-region-radius: 0;
 
+  /* The selected state of a choice (theme chips, colour-vision types, the viewport cluster): an edge of
+     --pd-selected-edge in the current colour and the label at --pd-font-weight-medium, two cues that don't rest on
+     colour. Applied through the selected-mark mixin (abstracts/_mixins.scss). */
+  --pd-selected-edge: 0.125rem;
+  --pd-font-weight-medium: 500;
+
   --pd-divider: var(--pd-warm-sand);
 
   --pd-rail-icon-size: 2rem; /* icon-button hit target — applies to .rail-toggle and .rail-vp-btn */

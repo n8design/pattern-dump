@@ -121,6 +121,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       pairs.push(await onGround(page, "variant bar caption", ".variant-bar", "color"));
       pairs.push(await onGround(page, "dock facet", "#dock-facet-data", "color"));
       pairs.push(await onGround(page, "dock copy button", ".dock-copy-btn", "color"));
+      pairs.push(await onGround(page, "CVD type, unchecked", '.cvd-type-btn[aria-checked="false"]', "color"));
+      pairs.push(await onGround(page, "CVD type, checked", '.cvd-type-btn[aria-checked="true"]', "color"));
       await page.click("#dock-tab-diagnostics");
       pairs.push(await onGround(page, "run rendered checks", ".pd-run-rendered", "color"));
       const r = await contrasts(page, pairs);
@@ -140,8 +142,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       // The control edges as rendered, so a control that drifts back to a decorative token fails here.
       pairs.push(await onGround(page, "variant select edge", ".variant-select", "border-top-color"));
       pairs.push(await onGround(page, "dock copy button edge", ".dock-copy-btn", "border-top-color"));
-      // The checked one: an unchecked toggle is dimmed with opacity as a whole (_rail.scss, .cvd-type-btn).
-      pairs.push(await onGround(page, "CVD type button edge", '.cvd-type-btn[aria-checked="true"]', "border-top-color"));
+      pairs.push(await onGround(page, "CVD type edge, unchecked", '.cvd-type-btn[aria-checked="false"]', "border-top-color"));
+      pairs.push(await onGround(page, "CVD type edge, checked", '.cvd-type-btn[aria-checked="true"]', "border-top-color"));
       await page.click("#dock-tab-diagnostics");
       pairs.push(await onGround(page, "run rendered checks edge", ".pd-run-rendered", "border-top-color"));
       // The Stage frame's focus outline: drawn inside the frame (outline-offset -1px), on its Canvas.

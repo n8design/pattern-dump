@@ -25,3 +25,39 @@
   list-style: none;
   border-inline-start: 0.0625rem solid $color;
 }
+
+// selected-mark: the workbench's one "selected" state for a choice (Stefan, 2026-12-02): an edge of
+// --pd-selected-edge in the current colour and the label at --pd-font-weight-medium. Two cues, neither of them
+// colour, so it reads in both schemes, through the colour-vision simulation and in forced colours. Include it in the
+// selected state's rule of a control that has a thin border at rest (its own edge colour, or transparent): the edge
+// paints as that border in currentcolor plus an inset ring for the rest of the width, so the box keeps its size.
+@mixin selected-mark {
+  border-color: currentcolor;
+  box-shadow: inset 0 0 0 calc(var(--pd-selected-edge) - 1px) currentcolor;
+  font-weight: var(--pd-font-weight-medium);
+
+  // Forced colours drop box-shadow and give every state's border the same colour: there the edge is an outline
+  // inside the box. A hover or focus outline on the control still takes its place while it lasts.
+  @media (forced-colors: active) {
+    outline: var(--pd-selected-edge) solid canvastext;
+    outline-offset: calc(-1 * var(--pd-selected-edge));
+  }
+}
+
+// selected-label-reserve: keeps a text control's width when selected-mark sets its label in the medium weight. The
+// control repeats its label in data-label; a hidden, zero-height copy in that weight holds the width either way.
+@mixin selected-label-reserve {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+
+  &::after {
+    content: attr(data-label);
+    font-weight: var(--pd-font-weight-medium);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+}
