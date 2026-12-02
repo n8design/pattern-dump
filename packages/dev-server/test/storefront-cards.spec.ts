@@ -98,10 +98,10 @@ describe("x-pd-card: each page of a listing, checked against its card", () => {
   });
 
   it("names each listed page whose layout doesn't declare a field the card declares beyond the entry, and asks it for no value", async () => {
-    const p = await assemble("/articles/", { ...LISTING, ...card({ required: ["author"], properties: { title: { type: "string" }, author: { type: "string" } } }) });
+    const p = await assemble("/articles/", { ...LISTING, ...card({ required: ["byline"], properties: { title: { type: "string" }, byline: { type: "string" } } }) });
     expect(p.problems).toEqual([
-      `articles/index.md: articles/one.md can't give "author" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "author" in that layout's schema, or list only pages whose layout does`,
-      `articles/index.md: articles/two.md can't give "author" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "author" in that layout's schema, or list only pages whose layout does`,
+      `articles/index.md: articles/one.md can't give "byline" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "byline" in that layout's schema, or list only pages whose layout does`,
+      `articles/index.md: articles/two.md can't give "byline" to the listing's card (components/card): its layout "page" (layouts/page) doesn't declare it, so declare "byline" in that layout's schema, or list only pages whose layout does`,
     ]);
   });
 

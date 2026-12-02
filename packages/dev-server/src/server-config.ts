@@ -10,7 +10,7 @@
 
 import { basename, join, resolve } from "node:path";
 import type { ImageEncoding } from "@pattern-dump/build";
-import { storefrontBasePath, type FeedPath, type PatternDumpConfig, type SiteFeeds, type SiteCategory, type SiteTermPages } from "@pattern-dump/config";
+import { storefrontBasePath, type FeedPath, type PatternDumpConfig, type SiteFeeds, type SiteAuthor, type SiteCategory, type SiteOrganization, type SiteTermPages } from "@pattern-dump/config";
 import { PD_HOSTS, type ThemeSwitch } from "@pattern-dump/contracts";
 import type { PatternRoot } from "@pattern-dump/discovery";
 import type { ResolvedPackage } from "./packages.js";
@@ -118,6 +118,10 @@ export interface ResolvedConfig {
     readonly categories: Readonly<Record<string, SiteCategory>> | undefined;
     /** storefront.tags: what a page's `tags:` may name; any tag when left out. */
     readonly tags: Readonly<Record<string, SiteCategory>> | undefined;
+    /** site.authors: what a page's `author:` may name. */
+    readonly authors: Readonly<Record<string, SiteAuthor>> | undefined;
+    /** site.organization: the JSON-LD Organization on the home page, the publisher of every article. */
+    readonly organization: SiteOrganization | undefined;
     /** storefront.tagPages and storefront.categoryPages, as the config writes them (terms.ts reads them). */
     readonly tagPages: boolean | SiteTermPages | undefined;
     readonly categoryPages: boolean | SiteTermPages | undefined;
@@ -331,6 +335,8 @@ export function resolveServerConfig(
       headName: config.site.head,
       categories: config.site.categories,
       tags: config.site.tags,
+      authors: config.site.authors,
+      organization: config.site.organization,
       tagPages: config.site.tagPages,
       categoryPages: config.site.categoryPages,
       search: config.site.search,

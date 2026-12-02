@@ -326,6 +326,7 @@ lede: Three folders make a site.
 | `updated` | The page's last real change, `YYYY-MM-DD`, set by its author: not before `date`. The only "last changed" date a reader or a search engine sees, see [Dates](#dates) |
 | `tags` | One tag or a list, each lowercase letters, digits and hyphens, none twice: `tags: [css, design-systems]`. When the config declares tags (`site.tags`), each is a declared one (or an old key of one). See [Tags](#tags) |
 | `categories` | One category or a list, each declared in `site.categories` (or an old key of one), none twice: `categories: [guides]`. See [Categories](#categories) |
+| `author` | One author, by their key in `site.authors`: `author: julie`. Can come from a folder's `childDefaults`. See [Authors and the organisation](#authors-and-the-organisation) |
 | `draft` | `true` shows the page in `pd dev` and leaves it out of `pd build`. See [Drafts](#drafts) |
 | `sort` | On a folder's `index.md` only: `date` lists the folder's pages newest first; `order`, the default, in the folder's order |
 | `feed` | On a folder's `index.md` only: `false` turns the folder's feed off; `limit`, `path`, or `atom` and `rss`, indented under `feed:`, set its own. See [Feeds](#feeds) |
@@ -335,8 +336,8 @@ lede: Three folders make a site.
 | any other key | Must be declared by the layout's schema |
 
 `layout`, `childLayout`, `order`, `image`, `index`, `redirectFrom`, `date`, `updated`, `tags`, `categories`, `draft`,
-`sort`, `view`, `toc`, `socialImage`, `feed`, `sitemap` and `seo` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
-them (a layout shows them through `page.date`, `page.updated`, `page.tags` and `page.categories`). `nav: true` or
+`sort`, `view`, `toc`, `socialImage`, `feed`, `sitemap`, `seo` and `author` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
+them (a layout shows them through `page.date`, `page.updated`, `page.tags`, `page.categories` and `page.author`). `nav: true` or
 `false` belongs to the build as well; the layout still gets `nav`, the navigation, and may declare it.
 
 **The layout's schema is the frontmatter contract.** A layout is a component, and its
@@ -615,6 +616,7 @@ keys below, at any depth.
 | `listing` | On a folder's `index.md`: the folder's pages rendered through the view its `view:` names, as HTML for `{{{page.listing}}}` (see [Listing views](#listing-views)); `null` on any other page |
 | `components` | On a component page: the component navigation, each group `{ title, route, components }` with each page `{ title, route, status, current }` (see [Component pages](#the-layouts)), else `null` |
 | `themes` | On a component page: the themes its examples are offered, each `{ name, swatch, default }` (`swatch` is the theme's swatch colours), else `null` |
+| `author` | The page's author (`author:`), `{ key, name, url }` from `site.authors` (`url` `null` when the config gives none), else `null` (see [Authors and the organisation](#authors-and-the-organisation)) |
 
 ```hbs
 {{#each page.headings}}<a href="#{{anchor}}">{{text}}</a>{{/each}}
@@ -1956,6 +1958,35 @@ redirectFrom: /how-to/how-to-spfx-react.html
 accepted, with no query or fragment. The same checks apply, and the file must not be `/404.html` or a route's
 own `index.html` (list the route instead). It must not take the place of a mounted file either. A file beside a
 page's folder, such as `/about.html` next to `/about/`, is another file and is free.
+
+### Authors and the organisation
+
+The JSON-LD says who is behind the site and who wrote an article, from the config and the page only:
+
+```ts
+site: {
+  url: "https://www.sympraxisconsulting.com/",
+  organization: {
+    name: "Sympraxis Consulting",
+    logo: "/assets/images/logo.png",
+    profiles: ["https://www.linkedin.com/company/sympraxis-consulting", "https://github.com/sympraxisconsulting"],
+  },
+  authors: {
+    julie: { name: "Julie Turner", url: "https://julieturner.net/" },
+    derek: { name: "Derek Cash-Peterson" },
+  },
+},
+```
+
+- **`site.organization`** is an `Organization` on the home page: its `name`, its `url` (the site's address unless
+  it gives one), its `logo` (a raster image in the assets, as `site.image` is; one that isn't there stops the home
+  page, with `site.url` or without) and its `profiles` as `sameAs`. Every article names it as its `publisher`: its
+  `@id`, name and address.
+- **`site.authors`** lists the people a page can name, by key, as categories are: `author: julie` on a page. An
+  article's JSON-LD gets its author as a `Person`, with their `url` when the config gives one. A layout shows the
+  author through `page.author`. An author that isn't declared is a problem, with a "did you mean".
+- Nothing is invented: no organisation without `site.organization`, no author on a page that names none, and,
+  like all JSON-LD, none of it without `site.url`.
 
 ### Titles and descriptions for search engines
 

@@ -50,6 +50,8 @@ import { readFile } from "node:fs/promises";
 import type { PageImage, PageImageCheck } from "./page-image.js";
 import { jsonLdScript } from "./json-ld.js";
 import { DESCRIPTION_LENGTH, documentTitle, longDescription, metaDescription } from "./seo.js";
+import { authorOf } from "./authors.js";
+import type { SiteOrganization } from "@pattern-dump/config";
 import { includeTree } from "../composition.js";
 import { checkHeadMarkup, HEAD_PARTIAL } from "./head-partial.js";
 import { checkImages, type ImageFinding } from "./image-checks.js";
@@ -128,6 +130,9 @@ export interface PageAssembly {
   dateFormat?: DateFormat;
   /** storefront.index: false gives every page noindex. Default: true. */
   siteIndex?: boolean;
+  /** site.organization: the home page's JSON-LD Organization, and every article's publisher. Its logo is checked on the
+   *  home page, as an image of the page is. */
+  organization?: SiteOrganization;
   /** The image index, ready for this render: a page's images from the assets are written with their variants
    *  (markdown.ts, ProseImages). Without it, a page's images are written as markdown writes them. */
   images?: () => Promise<ImageLookup>;
@@ -550,7 +555,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   if (brokenSchemas.length) { siteWide = brokenSchemas; return fail(brokenSchemas); }
 
   const problems: string[] = [...generatedProblems];
-  const checked = await checkPageFrontmatter(page, a.discoveryMap, model.categories, model.tags, a.shown, a.socialComponent);
+  const checked = await checkPageFrontmatter(page, a.discoveryMap, model.categories, model.tags, a.shown, a.socialComponent, model.authors);
   problems.push(...checked.problems.map(p => `${p.file}${p.line !== undefined ? `:${p.line}` : ""}: ${p.message}`));
   if (isNotFound && checked.build.redirectFrom) {
     const line = page.frontmatter.lines["redirectFrom"];
@@ -721,7 +726,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   }
   // A listing's entries, and the page's own date and tags (collections.ts), for a layout that shows them.
   const listing: { children?: Entry[]; date?: string | null; dateText?: string | null; updated?: string | null; updatedText?: string | null; tags?: Term[]; categories?: Category[]; listing?: string | null;
-    term?: GeneratedPage["term"] | null; terms?: GeneratedPage["terms"] | null; components?: DerivedPage["components"]; themes?: DerivedPage["themes"] } = {};
+    term?: GeneratedPage["term"] | null; terms?: GeneratedPage["terms"] | null; components?: DerivedPage["components"]; themes?: DerivedPage["themes"];
+    author?: DerivedPage["author"] } = {};
   // The layout's card for them (x-pd-card on page.children): every page of the listing is checked against it.
   const layoutCard = cardOf(layoutSchema?.properties?.["page"]?.properties?.["children"]);
   if (declares("children")) {
@@ -800,6 +806,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   if (declares("tags")) listing.tags = model.entries.get(route)?.tags ?? (checked.build.tags ?? []).map(k => termOf(model.tags, k));
   if (declares("categories")) listing.categories = model.entries.get(route)?.categories ?? (checked.build.categories ?? []).map(k => termOf(model.categories, k));
   if (declares("term")) listing.term = generated?.term ?? null;
+  if (declares("author")) listing.author = checked.build.author !== undefined ? authorOf(checked.build.author, model.authors) : null;
   if (declares("terms")) listing.terms = generated?.terms ?? null;
   if (declares("components")) listing.components = componentPage && model.components ? kioskNav(model.components, route) : null;
   // The examples' themes as data, for a skin that shows them in a pattern of its own: each `{ name, swatch, default }`.
@@ -1007,6 +1014,27 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     }
   }
   const article = isNotFound ? undefined : articleOf(route, model, checked.build.date, checked.build.updated);
+  // site.organization for the JSON-LD (json-ld.ts), its address (default the site's) and logo absolute; only with the
+  // site's address. Its logo is checked where it is written, on the home page, as the site's image is on every page.
+  // The logo is checked with the site's address or without, as the site's image is.
+  let organization: { name: string; url: string; logo?: string; profiles?: string[] } | undefined;
+  if (a.organization && !isNotFound) {
+    const o = a.organization;
+    let logoPath: string | undefined;
+    if (o.logo !== undefined && route === "/") {
+      const logo = await a.image(o.logo);
+      if (!logo.ok) {
+        const p = `site.organization.logo: ${logo.message}`;
+        siteWide = [...siteWide, p];
+        return fail([p]);
+      }
+      logoPath = logo.image.path;
+    }
+    if (a.siteUrl !== undefined) {
+      organization = { name: o.name, url: o.url ?? a.siteUrl, ...(o.profiles?.length ? { profiles: o.profiles } : {}),
+        ...(logoPath !== undefined ? { logo: new URL(logoPath.replace(/^\//, ""), a.siteUrl).href } : {}) };
+    }
+  }
   // The social image (social-images.ts): for a page with no image of its own, rendered from the component, in place
   // of the site's image. Only with the site's address: without it no tag would name it.
   let socialImage: PageImage | undefined;
@@ -1040,6 +1068,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     }),
     ...(a.siteUrl !== undefined && !isNotFound
       ? [jsonLdScript({ siteUrl: a.siteUrl, siteTitle, route, title, description, breadcrumbs: positionOf(route, model).breadcrumbs, modified, published, article,
+        ...(organization ? { organization } : {}),
+        ...(checked.build.author !== undefined ? { author: authorOf(checked.build.author, model.authors) } : {}),
         ...(generated ? { collection: true } : {}) })]
       : []),
     // Code token colours, before every stylesheet of the site's: the pd-code layer is then declared first, so any rule

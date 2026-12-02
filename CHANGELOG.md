@@ -27,13 +27,18 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   skin's base; give the design system its tokens in its own `documentBase`.
 - **A skin that styled the examples' theme `select` styles a radio group now.** See
   [The page's markup](docs/guide/storefront.md#the-pages-markup).
-- **A layout that declares `sitemap` or `seo` must rename it.** Both are now keys a page sets for the build, so a
-  layout can no longer declare them.
+- **A layout that declares `sitemap`, `seo` or `author` must rename it.** They are now keys a page sets for the
+  build, and no layout or listing card may declare them. A layout shows the author through `page.author`.
+- **A page's `author:` names a key of `site.authors` now, never a name.** `author: Julie Turner` fails until the
+  config declares `julie: { name: "Julie Turner" }` and the page says `author: julie`.
 - **The starter's tag and category partials use classes of their own.** `term-title` and `term-description` replace
   `page-title` and `page-description` there; only new projects get them.
 
 ### Added
 
+- **The home page's JSON-LD can name the organisation behind the site, and an article its author.** Set
+  `site.organization` and `site.authors`, and `author:` on a page; see
+  [Authors and the organisation](docs/guide/storefront.md#authors-and-the-organisation).
 - **A page can give search engines a title and description of their own, under `seo:`.** `seo.title` is the whole
   `<title>`, `seo.description` the meta description; see
   [Titles and descriptions for search engines](docs/guide/storefront.md#titles-and-descriptions-for-search-engines).
