@@ -108,6 +108,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   Relationships and Audit; code blocks keep the panel's full width. No heading is smaller than the text under it.
 - **Relationships shows only the rows that have something in them.** A section with nothing in it says so in one
   line.
+- **Audit lists the style couplings as tables: component, classes, owner.** Its scope note is folded away, one
+  click from the counts.
 
 - **The starter's folder texts say what belongs in each folder.** They are what readers see above the gallery; how
   the workbench shows a folder stays in the front matter. Only new projects get them.
