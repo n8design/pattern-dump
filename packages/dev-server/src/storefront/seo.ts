@@ -11,12 +11,13 @@
 //   - <title>: `seo.title`, the whole title as written; else the page's `title` with the site's (`title · site`).
 //   - meta description and og:description: `seo.description`, then `description`, then (a slot, FEAT-META-DESCRIPTIONS)
 //     a description generated from the page, then `site.globals.description`. A page whose description is the site's
-//     is named in a warning (pd build) or a note (pd dev), so pages sharing one description show.
+//     is named in a warning (pd build) or a note (pd dev), so pages sharing one description show: a page written as a
+//     file that search engines see (not one with index: false, nor a generated page or a component page).
 //   - Everything else keeps `title` and `description`: og:title, JSON-LD, the social image, a listing's teaser, the
 //     layout's own `description`.
 //
-// A description over 160 characters, the page's own or its seo one, is a warning: search results cut about there. It is
-// never cut here.
+// A description over 160 characters in a page's front matter, its own or its seo one, is a warning in pd build and a
+// note in pd dev: search results cut about there. It is never cut here.
 
 import { suggest } from "@pattern-dump/config";
 import type { FrontmatterValue } from "../frontmatter.js";
@@ -42,8 +43,10 @@ export function readSeo(map: Readonly<Record<string, FrontmatterValue>> | undefi
       problems.push({ key: `seo.${key}`, message: `seo.${key} is not an SEO override: seo takes ${SEO_KEYS.join(" and ")}${near ? `: did you mean "${near}"?` : ""}` });
       continue;
     }
-    if (typeof value !== "string" || value.trim() === "") {
-      problems.push({ key: `seo.${key}`, message: `seo.${key} must be a text, not ${Array.isArray(value) ? "a list" : "empty"}` });
+    // A key with nothing after it reads as an empty list: that is an empty value too.
+    const empty = Array.isArray(value) ? value.length === 0 : value.trim() === "";
+    if (typeof value !== "string" || empty) {
+      problems.push({ key: `seo.${key}`, message: `seo.${key} must be a text, not ${empty ? "empty" : "a list"}` });
       continue;
     }
     out[key as keyof SeoOverrides] = value;
@@ -70,6 +73,7 @@ export function metaDescription(p: { seo?: SeoOverrides | undefined; description
   return undefined;
 }
 
-/** The warning for an authored description longer than search results show, naming where it is written. */
+/** The message for an authored description longer than search results show, naming where it is written (a warning in
+ *  pd build, a note in pd dev: the caller adds the prefix). */
 export const longDescription = (where: string, key: string, text: string): string =>
-  `warning: ${where}: ${key} is ${text.length} characters: search results show about ${DESCRIPTION_LENGTH}, so the rest may be cut there`;
+  `${where}: ${key} is ${text.length} characters: search results show about ${DESCRIPTION_LENGTH}, so the rest may be cut there`;

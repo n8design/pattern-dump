@@ -1975,14 +1975,17 @@ seo:
   (`Setup · Bench`, from `site.globals.title`).
 - **Meta description and `og:description`:** `seo.description`, then `description`, then the site's
   (`site.globals.description`, when the skin's `partials/document` declares it). A page on the site's description
-  is named in a warning in `pd build` and a note in `pd dev`, since every such page then shares it.
+  is named in a warning in `pd build` and a note in `pd dev`, since every such page then shares it: a page in the
+  pages folder that search engines see (not one with `index: false`; generated tag, category and component pages are
+  not named).
 - **Everything else keeps `title` and `description`:** `og:title`, the JSON-LD, the social image, a listing's
   teaser and what the layout shows. A page may have only `seo.description`: no lead on the page, no teaser, but a
   meta description.
 
 `seo:` takes `title` and `description` only; any other key is a problem, with a "did you mean". The page's
-`noindex` is `index: false`, and its image is `image`. A description over 160 characters, the page's own or its
-`seo.description`, is a warning, since search results cut about there; it is never cut. `seo:` can't come from a
+`noindex` is `index: false`, and its image is `image`. A description over 160 characters in a page's front matter,
+its own or its `seo.description`, is a warning in `pd build` and a note in `pd dev`, since search results cut about
+there; it is never cut. `seo:` can't come from a
 folder's `childDefaults`: a folder-wide text would be every page's.
 
 ## Hosts in `pd dev`

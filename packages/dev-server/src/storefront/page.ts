@@ -994,18 +994,16 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const seo = checked.build.seo;
   const meta = metaDescription({ seo, description,
     siteDescription: typeof site.values["description"] === "string" ? site.values["description"] : undefined });
-  if (!isNotFound && page) {
-    const said = (key: string, text: string | undefined) => {
-      if (text !== undefined && text.length > DESCRIPTION_LENGTH) notes.push(longDescription(placeOf(page, key), key, text));
-    };
-    said("description", description);
-    said("seo.description", seo?.description);
-    if (meta?.from === "site") {
-      const text = `${page.path}: no description of its own, so its meta description is the site's (site.globals.description), `
-        + `the same as every other such page: ` + (page.file === ""
-          ? `give it a description where it comes from (its term's in site.tags or site.categories, or the component's .md)`
-          : `give it a description, or seo.description for search results only`);
-      notes.push(a.live ? text : `warning: ${text}`);
+  // Only for a page written as a file: a generated page's or a component page's description is not in front matter,
+  // and some (an index of tags, the components' overview) can't have one. And only for a page search engines see.
+  if (!isNotFound && page && page.file !== "") {
+    const say = (text: string) => notes.push(a.live ? text : `warning: ${text}`);
+    for (const [key, text] of [["description", description], ["seo.description", seo?.description]] as const) {
+      if (text !== undefined && text.length > DESCRIPTION_LENGTH) say(longDescription(placeOf(page, key), key, text));
+    }
+    if (meta?.from === "site" && a.siteIndex !== false && checked.build.index !== false) {
+      say(`${page.path}: no description of its own, so its meta description is the site's (site.globals.description), `
+        + `the same as every other such page: give it a description, or seo.description for search results only`);
     }
   }
   const article = isNotFound ? undefined : articleOf(route, model, checked.build.date, checked.build.updated);

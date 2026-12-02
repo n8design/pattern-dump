@@ -232,6 +232,7 @@ describe("checkPageFrontmatter — seo: title and description for search engines
     ]);
     expect((await check("---\ntitle: T\nseo:\n  title: [a, b]\n  description: \"\"\n---\n")).problems).toEqual([
       P(4, "seo.title must be a text, not a list"), P(5, "seo.description must be a text, not empty")]);
+    expect((await check("---\ntitle: T\nseo:\n  title:\n---\n")).problems).toEqual([P(4, "seo.title must be a text, not empty")]);
     expect((await check("---\ntitle: T\nseo: Some text\n---\n")).problems).toEqual([
       P(3, "seo holds title and description indented under it, such as\nseo:\n  description: What search results show")]);
   });

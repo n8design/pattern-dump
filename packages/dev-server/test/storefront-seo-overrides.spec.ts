@@ -19,6 +19,10 @@ const json = (v: unknown) => JSON.stringify(v);
 const SKIN: Record<string, string> = {
   "layouts/page/page.hbs": `<main><h1>{{title}}</h1><p class="lead">{{description}}</p>{{{body}}}</main>`,
   "layouts/page/page.schema.json": json({ properties: { title: { type: "string" }, description: { type: "string" } } }),
+  "layouts/tags/tags.hbs": `<main><h1>{{title}}</h1></main>`,
+  "layouts/tags/tags.schema.json": json({ properties: { title: { type: "string" }, description: { type: ["string", "null"] } } }),
+  "layouts/tag/tag.hbs": `<main><h1>{{title}}</h1></main>`,
+  "layouts/tag/tag.schema.json": json({ properties: { title: { type: "string" }, description: { type: ["string", "null"] } } }),
   "partials/document/document.hbs": `<div>{{> @partial-block}}</div>`,
   "partials/document/document.schema.json": json({ properties: { site: { type: "object", properties: {
     title: { type: "string" }, description: { type: "string" } } } } }),
@@ -26,19 +30,20 @@ const SKIN: Record<string, string> = {
 const md = (lines: string[], body = "Text.") => `---\n${lines.join("\n")}\n---\n\n${body}\n`;
 const SITE = { title: "Bench", description: "The site's own line." };
 
-async function assemble(route: string, pages: Record<string, string>, o: { site?: Record<string, unknown>; live?: boolean } = {}) {
+async function assemble(route: string, pages: Record<string, string>, o: { site?: Record<string, unknown>; live?: boolean; siteIndex?: boolean } = {}) {
   const root = await mkdtemp(join(tmpdir(), "pd-seo-overrides-"));
   roots.push(root);
   for (const [rel, body] of Object.entries(SKIN)) await save(join(root, "patterns", ...rel.split("/")), body);
   for (const [rel, body] of Object.entries(pages)) await save(join(root, "pages", ...rel.split("/")), body);
   const dir = join(root, "patterns");
   const { discoveryMap, handleMap } = await buildDiscoveryMap(dir);
-  const page = await assemblePage(route, await readPages(join(root, "pages")), {
+  const model = await readPages(join(root, "pages"), { layouts: new Set(["page", "tag", "tags"]), tagPages: true });
+  const page = await assemblePage(route, model, {
     discoveryMap, handleMap, composition: await buildCompositionRegistry(dir, handleMap, discoveryMap),
     render: createRenderer({ patternsDir: dir, discoveryMap, handleMap }), shown: p => p, site: o.site ?? SITE,
     workbenchUrl: "https://wb.example/", siteUrl: "https://example.test/", head: async () => "",
     image: async () => ({ ok: false, message: "no images here" }),
-    ...(o.live ? { live: { wsPort: 1, generation: "" } } : {}),
+    ...(o.live ? { live: { wsPort: 1, generation: "" } } : {}), ...(o.siteIndex === false ? { siteIndex: false } : {}),
   } as PageAssembly);
   const head = page.html.slice(page.html.indexOf("<head>"), page.html.indexOf("</head>"));
   const attr = (re: RegExp) => re.exec(head)?.[1] ?? null;
@@ -104,6 +109,18 @@ describe("the meta description", () => {
     expect((await assemble("/about/", site(md(["title: About"])), { live: true })).notes).toEqual([text]);
   });
 
+  it("no warning where it can't be acted on, or nobody sees it: a generated page, a page or site with index: false", async () => {
+    const pages = site(md(["title: About", "tags: [css]"]));
+    for (const route of ["/tags/", "/tags/css/"]) {
+      const p = await assemble(route, pages);
+      expect(p.problems).toEqual([]);
+      expect(p.description).toBe("The site's own line.");
+      expect(p.notes).toEqual([]);
+    }
+    expect((await assemble("/about/", site(md(["title: About", "index: false"])))).notes).toEqual([]);
+    expect((await assemble("/about/", site(md(["title: About"])), { siteIndex: false })).notes).toEqual([]);
+  });
+
   it("none at all without any of them", async () => {
     const p = await assemble("/about/", site(md(["title: About"])), { site: { title: "Bench" } });
     expect(p.description).toBeNull();
@@ -112,7 +129,7 @@ describe("the meta description", () => {
 });
 
 describe("a long description", () => {
-  it("over 160 characters, the page's or its seo one, is a warning at its line, never cut", async () => {
+  it("over 160 characters, the page's or its seo one, is a warning at its line in pd build, a note in pd dev, never cut", async () => {
     const long = "A".repeat(161);
     const p = await assemble("/about/", site(md(["title: About", `description: ${long}`, "seo:", `  description: ${long}B`])));
     expect(p.problems).toEqual([]);
@@ -121,6 +138,9 @@ describe("a long description", () => {
       "warning: about.md:5: seo.description is 162 characters: search results show about 160, so the rest may be cut there",
     ]);
     expect(p.description).toBe(`${long}B`);
+    // In pd dev, a note.
+    expect((await assemble("/about/", site(md(["title: About", `description: ${long}`])), { live: true })).notes).toEqual([
+      "about.md:3: description is 161 characters: search results show about 160, so the rest may be cut there"]);
     expect((await assemble("/about/", site(md(["title: About", `description: ${"A".repeat(160)}`])))).notes).toEqual([]);
   });
 });
