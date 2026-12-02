@@ -35,6 +35,13 @@
   border-color: currentcolor;
   box-shadow: inset 0 0 0 calc(var(--pd-selected-edge) - 1px) currentcolor;
   font-weight: var(--pd-font-weight-medium);
+
+  // Forced colours drop box-shadow and give every state's border the same colour: there the edge is an outline
+  // inside the box. A hover or focus outline on the control still takes its place while it lasts.
+  @media (forced-colors: active) {
+    outline: var(--pd-selected-edge) solid canvastext;
+    outline-offset: calc(-1 * var(--pd-selected-edge));
+  }
 }
 
 // selected-label-reserve: keeps a text control's width when selected-mark sets its label in the medium weight. The

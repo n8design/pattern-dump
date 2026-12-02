@@ -103,6 +103,10 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     test("the labels' reserved width isn't part of the name: each radio is named by its label", async ({ page }) => {
       await openPicker(page);
+      // The reserved copy is the label itself: data-label and the text are kept in step by hand (shell.html).
+      for (const b of await page.locator(BTN).evaluateAll(els => els.map(el => [(el as HTMLElement).dataset.label, el.textContent!.trim()]))) {
+        expect(b[0]).toBe(b[1]);
+      }
       for (const [type, name] of [["none", "None"], ["deuteranopia", "Deuteranopia"]] as const) {
         await expect(page.getByRole("radio", { name, exact: true })).toHaveAttribute("data-cvd-type", type);
       }
@@ -133,6 +137,25 @@ for (const colorScheme of ["light", "dark"] as const) {
         parseFloat(getComputedStyle(document.documentElement).fontSize));
       expect(sel.borderColor).toBe(sel.color);
       expect(sel.border + ringWidth(sel.ring)).toBeCloseTo(edge, 1);
+    });
+
+    test("in forced colours the selected type and theme chip keep an edge: an inside outline", async ({ page }) => {
+      await page.emulateMedia({ forcedColors: "active" });
+      await openPicker(page);
+      await page.click(".theme-picker-summary");
+      const outline = (sel: string) => page.locator(sel).first().evaluate(el => {
+        const cs = getComputedStyle(el);
+        return { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), offset: parseFloat(cs.outlineOffset) };
+      });
+      const edge = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pd-selected-edge")) *
+        parseFloat(getComputedStyle(document.documentElement).fontSize));
+      for (const sel of [`${BTN}[aria-checked="true"]`, ".theme-radio:checked + .theme-swatch-chip"]) {
+        const o = await outline(sel);
+        expect(o.style, sel).toBe("solid");
+        expect(o.width, sel).toBeCloseTo(edge, 1);
+        expect(o.offset, sel).toBeCloseTo(-edge, 1);
+      }
+      expect((await outline(`${BTN}[aria-checked="false"]`)).style).toBe("none");
     });
 
     test("keyboard: Tab reaches the types, Space and Enter select, focus is visible", async ({ page }) => {
