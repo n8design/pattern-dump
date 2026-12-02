@@ -180,6 +180,7 @@ describe("assemblePage — the head", () => {
   const pages = () => pagesOf({
     "index.md": "---\ntitle: Home\ndescription: The start.\nimage: /assets/share.png\n---\n\nHi.\n",
     "draft.md": "---\ntitle: Draft\nindex: false\n---\n\nNot yet.\n",
+    "search.md": "---\ntitle: Search\nsitemap: false\n---\n\nFind.\n",
   });
 
   it("with the site's address: canonical, Open Graph with the page's image, after the description, then the skin's head partial, then the stylesheets", async () => {
@@ -205,6 +206,13 @@ describe("assemblePage — the head", () => {
     expect(headOf(home.html)).not.toContain("noindex");
     const staging = await assemblePage("/", await readPages(dir), assembly({ siteUrl: URL_, siteIndex: false }));
     expect(headOf(staging.html)).toContain(`<meta name="robots" content="noindex">`);
+  });
+
+  it("no noindex for a page with sitemap: false: it stays indexed, with its canonical", async () => {
+    const page = await assemblePage("/search/", await readPages(await pages()), assembly({ siteUrl: URL_ }));
+    expect(page.problems).toEqual([]);
+    expect(headOf(page.html)).not.toContain("noindex");
+    expect(headOf(page.html)).toContain(`<link rel="canonical" href="https://example.test/search/">`);
   });
 
   const dated = (over: Partial<DatedPage> = {}) => {

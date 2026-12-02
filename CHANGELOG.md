@@ -32,6 +32,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Added
 
+- **`sitemap: false` leaves a page out of the sitemap and `llms.txt` and keeps it indexed.** `index: false` keeps its
+  meaning; see [Search engines and link previews](docs/guide/storefront.md#search-engines-and-link-previews).
 - **A query can keep the pages with a front matter value, such as `next: true`.** Name it with `where` in the
   layout's `x-pd-query`; see [Queries](docs/guide/storefront.md#queries).
 - **The workbench follows the system's dark setting.** The Nav Rail, Inspector, dock and Console turn dark with it;

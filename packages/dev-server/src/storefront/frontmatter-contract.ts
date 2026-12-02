@@ -1,15 +1,16 @@
 // A storefront page's frontmatter, checked against the layout it uses.
 //
-// Fifteen keys belong to the build, not to a layout: `layout` (which layout; when absent, the `childLayout` of the
+// These keys belong to the build, not to a layout (RESERVED_KEYS): `layout` (which layout; when absent, the `childLayout` of the
 // nearest folder above the page whose index.md sets one, else `page`), `childLayout` (on a folder's index.md), `order`
 // (where in the nav), `nav` (`false` leaves the page out of the nav; the layout's `nav`, the tree, is filled as
 // before), the page's search and link-preview keys — `redirectFrom` (old routes that forward
-// here), `index` (`false` keeps the page out of search engines and the sitemap) and `image` (its link-preview
+// here), `index` (`false` keeps the page out of search engines and the sitemap), `sitemap` (`false` keeps it out of the
+// sitemap and llms.txt only, still indexed) and `image` (its link-preview
 // image, a raster file in the assets or beside the page; checked against the files in page-image.ts) — and its listing keys
 // (listing-keys.ts): `date`, `updated`, `tags`, `categories` (declared in storefront.categories), `draft`, and `sort` and `view` on a
 // folder's index.md, `toc` (the table of contents, toc.ts), and `socialImage` (which variant of the social image
 // component the page's link-preview image is rendered from, or `false` for none; social-images.ts). A layout cannot
-// declare any of the fifteen. Every other key must be declared by the chosen layout's schema — the
+// declare any of them. Every other key must be declared by the chosen layout's schema — the
 // `<stem>.schema.json` beside `layouts/<name>/<name>.hbs` — and is coerced to the type the schema
 // declares. Nothing is inferred: a key the schema does not declare is an error, and a layout with no
 // schema declares nothing. Four more keys are filled by the storefront itself (`body`, the rendered
@@ -42,7 +43,7 @@ const HUGO_KEYS: Readonly<Record<string, string>> = {
 };
 
 /** Keys the build owns: they are read by the storefront, never passed to the layout. */
-export const RESERVED_KEYS = ["layout", "childLayout", "order", "redirectFrom", "index", "image", "date", "updated", "tags", "categories", "draft", "sort", "view", "toc", "socialImage", "feed"] as const;
+export const RESERVED_KEYS = ["layout", "childLayout", "order", "redirectFrom", "index", "image", "date", "updated", "tags", "categories", "draft", "sort", "view", "toc", "socialImage", "feed", "sitemap"] as const;
 /** Keys the storefront fills for every page: a page cannot set them. */
 export const ASSEMBLY_KEYS = ["body", "nav", "site", "page"] as const;
 
@@ -60,6 +61,8 @@ export interface BuildKeys {
   redirectFrom?: string[];
   /** false: noindex, and no sitemap entry. */
   index?: boolean;
+  /** false: no sitemap entry and not in llms.txt; the page stays indexed. true with index: false is a problem. */
+  sitemap?: boolean;
   /** true: the table of contents in its region (toc.ts); false: none, whatever the layout says. */
   toc?: boolean;
   /** false: the page is left out of the nav, and so has no prev or next and is no neighbour's (pages.ts). */
@@ -128,6 +131,14 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
   if (index !== undefined) {
     if (index === "true" || index === "false") out.index = index === "true";
     else at("index", `index must be true or false`);
+  }
+  const sitemap = values["sitemap"];
+  if (sitemap !== undefined) {
+    if (sitemap !== "true" && sitemap !== "false") at("sitemap", `sitemap must be true or false`);
+    else if (sitemap === "true" && out.index === false) {
+      at("sitemap", `sitemap: true doesn't go with index: false, which keeps the page out of search engines and the sitemap: `
+        + `leave sitemap out, or set index: true`);
+    } else out.sitemap = sitemap === "true";
   }
   const image = values["image"];
   if (image !== undefined) {
