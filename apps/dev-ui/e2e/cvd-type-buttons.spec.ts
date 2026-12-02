@@ -1,8 +1,8 @@
 // The colour-vision type buttons and the workbench's selected mark (#196). At rest a type looks like any workbench
 // button: full ink, the control edge, no opacity. The selected one, like the selected theme chip, carries the mark
-// (abstracts/_mixins.scss, selected-mark): an edge of --pd-selected-edge in the current colour and the label at
-// --pd-font-weight-medium, two cues that aren't colour. Choosing moves nothing: widths are reserved. Contrast of the
-// edges and labels as painted is in dark-mode.spec.ts.
+// (abstracts/_mixins.scss, selected-mark): an edge of --pd-selected-edge in the current colour, a cue that isn't
+// colour. The label keeps its weight, so choosing moves nothing. Contrast of the edges and labels as painted is in
+// dark-mode.spec.ts.
 
 import { test, expect, type Page } from "@playwright/test";
 import { gotoComponent } from "./helpers.js";
@@ -33,7 +33,6 @@ async function looks(page: Page) {
       borderWidth: parseFloat(cs.borderTopWidth),
       ring: cs.boxShadow,
       weight: Number(cs.fontWeight),
-      medium: Number(getComputedStyle(document.documentElement).getPropertyValue("--pd-font-weight-medium")),
       edge: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pd-selected-edge")) *
         parseFloat(getComputedStyle(document.documentElement).fontSize),
       width: el.getBoundingClientRect().width,
@@ -62,11 +61,10 @@ for (const colorScheme of ["light", "dark"] as const) {
         expect(b.color, `${b.type} text`).toBe(b.ink);
         expect(b.borderColor, `${b.type} edge`).toBe(b.control);
         expect(ringWidth(b.ring), `${b.type} ring`).toBe(0);
-        expect(b.weight, `${b.type} weight`).toBeLessThan(b.medium);
       }
     });
 
-    test("the selected type carries the selected mark: an edge and a weight, not only a colour", async ({ page }) => {
+    test("the selected type carries the selected mark: an edge, not only a colour", async ({ page }) => {
       await openPicker(page);
       for (const type of ["none", "protanopia", "achromatopsia"]) {
         await page.click(`${BTN}[data-cvd-type="${type}"]`);
@@ -81,10 +79,9 @@ for (const colorScheme of ["light", "dark"] as const) {
         // No fill: the accent no longer marks it.
         expect(await page.locator(`${BTN}[data-cvd-type="${type}"]`).evaluate(el => getComputedStyle(el).backgroundColor))
           .toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
-        // Without colour: a thicker edge and a heavier label than a type at rest.
-        expect(sel.borderWidth + ringWidth(sel.ring)).toBeGreaterThan(rest.borderWidth + ringWidth(rest.ring));
-        expect(sel.weight).toBe(sel.medium);
-        expect(sel.weight).toBeGreaterThan(rest.weight);
+        // Without colour: a thicker edge than a type at rest. The label keeps its weight.
+        expect(sel.borderWidth + ringWidth(sel.ring)).toBeGreaterThanOrEqual(rest.borderWidth + ringWidth(rest.ring) + 0.5);
+        expect(sel.weight).toBe(rest.weight);
       }
     });
 
@@ -101,12 +98,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       }
     });
 
-    test("the labels' reserved width isn't part of the name: each radio is named by its label", async ({ page }) => {
+    test("each radio is named by its label", async ({ page }) => {
       await openPicker(page);
-      // The reserved copy is the label itself: data-label and the text are kept in step by hand (shell.html).
-      for (const b of await page.locator(BTN).evaluateAll(els => els.map(el => [(el as HTMLElement).dataset.label, el.textContent!.trim()]))) {
-        expect(b[0]).toBe(b[1]);
-      }
       for (const [type, name] of [["none", "None"], ["deuteranopia", "Deuteranopia"]] as const) {
         await expect(page.getByRole("radio", { name, exact: true })).toHaveAttribute("data-cvd-type", type);
       }

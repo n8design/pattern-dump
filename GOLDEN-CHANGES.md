@@ -19,6 +19,11 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-02: The selected mark is the edge only
+
+- `_pd/main.js`, `_pd/main.css`: the selected mark no longer sets the label's weight; `selected-label-reserve`,
+  `--pd-font-weight-medium` and the type buttons' `data-label` go with it.
+
 ## 2026-12-02: One selected mark for choices
 
 - `_pd/main.js`, `_pd/main.css`: the colour-vision types lose their opacity; the chosen type and the chosen theme

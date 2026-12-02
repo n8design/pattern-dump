@@ -118,8 +118,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 ### Fixed
 
 - **The colour-vision types are plain buttons until one is chosen.** The types not chosen were dimmed to an edge
-  of about 1.9:1. The chosen type loses its accent fill: like the chosen theme, it is marked by a thicker edge and a
-  heavier label, not by colour.
+  of about 1.9:1. The chosen type loses its accent fill: like the chosen theme, it is marked by a thicker edge, not
+  by colour.
 - **The colour-vision simulation shows in galleries and the full-page preview.** It reached only the single
   preview, so the tiles of a folder's or a component's gallery and the full-page view stayed in colour.
 - **The package's types offer only `defineConfig` as a value, as its code does.** `validateConfig` and ten other

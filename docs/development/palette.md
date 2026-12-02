@@ -181,19 +181,14 @@ in both schemes (a stub).
 ## The selected mark
 
 The chosen one of a set of choices (a theme chip, a colour-vision type; the viewport cluster follows in a later
-change and still uses the accent) is marked one way across the workbench (Stefan, 2026-12-02): an edge of `--pd-selected-edge` (0.125rem) in `currentcolor` and the
-label at `--pd-font-weight-medium` (500). Two cues that aren't colour, so the state reads in both schemes, through
-the colour-vision simulation and in forced colours. The ones not chosen look like any workbench control: full ink,
-the `--pd-border-control` edge, no opacity.
+change and still uses the accent) is marked one way across the workbench (Stefan, 2026-12-02): an edge of
+`--pd-selected-edge` (0.125rem) in `currentcolor`. A cue that isn't colour, so the state reads in both schemes and
+through the colour-vision simulation. The label keeps its weight, so choosing moves nothing. The ones not chosen
+look like any workbench control: full ink, the `--pd-border-control` edge, no opacity.
 
 - **Where:** the `selected-mark` mixin (`apps/dev-ui/src/styles/abstracts/_mixins.scss`), included in the selected
   state's rule. It needs a thin border at rest (the control's edge, or transparent) and keeps the box's size.
-- **Text controls** also include `selected-label-reserve` and repeat their label in `data-label`, so the heavier
-  label doesn't change their width.
 - **In forced colours** box-shadow is dropped, so the mixin draws the edge as an inside outline in `canvastext`.
-- **500 renders as 500 where the system font has that weight:** on macOS in Chromium, WebKit and Firefox
-  (2026-12-02: widths step evenly from 400 to 700). A system font without a 500 face (Segoe UI on Windows 10,
-  DejaVu Sans on Linux) falls back to 400, and the edge is then the one cue that isn't colour.
 
 ---
 
