@@ -84,4 +84,14 @@ test.describe("Nav Rail · status filters", () => {
     await page.keyboard.press("Tab");
     await expect(page.locator(".sidebar-search input")).toBeFocused();
   });
+
+  // The search field is drawn like the variant select, and both meet the 24px minimum target (WCAG 2.5.8).
+  test("the search field and the variant select are the same height, at least 24px", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    await expect(page.locator(".variant-bar")).toBeVisible();
+    const search = await page.locator(".sidebar-search input").boundingBox();
+    const select = await page.locator(".variant-select").boundingBox();
+    expect(search!.height).toBeGreaterThanOrEqual(24);
+    expect(select!.height).toBeCloseTo(search!.height, 1);
+  });
 });

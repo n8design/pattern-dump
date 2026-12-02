@@ -45,7 +45,8 @@
 }
 
 // The search field is drawn like the variant <select> (_stage.scss .variant-select): the control edge
-// (--pd-border-control), square (--pd-region-radius), caption size, 0.1rem 0.4rem padding, the UA focus ring.
+// (--pd-border-control), square (--pd-region-radius), caption size, 0.1rem 0.4rem padding, 1.5rem tall (the 24px
+// minimum target, WCAG 2.5.8), the UA focus ring.
 .sidebar-search {
   padding: 0.25rem 0.5rem;
 
@@ -59,6 +60,7 @@
     border: thin solid var(--pd-border-control);
     border-radius: var(--pd-region-radius);
     padding: 0.1rem 0.4rem;
+    min-block-size: 1.5rem;
   }
 }
 

@@ -38,6 +38,7 @@
   border: thin solid var(--pd-border-control);
   border-radius: var(--pd-region-radius);
   padding: 0.1rem 1.5rem 0.1rem 0.4rem;
+  min-block-size: 1.5rem; // the 24px minimum target (WCAG 2.5.8), in rem so it grows with the text; same as the rail's search
 }
 
 // The chevron. Native <select> can't host a pseudo-element and a mask ON the select would clip its text,
