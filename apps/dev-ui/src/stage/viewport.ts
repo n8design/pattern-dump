@@ -157,7 +157,7 @@ export function isDiscoRunning(): boolean {
 export function stopDisco(): void {
   vpDisco = false;
   cancelAnimationFrame(vpDiscoRaf);
-  dom.viewportToolbar.removeAttribute("data-disco-active"); // re-enable the active-mode accent (mutual exclusion)
+  dom.viewportToolbar.removeAttribute("data-disco-active"); // Disco is off (a hook for styles and tests; no rule reads it now)
   dom.vpDiscoBtn.setAttribute("aria-pressed", "false");
   dom.vpDiscoBtn.innerHTML = svgIcon("vp-disco");
   delete dom.mainEl.dataset.noTransition;
@@ -170,7 +170,7 @@ export function startDisco(): void {
   // No need to save vpModeBeforeDisco — store.url.viewport persists through disco unchanged.
   vpDisco = true;
   stopMeasuring(dom.iframe);
-  dom.viewportToolbar.setAttribute("data-disco-active", ""); // suppress the active-mode accent → disco owns the one red
+  dom.viewportToolbar.setAttribute("data-disco-active", ""); // Disco is on: it owns the one red (_rail.scss)
   dom.vpDiscoBtn.setAttribute("aria-pressed", "true");
   dom.vpDiscoBtn.innerHTML = svgIcon("vp-disco-fill");
   dom.mainEl.dataset.noTransition = "";

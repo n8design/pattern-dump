@@ -483,7 +483,7 @@
   justify-content: center;
   padding: 0.2rem;
   background: none;
-  border: none;
+  border: thin solid transparent; // the edge selected-mark paints on the chosen one; the box keeps its size
   cursor: pointer;
   color: inherit;
   font-size: 1.25rem;
@@ -505,36 +505,24 @@
     outline-offset: 1px;
   }
 
-  // Active state is carried by fill vs regular glyph weight, opacity, AND the accent colour tint
-  // (the .rail-vp-cluster accent rules below) — opacity is no longer the sole signal. (resolves the
-  // old TODO(design-tokens): replace opacity with a colour tint.)
-  &[aria-checked="false"],
-  &[aria-pressed="false"] {
-    opacity: 0.55;
-  }
-
+  // The chosen viewport, and a toggle that is on (Disco, Full height), carry the workbench's one selected mark
+  // (Stefan, 1.0; abstracts/_mixins.scss) beside the filled glyph: an edge in the current colour, no dimming of the
+  // rest, no accent for a position. The others keep the full ink.
   &[aria-checked="true"],
   &[aria-pressed="true"] {
-    opacity: 1;
+    @include a.selected-mark;
   }
 }
 
-// The "Full height" toggle (stage/layout-toggle.ts): in the icon row, between Disco and Full page. On/off
-// reads from the glyph weight and the opacity rule above, not the accent: the cluster keeps one accent
-// (active viewport or Disco). Hidden with no pattern on stage, and then takes no column.
+// The "Full height" toggle (stage/layout-toggle.ts): in the icon row, between Disco and Full page. On/off reads from
+// the glyph weight and the selected mark above, not the accent. Hidden with no pattern on stage, and then takes no
+// column.
 .rail-vp-btn.layout-toggle-btn[hidden] {
   display: none;
 }
 
-// Active viewport mode = accent, but ONLY while disco isn't engaged. Disco engaged = accent. The
-// data-disco-active flag (set in start/stopDisco) makes the two mutually exclusive → exactly one red
-// in the cluster at a time. Red is STATE here (disco has a genuine off, aria-pressed true/false) —
-// the sole-accent-as-state rule working, not the position-indicator case we keep red off (tabs, nav
-// line). This is the one rail spot accent is correct — do not "consistency-fix" it to ink. (from 1a3e5a9)
-.rail-vp-cluster:not([data-disco-active]) .rail-vp-btn[aria-checked="true"] {
-  color: var(--pd-accent);
-}
-
+// Disco engaged = accent: red is STATE here (Disco has a genuine off, aria-pressed true/false), the one red in the
+// cluster. The chosen viewport is a position, so it carries the selected mark in the ink, not the accent (Stefan, 1.0).
 .rail-vp-cluster .vp-disco-btn[aria-pressed="true"] {
   color: var(--pd-accent);
 }

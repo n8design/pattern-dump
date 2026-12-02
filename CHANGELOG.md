@@ -110,6 +110,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Changed
 
+- **The viewport buttons mark the chosen size with an edge, as the theme and colour-vision choices do.** The others are
+  no longer dimmed, and only Disco turns red, while it is on.
 - **The Nav Rail's filters fold into a Filter line, like Theme and Accessibility, above the search field.** Its
   closed line says how many differ from the defaults. All four say "Show": **Hide packages** is now **Show packages**,
   checked by default.
