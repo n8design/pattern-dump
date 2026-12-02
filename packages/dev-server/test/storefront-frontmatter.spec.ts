@@ -207,8 +207,13 @@ describe("checkPageFrontmatter — sitemap: out of the sitemap, still indexed", 
     expect((await check("---\ntitle: T\nsitemap: no\n---\n")).problems).toEqual([P(3, "sitemap must be true or false")]);
     const both = await check("---\ntitle: T\nindex: false\nsitemap: true\n---\n");
     expect(both.problems).toEqual([P(4, "sitemap: true doesn't go with index: false, which keeps the page out of search engines and the "
-      + "sitemap: leave sitemap out, or set index: true")]);
+      + "sitemap: leave sitemap out (or set it to false), or set index: true")]);
     expect((await check("---\ntitle: T\nindex: false\nsitemap: false\n---\n")).problems).toEqual([]);
+  });
+
+  it("names Hugo's sitemap: with disable: true under it, which is sitemap: false here", async () => {
+    expect((await check("---\ntitle: T\nsitemap:\n  disable: true\n---\n")).problems).toEqual([
+      P(3, `sitemap takes true or false, on the line: Hugo's sitemap: with disable: true under it is "sitemap: false" here`)]);
   });
 });
 

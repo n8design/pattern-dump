@@ -1722,7 +1722,8 @@ JPEG, GIF or WebP file in the assets.
 **Keeping pages out.** `index: false` on a page gives it `noindex` and leaves it out of the sitemap.
 `site.index: false` does that for the whole site, for a staging site: `robots.txt` then disallows
 everything and there is no sitemap. `sitemap: false` on a page only leaves it out of the sitemap (and `llms.txt`):
-search engines may still index it, as Hugo's `noSitemap` did. `sitemap: true` with `index: false` is a problem.
+search engines may still index it, as Hugo's `sitemap: { disable: true }` does (a page that still writes that
+form gets a message naming `sitemap: false`). `sitemap: true` with `index: false` is a problem.
 
 **`sitemap.xml`** lists every page in route order, except those with `index: false` or `sitemap: false`, the 404 page and the
 redirect pages, each with a `lastmod` of its `updated`, else its `date`, else none. Git is not read for it. From a

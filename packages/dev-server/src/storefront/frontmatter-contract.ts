@@ -29,7 +29,7 @@ import type { FrontmatterValue } from "../frontmatter.js";
 import { readChildLayout, readDate, readDraft, readFeed, readSort, readTerms, readUpdated, readView, type FeedSettings, type Read, type SortBy } from "./listing-keys.js";
 import { categoryIndex, termIndex, TERM_WORDS, type CategoryIndex, type TermIndex, type TermKind } from "./categories.js";
 import { declaredQueries } from "./query.js";
-import { checkChildDefaults, NOT_DEFAULTABLE, originOf, placeOf } from "./folder-defaults.js";
+import { checkChildDefaults, defaultsNote, NOT_DEFAULTABLE, originOf, placeOf } from "./folder-defaults.js";
 import { layoutIndex } from "./layout-index.js";
 import { CHILD_DEFAULTS } from "../frontmatter.js";
 import { designFiles } from "./design-files.js";
@@ -104,7 +104,9 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
   /** The social image component and its variants, which `socialImage` names one of; undefined when the site has none. */
   social?: SocialChoice,
   /** The keys with others indented under them (`feed:`). */
-  maps: Readonly<Record<string, Readonly<Record<string, FrontmatterValue>>>> = {}): BuildKeys {
+  maps: Readonly<Record<string, Readonly<Record<string, FrontmatterValue>>>> = {},
+  /** Where a value a folder's childDefaults gave came from, as a message names it (defaultsNote); "" for the page's own. */
+  from: (key: string) => string = () => ""): BuildKeys {
   const out: BuildKeys = {};
   const redirect = values["redirectFrom"];
   if (redirect !== undefined) {
@@ -136,8 +138,9 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
   if (sitemap !== undefined) {
     if (sitemap !== "true" && sitemap !== "false") at("sitemap", `sitemap must be true or false`);
     else if (sitemap === "true" && out.index === false) {
-      at("sitemap", `sitemap: true doesn't go with index: false, which keeps the page out of search engines and the sitemap: `
-        + `leave sitemap out, or set index: true`);
+      // At the page's own key of the two, so the problem is where the page can change it.
+      at(from("sitemap") && !from("index") ? "index" : "sitemap", `sitemap: true${from("sitemap")} doesn't go with index: false${from("index")}, `
+        + `which keeps the page out of search engines and the sitemap: leave sitemap out (or set it to false), or set index: true`);
     } else out.sitemap = sitemap === "true";
   }
   const image = values["image"];
@@ -225,7 +228,8 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   };
   const social: SocialChoice | undefined = socialComponent !== undefined
     ? { component: socialComponent, variants: socialVariants(socialComponent, discoveryMap) } : undefined;
-  const buildKeys = () => checkBuildKeys(values, page.path, at, { categories, tags }, renamed, imageBase(page), social, page.frontmatter.maps);
+  const buildKeys = () => checkBuildKeys(values, page.path, at, { categories, tags }, renamed, imageBase(page), social, page.frontmatter.maps,
+    key => { const o = originOf(page, key); return o ? defaultsNote(o) : ""; });
 
   // ---- layout: its own, else its folder's childLayout (pages.ts), else the default ----
   const index = await layoutIndex(discoveryMap);
@@ -335,6 +339,7 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   for (const key of Object.keys(page.frontmatter.maps ?? {})) {
     if (forQueries.includes(key) || key === "feed") continue;
     const known = Object.hasOwn(declared, key) || (RESERVED_KEYS as readonly string[]).includes(key) || (ASSEMBLY_KEYS as readonly string[]).includes(key);
+    if (key === "sitemap") { at(key, `sitemap takes true or false, on the line: Hugo's sitemap: with disable: true under it is "sitemap: false" here`); continue; }
     if (known) { at(key, `"${key}" has keys indented under it, which only a query of the layout takes: write its value on the line`); continue; }
     const near = suggest(key, [...Object.keys(declared), ...RESERVED_KEYS, ...forQueries]);
     at(key, `"${key}" is not declared by ${named}${near ? `: did you mean "${near}"?` : ""}`);
