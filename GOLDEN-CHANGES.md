@@ -19,6 +19,93 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-02: The workbench's 1.0 styling, Colours, and theme chips by colour scheme
+
+- `_pd/main.css`, `_pd/main.js`: the Nav Rail's Filter disclosure, search field and 24px targets; the Inspector's
+  70ch measure, line height and heading tiers in all three tabs; Relationships without empty rows; Audit's couplings
+  as tables, its scope folded and its new headline (buildAuditRollup, shared with pd audit); the narrow Inspector
+  overlay kept inside the window; the Colours choice (Auto, Light, Dark); theme chips by declared color-scheme with
+  swatches first; the theme chips' focus ring; the viewport cluster on the shared selected mark.
+- `api/themes.json`: each theme carries the color-scheme it declares as `scheme` (light, dark, system); test-bench's
+  new System theme is listed, and teams-dark has swatch colours of its own (teams-dark.theme.json).
+- `_pd/themes/light.css`, `_pd/themes/teams-dark.css`: test-bench's light and teams-dark declare color-scheme
+  (light, dark).
+- `_pd/themes/system.css`: new: test-bench's System theme, a copy of the starter's (color-scheme: light dark).
+- `api/graph.json`: the System theme's stylesheet and the six --color-* properties it declares.
+- `source/atoms/audit-clean/rendered.html`: the audit-clean fixture's comment quotes the new audit headline.
+- `api/component/atoms/a11y-invalid/index.json`, `api/component/atoms/anotherentry/index.json`,
+  `api/component/atoms/asset-demo/index.json`, `api/component/atoms/audit-clean/index.json`,
+  `api/component/atoms/badge/index.json`, `api/component/atoms/badge/~info.json`,
+  `api/component/atoms/badge/~warning.json`, `api/component/atoms/baseless-2/baseless-3/index.json`,
+  `api/component/atoms/baseless-2/index.json`, `api/component/atoms/baseless/index.json`,
+  `api/component/atoms/broken-template/index.json`, `api/component/atoms/button/index.json`,
+  `api/component/atoms/button/~disabled.json`, `api/component/atoms/button/~secondary.json`,
+  `api/component/atoms/chip/index.json`, `api/component/atoms/chip/~danger.json`,
+  `api/component/atoms/chip/~save.json`, `api/component/atoms/contrast-fail/index.json`,
+  `api/component/atoms/cvd-reference/index.json`, `api/component/atoms/data-global/index.json`,
+  `api/component/atoms/data-invalid/index.json`, `api/component/atoms/data-override/index.json`,
+  `api/component/atoms/dual/index.json`, `api/component/atoms/dynpartial-demo/index.json`,
+  `api/component/atoms/fixture-chip/index.json`, `api/component/atoms/font-demo/index.json`,
+  `api/component/atoms/global-script-demo/index.json`, `api/component/atoms/grounded/index.json`,
+  `api/component/atoms/helper-demo/index.json`, `api/component/atoms/html-invalid/index.json`,
+  `api/component/atoms/icon/index.json`, `api/component/atoms/input/index.json`,
+  `api/component/atoms/input/~email.json`, `api/component/atoms/input/~text.json`,
+  `api/component/atoms/linker/index.json`, `api/component/atoms/md-specimen/index.json`,
+  `api/component/atoms/pkg-class-use/index.json`, `api/component/atoms/plain-css/index.json`,
+  `api/component/atoms/preview-full/index.json`, `api/component/atoms/ql-nested/index.json`,
+  `api/component/atoms/responsive-demo/index.json`, `api/component/atoms/schema-guard/index.json`,
+  `api/component/atoms/style-mix/index.json`, `api/component/atoms/summary-invalid/index.json`,
+  `api/component/atoms/symbol-demo/index.json`, `api/component/atoms/tb-block-caller/index.json`,
+  `api/component/atoms/tb-block/index.json`, `api/component/atoms/tb-guarded-block/index.json`,
+  `api/component/atoms/tb-guarded-caller/index.json`, `api/component/atoms/tb-root-list/index.json`,
+  `api/component/atoms/tb-root-reader/index.json`, `api/component/atoms/tbflat/tbflat-a/index.json`,
+  `api/component/atoms/tbflat/tbflat-b/index.json`, `api/component/atoms/tbflat/tbflat-base/index.json`,
+  `api/component/atoms/tbflat/tbflat-c/index.json`, `api/component/atoms/tbflat/tbflat-drift/index.json`,
+  `api/component/atoms/tbflat/tbflat-sibling/index.json`, `api/component/atoms/tbflat/tbflat-wrap/index.json`,
+  `api/component/atoms/theme-demo/index.json`, `api/component/atoms/toggle-demo/index.json`,
+  `api/component/atoms/toggle-demo/~alt.json`, `api/component/atoms/white-noise/index.json`,
+  `api/component/atoms/widgets/spinner/index.json`, `api/component/kit/fixture-card/index.json`,
+  `api/component/layouts/article-shell/index.json`, `api/component/molecules/coupled/index.json`,
+  `api/component/molecules/field/index.json`, `api/component/molecules/media/index.json`,
+  `api/component/organisms/buttonbar/index.json`, `api/component/organisms/card/index.json`,
+  `api/component/organisms/toolbar/index.json`, `api/component/pages/homepage/index.json`,
+  `api/component/pages/vh-fill/index.json`, `preview/atoms/a11y-invalid/index.html`,
+  `preview/atoms/anotherentry/index.html`, `preview/atoms/asset-demo/index.html`,
+  `preview/atoms/audit-clean/index.html`, `preview/atoms/badge/index.html`, `preview/atoms/badge/~info.html`,
+  `preview/atoms/badge/~warning.html`, `preview/atoms/baseless-2/baseless-3/index.html`,
+  `preview/atoms/baseless-2/index.html`, `preview/atoms/baseless/index.html`,
+  `preview/atoms/broken-template/index.html`, `preview/atoms/button/index.html`,
+  `preview/atoms/button/~disabled.html`, `preview/atoms/button/~secondary.html`, `preview/atoms/chip/index.html`,
+  `preview/atoms/chip/~danger.html`, `preview/atoms/chip/~save.html`, `preview/atoms/contrast-fail/index.html`,
+  `preview/atoms/cvd-reference/index.html`, `preview/atoms/data-global/index.html`,
+  `preview/atoms/data-invalid/index.html`, `preview/atoms/data-override/index.html`,
+  `preview/atoms/dual/index.html`, `preview/atoms/dynpartial-demo/index.html`,
+  `preview/atoms/fixture-chip/index.html`, `preview/atoms/font-demo/index.html`,
+  `preview/atoms/global-script-demo/index.html`, `preview/atoms/grounded/index.html`,
+  `preview/atoms/helper-demo/index.html`, `preview/atoms/html-invalid/index.html`, `preview/atoms/icon/index.html`,
+  `preview/atoms/input/index.html`, `preview/atoms/input/~email.html`, `preview/atoms/input/~text.html`,
+  `preview/atoms/linker/index.html`, `preview/atoms/md-specimen/index.html`,
+  `preview/atoms/pkg-class-use/index.html`, `preview/atoms/plain-css/index.html`,
+  `preview/atoms/preview-full/index.html`, `preview/atoms/ql-nested/index.html`,
+  `preview/atoms/responsive-demo/index.html`, `preview/atoms/schema-guard/index.html`,
+  `preview/atoms/style-mix/index.html`, `preview/atoms/summary-invalid/index.html`,
+  `preview/atoms/symbol-demo/index.html`, `preview/atoms/tb-block-caller/index.html`,
+  `preview/atoms/tb-block/index.html`, `preview/atoms/tb-guarded-block/index.html`,
+  `preview/atoms/tb-guarded-caller/index.html`, `preview/atoms/tb-root-list/index.html`,
+  `preview/atoms/tb-root-reader/index.html`, `preview/atoms/tbflat/tbflat-a/index.html`,
+  `preview/atoms/tbflat/tbflat-b/index.html`, `preview/atoms/tbflat/tbflat-base/index.html`,
+  `preview/atoms/tbflat/tbflat-c/index.html`, `preview/atoms/tbflat/tbflat-drift/index.html`,
+  `preview/atoms/tbflat/tbflat-sibling/index.html`, `preview/atoms/tbflat/tbflat-wrap/index.html`,
+  `preview/atoms/theme-demo/index.html`, `preview/atoms/toggle-demo/index.html`,
+  `preview/atoms/toggle-demo/~alt.html`, `preview/atoms/white-noise/index.html`,
+  `preview/atoms/widgets/spinner/index.html`, `preview/kit/fixture-card/index.html`,
+  `preview/layouts/article-shell/index.html`, `preview/molecules/coupled/index.html`,
+  `preview/molecules/field/index.html`, `preview/molecules/media/index.html`,
+  `preview/organisms/buttonbar/index.html`, `preview/organisms/card/index.html`,
+  `preview/organisms/toolbar/index.html`, `preview/pages/homepage/index.html`, `preview/pages/vh-fill/index.html`:
+  every preview document links every theme (attribute switch), so each gains the System theme's stylesheet link;
+  audit-clean's also carries its fixture's new comment.
+
 ## 2026-12-02: The selected mark is the edge only
 
 - `_pd/main.js`, `_pd/main.css`: the selected mark no longer sets the label's weight; `selected-label-reserve`,
