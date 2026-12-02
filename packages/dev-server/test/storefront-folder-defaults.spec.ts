@@ -140,6 +140,22 @@ describe("folder defaults: checks", () => {
     expect(page.problems.some(p => p.startsWith("services/web.md (from the childDefaults of services/index.md, line 7):") && p.includes("limit"))).toBe(true);
   });
 
+  it("sitemap: true with index: false from different files: at the page's own key, naming where the other came from", async () => {
+    const run = async (folder: string, page: string) => {
+      const root = await project({
+        "pages/index.md": fm(["title: Home"]),
+        "pages/legal/index.md": fm(["title: Legal", "childDefaults:", `  ${folder}`]),
+        "pages/legal/terms.md": fm(["title: Terms", page]),
+      });
+      return (await assembled(root, await readPages(join(root, "pages")), "/legal/terms/")).problems;
+    };
+    const advice = "which keeps the page out of search engines and the sitemap: leave sitemap out (or set it to false), or set index: true";
+    expect(await run("index: false", "sitemap: true")).toEqual([
+      `legal/terms.md:3: sitemap: true doesn't go with index: false (from the childDefaults of legal/index.md, line 4), ${advice}`]);
+    expect(await run("sitemap: true", "index: false")).toEqual([
+      `legal/terms.md:3: sitemap: true (from the childDefaults of legal/index.md, line 4) doesn't go with index: false, ${advice}`]);
+  });
+
   it("a default the page's layout doesn't declare is a problem on that page, naming where it came from", async () => {
     const root = await project({
       "pages/index.md": fm(["title: Home"]),

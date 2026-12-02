@@ -194,6 +194,29 @@ describe("checkPageFrontmatter — declared types", () => {
   });
 });
 
+describe("checkPageFrontmatter — sitemap: out of the sitemap, still indexed", () => {
+  it("reads sitemap: false and true for the build and never passes it to the layout", async () => {
+    const off = await check("---\ntitle: T\nsitemap: false\n---\n");
+    expect(off.problems).toEqual([]);
+    expect(off.values).toEqual({ title: "T" });
+    expect(off.build).toEqual({ sitemap: false });
+    expect((await check("---\ntitle: T\nsitemap: true\nindex: true\n---\n")).build).toEqual({ index: true, sitemap: true });
+  });
+
+  it("refuses a value that isn't true or false, and sitemap: true with index: false, at the line", async () => {
+    expect((await check("---\ntitle: T\nsitemap: no\n---\n")).problems).toEqual([P(3, "sitemap must be true or false")]);
+    const both = await check("---\ntitle: T\nindex: false\nsitemap: true\n---\n");
+    expect(both.problems).toEqual([P(4, "sitemap: true doesn't go with index: false, which keeps the page out of search engines and the "
+      + "sitemap: leave sitemap out (or set it to false), or set index: true")]);
+    expect((await check("---\ntitle: T\nindex: false\nsitemap: false\n---\n")).problems).toEqual([]);
+  });
+
+  it("names Hugo's sitemap: with disable: true under it, which is sitemap: false here", async () => {
+    expect((await check("---\ntitle: T\nsitemap:\n  disable: true\n---\n")).problems).toEqual([
+      P(3, `sitemap takes true or false, on the line: Hugo's sitemap: with disable: true under it is "sitemap: false" here`)]);
+  });
+});
+
 describe("checkPageFrontmatter — the build's own keys: redirectFrom, index, image", () => {
   it("reads them for the build and never passes them to the layout", async () => {
     const r = await check("---\ntitle: T\nredirectFrom: [/old/, /older/page/]\nindex: false\nimage: /assets/images/share.png\n---\n");

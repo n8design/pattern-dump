@@ -319,6 +319,7 @@ lede: Three folders make a site.
 | `nav` | `false` leaves the page out of the navigation (`nav`, and its folder's `children`) and out of `prev` and `next`, its own and its neighbours'. It still renders, and stays searchable and in the sitemap and `llms.txt`. On a folder's `index.md`, the folder's entry and its pages are left out. `true`, the default, lists it. The layout's `nav`, the navigation itself, is filled as before. See [Pages](#pages) |
 | `image` | Its link-preview image: a raster file (PNG, JPEG, GIF or WebP) in the assets, such as `/assets/images/setup.png`, or beside the page, such as `./setup.png` (see [Images beside a page](#images-beside-a-page)). An SVG, or any file that isn't one of those (read from its bytes, not its name), is a problem. Without it, `site.image` |
 | `index` | `false` keeps the page out of search engines: `noindex`, and no sitemap entry |
+| `sitemap` | `false` leaves the page out of the sitemap and `llms.txt` only: it stays indexed, with no `noindex`, and stays in site search and feeds. For a search page or a thank-you page. Can come from a folder's `childDefaults`. `sitemap: true` with `index: false` is a problem. See [Search engines and link previews](#search-engines-and-link-previews) |
 | `redirectFrom` | Old routes that forward to the page, one or a list: `redirectFrom: [/setup/, /start/]`. An old route can also be a file ending in `.html`. See [Redirects](#redirects) |
 | `date` | The page's date, a real calendar date written `YYYY-MM-DD`: what a listing sorts and shows, and its JSON-LD `datePublished`. Without it, the day git first saw the page. A date after today holds the page back from `pd build` until that day, see [Scheduled pages](#scheduled-pages). See [Collections](#collections) |
 | `updated` | The page's last real change, `YYYY-MM-DD`, set by its author: not before `date`. The only "last changed" date a reader or a search engine sees, see [Dates](#dates) |
@@ -333,7 +334,7 @@ lede: Three folders make a site.
 | any other key | Must be declared by the layout's schema |
 
 `layout`, `childLayout`, `order`, `image`, `index`, `redirectFrom`, `date`, `updated`, `tags`, `categories`, `draft`,
-`sort`, `view`, `toc`, `socialImage` and `feed` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
+`sort`, `view`, `toc`, `socialImage`, `feed` and `sitemap` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
 them (a layout shows them through `page.date`, `page.updated`, `page.tags` and `page.categories`). `nav: true` or
 `false` belongs to the build as well; the layout still gets `nav`, the navigation, and may declare it.
 
@@ -1720,9 +1721,11 @@ JPEG, GIF or WebP file in the assets.
 
 **Keeping pages out.** `index: false` on a page gives it `noindex` and leaves it out of the sitemap.
 `site.index: false` does that for the whole site, for a staging site: `robots.txt` then disallows
-everything and there is no sitemap.
+everything and there is no sitemap. `sitemap: false` on a page only leaves it out of the sitemap (and `llms.txt`):
+search engines may still index it, as Hugo's `sitemap: { disable: true }` does (a page that still writes that
+form gets a message naming `sitemap: false`). `sitemap: true` with `index: false` is a problem.
 
-**`sitemap.xml`** lists every page in route order, except those with `index: false`, the 404 page and the
+**`sitemap.xml`** lists every page in route order, except those with `index: false` or `sitemap: false`, the 404 page and the
 redirect pages, each with a `lastmod` of its `updated`, else its `date`, else none. Git is not read for it. From a
 shallow clone, a `datePublished` git would give is left out of the JSON-LD and the build notes it once (in CI,
 check out with `fetch-depth: 0`). A layout that shows `page.created` still fails the build there.
@@ -1731,7 +1734,7 @@ check out with `fetch-depth: 0`). A layout that shows `page.created` still fails
 (`site.globals.title`, else the home page's) and the home page's description as a quote, then a `## Pages` section
 with the top-level pages and one section per collection (every folder with an `index.md`, nested ones too, headed by
 its title, led by it and listing that folder's own pages), in the order of the pages folder. Each page is a line `- [title](url): teaser`, its description else its first paragraph. It lists
-the same pages as the sitemap (no draft, no scheduled page, none with `index: false`); tag and category pages are left
+the same pages as the sitemap (no draft, no scheduled page, none with `index: false` or `sitemap: false`); tag and category pages are left
 out, since their pages are listed. URLs are absolute with `site.url`, else paths from the site's root. `pd
 build` writes it to the site's root (under a path, at `<path>llms.txt`); `pd dev` has none. On unless the site has
 `index: false`; `site.llms: false` turns it off. A site with [feeds](#feeds) ends it with a `## Feeds` section, the

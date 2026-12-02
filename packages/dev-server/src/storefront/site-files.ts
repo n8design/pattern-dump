@@ -10,7 +10,7 @@ import { escapeXml } from "./xml.js";
 export interface SitemapEntry { url: string; lastmod: string | null }
 
 /**
- * The sitemap's pages, by route, each but a page with `index: false`: its lastmod is the page's own `updated`, else its
+ * The sitemap's pages, by route, each but a page with `index: false` or `sitemap: false`: its lastmod is the page's own `updated`, else its
  * own `date`, else left out. Git is never asked: its last commit counts a typo fix as a change.
  */
 export function sitemapEntries(model: PageModel, siteUrl: string): SitemapEntry[] {
@@ -21,7 +21,7 @@ export function sitemapEntries(model: PageModel, siteUrl: string): SitemapEntry[
     // A component page, or their overview (kiosk/): no date of its own.
     if (model.components?.pages.has(p.route)) return [{ url: new URL(p.route.slice(1), siteUrl).href, lastmod: null }];
     const file = model.files.get(p.route);
-    if (!file || file.frontmatter.values["index"] === "false") return [];
+    if (!file || file.frontmatter.values["index"] === "false" || file.frontmatter.values["sitemap"] === "false") return [];
     const e = model.entries.get(p.route);
     return [{ url: new URL(p.route.slice(1), siteUrl).href, lastmod: e?.updated ?? e?.date ?? null }];
   });
@@ -39,7 +39,7 @@ export function sitemapXml(entries: readonly SitemapEntry[]): string {
  * then `## Pages` (the top-level pages but the home page) and a section per collection (a folder with an index.md,
  * headed by its title and led by it), in nav order. Each page is `- [title](url): teaser`, its description else its
  * first paragraph; no `: ` part when it has neither. The same pages as the sitemap: no draft, no scheduled page, no
- * page with `index: false`; a section with none left is not written. Tag and category pages are left out: they have
+ * page with `index: false` or `sitemap: false`; a section with none left is not written. Tag and category pages are left out: they have
  * no content of their own, and their pages are listed. Then `## Feeds`, the site's feed first, each by its title and
  * format (`feeds`, as the pages response lists them; none without the site's address). `siteUrl`: absolute URLs;
  * without it, the route.
@@ -48,7 +48,8 @@ export function llmsTxt(model: PageModel, o: { title: string | undefined; siteUr
   const titles = new Map(model.pages.map(p => [p.route, p.title]));
   const listed = (route: string): boolean => {
     const file = model.files.get(route), entry = model.entries.get(route);
-    return !!file && !!entry && !entry.draft && !entry.scheduled && file.frontmatter.values["index"] !== "false";
+    return !!file && !!entry && !entry.draft && !entry.scheduled && file.frontmatter.values["index"] !== "false"
+      && file.frontmatter.values["sitemap"] !== "false";
   };
   const oneLine = (s: string): string => s.replace(/\s+/g, " ").trim();
   const linkText = (s: string): string => oneLine(s).replace(/[[\]\\]/g, m => `\\${m}`);

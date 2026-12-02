@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { readPages } from "../src/storefront/pages.js";
-import { llmsTxt, sitemapXml, storefrontRobotsTxt, workbenchRobotsTxt } from "../src/storefront/site-files.js";
+import { llmsTxt, sitemapEntries, sitemapXml, storefrontRobotsTxt, workbenchRobotsTxt } from "../src/storefront/site-files.js";
 import { save } from "../../../test-support/save.js";
 
 describe("sitemapXml", () => {
@@ -97,5 +97,38 @@ describe("llmsTxt: the feeds", () => {
   it("has no Feeds section without feeds", async () => {
     expect(llmsTxt(await model(), { title: "Bench", siteUrl: "https://example.test/" }).text).not.toContain("## Feeds");
     expect(llmsTxt(await model(), { title: "Bench", siteUrl: "https://example.test/", feeds: [] }).text).not.toContain("## Feeds");
+  });
+});
+
+describe("sitemap: false: out of the sitemap and llms.txt", () => {
+  async function model() {
+    const root = await mkdtemp(join(tmpdir(), "pd-sitemap-false-"));
+    try {
+      for (const [rel, text] of Object.entries({
+        "index.md": "---\ntitle: Home\n---\n\nThe home.\n",
+        "search.md": "---\ntitle: Search\nsitemap: false\n---\n\nFind.\n",
+        "hidden.md": "---\ntitle: Hidden\nindex: false\n---\n\nKept out.\n",
+        "about.md": "---\ntitle: About\n---\n\nUs.\n",
+        "legal/index.md": "---\ntitle: Legal\nchildDefaults:\n  sitemap: false\n---\n\nThe fine print.\n",
+        "legal/terms.md": "---\ntitle: Terms\n---\n\nTerms.\n",
+        "thanks/index.md": "---\ntitle: Thanks\nsitemap: false\n---\n\nReceived.\n",
+        "thanks/more.md": "---\ntitle: More\n---\n\nMore.\n",
+      })) { await mkdir(dirname(join(root, rel)), { recursive: true }); await save(join(root, rel), text); }
+      return await readPages(root, { drafts: "leave-out", scheduled: "leave-out", today: "2026-11-25" });
+    } finally { await rm(root, { recursive: true, force: true }); }
+  }
+
+  it("leaves the page, and a folder's pages by childDefaults, out of the sitemap", async () => {
+    const urls = sitemapEntries(await model(), "https://example.test/").map(e => e.url);
+    // The folder's own index.md with sitemap: false is out; its pages, without it, are in.
+    expect(urls).toEqual(["https://example.test/", "https://example.test/about/", "https://example.test/legal/", "https://example.test/thanks/more/"]);
+  });
+
+  it("leaves them out of llms.txt too", async () => {
+    const { text } = llmsTxt(await model(), { title: "Site", siteUrl: "https://example.test/" });
+    expect(text).toContain("[About](https://example.test/about/)");
+    // The folder stays, its index.md listed; only its page with sitemap: false (by childDefaults) is gone.
+    expect(text).toContain("[Legal](https://example.test/legal/)");
+    expect(text).not.toMatch(/\/search\/|\/hidden\/|\/legal\/terms\//);
   });
 });

@@ -27,11 +27,15 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   skin's base; give the design system its tokens in its own `documentBase`.
 - **A skin that styled the examples' theme `select` styles a radio group now.** See
   [The page's markup](docs/guide/storefront.md#the-pages-markup).
+- **A layout that declares `sitemap` must rename it.** `sitemap` is now a key a page sets for the build, so a
+  layout can no longer declare it.
 - **The starter's tag and category partials use classes of their own.** `term-title` and `term-description` replace
   `page-title` and `page-description` there; only new projects get them.
 
 ### Added
 
+- **`sitemap: false` leaves a page out of the sitemap and `llms.txt` and keeps it indexed.** `index: false` keeps its
+  meaning; see [Search engines and link previews](docs/guide/storefront.md#search-engines-and-link-previews).
 - **A query can keep the pages with a front matter value, such as `next: true`.** Name it with `where` in the
   layout's `x-pd-query`; see [Queries](docs/guide/storefront.md#queries).
 - **The workbench follows the system's dark setting.** The Nav Rail, Inspector, dock and Console turn dark with it;

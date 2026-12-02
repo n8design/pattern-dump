@@ -1,15 +1,16 @@
 // A storefront page's frontmatter, checked against the layout it uses.
 //
-// Fifteen keys belong to the build, not to a layout: `layout` (which layout; when absent, the `childLayout` of the
+// These keys belong to the build, not to a layout (RESERVED_KEYS): `layout` (which layout; when absent, the `childLayout` of the
 // nearest folder above the page whose index.md sets one, else `page`), `childLayout` (on a folder's index.md), `order`
 // (where in the nav), `nav` (`false` leaves the page out of the nav; the layout's `nav`, the tree, is filled as
 // before), the page's search and link-preview keys — `redirectFrom` (old routes that forward
-// here), `index` (`false` keeps the page out of search engines and the sitemap) and `image` (its link-preview
+// here), `index` (`false` keeps the page out of search engines and the sitemap), `sitemap` (`false` keeps it out of the
+// sitemap and llms.txt only, still indexed) and `image` (its link-preview
 // image, a raster file in the assets or beside the page; checked against the files in page-image.ts) — and its listing keys
 // (listing-keys.ts): `date`, `updated`, `tags`, `categories` (declared in storefront.categories), `draft`, and `sort` and `view` on a
 // folder's index.md, `toc` (the table of contents, toc.ts), and `socialImage` (which variant of the social image
 // component the page's link-preview image is rendered from, or `false` for none; social-images.ts). A layout cannot
-// declare any of the fifteen. Every other key must be declared by the chosen layout's schema — the
+// declare any of them. Every other key must be declared by the chosen layout's schema — the
 // `<stem>.schema.json` beside `layouts/<name>/<name>.hbs` — and is coerced to the type the schema
 // declares. Nothing is inferred: a key the schema does not declare is an error, and a layout with no
 // schema declares nothing. Four more keys are filled by the storefront itself (`body`, the rendered
@@ -28,7 +29,7 @@ import type { FrontmatterValue } from "../frontmatter.js";
 import { readChildLayout, readDate, readDraft, readFeed, readSort, readTerms, readUpdated, readView, type FeedSettings, type Read, type SortBy } from "./listing-keys.js";
 import { categoryIndex, termIndex, TERM_WORDS, type CategoryIndex, type TermIndex, type TermKind } from "./categories.js";
 import { declaredQueries } from "./query.js";
-import { checkChildDefaults, NOT_DEFAULTABLE, originOf, placeOf } from "./folder-defaults.js";
+import { checkChildDefaults, defaultsNote, NOT_DEFAULTABLE, originOf, placeOf } from "./folder-defaults.js";
 import { layoutIndex } from "./layout-index.js";
 import { CHILD_DEFAULTS } from "../frontmatter.js";
 import { designFiles } from "./design-files.js";
@@ -42,7 +43,7 @@ const HUGO_KEYS: Readonly<Record<string, string>> = {
 };
 
 /** Keys the build owns: they are read by the storefront, never passed to the layout. */
-export const RESERVED_KEYS = ["layout", "childLayout", "order", "redirectFrom", "index", "image", "date", "updated", "tags", "categories", "draft", "sort", "view", "toc", "socialImage", "feed"] as const;
+export const RESERVED_KEYS = ["layout", "childLayout", "order", "redirectFrom", "index", "image", "date", "updated", "tags", "categories", "draft", "sort", "view", "toc", "socialImage", "feed", "sitemap"] as const;
 /** Keys the storefront fills for every page: a page cannot set them. */
 export const ASSEMBLY_KEYS = ["body", "nav", "site", "page"] as const;
 
@@ -60,6 +61,8 @@ export interface BuildKeys {
   redirectFrom?: string[];
   /** false: noindex, and no sitemap entry. */
   index?: boolean;
+  /** false: no sitemap entry and not in llms.txt; the page stays indexed. true with index: false is a problem. */
+  sitemap?: boolean;
   /** true: the table of contents in its region (toc.ts); false: none, whatever the layout says. */
   toc?: boolean;
   /** false: the page is left out of the nav, and so has no prev or next and is no neighbour's (pages.ts). */
@@ -101,7 +104,9 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
   /** The social image component and its variants, which `socialImage` names one of; undefined when the site has none. */
   social?: SocialChoice,
   /** The keys with others indented under them (`feed:`). */
-  maps: Readonly<Record<string, Readonly<Record<string, FrontmatterValue>>>> = {}): BuildKeys {
+  maps: Readonly<Record<string, Readonly<Record<string, FrontmatterValue>>>> = {},
+  /** Where a value a folder's childDefaults gave came from, as a message names it (defaultsNote); "" for the page's own. */
+  from: (key: string) => string = () => ""): BuildKeys {
   const out: BuildKeys = {};
   const redirect = values["redirectFrom"];
   if (redirect !== undefined) {
@@ -128,6 +133,15 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
   if (index !== undefined) {
     if (index === "true" || index === "false") out.index = index === "true";
     else at("index", `index must be true or false`);
+  }
+  const sitemap = values["sitemap"];
+  if (sitemap !== undefined) {
+    if (sitemap !== "true" && sitemap !== "false") at("sitemap", `sitemap must be true or false`);
+    else if (sitemap === "true" && out.index === false) {
+      // At the page's own key of the two, so the problem is where the page can change it.
+      at(from("sitemap") && !from("index") ? "index" : "sitemap", `sitemap: true${from("sitemap")} doesn't go with index: false${from("index")}, `
+        + `which keeps the page out of search engines and the sitemap: leave sitemap out (or set it to false), or set index: true`);
+    } else out.sitemap = sitemap === "true";
   }
   const image = values["image"];
   if (image !== undefined) {
@@ -214,7 +228,8 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   };
   const social: SocialChoice | undefined = socialComponent !== undefined
     ? { component: socialComponent, variants: socialVariants(socialComponent, discoveryMap) } : undefined;
-  const buildKeys = () => checkBuildKeys(values, page.path, at, { categories, tags }, renamed, imageBase(page), social, page.frontmatter.maps);
+  const buildKeys = () => checkBuildKeys(values, page.path, at, { categories, tags }, renamed, imageBase(page), social, page.frontmatter.maps,
+    key => { const o = originOf(page, key); return o ? defaultsNote(o) : ""; });
 
   // ---- layout: its own, else its folder's childLayout (pages.ts), else the default ----
   const index = await layoutIndex(discoveryMap);
@@ -324,6 +339,7 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   for (const key of Object.keys(page.frontmatter.maps ?? {})) {
     if (forQueries.includes(key) || key === "feed") continue;
     const known = Object.hasOwn(declared, key) || (RESERVED_KEYS as readonly string[]).includes(key) || (ASSEMBLY_KEYS as readonly string[]).includes(key);
+    if (key === "sitemap") { at(key, `sitemap takes true or false, on the line: Hugo's sitemap: with disable: true under it is "sitemap: false" here`); continue; }
     if (known) { at(key, `"${key}" has keys indented under it, which only a query of the layout takes: write its value on the line`); continue; }
     const near = suggest(key, [...Object.keys(declared), ...RESERVED_KEYS, ...forQueries]);
     at(key, `"${key}" is not declared by ${named}${near ? `: did you mean "${near}"?` : ""}`);
