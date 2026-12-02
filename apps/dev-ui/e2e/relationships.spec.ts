@@ -93,10 +93,10 @@ test.describe("relationships facet", () => {
     await page.click("button[data-tab='relationships']");
     await page.waitForSelector(".rel-panel");
 
-    // "Uses" heading is present; the group shows "none" (button has no children).
+    // "Uses" heading is present; the section says in one line that it is empty (button has no children).
     const allGroups = page.locator(".rel-group-heading");
     await expect(allGroups.filter({ hasText: /^Uses$/ }).first()).toBeVisible();
-    await expect(page.locator(".rel-panel")).toContainText("none");
+    await expect(allGroups.filter({ hasText: /^Uses$/ }).first().locator("+ .rel-empty")).toHaveText("It uses no other component.");
 
     // Used by: organisms/buttonbar (toolbar not listed — styleUsedBy is dropped).
     await expect(page.locator("a.rel-link[href='/organisms/buttonbar']")).toBeVisible();
@@ -137,12 +137,16 @@ test.describe("relationships facet", () => {
     await expect(umbrella).toBeVisible();
     await expect(umbrella.locator(".rel-umbrella-heading")).toHaveText("Style");
 
-    // Its sub-headings are inside the umbrella.
+    // Its sub-headings are inside the umbrella: only the rows with content (button borrows nothing and styles no
+    // other component's classes, so those two rows are left out).
     const subHeadings = umbrella.locator(".rel-group-heading");
-    for (const h of [/^Stylesheet$/, /^Borrows classes from$/, /^Styles classes of$/, /^Its classes are styled by$/]) {
+    for (const h of [/^Stylesheet$/, /^Its classes are styled by$/, /^Style modules$/]) {
       await expect(subHeadings.filter({ hasText: h })).toBeVisible();
     }
-    await expect(subHeadings.filter({ hasText: /^Style modules$/ })).toBeVisible();
+    for (const h of [/^Borrows classes from$/, /^Styles classes of$/]) {
+      await expect(subHeadings.filter({ hasText: h })).toHaveCount(0);
+    }
+    await expect(umbrella.locator(".rel-empty")).toHaveCount(0);
 
     // None of them exists outside the umbrella.
     const outsideUmbrella = page.locator(".rel-panel > .rel-group-heading");
@@ -248,7 +252,7 @@ test.describe("relationships facet", () => {
     await expect(sharedItem.locator("a")).toHaveCount(0);
   });
 
-  test("anotherentry atom: genuinely no shared module → Style modules reads 'none' (and means it)", async ({ page }) => {
+  test("anotherentry atom: no style row has content → the Style section says so in one line", async ({ page }) => {
     await page.goto("/atoms/anotherentry");
     await page.waitForSelector("#preview-frame[srcdoc]");
 
@@ -256,17 +260,11 @@ test.describe("relationships facet", () => {
     await page.waitForSelector(".rel-panel");
 
     const umbrella = page.locator(".rel-style-umbrella");
-    await expect(umbrella.locator(".rel-group-heading").filter({ hasText: /^Style modules$/ })).toBeVisible();
-    // No stylesheet, no component borrow, no coupling, no @use module, no base-authored class → no style-list items
-    // at all; every sub-group falls through to its empty state, each saying what it means.
+    // No stylesheet, no component borrow, no coupling, no @use module, no base-authored class → no row at all: only
+    // rows with content are shown, so the section is its heading and one line that says it is empty.
+    await expect(umbrella.locator(".rel-group-heading")).toHaveText(["Style"]);
     await expect(umbrella.locator(".rel-list li")).toHaveCount(0);
-    await expect(umbrella.locator(".rel-empty")).toHaveText([
-      "None: no stylesheet is named after it",
-      "None: its template uses only its own classes and the base layer",
-      "None: its stylesheets style only its own classes",
-      "None: no other component's stylesheet styles its classes",
-      "none",
-    ]);
+    await expect(umbrella.locator(".rel-empty")).toHaveText(["No stylesheet, borrowed classes, style couplings or style modules."]);
   });
 
   // ---- Leftover chips ----

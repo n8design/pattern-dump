@@ -106,6 +106,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   "Show": **Hide packages** is now **Show packages**, checked by default, so packages still show.
 - **The Inspector keeps its text to a 70-character measure, with more space between lines.** This holds in Docs,
   Relationships and Audit; code blocks keep the panel's full width. No heading is smaller than the text under it.
+- **Relationships shows only the rows that have something in them.** A section with nothing in it says so in one
+  line.
 
 - **The starter's folder texts say what belongs in each folder.** They are what readers see above the gallery; how
   the workbench shows a folder stays in the front matter. Only new projects get them.
