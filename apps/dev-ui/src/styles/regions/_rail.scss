@@ -114,52 +114,51 @@
   @include a.selected-mark;
 }
 
-// Swatch strip — flex row of colour bands inside a chip or the summary.
+// Swatch strip — flex row of colour bands inside a chip or the summary. The ABC chip below has the same size: six chips
+// (three brand themes, light, dark, system) fit one row of the rail at 100% text; at 200% they may wrap (Stefan, 1.0).
 .theme-swatch-strip {
   display: flex;
   height: 1.4rem;
-  width: 2.8rem;
+  width: 2.5rem;
 }
 
 // ---- A preference-based theme's chip: "ABC" in its pair (Stefan, 1.0) ----
-// Light: dark text on the light ground; Dark: light text on the dark grey ground; System: the pair it resolves to now
-// (data-resolved, from the preview, rail/theme.ts) with a corner of the other scheme's ground. The pairs are the frame's
-// own --pd-ink on --pd-surface (8.36:1 light, 12.47:1 dark), each chip pinning its color-scheme, so a chip looks the same
-// whatever the rail's Colours choice is. The size is the swatch strip's, so the grid keeps its rhythm. "ABC" stays left
-// of the corner's diagonal: the text is on one ground only.
+// Light: dark text on the light ground; Dark: light text on the dark grey ground. System is fixed, not resolving: the
+// light pair with a small corner of the dark ground, about a quarter of the chip; its name says what it resolves to now
+// ("system (dark)", rail/theme.ts). The pairs are the frame's own --pd-ink on --pd-surface (8.36:1 light, 12.47:1
+// dark), each chip pinning its color-scheme, so a chip looks the same whatever the rail's Colours choice is. The size is
+// the swatch strip's. "ABC" stays clear of the corner's diagonal: the text is on one ground only.
 .theme-abc {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start; // top left, opposite the corner: clear of its diagonal at this width
   box-sizing: border-box;
   height: 1.4rem;
-  width: 2.8rem;
-  padding-inline-start: 0.3rem;
+  width: 2.5rem;
+  padding: 0.15rem 0 0 0.2rem;
   overflow: hidden;
   border: thin solid var(--pd-border-rest); // a hairline, so a light chip shows on the light rail
   background: var(--pd-surface);
   color: var(--pd-ink);
-  font-size: 0.7rem;
+  font-size: 0.625rem;
   font-weight: var(--pd-font-weight-medium);
   line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
 
 .theme-abc[data-scheme="light"],
-.theme-abc[data-resolved="light"] { color-scheme: light; }
+.theme-abc[data-scheme="system"] { color-scheme: light; }
 
-.theme-abc[data-scheme="dark"],
-.theme-abc[data-resolved="dark"] { color-scheme: dark; }
+.theme-abc[data-scheme="dark"] { color-scheme: dark; }
 
+// The corner: a right triangle whose legs are 0.7 of the chip's sides, so its area is about a quarter of the chip.
 .theme-abc-corner {
   position: absolute;
   inset: 0;
-  clip-path: polygon(100% 25%, 100% 100%, 60% 100%);
+  clip-path: polygon(100% 30%, 100% 100%, 30% 100%);
+  color-scheme: dark;
   background: var(--pd-surface);
 }
-
-.theme-abc[data-resolved="light"] .theme-abc-corner { color-scheme: dark; }
-.theme-abc[data-resolved="dark"] .theme-abc-corner { color-scheme: light; }
 
 .theme-abc-text {
   position: relative;

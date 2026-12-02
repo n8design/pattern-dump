@@ -122,11 +122,11 @@ The theme picker changes only the preview inside the Stage. The Nav Rail, Inspec
 own look, and follow your operating system's light or dark setting. The preview doesn't: it shows the theme you
 picked, so in dark the Stage is dark around it.
 
-In the theme picker, a theme that declares `color-scheme` on its own selector is shown by what it declares:
-`light` or `dark` as "ABC" in light or dark, `light dark` as a System theme that follows the viewer and names what
-the preview shows, for example "system (dark)". Any other theme is a brand theme and shows its swatches. A theme that
-uses `light-dark()` or a `prefers-color-scheme` query without declaring `color-scheme` gets a warning when it
-compiles, and shows as a brand theme until it declares one.
+In the theme picker, a theme with swatch colours of its own shows them, whatever scheme it declares. A theme without
+swatches shows "ABC" in the scheme it declares with `color-scheme` on its own selector: `light` or `dark`, or
+`light dark` for a System theme that follows the viewer and names what the preview shows, for example "system
+(dark)". A theme with neither shows a hatched swatch. A theme that uses `light-dark()` or a `prefers-color-scheme`
+query without declaring `color-scheme` gets a warning when it compiles.
 
 **Colours**, at the foot of the Nav Rail, sets that own look: **Auto**, the default, follows the system; **Light**
 and **Dark** keep the workbench in one scheme whatever the system says. The browser remembers the choice. The

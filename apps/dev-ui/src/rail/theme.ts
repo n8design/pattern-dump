@@ -57,20 +57,24 @@ export function shownThemeName(t: ThemeSummary | undefined, name: string): strin
 }
 
 /**
- * A theme's chip, in the list and in the closed row alike (Stefan, 1.0). A brand theme shows its colour swatches. A
- * preference-based theme (ThemeSummary.scheme, from its declared color-scheme) shows "ABC", decorative only, in its
- * pair: dark text on the light ground for Light, light text on the dark grey ground for Dark. A System theme shows the
- * pair it resolves to now, with a corner of the other scheme's ground, the text on one ground only. The pairs are the
- * frame's own tokens pinned per chip (_rail.scss), so a chip looks the same whatever Colours is set to.
+ * A theme's chip, in the list and in the closed row alike (Stefan, 1.0). A theme with swatch colours of its own shows
+ * them. A theme without them that declares a scheme (ThemeSummary.scheme) shows "ABC", decorative only, in its
+ * pair: dark text on the light ground for Light, light text on the dark grey ground for Dark. A System theme's chip is
+ * fixed: the light pair with a small corner of the dark ground, the text on one ground only; its NAME says what it
+ * resolves to now (shownThemeName). The pairs are the frame's own tokens pinned per chip (_rail.scss), so a chip looks
+ * the same whatever Colours is set to.
  */
 export function buildThemeChip(t: ThemeSummary | undefined, slots: string[]): HTMLElement {
-  if (!t?.scheme) return buildSwatchStrip(t?.tokens, slots);
+  // Swatches win (Stefan, 1.0): a theme with any swatch colour of its own shows them, whatever color-scheme it declares
+  // (a dark brand theme is a brand theme). A theme without swatches and with a declared scheme shows "ABC"; with
+  // neither, its strip keeps the hatching of slots it doesn't define.
+  const hasSwatches = Object.values(t?.tokens ?? {}).some(v => v !== null && v !== undefined);
+  if (hasSwatches || !t?.scheme) return buildSwatchStrip(t?.tokens, slots);
   const chip = document.createElement("span");
   chip.className = "theme-abc";
   chip.setAttribute("aria-hidden", "true");
   chip.dataset["scheme"] = t.scheme;
   if (t.scheme === "system") {
-    chip.dataset["resolved"] = previewScheme();
     const corner = document.createElement("span");
     corner.className = "theme-abc-corner";
     chip.appendChild(corner);
@@ -187,11 +191,9 @@ function shownActiveName(): string {
   return shownThemeName(pickerThemes.find(t => t.name === name), name);
 }
 
-/** A System theme's name and chip say what the preview resolves to now: redrawn when the system setting changes, and
- *  when a preview document loads or takes a theme (its window may be a new one). Only System chips change. */
+/** A System theme's name says what the preview resolves to now (its chip is fixed): redrawn when the system setting
+ *  changes, and when a preview document loads or takes a theme (its window may be a new one). */
 export function refreshSystemThemes(): void {
-  const scheme = previewScheme();
-  for (const chip of document.querySelectorAll<HTMLElement>('.theme-abc[data-scheme="system"]')) chip.dataset["resolved"] = scheme;
   for (const t of pickerThemes.filter(t => t.scheme === "system")) {
     const label = dom.themePickerList.querySelector<HTMLElement>(`.theme-swatch-chip[data-theme="${CSS.escape(t.name)}"]`);
     if (label) { label.title = shownThemeName(t, t.name); label.setAttribute("aria-label", shownThemeName(t, t.name)); }
