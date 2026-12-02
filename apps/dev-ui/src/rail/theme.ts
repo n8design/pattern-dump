@@ -41,33 +41,13 @@ export function buildSwatchStrip(tokens: Record<string, string | null> | undefin
 }
 
 /**
- * The scheme the PREVIEW resolves to, read from the preview frame's own window: today the viewer's system setting
- * (a pinned color-scheme on the frame element doesn't change what the document inside sees), later the preview's own
- * switcher. Never the frame's scheme set by the rail's Colours choice: the two are decoupled (Stefan, 1.0).
- */
-export function previewScheme(): "light" | "dark" {
-  let win: Window | null;
-  try { win = dom.iframe.contentWindow; } catch { win = null; }
-  return (win ?? window).matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-/** How a theme is named in the picker: a System theme says what it resolves to now, "system (light)". */
-export function shownThemeName(t: ThemeSummary | undefined, name: string): string {
-  return t?.scheme === "system" ? `${name} (${previewScheme()})` : name;
-}
-
-/**
- * A theme's chip, in the list and in the closed row alike (Stefan, 1.0). A theme with swatch colours of its own shows
- * them. A theme without them that declares a scheme (ThemeSummary.scheme) shows "ABC", decorative only, in its
- * pair: dark text on the light ground for Light, light text on the dark grey ground for Dark. A System theme's chip is
- * fixed: the light pair with a small corner of the dark ground, the text on one ground only; its NAME says what it
- * resolves to now (shownThemeName). The pairs are the frame's own tokens pinned per chip (_rail.scss), so a chip looks
- * the same whatever Colours is set to.
+ * A theme's chip, in the list and in the closed row alike (Stefan, 1.0). Swatches win: a theme with swatch colours of
+ * its own shows them, whatever color-scheme it declares, and a slot it doesn't define stays hatched. A theme without
+ * swatches shows what its color-scheme declares (ThemeSummary.scheme): Light or Dark its one pair, the frame's ink on
+ * its surface with a decorative "ABC"; `light dark` both grounds side by side, no text. The pairs are the frame's own
+ * tokens pinned per chip (_rail.scss), so a chip looks the same whatever the rail's Colours choice is.
  */
 export function buildThemeChip(t: ThemeSummary | undefined, slots: string[]): HTMLElement {
-  // Swatches win (Stefan, 1.0): a theme with any swatch colour of its own shows them, whatever color-scheme it declares
-  // (a dark brand theme is a brand theme). A theme without swatches and with a declared scheme shows "ABC"; with
-  // neither, its strip keeps the hatching of slots it doesn't define.
   const hasSwatches = Object.values(t?.tokens ?? {}).some(v => v !== null && v !== undefined);
   if (hasSwatches || !t?.scheme) return buildSwatchStrip(t?.tokens, slots);
   const chip = document.createElement("span");
@@ -75,9 +55,13 @@ export function buildThemeChip(t: ThemeSummary | undefined, slots: string[]): HT
   chip.setAttribute("aria-hidden", "true");
   chip.dataset["scheme"] = t.scheme;
   if (t.scheme === "system") {
-    const corner = document.createElement("span");
-    corner.className = "theme-abc-corner";
-    chip.appendChild(corner);
+    for (const half of ["light", "dark"]) {
+      const ground = document.createElement("span");
+      ground.className = "theme-abc-half";
+      ground.dataset["scheme"] = half;
+      chip.appendChild(ground);
+    }
+    return chip;
   }
   const text = document.createElement("span");
   text.className = "theme-abc-text";
@@ -134,9 +118,8 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
   dom.themePickerSwatch.innerHTML = "";
   dom.themePickerSwatch.appendChild(buildThemeChip(activeTheme, slotsOf(activeTheme)));
   // Still reachable — and then genuinely true — when the project configures no themes at all.
-  dom.themePickerCurrentName.textContent = currentTheme ? shownThemeName(activeTheme, currentTheme) : "(no theme)";
-  dom.themePickerReadout.textContent = currentTheme ? shownThemeName(activeTheme, currentTheme) : "";
-  pickerThemes = fetchedThemes;
+  dom.themePickerCurrentName.textContent = currentTheme || "(no theme)";
+  dom.themePickerReadout.textContent = currentTheme || "";
 
   dom.themePickerList.innerHTML = "";
   for (const t of fetchedThemes) {
@@ -154,27 +137,27 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
     const label = document.createElement("label");
     label.htmlFor = radio.id;
     label.className = "theme-swatch-chip";
-    label.title = shownThemeName(t, t.name);
-    label.setAttribute("aria-label", shownThemeName(t, t.name));
+    label.title = t.name;
+    label.setAttribute("aria-label", t.name);
     label.dataset["theme"] = t.name;
     label.appendChild(buildThemeChip(t, slotsOf(t)));
 
     radio.addEventListener("change", () => {
       store.setLocal({ theme: t.name });
       applyTheme(t.name);
-      dom.themePickerCurrentName.textContent = shownThemeName(t, t.name);
-      dom.themePickerReadout.textContent = shownThemeName(t, t.name);
+      dom.themePickerCurrentName.textContent = t.name;
+      dom.themePickerReadout.textContent = t.name;
       dom.themePickerSwatch.innerHTML = "";
       dom.themePickerSwatch.appendChild(buildThemeChip(t, slotsOf(t)));
       onThemeApplied();
     });
 
-    label.addEventListener("mouseover", () => { dom.themePickerReadout.textContent = shownThemeName(t, t.name); });
-    label.addEventListener("focus", () => { dom.themePickerReadout.textContent = shownThemeName(t, t.name); });
+    label.addEventListener("mouseover", () => { dom.themePickerReadout.textContent = t.name; });
+    label.addEventListener("focus", () => { dom.themePickerReadout.textContent = t.name; });
     // activeThemeName(), not store.local.theme: on a fresh load the stored value is "" and the
     // readout would blank out on mouseleave even though a theme is plainly in effect.
-    label.addEventListener("mouseleave", () => { dom.themePickerReadout.textContent = shownActiveName(); });
-    label.addEventListener("blur", () => { dom.themePickerReadout.textContent = shownActiveName(); });
+    label.addEventListener("mouseleave", () => { dom.themePickerReadout.textContent = activeThemeName(); });
+    label.addEventListener("blur", () => { dom.themePickerReadout.textContent = activeThemeName(); });
 
     li.appendChild(radio);
     li.appendChild(label);
@@ -182,35 +165,6 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
   }
 }
 
-
-/** The themes the picker was last built from: a System theme's name and chip are redrawn from them. */
-let pickerThemes: ThemeSummary[] = [];
-
-function shownActiveName(): string {
-  const name = activeThemeName();
-  return shownThemeName(pickerThemes.find(t => t.name === name), name);
-}
-
-/** A System theme's name says what the preview resolves to now (its chip is fixed): redrawn when the system setting
- *  changes, and when a preview document loads or takes a theme (its window may be a new one). */
-export function refreshSystemThemes(): void {
-  for (const t of pickerThemes.filter(t => t.scheme === "system")) {
-    const label = dom.themePickerList.querySelector<HTMLElement>(`.theme-swatch-chip[data-theme="${CSS.escape(t.name)}"]`);
-    if (label) { label.title = shownThemeName(t, t.name); label.setAttribute("aria-label", shownThemeName(t, t.name)); }
-  }
-  const name = activeThemeName();
-  if (name) {
-    dom.themePickerCurrentName.textContent = shownActiveName();
-    dom.themePickerReadout.textContent = shownActiveName();
-  }
-}
-
-/** Keep System themes current: the system's setting, and every preview load or theme switch. */
-export function followPreviewScheme(): void {
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refreshSystemThemes);
-  dom.iframe.addEventListener("load", refreshSystemThemes);
-  dom.iframe.addEventListener(THEME_APPLIED, refreshSystemThemes);
-}
 
 export function applyTheme(theme: string): void {
   applyThemeToIframe(dom.iframe, theme);

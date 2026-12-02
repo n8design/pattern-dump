@@ -39,8 +39,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Added
 
-- **A theme without swatch colours shows "ABC" in the scheme it declares with `color-scheme`.** A theme with swatches
-  keeps them; a System theme names what the preview shows, as in "system (dark)". See [Themes and the workbench](docs/guide/themes.md#themes-and-the-workbench).
+- **A theme without swatch colours shows the scheme it declares with `color-scheme`.** Light or dark shows "ABC" in
+  that pair, `light dark` both grounds side by side; a theme with swatches keeps them. See [Themes and the workbench](docs/guide/themes.md#themes-and-the-workbench).
 - **The workbench has a Colours choice at the foot of the Nav Rail: Auto, Light or Dark.** Auto, the default,
   follows the system and names it, as in "Auto (dark)"; Light and Dark keep the workbench in one scheme. See
   [Themes and the workbench](docs/guide/themes.md#themes-and-the-workbench).

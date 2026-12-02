@@ -178,7 +178,7 @@ test.describe("Nav Rail — theme picker", () => {
     // The "ABC" is decoration; the theme's name is the accessible label.
     await expect(chip("light").locator(".theme-abc")).toHaveAttribute("aria-hidden", "true");
     await expect(chip("light")).toHaveAttribute("aria-label", "light");
-    await expect(chip("system")).toHaveAttribute("aria-label", "system (light)");
+    await expect(chip("system")).toHaveAttribute("aria-label", "system");
     // Text contrast 4.5:1 or more on both pairs (the frame's ink on its surface, pinned per chip).
     for (const name of ["light", "night"]) {
       const ratio = await chip(name).locator(".theme-abc").evaluate(el => {
@@ -193,26 +193,19 @@ test.describe("Nav Rail — theme picker", () => {
     }
   });
 
-  // The picker is decoupled from the rail's Colours choice: a System theme's NAME says what the preview resolves to,
-  // whatever Colours is set to (its chip is fixed, below).
+  // Stefan, 1.0: no System indication. A theme declaring `light dark` without swatches shows both grounds, split, no
+  // text; its name is its own, whatever the system says or Colours is set to.
   for (const [system, colours] of [["light", "dark"], ["dark", "light"]] as const) {
-    test(`Colours ${colours} with the system ${system}: the System theme reads "system (${system})"`, async ({ page }) => {
+    test(`system ${system}, Colours ${colours}: the light dark theme shows both grounds, no text, under its own name`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: system });
       await gotoComponent(page, "atoms/button");
       await page.click(`.rail-scheme-option[for="pd-scheme-${colours}"]`);
       await openPicker(page);
-      await expect(page.locator('.theme-swatch-chip[data-theme="system"]')).toHaveAttribute("aria-label", `system (${system})`);
-    });
-  }
-
-  // Stefan, 1.0: the System chip is fixed, not resolving: the light pair with a small dark corner (about a quarter of
-  // the chip), "ABC" clear of it, under either system setting and any Colours choice.
-  test("the System chip is fixed: the light pair with a dark corner, the text clear of it", async ({ page }) => {
-    for (const system of ["light", "dark"] as const) {
-      await page.emulateMedia({ colorScheme: system });
-      await gotoComponent(page, "atoms/button");
-      await openPicker(page);
-      const m = await page.locator('.theme-swatch-chip[data-theme="system"] .theme-abc').evaluate(el => {
+      const label = page.locator('.theme-swatch-chip[data-theme="system"]');
+      await expect(label).toHaveAttribute("aria-label", "system");
+      const abc = label.locator(".theme-abc");
+      await expect(abc).toHaveText("");
+      const m = await abc.evaluate(el => {
         const surface = (scheme: string) => {
           const probe = document.createElement("div");
           probe.style.cssText = `color-scheme:${scheme};background:var(--pd-surface)`;
@@ -221,22 +214,12 @@ test.describe("Nav Rail — theme picker", () => {
           probe.remove();
           return c;
         };
-        const chip = el.getBoundingClientRect();
-        const range = document.createRange();
-        range.selectNodeContents(el.querySelector(".theme-abc-text")!);
-        const text = range.getBoundingClientRect();
-        return {
-          ground: getComputedStyle(el).backgroundColor, light: surface("light"),
-          corner: getComputedStyle(el.querySelector(".theme-abc-corner")!).backgroundColor, dark: surface("dark"),
-          // The text box's bottom-right corner, in the chip's own 0..1 coordinates: the diagonal runs (1, 0.3)-(0.3, 1).
-          reach: (text.right - chip.left) / chip.width + (text.bottom - chip.top) / chip.height,
-        };
+        return { halves: [...el.querySelectorAll(".theme-abc-half")].map(h => getComputedStyle(h).backgroundColor),
+          light: surface("light"), dark: surface("dark") };
       });
-      expect(m.ground, system).toBe(m.light);
-      expect(m.corner, system).toBe(m.dark);
-      expect(m.reach, system).toBeLessThan(1.3);
-    }
-  });
+      expect(m.halves).toEqual([m.light, m.dark]);
+    });
+  }
 
   test("at 100% text the six chips fit one row, and swatch and ABC chips are the same height", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
@@ -251,15 +234,13 @@ test.describe("Nav Rail — theme picker", () => {
     }
   });
 
-  test("the closed row shows the chosen theme's chip and name, upright; the System name follows the system live", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "light" });
+  test("the closed row shows the chosen theme's chip and its own name, upright", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
     await gotoComponent(page, "atoms/button");
     await openPicker(page);
     await page.click('.theme-swatch-chip[data-theme="system"]');
     await expect(page.locator(".theme-picker-swatch .theme-abc")).toHaveAttribute("data-scheme", "system");
-    await expect(page.locator(".theme-picker-current-name")).toHaveText("system (light)");
-    await page.emulateMedia({ colorScheme: "dark" });
-    await expect(page.locator(".theme-picker-current-name")).toHaveText("system (dark)");
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("system");
     for (const sel of [".theme-picker-current-name", ".theme-picker-readout"]) {
       await expect(page.locator(sel)).toHaveCSS("font-style", "normal");
     }
