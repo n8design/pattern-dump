@@ -255,8 +255,10 @@ describe("the starter project with a website (--with-site, no examples)", () => 
       expect(search.status).toBe(200);
       expect(search.body).toContain(`<body data-pd-regions="">`);
       expect(search.body).not.toContain(`class="doc-sidebar"`);
-      expect(search.body).toMatch(/<search class="search" data-search>\s*<form class="search-form" method="get">\s*<label class="search-label" for="search-input">Search this site<\/label>/);
+      expect(search.body).toMatch(/<search class="search" data-search data-search-per-page="20">\s*<form class="search-form" method="get">\s*<label class="search-label" for="search-input">Search this site<\/label>/);
       expect(search.body).toMatch(/<script type="module" src="\/_pd\/scripts\/site-search\.js[^"]*"><\/script>/);
+      // Twenty results at a time; Show more, hidden until there are more (site-search.ts).
+      expect(search.body).toContain(`<button class="search-more" type="button" data-search-more hidden>Show more</button>`);
       expect(home.body).toContain(`<a href="/search/">Search</a>`);
       const notes = await onHost(server.port, "live.localhost", "/tags/notes/");
       expect(notes.status).toBe(200);

@@ -1,9 +1,10 @@
 // Search in the built site (search.ts, the starter's components/search): a copy of the bench, with the starter's search
 // component on a search page and a draft, built with Pagefind and --browser, then searched in Chromium from its files.
 // A word on one page finds that page; the section filter narrows the results; a word a listing shows in a teaser finds
-// the page, not the listing; a draft's words find nothing; under a path, results link under it. Pagefind and
-// Playwright here are the repository's, as a project's own would be.
-import { test, expect, chromium, type BrowserContext } from "@playwright/test";
+// the page, not the listing; a draft's words find nothing; under a path, results link under it. Past 20 results, Show
+// more appends the next 20, moves focus to the first of them and keeps the count in the address, so Back returns to the
+// same list. Pagefind and Playwright here are the repository's, as a project's own would be.
+import { test, expect, chromium, type BrowserContext, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
@@ -86,6 +87,8 @@ test.describe("search on the built bench", () => {
     const { page, status, titles } = await results(context)("q=photograph");
     expect(titles).toEqual(["A harbour of cable cars"]);
     expect(status).toBe(`1 result for "photograph".`);
+    // All shown: no Show more.
+    await expect(page.getByRole("button", { name: "Show more" })).toBeHidden();
     const result = page.locator(".search-result").first();
     await expect(result.locator(".search-result-section")).toHaveText("Articles");
     await expect(result.locator("mark")).toHaveText("photograph");
@@ -158,4 +161,66 @@ test("without Pagefind the component says search works on the built site", async
   await page.goto("http://site.localhost/search/?q=photograph");
   await expect(page.getByRole("status")).toHaveText("Search works on the built site: this one has no search index.");
   await context.close();
+});
+
+test.describe("past 20 results: Show more", () => {
+  let site = "";
+  test.beforeAll(async () => {
+    const root = await benchWithSearch("bench-many");
+    // 45 notes with one word in common, in a folder of their own.
+    await save(join(root, "pages", "notes", "index.md"), "---\ntitle: Notes\norder: 8\n---\n\nShort notes.\n");
+    for (let i = 1; i <= 45; i++) {
+      const n = String(i).padStart(2, "0");
+      await save(join(root, "pages", "notes", `n${n}.md`), `---\ntitle: Note ${n}\n---\n\nA lantern, note ${n}.\n`);
+    }
+    await buildStaticSite(config(), root, { outDir: join(root, ".out", "workbench"), pdVersion: "0.0.0-test", loadPagefind });
+    site = join(root, ".out", "site");
+  });
+
+  const titles = (page: Page) => page.locator(".search-result-title a");
+
+  test("shows 20, then 20 more on each Show more, the status saying which, focus on the first new one", async ({ browser }) => {
+    const context = await browser.newContext();
+    await served(context, site);
+    const page = await context.newPage();
+    await page.goto("http://site.localhost/search/?q=lantern");
+    const status = page.getByRole("status");
+    const more = page.getByRole("button", { name: "Show more" });
+    await expect(status).toHaveText(`1–20 of 45 results for "lantern".`);
+    await expect(titles(page)).toHaveCount(20);
+    await more.click();
+    await expect(status).toHaveText(`1–40 of 45 results for "lantern".`);
+    await expect(titles(page)).toHaveCount(40);
+    await expect(titles(page).nth(20)).toBeFocused();
+    expect(new URL(page.url()).searchParams.get("page")).toBe("2");
+    await more.click();
+    await expect(status).toHaveText(`45 results for "lantern".`);
+    await expect(titles(page)).toHaveCount(45);
+    await expect(titles(page).nth(40)).toBeFocused();
+    await expect(more).toBeHidden();
+    expect(new URL(page.url()).searchParams.get("page")).toBe("3");
+    await context.close();
+  });
+
+  test("Back from a result returns to the same list; a new search starts from 20 again", async ({ browser }) => {
+    const context = await browser.newContext();
+    await served(context, site);
+    const page = await context.newPage();
+    await page.goto("http://site.localhost/search/?q=lantern");
+    await expect(titles(page)).toHaveCount(20);
+    await page.getByRole("button", { name: "Show more" }).click();
+    await expect(titles(page)).toHaveCount(40);
+    const picked = await titles(page).nth(30).getAttribute("href");
+    await titles(page).nth(30).click();
+    await page.waitForURL(`http://site.localhost${picked}`);
+    await page.goBack();
+    await expect(page.getByRole("status")).toHaveText(`1–40 of 45 results for "lantern".`);
+    await expect(titles(page)).toHaveCount(40);
+    // Another search: its first 20, and no page in the address.
+    await page.getByLabel("Search this site").fill("note");
+    await expect(page.getByRole("status")).toHaveText(/^1–20 of \d+ results for "note"\.$/);
+    await expect(titles(page)).toHaveCount(20);
+    expect(new URL(page.url()).searchParams.get("page")).toBeNull();
+    await context.close();
+  });
 });

@@ -1,3 +1,4 @@
 {
-  "label": "Search this site"
+  "label": "Search this site",
+  "perPage": 20
 }

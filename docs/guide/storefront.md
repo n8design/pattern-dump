@@ -1306,7 +1306,10 @@ npm install --save-dev pagefind
 The starter (`pd init --with-site`) has a search page with a plain, accessible component, `components/search`: a
 `<search>` landmark with a labelled field and a button, a status line screen readers announce (such as
 `2 results for "grid".`), and the results as a list of links with their section and the passage that matched. It searches as you
-type, keeps the words in the address (`?q=`), and adds a section list once the index is loaded. Without JavaScript
+type, keeps the words in the address (`?q=`), and adds a section list once the index is loaded. It shows 20 results
+at a time (the component's `perPage`, such as `<pd-components-search per-page="10">`): "Show more" adds the next ones,
+the status line says which are shown (`1–20 of 45 results for "grid".`), focus moves to the first new result, and
+the address keeps how many are shown (`&page=2`), so Back from a result returns to the same list. Without JavaScript
 the form still submits and the page says that search needs JavaScript.
 
 ## Component pages
