@@ -1016,10 +1016,11 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const article = isNotFound ? undefined : articleOf(route, model, checked.build.date, checked.build.updated);
   // site.organization for the JSON-LD (json-ld.ts), its address (default the site's) and logo absolute; only with the
   // site's address. Its logo is checked where it is written, on the home page, as the site's image is on every page.
+  // The logo is checked with the site's address or without, as the site's image is.
   let organization: { name: string; url: string; logo?: string; profiles?: string[] } | undefined;
-  if (a.organization && a.siteUrl !== undefined && !isNotFound) {
+  if (a.organization && !isNotFound) {
     const o = a.organization;
-    organization = { name: o.name, url: o.url ?? a.siteUrl, ...(o.profiles?.length ? { profiles: o.profiles } : {}) };
+    let logoPath: string | undefined;
     if (o.logo !== undefined && route === "/") {
       const logo = await a.image(o.logo);
       if (!logo.ok) {
@@ -1027,7 +1028,11 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
         siteWide = [...siteWide, p];
         return fail([p]);
       }
-      organization.logo = new URL(logo.image.path.replace(/^\//, ""), a.siteUrl).href;
+      logoPath = logo.image.path;
+    }
+    if (a.siteUrl !== undefined) {
+      organization = { name: o.name, url: o.url ?? a.siteUrl, ...(o.profiles?.length ? { profiles: o.profiles } : {}),
+        ...(logoPath !== undefined ? { logo: new URL(logoPath.replace(/^\//, ""), a.siteUrl).href } : {}) };
     }
   }
   // The social image (social-images.ts): for a page with no image of its own, rendered from the component, in place

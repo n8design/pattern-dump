@@ -29,6 +29,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   [The page's markup](docs/guide/storefront.md#the-pages-markup).
 - **A layout that declares `sitemap`, `seo` or `author` must rename it.** They are now keys a page sets for the
   build, and no layout or listing card may declare them. A layout shows the author through `page.author`.
+- **A page's `author:` names a key of `site.authors` now, never a name.** `author: Julie Turner` fails until the
+  config declares `julie: { name: "Julie Turner" }` and the page says `author: julie`.
 - **The starter's tag and category partials use classes of their own.** `term-title` and `term-description` replace
   `page-title` and `page-description` there; only new projects get them.
 

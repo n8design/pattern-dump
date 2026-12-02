@@ -1980,7 +1980,8 @@ site: {
 
 - **`site.organization`** is an `Organization` on the home page: its `name`, its `url` (the site's address unless
   it gives one), its `logo` (a raster image in the assets, as `site.image` is; one that isn't there stops the home
-  page) and its `profiles` as `sameAs`. Every article names it as its `publisher`, by its `@id`.
+  page, with `site.url` or without) and its `profiles` as `sameAs`. Every article names it as its `publisher`: its
+  `@id`, name and address.
 - **`site.authors`** lists the people a page can name, by key, as categories are: `author: julie` on a page. An
   article's JSON-LD gets its author as a `Person`, with their `url` when the config gives one. A layout shows the
   author through `page.author`. An author that isn't declared is a problem, with a "did you mean".

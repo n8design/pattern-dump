@@ -75,7 +75,9 @@ export function jsonLdScript(p: JsonLdPage): string {
       ...(p.article.tags.length ? { keywords: p.article.tags } : {}),
       ...(p.article.sections.length ? { articleSection: p.article.sections.length === 1 ? p.article.sections[0] : p.article.sections } : {}),
       ...(p.author ? { author: { "@type": "Person", name: p.author.name, ...(p.author.url !== null ? { url: p.author.url } : {}) } } : {}),
-      ...(p.organization ? { publisher: { "@id": organizationId(p.siteUrl) } } : {}),
+      // By @id, with its name and address too: a reader of this page alone (a search engine does not follow the @id to
+      // the home page) still sees who published it.
+      ...(p.organization ? { publisher: { "@type": "Organization", "@id": organizationId(p.siteUrl), name: p.organization.name, url: p.organization.url } } : {}),
     });
   }
   const json = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");

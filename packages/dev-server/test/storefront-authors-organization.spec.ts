@@ -78,13 +78,25 @@ describe("site.organization", () => {
     const post = await assemble("/posts/three/", site(), { organization: ORG });
     expect(post.problems).toEqual([]);
     expect(post.node("Organization")).toBeUndefined();
-    expect(post.node("Article")?.["publisher"]).toEqual({ "@id": "https://example.test/#organization" });
+    // By @id, with its name and address, so the page alone says who published it.
+    expect(post.node("Article")?.["publisher"]).toEqual({ "@type": "Organization", "@id": "https://example.test/#organization", name: "Sympraxis", url: URL_ });
     expect((await assemble("/posts/three/", site())).node("Article")?.["publisher"]).toBeUndefined();
   });
 
-  it("a logo that isn't an image in the assets stops the home page, named", async () => {
-    const home = await assemble("/", site(), { organization: { name: "X", logo: "/assets/missing.png" } });
-    expect(home.problems).toEqual([`site.organization.logo: there is no file "/assets/missing.png" in the assets`]);
+  it("a logo that isn't an image in the assets stops the home page, named, with the site's address or without", async () => {
+    for (const siteUrl of [undefined, null]) {
+      const home = await assemble("/", site(), { organization: { name: "X", logo: "/assets/missing.png" }, ...(siteUrl === null ? { siteUrl } : {}) });
+      expect(home.status).toBe(500);
+      expect(home.problems).toEqual([`site.organization.logo: there is no file "/assets/missing.png" in the assets`]);
+    }
+    // Only on the home page, where the logo is written.
+    expect((await assemble("/posts/three/", site(), { organization: { name: "X", logo: "/assets/missing.png" } })).problems).toEqual([]);
+  });
+
+  it("under a path: the @id, the address and the logo are the site's, path included", async () => {
+    const home = await assemble("/", site(), { organization: ORG, siteUrl: "https://example.github.io/project/" });
+    expect(home.node("Organization")).toMatchObject({ "@id": "https://example.github.io/project/#organization",
+      url: "https://example.github.io/project/", logo: "https://example.github.io/project/assets/logo.png" });
   });
 
   it("is left out without the site's address, as all JSON-LD is", async () => {
@@ -116,9 +128,11 @@ describe("site.authors and author:", () => {
     expect(list.problems).toEqual([`posts/one.md:4: author names one author, by their key in site.authors, not a list`]);
   });
 
-  it("takes an author from a folder's childDefaults", async () => {
+  it("takes an author from a folder's childDefaults; one that isn't declared names the index.md and its line", async () => {
     const p = await assemble("/posts/three/", site({ "posts/index.md": md(["title: Posts", "childDefaults:", "  author: derek"]) }));
     expect(p.problems).toEqual([]);
     expect(p.node("Article")?.["author"]).toEqual({ "@type": "Person", name: "Derek Cash-Peterson" });
+    const typo = await assemble("/posts/three/", site({ "posts/index.md": md(["title: Posts", "childDefaults:", "  author: drek"]) }));
+    expect(typo.problems).toContain(`posts/three.md (from the childDefaults of posts/index.md, line 4): author "drek" is not an author: did you mean "derek"?`);
   });
 });
