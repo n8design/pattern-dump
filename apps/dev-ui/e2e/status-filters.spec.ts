@@ -66,4 +66,22 @@ test.describe("Nav Rail · status filters", () => {
     await expect(page.locator(".show-removed-check")).toBeChecked();
     await expect(page.locator(node("atoms/chip"))).toBeVisible();
   });
+
+  // Stefan's 1.0 styling decision: the four filters sit under a "Filter" label, one per line, all "Show …", and the
+  // search field follows them; keyboard order is the source order.
+  test("the filters are a group named Filter, one per line, before the search field", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    const group = page.getByRole("group", { name: "Filter" });
+    await expect(group.getByRole("checkbox")).toHaveCount(4);
+    for (const name of ["Show private", "Show deprecated", "Show removed", "Show packages"]) {
+      await expect(group.getByRole("checkbox", { name })).toBeVisible();
+    }
+    const tops = await group.locator("label").evaluateAll(ls => ls.map(l => l.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(4);
+    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+
+    await page.locator(".show-packages-check").focus();
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".sidebar-search input")).toBeFocused();
+  });
 });

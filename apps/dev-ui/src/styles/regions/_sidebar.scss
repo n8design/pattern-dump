@@ -17,17 +17,49 @@
 .sidebar:has([data-resize="sidebar-w"]:hover)  { border-right-color: var(--pd-border-active); }
 .sidebar:has([data-resize="sidebar-w"]:active) { border-right-color: var(--pd-border-active); }
 
-.sidebar-search {
-  padding: 0.25rem;
-
-  input {
-    width: 100%;
-  }
+// ---- Filters, then search ----
+// The "Filter" legend reads like the Accessibility summary above it (_rail.scss .a11y-picker-summary):
+// 0.85rem, 0.2rem 0.5rem, normal weight, frame ink. One checkbox per line, on the same 0.5rem edge.
+.sidebar-filters {
+  margin: 0;
+  padding: 0 0 0.25rem;
+  border: 0;
+  min-inline-size: 0; // a fieldset's min-content default would keep the rail from narrowing
 }
 
-.sidebar-controls {
-  padding: 0.125rem 0.25rem;
+.sidebar-filters-label {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.sidebar-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.5rem;
   font-size: 0.8em;
+
+  &[hidden] { display: none; }
+
+  input { margin: 0; }
+}
+
+// The search field is drawn like the variant <select> (_stage.scss .variant-select): the control edge
+// (--pd-border-control), square (--pd-region-radius), caption size, 0.1rem 0.4rem padding, the UA focus ring.
+.sidebar-search {
+  padding: 0.25rem 0.5rem;
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    appearance: none;
+    font: inherit;
+    font-size: 0.8em;
+    color: inherit;
+    border: thin solid var(--pd-border-control);
+    border-radius: var(--pd-region-radius);
+    padding: 0.1rem 0.4rem;
+  }
 }
 
 // ---- Tree ----
@@ -249,7 +281,7 @@ details[open] .disclosure-caret {
   display: list-item;
 }
 
-// "Hide packages" — pattern-package components leave the rail (and folder galleries, see
+// "Show packages" off — pattern-package components leave the rail (and folder galleries, see
 // _stage.scss); `.hide-packages` sits on `.main`, the ancestor of both.
 .hide-packages .tree-node[data-package] {
   display: none;

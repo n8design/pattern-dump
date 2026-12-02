@@ -119,16 +119,16 @@ export function filterTree(query: string): void {
 }
 
 /**
- * "Hide packages": components from pattern packages leave the Nav Rail and folder galleries but stay
+ * "Show packages" (off hides them): components from pattern packages leave the Nav Rail and folder galleries but stay
  * fully usable — composed into project components, listed under Relationships, reachable by URL.
  * The flag is a class on `.main`, which contains both the rail and the gallery; the markup carries
  * `data-package` (see isEffectivelyPackage). The control only appears when the tree has any.
  */
 export function applyPackageFilter(hide: boolean): void {
-  dom.hidePackagesCheck.checked = hide;
+  dom.showPackagesCheck.checked = !hide;
   dom.mainEl.classList.toggle("hide-packages", hide);
 }
 
 export function syncPackageControl(tree: ComponentTree): void {
-  dom.hidePackagesLabel.hidden = !hasPackageComponents(tree.roots);
+  dom.showPackagesLabel.hidden = !hasPackageComponents(tree.roots);
 }

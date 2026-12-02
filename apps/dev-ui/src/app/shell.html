@@ -95,14 +95,15 @@
                 aria-label="Full-page preview"><!--pd-icon:vp-fullpage--></button>
         <span class="vp-mode-label" aria-hidden="true"></span>
       </div>
+      <fieldset class="sidebar-filters">
+        <legend class="sidebar-filters-label">Filter</legend>
+        <label class="sidebar-filter"><input type="checkbox" class="show-internals-check"> Show private</label>
+        <label class="sidebar-filter"><input type="checkbox" class="show-deprecated-check" checked> Show deprecated</label>
+        <label class="sidebar-filter"><input type="checkbox" class="show-removed-check"> Show removed</label>
+        <label class="sidebar-filter show-packages-label" hidden><input type="checkbox" class="show-packages-check" checked> Show packages</label>
+      </fieldset>
       <div class="sidebar-search">
         <input type="search" placeholder="Search components…" aria-label="Search components">
-      </div>
-      <div class="sidebar-controls">
-        <label class="internals-label"><input type="checkbox" class="show-internals-check"> Show private</label>
-        <label class="internals-label"><input type="checkbox" class="show-deprecated-check" checked> Show deprecated</label>
-        <label class="internals-label"><input type="checkbox" class="show-removed-check"> Show removed</label>
-        <label class="internals-label hide-packages-label" hidden><input type="checkbox" class="hide-packages-check"> Hide packages</label>
       </div>
       <ul class="sidebar-tree" role="list"></ul>
       <div class="rail-status" role="status" aria-label="Server connection status"

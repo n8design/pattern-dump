@@ -255,7 +255,7 @@ figure.preview {
   gap: 1.5rem;
 }
 
-// "Hide packages" (see _sidebar.scss): pattern-package items leave folder galleries too.
+// "Show packages" off (see _sidebar.scss): pattern-package items leave folder galleries too.
 .hide-packages .gallery-item[data-package] {
   display: none;
 }

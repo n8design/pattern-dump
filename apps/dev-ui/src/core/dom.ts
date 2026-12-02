@@ -43,8 +43,8 @@ export interface Dom {
   showInternalsCheck: HTMLInputElement;
   showDeprecatedCheck: HTMLInputElement;
   showRemovedCheck: HTMLInputElement;
-  hidePackagesCheck: HTMLInputElement;
-  hidePackagesLabel: HTMLElement;
+  showPackagesCheck: HTMLInputElement;
+  showPackagesLabel: HTMLElement;
   variantSelect: HTMLSelectElement;
   themePickerList: HTMLElement;
   themePickerCurrentName: HTMLElement;
@@ -117,8 +117,8 @@ export function initDom(app: HTMLElement): void {
   dom.showInternalsCheck = app.querySelector(".show-internals-check") as HTMLInputElement;
   dom.showDeprecatedCheck = app.querySelector(".show-deprecated-check") as HTMLInputElement;
   dom.showRemovedCheck = app.querySelector(".show-removed-check") as HTMLInputElement;
-  dom.hidePackagesCheck  = app.querySelector(".hide-packages-check") as HTMLInputElement;
-  dom.hidePackagesLabel  = app.querySelector(".hide-packages-label") as HTMLElement;
+  dom.showPackagesCheck  = app.querySelector(".show-packages-check") as HTMLInputElement;
+  dom.showPackagesLabel  = app.querySelector(".show-packages-label") as HTMLElement;
   dom.variantSelect          = app.querySelector(".variant-select") as HTMLSelectElement;
   dom.themePickerList        = app.querySelector(".theme-picker-list") as HTMLElement;
   dom.themePickerCurrentName = app.querySelector(".theme-picker-current-name") as HTMLElement;

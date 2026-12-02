@@ -27,7 +27,7 @@ Everything the live workbench (`pd dev`) shows, frozen at build time:
 
 | Area | In the static build |
 |---|---|
-| Nav Rail | Full tree, search, **Show private**, **Hide packages**, theme and accessibility pickers |
+| Nav Rail | Full tree, search, the filters (**Show private**, **Show packages**), theme and accessibility pickers |
 | Stage | Every component and every variant, viewport sizes, the variants gallery, folder galleries |
 | Themes | Previews are built with the **default theme**; every other theme still switches in the browser |
 | Inspector | Docs, Relationships, **Audit** (labelled "Snapshot from …"; can be [left out](#leaving-the-audit-out)) |
@@ -217,7 +217,7 @@ same way `pd dev` does. Fix the template and rebuild.
 
 A project that uses [pattern packages](pattern-packages.md) (for example hTWOo
 next to your own patterns) builds exactly the same way. The packages' components, styles, themes and
-assets are all included, and **Hide packages** works in the static site.
+assets are all included, and **Show packages** works in the static site.
 
 ---
 

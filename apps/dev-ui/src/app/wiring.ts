@@ -102,8 +102,9 @@ export function mount(): void {
     dom.sidebarTree.classList.toggle("show-removed", show);
   });
 
-  dom.hidePackagesCheck.addEventListener("change", () => {
-    const hide = dom.hidePackagesCheck.checked;
+  // "Show packages" is the inverse of the stored hidePackages flag: checked (the default) shows them.
+  dom.showPackagesCheck.addEventListener("change", () => {
+    const hide = !dom.showPackagesCheck.checked;
     store.setLocal({ navFilters: { ...store.local.navFilters, hidePackages: hide } });
     applyPackageFilter(hide);
   });

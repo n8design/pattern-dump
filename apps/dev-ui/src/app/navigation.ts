@@ -74,9 +74,9 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
     if (status === s && !box.checked) { box.checked = true; box.dispatchEvent(new Event("change")); }
   }
   // Likewise a package component opened while packages are hidden (a link, the URL, Relationships).
-  if (session.componentRegistry.get(detail.id)?.source && dom.hidePackagesCheck.checked) {
-    dom.hidePackagesCheck.checked = false;
-    dom.hidePackagesCheck.dispatchEvent(new Event("change"));
+  if (session.componentRegistry.get(detail.id)?.source && !dom.showPackagesCheck.checked) {
+    dom.showPackagesCheck.checked = true;
+    dom.showPackagesCheck.dispatchEvent(new Event("change"));
   }
 
   // Default variant: use the document carried in the payload (no extra request).
