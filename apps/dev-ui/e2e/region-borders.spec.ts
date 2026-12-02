@@ -317,13 +317,14 @@ test.describe("shell dividers", () => {
 
   // A control's edge is --pd-border-control (3:1 on the surface), not the decorative --pd-border-rest
   // (palette.md, "Which border token, where").
+  // An unchecked one: the checked type's edge is the selected mark, in the current colour (cvd-type-buttons.spec.ts).
   test("cvd-type-btn borders resolve to --pd-border-control", async ({ page }) => {
     await gotoShell(page);
     // Open the a11y-picker to make cvd buttons accessible.
     await page.locator(".a11y-picker > .a11y-picker-summary").click();
     const controlColor = await resolveToken(page, "--pd-border-control");
     const color = await page.evaluate(
-      () => getComputedStyle(document.querySelector("button.cvd-type-btn")!).borderTopColor,
+      () => getComputedStyle(document.querySelector('button.cvd-type-btn[aria-checked="false"]')!).borderTopColor,
     );
     expect(color).toBe(controlColor);
   });
@@ -425,24 +426,7 @@ test.describe("shell dividers", () => {
     expect(Number(sel!.fontWeight)).toBeGreaterThan(Number(rest!.fontWeight));
   });
 
-  test("checked cvd toggle is distinguished by opacity and font-weight", async ({ page }) => {
-    await gotoShell(page);
-    await page.locator(".a11y-picker > .a11y-picker-summary").click();
-    const states = await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll("button.cvd-type-btn"));
-      return btns.map(b => ({
-        checked: b.getAttribute("aria-checked") === "true",
-        opacity: parseFloat(getComputedStyle(b).opacity),
-        fontWeight: getComputedStyle(b).fontWeight,
-      }));
-    });
-    const checked = states.find(b => b.checked);
-    const rest    = states.find(b => !b.checked);
-    expect(checked).toBeDefined();
-    expect(rest).toBeDefined();
-    expect(checked!.opacity).toBeGreaterThan(rest!.opacity);
-    expect(Number(checked!.fontWeight)).toBeGreaterThan(Number(rest!.fontWeight));
-  });
+  // The checked CVD type: the workbench's selected mark, in cvd-type-buttons.spec.ts.
 
   // The colour carries the muting, not opacity: the rest are --pd-ink-muted, the selected one --pd-ink and bold.
   test("selected dock facet is distinguished by ink and font-weight", async ({ page }) => {
