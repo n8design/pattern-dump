@@ -97,11 +97,15 @@
     display: none;
   }
 
+  // The overlay's width is set, not left to its content: an absolutely placed box without one is as wide as its
+  // widest unbreakable line, and a Docs code line of 1100px pushed it past the window's left edge (a reflow failure
+  // at 760px and 200% text, 1.0). The panel's own width, never more than the window; its content scrolls inside.
   .main[data-panel-open] .panel {
     display: flex;
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
+    inline-size: min(var(--pd-panel-w), 100%);
     z-index: 10;
     background: var(--pd-surface);
     height: 100%;

@@ -96,4 +96,28 @@ test.describe("text size", () => {
       await context.close();
     }
   });
+
+  // A reflow failure fixed for 1.0: below the narrow breakpoint the open Inspector is an overlay, and without a width
+  // of its own it took the width of its widest unbreakable line (a Docs code line), 2306px at 760px and 200% text.
+  test("at 32px text, a 760px window: the opened Inspector stays inside the window, a long code line scrolls inside it", async ({}, testInfo) => {
+    const { context, page } = await openWithTextSize(testInfo.project.use.baseURL!, 32, 760);
+    try {
+      await gotoComponent(page, "atoms/md-specimen");
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
+      if (await page.locator(".panel-toggle-btn").getAttribute("aria-expanded") !== "true") await page.click(".panel-toggle-btn");
+      await page.click('.panel-tabs [data-tab="docs"]');
+      await expect(page.locator(".panel-content .shiki-container").first()).toBeVisible();
+      const m = await page.evaluate(() => {
+        const r = document.querySelector(".panel")!.getBoundingClientRect();
+        const widest = Math.max(...[...document.querySelectorAll(".panel-content code")].map(c => c.scrollWidth));
+        return { left: r.left, right: r.right, vw: document.documentElement.clientWidth, pageScroll: document.documentElement.scrollWidth, widest };
+      });
+      expect(m.widest).toBeGreaterThan(m.vw); // the content that used to set the width is still there
+      expect(m.left).toBeGreaterThanOrEqual(0);
+      expect(m.right).toBeLessThanOrEqual(m.vw + 0.5);
+      expect(m.pageScroll).toBeLessThanOrEqual(m.vw);
+    } finally {
+      await context.close();
+    }
+  });
 });

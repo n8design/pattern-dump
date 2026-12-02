@@ -147,6 +147,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- **The Inspector stays inside a narrow window, at any text size.** A long line in a code block made it wider than
+  the window, past its left edge; now the line scrolls inside the panel.
 - **The Nav Rail's search field and the variant select are 24 pixels tall, the minimum target size.** They were 20.
 - **The colour-vision types are plain buttons until one is chosen.** The types not chosen were dimmed to an edge
   of about 1.9:1. The chosen type loses its accent fill: like the chosen theme, it is marked by a thicker edge, not
