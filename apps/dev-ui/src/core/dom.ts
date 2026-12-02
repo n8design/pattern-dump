@@ -45,6 +45,7 @@ export interface Dom {
   showRemovedCheck: HTMLInputElement;
   showPackagesCheck: HTMLInputElement;
   showPackagesLabel: HTMLElement;
+  filterState: HTMLElement;
   variantSelect: HTMLSelectElement;
   themePickerList: HTMLElement;
   themePickerCurrentName: HTMLElement;
@@ -120,6 +121,7 @@ export function initDom(app: HTMLElement): void {
   dom.showRemovedCheck = app.querySelector(".show-removed-check") as HTMLInputElement;
   dom.showPackagesCheck  = app.querySelector(".show-packages-check") as HTMLInputElement;
   dom.showPackagesLabel  = app.querySelector(".show-packages-label") as HTMLElement;
+  dom.filterState        = app.querySelector(".filter-picker-state") as HTMLElement;
   dom.variantSelect          = app.querySelector(".variant-select") as HTMLSelectElement;
   dom.themePickerList        = app.querySelector(".theme-picker-list") as HTMLElement;
   dom.themePickerCurrentName = app.querySelector(".theme-picker-current-name") as HTMLElement;

@@ -4,7 +4,7 @@
 // else is the real server's. Read off the rendered rail.
 
 import { test, expect, type Page } from "@playwright/test";
-import { gotoComponent } from "./helpers.js";
+import { gotoComponent, openFilters } from "./helpers.js";
 
 const node = (path: string) => `.sidebar-tree .tree-node[data-path="${path}"]`;
 const STATUS: Record<string, string> = { "atoms/badge": "deprecated", "atoms/chip": "removed" };
@@ -37,6 +37,7 @@ test.describe("Nav Rail · status filters", () => {
 
   test("deprecated is shown and says so; removed is hidden until asked for", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
+    await openFilters(page);
     await expect(page.locator(".show-deprecated-check")).toBeChecked();
     await expect(page.locator(".show-removed-check")).not.toBeChecked();
     await expect(page.locator(node("atoms/badge"))).toBeVisible();
@@ -52,10 +53,12 @@ test.describe("Nav Rail · status filters", () => {
 
   test("the choice survives a reload", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
+    await openFilters(page);
     await page.uncheck(".show-deprecated-check");
     await page.check(".show-removed-check");
     await page.reload();
     await page.waitForSelector(node("atoms/button"));
+    await openFilters(page);
     await expect(page.locator(".show-deprecated-check")).not.toBeChecked();
     await expect(page.locator(node("atoms/badge"))).toBeHidden();
     await expect(page.locator(node("atoms/chip"))).toBeVisible();
@@ -67,10 +70,11 @@ test.describe("Nav Rail · status filters", () => {
     await expect(page.locator(node("atoms/chip"))).toBeVisible();
   });
 
-  // Stefan's 1.0 styling decision: the four filters sit under a "Filter" label, one per line, all "Show …", and the
-  // search field follows them; keyboard order is the source order.
+  // Stefan's 1.0 styling decisions: the four filters sit in a Filter disclosure (the Accessibility pattern), closed by
+  // default, one per line, all "Show …", and the search field follows them; keyboard order is the source order.
   test("the filters are a group named Filter, one per line, before the search field", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
+    await openFilters(page);
     const group = page.getByRole("group", { name: "Filter" });
     await expect(group.getByRole("checkbox")).toHaveCount(4);
     for (const name of ["Show private", "Show deprecated", "Show removed", "Show packages"]) {
@@ -92,10 +96,35 @@ test.describe("Nav Rail · status filters", () => {
   // The search field is drawn like the variant select, and both meet the 24px minimum target (WCAG 2.5.8).
   test("the search field and the variant select are the same height, at least 24px", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
+    await openFilters(page);
     await expect(page.locator(".variant-bar")).toBeVisible();
     const search = await page.locator(".sidebar-search input").boundingBox();
     const select = await page.locator(".variant-select").boundingBox();
     expect(search!.height).toBeGreaterThanOrEqual(24);
     expect(select!.height).toBeCloseTo(search!.height, 1);
+  });
+
+  // The closed line says the filters' state, as Theme and Accessibility say theirs: "Filter" at the defaults,
+  // "Filter · <n> changed" otherwise, counting a filter a script turned on too.
+  test("Filter is closed by default, and its closed line counts the filters off their defaults", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    const details = page.locator("details.filter-picker");
+    const summary = page.locator(".filter-picker-summary");
+    await expect(details).not.toHaveAttribute("open");
+    await expect(page.locator(".show-internals-check")).toBeHidden();
+    await expect(summary).toHaveText("Filter");
+
+    await openFilters(page);
+    await page.check(".show-internals-check");
+    await page.uncheck(".show-deprecated-check");
+    await expect(summary).toHaveText("Filter · 2 changed");
+    await page.check(".show-deprecated-check");
+    await expect(summary).toHaveText("Filter · 1 changed");
+    await page.uncheck(".show-internals-check");
+    await expect(summary).toHaveText("Filter");
+
+    // Opening a removed component turns its filter on by script: the line counts it.
+    await gotoComponent(page, "atoms/chip");
+    await expect(summary).toHaveText("Filter · 1 changed");
   });
 });

@@ -40,7 +40,7 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 ### Added
 
 - **The workbench has a Colours choice at the foot of the Nav Rail: Auto, Light or Dark.** Auto, the default,
-  follows the system; Light and Dark keep the workbench in one scheme, and the previews keep their own. See
+  follows the system and names it, as in "Auto (dark)"; Light and Dark keep the workbench in one scheme. See
   [Themes and the workbench](docs/guide/themes.md#themes-and-the-workbench).
 - **The starter's search shows 20 results at a time, with "Show more" for the next ones.** The address keeps how
   many are shown, so Back returns to them; only new projects get it.
@@ -108,8 +108,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Changed
 
-- **The Nav Rail's filters sit under a Filter label, one per line, above the search field.** All four say
-  "Show": **Hide packages** is now **Show packages**, checked by default, so packages still show.
+- **The Nav Rail's filters fold into a Filter line, like Theme and Accessibility, above the search field.** Its
+  closed line says how many differ from the defaults. All four say "Show": **Hide packages** is now **Show packages**,
+  checked by default.
 - **The Inspector keeps its text to a 70-character measure, with more space between lines.** This holds in Docs,
   Relationships and Audit; code blocks keep the panel's full width. No heading is smaller than the text under it.
 - **Relationships shows only the rows that have something in them.** A section with nothing in it says so in one

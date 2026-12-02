@@ -37,6 +37,7 @@ import { generationOf } from "../core/generation.js";
 import { auditAvailable, installStaticFetch, runtime } from "../core/runtime.js";
 import { routeFromCurrentLocation } from "./router.js";
 import { applyConsoleDockDom, applyRightPanelDom, mount } from "./wiring.js";
+import { updateFilterSummary } from "../rail/filter-summary.js";
 
 export async function init(): Promise<void> {
   // Static build: every request below goes to the snapshot (core/runtime.ts). Before any fetch.
@@ -177,6 +178,7 @@ export async function init(): Promise<void> {
   dom.sidebarTree.classList.toggle("show-removed", store.local.navFilters.showRemoved);
   syncPackageControl(session.tree);
   applyPackageFilter(store.local.navFilters.hidePackages);
+  updateFilterSummary();
 
   // Snapshot the persisted dock preference BEFORE navigation — applyComponent will reset to
   // source/hbs, and we re-apply the stored tab afterwards for reload persistence.

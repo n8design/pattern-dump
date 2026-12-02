@@ -14,6 +14,7 @@ import { store } from "../core/store.js";
 import { routeHref } from "../core/runtime.js";
 import type { ComponentTree } from "@pattern-dump/contracts";
 import { buildRailHtml, hasPackageComponents } from "./tree-util.js";
+import { updateFilterSummary } from "./filter-summary.js";
 
 
 /** Restore <details open> state for all stored paths that exist in the current tree. */
@@ -131,4 +132,5 @@ export function applyPackageFilter(hide: boolean): void {
 
 export function syncPackageControl(tree: ComponentTree): void {
   dom.showPackagesLabel.hidden = !hasPackageComponents(tree.roots);
+  updateFilterSummary(); // an offered or withdrawn Show packages changes what is counted
 }

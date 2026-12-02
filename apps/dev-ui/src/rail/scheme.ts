@@ -14,6 +14,17 @@ const DARK_MEDIA: Record<ColorSchemeChoice, string> = {
   dark:  "all",
 };
 
+const systemDark = (): MediaQueryList => window.matchMedia("(prefers-color-scheme: dark)");
+
+/** Auto names the scheme it follows now, "Auto (dark)" or "Auto (light)" (Stefan, 1.0), and keeps up with the system
+ *  while the page is open. */
+function labelAuto(): void {
+  const label = document.querySelector<HTMLElement>('.rail-scheme-option[for="pd-scheme-auto"]');
+  if (!label) return;
+  const text = `Auto (${systemDark().matches ? "dark" : "light"})`;
+  label.textContent = text;
+}
+
 /** Put the frame in the chosen scheme, and the radios and the brand logo with it. */
 export function applyColorScheme(choice: ColorSchemeChoice): void {
   const root = document.documentElement;
@@ -27,6 +38,7 @@ export function applyColorScheme(choice: ColorSchemeChoice): void {
 /** Before the first fetch: the stored choice, read straight from localStorage, so the frame never paints in the
  *  system's scheme first and then switches. The store's hydrate reads the same value later (initColorScheme). */
 export function applyStoredColorSchemeEarly(): void {
+  labelAuto();
   let stored: string | null = null;
   try { stored = localStorage.getItem(STORAGE_KEY); } catch { /* storage blocked: Auto */ }
   applyColorScheme(stored !== null ? (fromJSON(stored)?.colorScheme ?? "auto") : "auto");
@@ -35,6 +47,8 @@ export function applyStoredColorSchemeEarly(): void {
 /** Apply the stored choice and store every new one. */
 export function initColorScheme(): void {
   applyColorScheme(store.local.colorScheme);
+  labelAuto();
+  systemDark().addEventListener("change", labelAuto);
   for (const radio of dom.schemeRadios) {
     radio.addEventListener("change", () => {
       if (!radio.checked) return;

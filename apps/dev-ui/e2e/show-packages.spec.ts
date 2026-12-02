@@ -4,7 +4,7 @@
 // `kit/fixture-card` in a category only the package has.
 
 import { test, expect } from "@playwright/test";
-import { gotoComponent } from "./helpers.js";
+import { gotoComponent, openFilters } from "./helpers.js";
 
 const node = (path: string) => `.sidebar-tree .tree-node[data-path="${path}"]`;
 const toggle = ".show-packages-check";
@@ -22,6 +22,7 @@ test.describe("Nav Rail — Show packages", () => {
 
   test("the control is offered because the tree has package components; package nodes are marked", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
+    await openFilters(page);
     await expect(page.locator(".show-packages-label")).toBeVisible();
     await expect(page.locator(toggle)).toBeChecked();
     await expect(page.locator(node("atoms/fixture-chip"))).toHaveAttribute("data-package", "");
@@ -32,6 +33,7 @@ test.describe("Nav Rail — Show packages", () => {
 
   test("turning it off removes package components and package-only categories, keeps mixed ones, and restores", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
+    await openFilters(page);
     await expect(page.locator(node("kit"))).toBeVisible();
 
     await page.uncheck(toggle);
@@ -46,15 +48,18 @@ test.describe("Nav Rail — Show packages", () => {
 
   test("the choice survives a reload", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
+    await openFilters(page);
     await page.uncheck(toggle);
     await page.reload();
     await page.waitForSelector(node("atoms/button"));
+    await openFilters(page);
     await expect(page.locator(toggle)).not.toBeChecked();
     await expect(page.locator(node("kit"))).toBeHidden();
   });
 
   test("a package component stays usable: it renders inside another component, and opening it reveals packages", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
+    await openFilters(page);
     await page.uncheck(toggle);
 
     await gotoComponent(page, "kit/fixture-card");
@@ -65,6 +70,7 @@ test.describe("Nav Rail — Show packages", () => {
 
   test("folder galleries hide package items too", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
+    await openFilters(page);
     await page.uncheck(toggle);
     await page.goto("/atoms");
     await page.waitForSelector(".gallery-item");

@@ -37,6 +37,7 @@ import { followDocsLink, wireFrameLinks } from "./frame-links.js";
 import { renderShellHtml } from "./shell.js";
 import { initContentHeight } from "../stage/content-height.js";
 import { initContentWidth } from "../stage/content-width.js";
+import { updateFilterSummary } from "../rail/filter-summary.js";
 
 
 export function applyRightPanelDom(open: boolean): void {
@@ -88,6 +89,7 @@ export function mount(): void {
     const checked = dom.showInternalsCheck.checked;
     store.setLocal({ navFilters: { ...store.local.navFilters, showPrivate: checked } });
     dom.sidebarTree.classList.toggle("show-internals", checked);
+    updateFilterSummary();
   });
 
   // The status filters: the tree's classes hide deprecated and removed entries (_sidebar.scss).
@@ -95,11 +97,13 @@ export function mount(): void {
     const show = dom.showDeprecatedCheck.checked;
     store.setLocal({ navFilters: { ...store.local.navFilters, showDeprecated: show } });
     dom.sidebarTree.classList.toggle("hide-deprecated", !show);
+    updateFilterSummary();
   });
   dom.showRemovedCheck.addEventListener("change", () => {
     const show = dom.showRemovedCheck.checked;
     store.setLocal({ navFilters: { ...store.local.navFilters, showRemoved: show } });
     dom.sidebarTree.classList.toggle("show-removed", show);
+    updateFilterSummary();
   });
 
   // "Show packages" is the inverse of the stored hidePackages flag: checked (the default) shows them.
@@ -107,6 +111,7 @@ export function mount(): void {
     const hide = !dom.showPackagesCheck.checked;
     store.setLocal({ navFilters: { ...store.local.navFilters, hidePackages: hide } });
     applyPackageFilter(hide);
+    updateFilterSummary();
   });
 
   dom.variantSelect.addEventListener("change", async () => {

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openFilters } from "./helpers.js";
 
 // Wait for the tree to be rendered and the active link to be set.
 // aria-current is set only after navigate()/navigateOverview() completes.
@@ -108,6 +109,7 @@ test.describe("navigation & tree", () => {
 
     // Checking "Show private" reveals atoms/input with its private badge.
     const checkbox = page.locator(".show-internals-check");
+    await openFilters(page);
     await checkbox.check();
     await expect(inputNode).toBeVisible();
     await expect(inputNode.locator(".private-badge")).toBeVisible();

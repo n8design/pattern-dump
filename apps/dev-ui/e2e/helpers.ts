@@ -60,3 +60,10 @@ export async function selectTheme(page: Page, name: string): Promise<void> {
   }, name);
   if (!found) throw new Error(`selectTheme: no theme radio with value "${name}"`);
 }
+
+/** Open the Nav Rail's Filter disclosure (closed by default, Stefan 1.0), as a reader does: a click on its summary. */
+export async function openFilters(page: Page): Promise<void> {
+  const details = page.locator("details.filter-picker");
+  if (!(await details.evaluate(d => (d as HTMLDetailsElement).open))) await page.click(".filter-picker-summary");
+}
+

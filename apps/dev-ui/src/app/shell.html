@@ -95,13 +95,19 @@
                 aria-label="Full-page preview"><!--pd-icon:vp-fullpage--></button>
         <span class="vp-mode-label" aria-hidden="true"></span>
       </div>
-      <fieldset class="sidebar-filters">
-        <legend class="sidebar-filters-label">Filter</legend>
-        <label class="sidebar-filter"><input type="checkbox" class="show-internals-check"> Show private</label>
-        <label class="sidebar-filter"><input type="checkbox" class="show-deprecated-check" checked> Show deprecated</label>
-        <label class="sidebar-filter"><input type="checkbox" class="show-removed-check"> Show removed</label>
-        <label class="sidebar-filter show-packages-label" hidden><input type="checkbox" class="show-packages-check" checked> Show packages</label>
-      </fieldset>
+      <details class="filter-picker">
+        <summary class="filter-picker-summary">
+          <span class="disclosure-caret" aria-hidden="true"><!--pd-icon:chevron--></span>
+          <span class="filter-picker-label">Filter<span class="filter-picker-state"></span></span>
+        </summary>
+        <fieldset class="sidebar-filters">
+          <legend class="sidebar-filters-label">Filter</legend>
+          <label class="sidebar-filter"><input type="checkbox" class="show-internals-check"> Show private</label>
+          <label class="sidebar-filter"><input type="checkbox" class="show-deprecated-check" checked> Show deprecated</label>
+          <label class="sidebar-filter"><input type="checkbox" class="show-removed-check"> Show removed</label>
+          <label class="sidebar-filter show-packages-label" hidden><input type="checkbox" class="show-packages-check" checked> Show packages</label>
+        </fieldset>
+      </details>
       <div class="sidebar-search">
         <input type="search" placeholder="Search components…" aria-label="Search components">
       </div>
@@ -113,9 +119,14 @@
       </div>
       <fieldset class="rail-scheme">
         <legend class="rail-scheme-label">Colours</legend>
-        <label class="rail-scheme-option"><input type="radio" name="pd-color-scheme" value="auto" checked> Auto</label>
-        <label class="rail-scheme-option"><input type="radio" name="pd-color-scheme" value="light"> Light</label>
-        <label class="rail-scheme-option"><input type="radio" name="pd-color-scheme" value="dark"> Dark</label>
+        <div class="rail-scheme-options">
+          <input type="radio" class="rail-scheme-radio" id="pd-scheme-auto" name="pd-color-scheme" value="auto" checked>
+          <label class="rail-scheme-option" for="pd-scheme-auto">Auto (light)</label>
+          <input type="radio" class="rail-scheme-radio" id="pd-scheme-light" name="pd-color-scheme" value="light">
+          <label class="rail-scheme-option" for="pd-scheme-light">Light</label>
+          <input type="radio" class="rail-scheme-radio" id="pd-scheme-dark" name="pd-color-scheme" value="dark">
+          <label class="rail-scheme-option" for="pd-scheme-dark">Dark</label>
+        </div>
       </fieldset>
       <div data-resize="sidebar-w" aria-hidden="true"></div>
     </nav>

@@ -148,7 +148,14 @@
   container-type: inline-size; // responsive label breakpoints
 }
 
-.a11y-picker-summary {
+// The Nav Rail's Filter disclosure (Stefan, 1.0) is the same pattern as Accessibility: the same <details>, caret,
+// summary and divider. Its fieldset and the filter rows are in _sidebar.scss.
+.filter-picker {
+  border-bottom: thin solid var(--pd-divider);
+}
+
+.a11y-picker-summary,
+.filter-picker-summary {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -569,17 +576,20 @@
   .rail-status-icon { display: none; }
 }
 
-// ---- Colours: Auto / Light / Dark, at the foot under the connection status ----
-// Native radios in a fieldset; the legend reads like the status beside it (0.8rem, muted ink) and sits on the same
-// line as its options. A floated legend is an ordinary box, so it lines up in the flex row with them. Wraps when the
-// rail is narrow.
+// ---- Colours: Auto | Light | Dark, a segmented control at the foot under the connection status ----
+// Native radios underneath (one Tab stop, arrows within), visually hidden like the theme radios; each label is a
+// segment. The segments join into one group: each has the control edge (--pd-border-control) and the edge it shares
+// with the one before is left transparent, so one line divides them. The chosen one takes the workbench's selected
+// mark (selected-mark, --pd-selected-edge); keyboard focus draws the ring from the radio's :focus-visible, as the
+// theme chips do. 1.5rem tall: the 24px target (WCAG 2.5.8), the
+// same height as the search field and the variant select.
 .rail-scheme {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.75rem;
+  gap: 0.25rem 0.5rem;
   margin: 0;
-  padding: 0 0.5rem 0.25rem;
+  padding: 0.25rem 0.5rem;
   border: 0;
   min-inline-size: 0;
   flex-shrink: 0;
@@ -587,17 +597,49 @@
 }
 
 .rail-scheme-label {
-  float: inline-start;
+  float: inline-start; // a floated legend is an ordinary box: it lines up in the flex row
   padding: 0;
   color: var(--pd-ink-muted);
+}
+
+.rail-scheme-options {
+  display: inline-flex;
+}
+
+.rail-scheme-radio {
+  position: absolute;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  margin: -0.0625rem;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .rail-scheme-option {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  min-block-size: 1.5rem; // the label is the target: 24px minimum (WCAG 2.5.8)
-
-  input { margin: 0; }
+  justify-content: center;
+  min-block-size: 1.5rem;
+  padding: 0 0.5rem;
+  border: thin solid var(--pd-border-control);
+  border-radius: var(--pd-region-radius);
+  cursor: pointer;
+  white-space: nowrap;
 }
 
+// One line between two segments: the edge a segment shares with the one before it is transparent.
+.rail-scheme-option:not(:first-of-type) {
+  border-inline-start-color: transparent;
+}
+
+.rail-scheme-radio:checked + .rail-scheme-option {
+  @include a.selected-mark;
+}
+
+.rail-scheme-radio:focus-visible + .rail-scheme-option {
+  outline: 0.125rem solid currentcolor;
+  outline-offset: 0.0625rem;
+}
