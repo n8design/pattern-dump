@@ -5,7 +5,8 @@
 // (where in the nav), `nav` (`false` leaves the page out of the nav; the layout's `nav`, the tree, is filled as
 // before), the page's search and link-preview keys — `redirectFrom` (old routes that forward
 // here), `index` (`false` keeps the page out of search engines and the sitemap), `sitemap` (`false` keeps it out of the
-// sitemap and llms.txt only, still indexed) and `image` (its link-preview
+// sitemap and llms.txt only, still indexed), `seo` (`seo.title` and `seo.description` indented under it: the <title> and
+// the meta description for search engines, overriding `title` and `description` there only; seo.ts) and `image` (its link-preview
 // image, a raster file in the assets or beside the page; checked against the files in page-image.ts) — and its listing keys
 // (listing-keys.ts): `date`, `updated`, `tags`, `categories` (declared in storefront.categories), `draft`, and `sort` and `view` on a
 // folder's index.md, `toc` (the table of contents, toc.ts), and `socialImage` (which variant of the social image
@@ -34,6 +35,7 @@ import { layoutIndex } from "./layout-index.js";
 import { CHILD_DEFAULTS } from "../frontmatter.js";
 import { designFiles } from "./design-files.js";
 import { readSocialImage, socialVariants, type SocialChoice } from "./social-images.js";
+import { readSeo, type SeoOverrides } from "./seo.js";
 
 /** Hugo's date keys, which a page brought over from Hugo still has: what each is in Pattern Dump. */
 const HUGO_KEYS: Readonly<Record<string, string>> = {
@@ -43,7 +45,7 @@ const HUGO_KEYS: Readonly<Record<string, string>> = {
 };
 
 /** Keys the build owns: they are read by the storefront, never passed to the layout. */
-export const RESERVED_KEYS = ["layout", "childLayout", "order", "redirectFrom", "index", "image", "date", "updated", "tags", "categories", "draft", "sort", "view", "toc", "socialImage", "feed", "sitemap"] as const;
+export const RESERVED_KEYS = ["layout", "childLayout", "order", "redirectFrom", "index", "image", "date", "updated", "tags", "categories", "draft", "sort", "view", "toc", "socialImage", "feed", "sitemap", "seo"] as const;
 /** Keys the storefront fills for every page: a page cannot set them. */
 export const ASSEMBLY_KEYS = ["body", "nav", "site", "page"] as const;
 
@@ -63,6 +65,8 @@ export interface BuildKeys {
   index?: boolean;
   /** false: no sitemap entry and not in llms.txt; the page stays indexed. true with index: false is a problem. */
   sitemap?: boolean;
+  /** Overrides for search engines only (seo.ts): the whole <title>, and the meta and og:description. */
+  seo?: SeoOverrides;
   /** true: the table of contents in its region (toc.ts); false: none, whatever the layout says. */
   toc?: boolean;
   /** false: the page is left out of the nav, and so has no prev or next and is no neighbour's (pages.ts). */
@@ -180,6 +184,11 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
     const r = readSocialImage(v("socialImage")!, social);
     if (r.ok) out.socialImage = r.value;
     else at("socialImage", r.message);
+  }
+  if (v("seo") !== undefined || maps["seo"] !== undefined) {
+    const r = readSeo(maps["seo"]);
+    for (const p of r.problems) at(p.key, p.message);
+    if (r.value) out.seo = r.value;
   }
   return out;
 }
@@ -337,7 +346,7 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
 
   // ---- keys with options under them: only a query of the layout takes them ----
   for (const key of Object.keys(page.frontmatter.maps ?? {})) {
-    if (forQueries.includes(key) || key === "feed") continue;
+    if (forQueries.includes(key) || key === "feed" || key === "seo") continue;
     const known = Object.hasOwn(declared, key) || (RESERVED_KEYS as readonly string[]).includes(key) || (ASSEMBLY_KEYS as readonly string[]).includes(key);
     if (key === "sitemap") { at(key, `sitemap takes true or false, on the line: Hugo's sitemap: with disable: true under it is "sitemap: false" here`); continue; }
     if (known) { at(key, `"${key}" has keys indented under it, which only a query of the layout takes: write its value on the line`); continue; }

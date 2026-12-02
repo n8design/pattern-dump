@@ -23,7 +23,7 @@ const SCHEMAS: Record<string, unknown> = {
     properties: { title: { type: "string" }, description: { type: "string" } },
   },
   "layouts/claims/claims.schema.json": {
-    properties: { title: { type: "string" }, image: { type: "string" }, order: { type: "number" } },
+    properties: { title: { type: "string" }, image: { type: "string" }, order: { type: "number" }, seo: { type: "object" } },
   },
   "layouts/listing/listing.schema.json": {
     properties: { title: { type: "string" }, date: { type: "string" }, tags: { type: "array" }, draft: { type: "boolean" }, sort: { type: "string" } },
@@ -217,6 +217,27 @@ describe("checkPageFrontmatter — sitemap: out of the sitemap, still indexed", 
   });
 });
 
+describe("checkPageFrontmatter — seo: title and description for search engines", () => {
+  it("reads them for the build and never passes seo to the layout", async () => {
+    const r = await check("---\ntitle: T\nseo:\n  title: The title for search\n  description: For search results.\n---\n");
+    expect(r.problems).toEqual([]);
+    expect(r.values).toEqual({ title: "T" });
+    expect(r.build).toEqual({ seo: { title: "The title for search", description: "For search results." } });
+  });
+
+  it("refuses an unknown key with a suggestion, a list or an empty value, and seo with a value on its line", async () => {
+    expect((await check("---\ntitle: T\nseo:\n  descripton: X\n  canonical: https://x.test/\n---\n")).problems).toEqual([
+      P(4, `seo.descripton is not an SEO override: seo takes title and description: did you mean "description"?`),
+      P(5, `seo.canonical is not an SEO override: seo takes title and description`),
+    ]);
+    expect((await check("---\ntitle: T\nseo:\n  title: [a, b]\n  description: \"\"\n---\n")).problems).toEqual([
+      P(4, "seo.title must be a text, not a list"), P(5, "seo.description must be a text, not empty")]);
+    expect((await check("---\ntitle: T\nseo:\n  title:\n---\n")).problems).toEqual([P(4, "seo.title must be a text, not empty")]);
+    expect((await check("---\ntitle: T\nseo: Some text\n---\n")).problems).toEqual([
+      P(3, "seo holds title and description indented under it, such as\nseo:\n  description: What search results show")]);
+  });
+});
+
 describe("checkPageFrontmatter — the build's own keys: redirectFrom, index, image", () => {
   it("reads them for the build and never passes them to the layout", async () => {
     const r = await check("---\ntitle: T\nredirectFrom: [/old/, /older/page/]\nindex: false\nimage: /assets/images/share.png\n---\n");
@@ -284,6 +305,7 @@ describe("checkPageFrontmatter — the build's own keys: redirectFrom, index, im
     expect(r.problems).toEqual([
       P(undefined, `layout "claims" declares "order", which a page sets for the build, not for its layout: rename it in the layout's schema`),
       P(undefined, `layout "claims" declares "image", which a page sets for the build, not for its layout: rename it in the layout's schema`),
+      P(undefined, `layout "claims" declares "seo", which a page sets for the build, not for its layout: rename it in the layout's schema`),
     ]);
   });
 
@@ -403,10 +425,11 @@ describe("checkPageFrontmatter — the listing keys: date, tags, draft, sort", (
 
 describe("checkPageFrontmatter — the frontmatter's own grammar", () => {
   it("reports grammar errors first, with their lines, then the key checks", async () => {
-    expect((await check("---\ntitle: T\n  nested: x\ntitle: U\nwho: me\n---\n")).problems).toEqual([
+    // An unknown key no declared or build key is near, so the message has no "did you mean".
+    expect((await check("---\ntitle: T\n  nested: x\ntitle: U\nwhoever: me\n---\n")).problems).toEqual([
       P(3, "nested value with no key above it: nested keys follow a line `key:`, indented under it"),
       P(4, `duplicate key "title"`),
-      P(5, `"who" is not declared by layout "page"`),
+      P(5, `"whoever" is not declared by layout "page"`),
     ]);
   });
 
