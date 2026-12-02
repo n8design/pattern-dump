@@ -108,8 +108,7 @@
   }
 }
 
-// Selected chip: styled off :checked state, not an aria hook. The workbench's selected mark (abstracts/_mixins.scss);
-// a chip has no text, so its label weight has nothing to change.
+// Selected chip: styled off :checked state, not an aria hook. The workbench's selected mark (abstracts/_mixins.scss).
 .theme-radio:checked + .theme-swatch-chip {
   @include a.selected-mark;
 }
@@ -208,10 +207,8 @@
 }
 
 // A type at rest looks like any workbench button: full ink, the control edge. The selected one carries the
-// workbench's selected mark; the width is reserved for its weight, so choosing a type moves nothing.
+// workbench's selected mark.
 .cvd-type-btn {
-  @include a.selected-label-reserve;
-
   font-size: 0.8rem;
   padding: 0.15rem 0.4rem;
   background: none;
