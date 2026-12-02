@@ -178,4 +178,16 @@ describe("folder defaults: checks", () => {
       `services/index.md:7: childDefaults.toc must be true or false`,
     ]));
   });
+
+  it("refuses seo: in childDefaults, the whole block: a folder-wide seo text would be every page's, and never reaches a page", async () => {
+    const root = await project({
+      "pages/index.md": fm(["title: Home"]),
+      "pages/services/index.md": fm(["title: Services", "childDefaults:", "  seo:", "    description: The same for all"]),
+      "pages/services/web.md": fm(["title: Web"]),
+    });
+    const model = await readPages(join(root, "pages"));
+    expect((await assembled(root, model, "/services/")).problems).toEqual([
+      `services/index.md:4: childDefaults.seo: "seo" can't be set for a folder's pages (it is one page's own): set it on each page`]);
+    expect(model.files.get("/services/web/")!.frontmatter.maps["seo"]).toBeUndefined();
+  });
 });

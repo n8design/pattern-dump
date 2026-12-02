@@ -49,6 +49,7 @@ import type { CompositionRegistry } from "../composition.js";
 import { readFile } from "node:fs/promises";
 import type { PageImage, PageImageCheck } from "./page-image.js";
 import { jsonLdScript } from "./json-ld.js";
+import { DESCRIPTION_LENGTH, documentTitle, longDescription, metaDescription } from "./seo.js";
 import { includeTree } from "../composition.js";
 import { checkHeadMarkup, HEAD_PARTIAL } from "./head-partial.js";
 import { checkImages, type ImageFinding } from "./image-checks.js";
@@ -989,6 +990,24 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const title = typeof checked.values["title"] === "string" ? checked.values["title"] : isNotFound ? "Page not found" : route;
   const siteTitle = typeof site.values["title"] === "string" ? site.values["title"] : undefined;
   const description = typeof checked.values["description"] === "string" ? checked.values["description"] : undefined;
+  // What search engines get (seo.ts): seo.title and seo.description over title and description, there only.
+  const seo = checked.build.seo;
+  const meta = metaDescription({ seo, description,
+    siteDescription: typeof site.values["description"] === "string" ? site.values["description"] : undefined });
+  if (!isNotFound && page) {
+    const said = (key: string, text: string | undefined) => {
+      if (text !== undefined && text.length > DESCRIPTION_LENGTH) notes.push(longDescription(placeOf(page, key), key, text));
+    };
+    said("description", description);
+    said("seo.description", seo?.description);
+    if (meta?.from === "site") {
+      const text = `${page.path}: no description of its own, so its meta description is the site's (site.globals.description), `
+        + `the same as every other such page: ` + (page.file === ""
+          ? `give it a description where it comes from (its term's in site.tags or site.categories, or the component's .md)`
+          : `give it a description, or seo.description for search results only`);
+      notes.push(a.live ? text : `warning: ${text}`);
+    }
+  }
   const article = isNotFound ? undefined : articleOf(route, model, checked.build.date, checked.build.updated);
   // The social image (social-images.ts): for a page with no image of its own, rendered from the component, in place
   // of the site's image. Only with the site's address: without it no tag would name it.
@@ -1013,11 +1032,11 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     if (card.note !== undefined) notes.push(card.note);
   }
   const head = [
-    `<title>${escapeHtml(siteTitle && siteTitle !== title ? `${title} · ${siteTitle}` : title)}</title>`,
-    ...(description ? [`<meta name="description" content="${escapeAttr(description)}">`] : []),
+    `<title>${escapeHtml(documentTitle({ seo, title, siteTitle }))}</title>`,
+    ...(meta ? [`<meta name="description" content="${escapeAttr(meta.text)}">`] : []),
     // The 404 page is served at every address that has none: no address of its own, never indexed.
     ...seoTags({
-      route, title, description, siteTitle, siteUrl: isNotFound ? undefined : a.siteUrl,
+      route, title, description: meta?.text, siteTitle, siteUrl: isNotFound ? undefined : a.siteUrl,
       image: socialImage ?? (imageCheck?.ok ? imageCheck.image : undefined),
       index: !isNotFound && a.siteIndex !== false && checked.build.index !== false, article, feeds: isNotFound ? [] : a.feeds ?? [],
     }),

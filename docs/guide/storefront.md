@@ -319,6 +319,7 @@ lede: Three folders make a site.
 | `nav` | `false` leaves the page out of the navigation (`nav`, and its folder's `children`) and out of `prev` and `next`, its own and its neighbours'. It still renders, and stays searchable and in the sitemap and `llms.txt`. On a folder's `index.md`, the folder's entry and its pages are left out. `true`, the default, lists it. The layout's `nav`, the navigation itself, is filled as before. See [Pages](#pages) |
 | `image` | Its link-preview image: a raster file (PNG, JPEG, GIF or WebP) in the assets, such as `/assets/images/setup.png`, or beside the page, such as `./setup.png` (see [Images beside a page](#images-beside-a-page)). An SVG, or any file that isn't one of those (read from its bytes, not its name), is a problem. Without it, `site.image` |
 | `index` | `false` keeps the page out of search engines: `noindex`, and no sitemap entry |
+| `seo` | Overrides for search engines only, indented under it: `seo.title`, the whole `<title>` as written, and `seo.description`, the meta description and `og:description`. Nothing else changes. Not from `childDefaults`. See [Titles and descriptions for search engines](#titles-and-descriptions-for-search-engines) |
 | `sitemap` | `false` leaves the page out of the sitemap and `llms.txt` only: it stays indexed, with no `noindex`, and stays in site search and feeds. For a search page or a thank-you page. Can come from a folder's `childDefaults`. `sitemap: true` with `index: false` is a problem. See [Search engines and link previews](#search-engines-and-link-previews) |
 | `redirectFrom` | Old routes that forward to the page, one or a list: `redirectFrom: [/setup/, /start/]`. An old route can also be a file ending in `.html`. See [Redirects](#redirects) |
 | `date` | The page's date, a real calendar date written `YYYY-MM-DD`: what a listing sorts and shows, and its JSON-LD `datePublished`. Without it, the day git first saw the page. A date after today holds the page back from `pd build` until that day, see [Scheduled pages](#scheduled-pages). See [Collections](#collections) |
@@ -334,7 +335,7 @@ lede: Three folders make a site.
 | any other key | Must be declared by the layout's schema |
 
 `layout`, `childLayout`, `order`, `image`, `index`, `redirectFrom`, `date`, `updated`, `tags`, `categories`, `draft`,
-`sort`, `view`, `toc`, `socialImage`, `feed` and `sitemap` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
+`sort`, `view`, `toc`, `socialImage`, `feed`, `sitemap` and `seo` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
 them (a layout shows them through `page.date`, `page.updated`, `page.tags` and `page.categories`). `nav: true` or
 `false` belongs to the build as well; the layout still gets `nav`, the navigation, and may declare it.
 
@@ -1955,6 +1956,34 @@ redirectFrom: /how-to/how-to-spfx-react.html
 accepted, with no query or fragment. The same checks apply, and the file must not be `/404.html` or a route's
 own `index.html` (list the route instead). It must not take the place of a mounted file either. A file beside a
 page's folder, such as `/about.html` next to `/about/`, is another file and is free.
+
+### Titles and descriptions for search engines
+
+A page's `title` and `description` (keys its layout declares) are written for readers: the layout shows them, and a
+listing uses the description as the page's teaser. They are also what search engines get, unless the page says
+otherwise under `seo:`:
+
+```yaml
+title: Setup
+description: How the bench is put together.
+seo:
+  title: Set up a design system website with Pattern Dump
+  description: Install Pattern Dump, add a pages folder and a skin, and build the site in three steps.
+```
+
+- **`<title>`:** `seo.title`, the whole title as written; else `title` with the site's title after it
+  (`Setup · Bench`, from `site.globals.title`).
+- **Meta description and `og:description`:** `seo.description`, then `description`, then the site's
+  (`site.globals.description`, when the skin's `partials/document` declares it). A page on the site's description
+  is named in a warning in `pd build` and a note in `pd dev`, since every such page then shares it.
+- **Everything else keeps `title` and `description`:** `og:title`, the JSON-LD, the social image, a listing's
+  teaser and what the layout shows. A page may have only `seo.description`: no lead on the page, no teaser, but a
+  meta description.
+
+`seo:` takes `title` and `description` only; any other key is a problem, with a "did you mean". The page's
+`noindex` is `index: false`, and its image is `image`. A description over 160 characters, the page's own or its
+`seo.description`, is a warning, since search results cut about there; it is never cut. `seo:` can't come from a
+folder's `childDefaults`: a folder-wide text would be every page's.
 
 ## Hosts in `pd dev`
 
