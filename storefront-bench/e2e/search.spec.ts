@@ -160,6 +160,9 @@ test("without Pagefind the component says search works on the built site", async
   const page = await context.newPage();
   await page.goto("http://site.localhost/search/?q=photograph");
   await expect(page.getByRole("status")).toHaveText("Search works on the built site: this one has no search index.");
+  // The words typed still go into the address, index or not.
+  await page.getByLabel("Search this site").fill("harbour");
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("harbour");
   await context.close();
 });
 
@@ -202,6 +205,19 @@ test.describe("past 20 results: Show more", () => {
     await context.close();
   });
 
+  test("with a section in the address too: the section chosen and the slices shown, once the index is loaded", async ({ browser }) => {
+    const context = await browser.newContext();
+    await served(context, site);
+    const page = await context.newPage();
+    await page.goto("http://site.localhost/search/?q=lantern&section=Notes&page=2");
+    await expect(page.getByLabel("Section")).toHaveValue("Notes");
+    await expect(page.getByRole("status")).toHaveText(`1–40 of 45 results for "lantern".`);
+    await expect(titles(page)).toHaveCount(40);
+    const url = new URL(page.url());
+    expect([url.searchParams.get("section"), url.searchParams.get("page")]).toEqual(["Notes", "2"]);
+    await context.close();
+  });
+
   test("Back from a result returns to the same list; a new search starts from 20 again", async ({ browser }) => {
     const context = await browser.newContext();
     await served(context, site);
@@ -214,6 +230,10 @@ test.describe("past 20 results: Show more", () => {
     await titles(page).nth(30).click();
     await page.waitForURL(`http://site.localhost${picked}`);
     await page.goBack();
+    await expect(page.getByRole("status")).toHaveText(`1–40 of 45 results for "lantern".`);
+    await expect(titles(page)).toHaveCount(40);
+    // The address alone gives the same list, loaded afresh (Back may come from the browser's cache).
+    await page.goto("http://site.localhost/search/?q=lantern&page=2");
     await expect(page.getByRole("status")).toHaveText(`1–40 of 45 results for "lantern".`);
     await expect(titles(page)).toHaveCount(40);
     // Another search: its first 20, and no page in the address.

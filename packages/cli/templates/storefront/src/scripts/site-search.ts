@@ -32,11 +32,15 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-search]")) {
   const more = root.querySelector<HTMLButtonElement>("[data-search-more]");
   // The button is optional: a component from before it shows the first slice and says how many there are.
   if (!form || !field || !status || !list) continue;
-  const perPage = Math.max(1, Number.parseInt(root.dataset["searchPerPage"] ?? "", 10) || 20);
+  // A whole number from 1, else 20, as the component writes it for a perPage of 0 or none.
+  const sliceSize = Number.parseInt(root.dataset["searchPerPage"] ?? "", 10);
+  const perPage = sliceSize >= 1 ? sliceSize : 20;
   let section: HTMLSelectElement | null = null;
   let run = 0;
   /** How many slices the address asks for (`page`), 1 unless it names a whole number above it. */
   const slicesAsked = (): number => Math.max(1, Number.parseInt(new URL(location.href).searchParams.get("page") ?? "", 10) || 1);
+  /** A slice is being added: a second click adds nothing until it is there. A new search starts afresh. */
+  let adding = false;
   /** The current search: its words and every result, of which the list shows the first ones. */
   let found: { words: string; results: PagefindResult[] } = { words: "", results: [] };
 
@@ -70,12 +74,12 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-search]")) {
 
   // The words, the section and how many slices are shown, in the address: a search can be linked, and Back returns to
   // the same list.
-  const remember = (): void => {
+  const remember = (shown = pages()): void => {
     const url = new URL(location.href);
     if (field.value.trim()) url.searchParams.set("q", field.value.trim()); else url.searchParams.delete("q");
     // The section list comes once the index is loaded: until then the address keeps the section it asks for.
     if (section) { if (section.value) url.searchParams.set("section", section.value); else url.searchParams.delete("section"); }
-    if (pages() > 1) url.searchParams.set("page", String(pages())); else url.searchParams.delete("page");
+    if (shown > 1) url.searchParams.set("page", String(shown)); else url.searchParams.delete("page");
     history.replaceState(null, "", url);
   };
 
@@ -100,8 +104,11 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-search]")) {
     const mine = ++run;
     const words = term.trim();
     found = { words, results: [] };
+    adding = false;
     if (more) more.hidden = true;
-    if (!words) { list.replaceChildren(); status.textContent = ""; remember(); return; }
+    // The words in the address at once, whatever the index answers (none in npm run dev): the slices once it has.
+    remember(slices);
+    if (!words) { list.replaceChildren(); status.textContent = ""; return; }
     const pf = await load();
     if (mine !== run) return;
     if (!pf) { status.textContent = "Search works on the built site: this one has no search index."; return; }
@@ -113,8 +120,6 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-search]")) {
     await showUpTo(slices * perPage, mine);
   };
 
-  // One slice per click: a second click while one loads adds nothing.
-  let adding = false;
   more?.addEventListener("click", () => {
     if (adding) return;
     adding = true;
