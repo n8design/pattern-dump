@@ -2,8 +2,7 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 
 // The colour-vision simulation as it is seen: the painted pixels of a preview change under every type at
 // severity 1, in every kind of preview the rail's control reaches. The other CVD specs read the filter
-// property and the matrix; neither shows that a preview is painted through it. Only the stage's own frame had
-// the filter, so the tiles of a gallery and the full-page frame stayed in colour.
+// property and the matrix; neither shows that a preview is painted through it.
 
 const TYPES = ["protanopia", "deuteranopia", "tritanopia", "achromatopsia"] as const;
 
@@ -114,7 +113,7 @@ for (const kind of KINDS) {
   test(`every simulation type at severity 1 changes the painted pixels of ${kind.name}`, async ({ page }) => {
     const plain = await shot(page, kind, null);
     // Without colour in the preview there is nothing for a simulation to change: the fixture would prove nothing.
-    expect((await compare(page, plain, plain)).colourful, "the preview without simulation has colour").toBeGreaterThan(0.005);
+    expect((await compare(page, plain, plain)).colourful, "the preview without simulation has colour").toBeGreaterThan(0.02);
     // Loaded again without a simulation, the frame paints the same pixels: a change below is the simulation's,
     // not a shift in layout or scroll.
     const again = await compare(page, plain, await shot(page, kind, null));

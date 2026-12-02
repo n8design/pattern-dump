@@ -150,9 +150,10 @@ figure.preview {
 }
 
 // The colour-vision simulation (rail/a11y-control.ts sets data-cvd on the root) paints every preview through the
-// shell's filter: the stage's frame, each gallery tile (made after the setting, so a rule, not a style per frame)
-// and the full-page frame. Only #preview-frame had it, so galleries and the full page stayed in colour.
-:root[data-cvd] :is(.single-preview, .gallery-item, dialog.fullpage) iframe {
+// shell's filter: the stage's frame and each gallery tile (both figure.preview; tiles are made after the setting,
+// so a rule, not a style per frame) and the full-page frame. A folder's index.md text is not a preview: its
+// section is a .gallery-item too, so the rule names figure.preview, not .gallery-item.
+:root[data-cvd] :is(figure.preview, dialog.fullpage) iframe {
   filter: url("#cvd-filter");
 }
 
