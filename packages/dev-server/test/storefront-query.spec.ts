@@ -353,7 +353,8 @@ describe("a query's where: the pages with the values the layout names", () => {
   });
 
   it("compares the value the page's layout receives: a page whose layout doesn't declare the key matches nothing", async () => {
-    const p = await home({ host: "Julie" }, episodes({ "episodes/e5.md": md("Five", "layout: page\ndate: 2026-11-12\n") }));
+    // Five sets host: Julie, but its layout (page) doesn't declare host, so its layout never receives it.
+    const p = await home({ host: "Julie" }, episodes({ "episodes/e5.md": md("Five", "layout: page\ndate: 2026-11-12\nhost: Julie\n") }));
     expect(p.problems).toEqual([]);
     expect(p.titles).toEqual(["Three", "One"]);
   });
@@ -391,6 +392,27 @@ describe("a query's where: the pages with the values the layout names", () => {
       expect((await home(bad)).problems).toEqual([`${at}: where must be an object of frontmatter keys, each with the one value a page must `
         + `have: text, a number, true or false, such as { "next": true }`]);
     }
+  });
+
+  it("compares a value as written when the key's declaration also takes text, or names no type", async () => {
+    const loose = (next: unknown) => home({ next: true }, episodes(), { "layouts/episode/episode.schema.json": json({ properties: {
+      title: { type: "string" }, next, season: { type: "integer" }, host: { type: "string" } } }) });
+    for (const next of [{ type: ["string", "boolean"] }, {}]) {
+      const p = await loose(next);
+      expect(p.problems).toEqual([]);
+      expect(p.titles).toEqual(["Three"]);
+    }
+  });
+
+  it("checks no key when the queried folders have no published page: an empty collection, as in pd build", async () => {
+    const drafts = episodes({ "episodes/index.md": md("Episodes", "childLayout: episode\ndraft: true\n") });
+    const p = await assemble("/", drafts, { skin: skin({ next: true }), build: true });
+    expect(p.problems).toEqual([]);
+    expect(p.titles).toEqual([]);
+    // A typo in collections is one problem, not a second one about where.
+    const typo = await assemble("/", episodes(), { skin: { ...skin({ next: true }), "layouts/home/home.schema.json": json({ properties: {
+      title: { type: "string" }, page: { type: "object", properties: { latest: { "x-pd-query": { collections: "episods", where: { next: true } } } } } } }) } });
+    expect(typo.problems).toEqual([`layouts/home (x-pd-query of page.latest): collections names "episods", which is no folder of the pages: did you mean "episodes"?`]);
   });
 
   it("is the layout's alone: a page's where is a problem naming the layout", async () => {

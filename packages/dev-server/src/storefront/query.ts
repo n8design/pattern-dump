@@ -265,7 +265,7 @@ export async function resolveQuery(q: DeclaredQuery, ctx: QueryContext): Promise
   // `where` (the layout's only): frontmatter keys, each with the one value a page must have. Each key is one a layout of
   // the pages in the queried folders declares, and its value one that layout's declaration takes.
   let where: Array<{ key: string; value: string | number | boolean }> | undefined;
-  /** Each page of the queried folders (drafts too, so the check doesn't depend on what is published): its layout's
+  /** Each page of the queried folders the model has (pd build has no drafts or scheduled pages): its layout's
    *  declared properties, by route. */
   const layoutsOf = new Map<string, Record<string, PropertySchema>>();
   if (set.where) {
@@ -298,6 +298,9 @@ export async function resolveQuery(q: DeclaredQuery, ctx: QueryContext): Promise
           continue;
         }
         const props = [...layoutsOf.values()].flatMap(p => Object.hasOwn(p, key) ? [p[key]!] : []);
+        // Folders with no page to read (each a draft or scheduled in pd build, or a collection already a problem above):
+        // an empty collection, not a typo, so nothing to check the key against, and nothing it can match.
+        if (!layoutsOf.size) { where.push({ key, value }); continue; }
         if (!props.length) {
           const near = suggest(key, declaredKeys);
           problems.push(`${at}: where names "${key}", which no layout of the pages in the query's folders declares`
@@ -410,7 +413,8 @@ export async function resolveQuery(q: DeclaredQuery, ctx: QueryContext): Promise
     const raw = model.files.get(r)?.frontmatter.values[key];
     if (!prop || raw === undefined) return false;
     const got = checkDeclared(prop, raw, "frontmatter");
-    return got.ok && got.value === value;
+    // A declaration that also takes text (or names no type) reads `true` and `3` as written: compare them as written.
+    return got.ok && (got.value === value || (typeof got.value === "string" && typeof value !== "string" && got.value === String(value)));
   });
   const filtered = candidates.filter(r => {
     const e = model.entries.get(r)!;

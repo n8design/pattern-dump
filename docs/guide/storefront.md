@@ -1064,7 +1064,8 @@ doesn't exist (with a "did you mean"), a folder that isn't one, a category that 
 tag no page has), an
 unknown `sort`, `match` or `order`, `order` with `relevance`, a `limit` that isn't a whole number from 1, more picked
 pages than the limit, a page picked twice, and a view that isn't one; every page is checked against the view's card.
-In `where`: a key no layout of the queried folders' pages declares (with a "did you mean"), a key a page sets for
+In `where`: a key no layout of the queried folders' pages declares (with a "did you mean"; folders with no published
+page are an empty collection, so nothing is checked there), a key a page sets for
 Pattern Dump, a value that isn't text, a number, `true` or `false` or doesn't fit the key's declaration, and a page
 that sets `where` in its block.
 A picked draft or scheduled page fails `pd build`; in `pd dev` it is a warning, and left out.
