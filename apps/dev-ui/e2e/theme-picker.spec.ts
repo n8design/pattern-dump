@@ -121,4 +121,29 @@ test.describe("Nav Rail — theme picker", () => {
       await expect(labels.nth(i)).toHaveAttribute("aria-label", /.+/);
     }
   });
+
+  // #212: keyboard focus sits on the visually hidden radio, so the ring is drawn on its chip from the radio's
+  // :focus-visible. Arrow keys move the choice (native radios), and the ring moves with it.
+  test("keyboard: Tab into the chips shows a focus ring on the focused chip", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    await openPicker(page);
+    await page.focus(".theme-picker-summary");
+    await page.keyboard.press("Tab");
+    const focused = page.locator(`${radios}:focus`);
+    await expect(focused).toHaveCount(1);
+    const ring = (radio: import("@playwright/test").Locator) => radio.evaluate(el => {
+      const chip = el.nextElementSibling as HTMLElement;
+      const cs = getComputedStyle(chip);
+      return { matches: el.matches(":focus-visible"), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) };
+    });
+    const first = await ring(focused);
+    expect(first.matches).toBe(true);
+    expect(first.style).toBe("solid");
+    expect(first.width).toBeGreaterThanOrEqual(2);
+
+    await page.keyboard.press("ArrowRight");
+    const next = await ring(page.locator(`${radios}:focus`));
+    expect(next.matches).toBe(true);
+    expect(next.style).toBe("solid");
+  });
 });

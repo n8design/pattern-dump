@@ -150,6 +150,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- **The theme picker shows which chip has keyboard focus.** Tabbing into the chips showed no focus ring on any of
+  them.
 - **The Inspector stays inside a narrow window, at any text size.** A long line in a code block made it wider than
   the window, past its left edge; now the line scrolls inside the panel.
 - **The Nav Rail's search field and the variant select are 24 pixels tall, the minimum target size.** They were 20.

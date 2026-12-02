@@ -101,8 +101,10 @@
   cursor: pointer;
   overflow: hidden;
 
+  // Keyboard focus sits on the visually hidden radio before the chip, never on the label: the ring is drawn from the
+  // radio's :focus-visible (#212; a :focus-visible on the label never matched).
   &:hover,
-  &:focus-visible {
+  .theme-radio:focus-visible + & {
     outline: 2px solid currentcolor;
     outline-offset: 1px;
   }
