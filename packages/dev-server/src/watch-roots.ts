@@ -4,6 +4,7 @@
 
 import { statSync } from "node:fs";
 import { dirname, extname, join, resolve, sep } from "node:path";
+import { linkBounds, linkLeavesSync } from "@pattern-dump/contracts/links";
 import type { ResolvedConfig } from "./server-config.js";
 import { documentBaseMatcher, resolveScssToComponent } from "./style-index.js";
 
@@ -98,4 +99,14 @@ export function rootMatchers(watched: WatchedRoots) {
       return root ? resolveScssToComponent(p, root.dir, ids) : null;
     },
   };
+}
+
+/**
+ * The watcher's `ignored`: true for a link that leads out of the project (`project`) and out of the watched folder it
+ * is in (a package's own, which may sit outside the project), so its target is never watched; the walkers leave such
+ * a link out and name it (links.ts). Everything else is watched.
+ */
+export function outsideLinks(watchDirs: readonly string[], project: string): (path: string) => boolean {
+  const bounds = [...new Set(watchDirs.flatMap(d => linkBounds(d, project)))];
+  return path => linkLeavesSync(path, bounds) !== null;
 }

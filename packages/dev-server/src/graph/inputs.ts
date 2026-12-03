@@ -49,11 +49,11 @@ export interface GraphTheme { name: string; file: string; source?: string; css: 
 /** Every theme of the theme folders (themes.ts), in the picker's order, with its compiled CSS from `cssOf`: pd dev's
  *  kept CSS, or a compile of its own (standalone.ts). A theme `cssOf` has nothing for is left out. */
 export async function graphThemes(
-  cfg: { themeDirs: readonly string[]; themeOrder: readonly string[]; packages: readonly { name: string; dir: string }[] },
+  cfg: { cwd?: string; themeDirs: readonly string[]; themeOrder: readonly string[]; packages: readonly { name: string; dir: string }[] },
   cssOf: (name: string, file: string) => Promise<string | undefined> | string | undefined,
 ): Promise<GraphTheme[]> {
   const out: GraphTheme[] = [];
-  for (const { name, dir } of await discoverThemeFiles([...cfg.themeDirs], cfg.themeOrder)) {
+  for (const { name, dir } of await discoverThemeFiles([...cfg.themeDirs], cfg.themeOrder, cfg.cwd)) {
     const file = join(dir, `${name}.theme.scss`);
     const css = await cssOf(name, file);
     if (css === undefined) continue;

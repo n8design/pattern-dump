@@ -1,8 +1,11 @@
 // The watcher finds a file's source root by folder boundary: a project root, a package root, and a
 // sibling folder whose name starts the same, which is in neither.
 import { describe, expect, it } from "vitest";
+import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rootMatchers, within } from "../src/watch-roots.js";
+import { save } from "../../../test-support/save.js";
+import { outsideLinks, rootMatchers, within } from "../src/watch-roots.js";
 
 const project = "/site/src";
 const pkg = "/site/vendor/ds";
@@ -51,5 +54,25 @@ describe("rootMatchers", () => {
     expect(m.componentOfScss(join(project, "styles", "atoms", "chip.scss"), ids)).toBe("atoms/chip");
     expect(m.componentOfScss(join(pkg, "styles", "atoms", "chip.scss"), ids)).toBe("atoms/chip");
     expect(m.componentOfScss(join(project, "elsewhere", "atoms", "chip.scss"), ids)).toBeNull();
+  });
+});
+
+describe("outsideLinks", () => {
+  it("ignores a link out of the project, never a file, a link inside it, or a link inside a package outside it", async () => {
+    const tmp = await realpath(await mkdtemp(join(tmpdir(), "pd-watch-links-")));
+    try {
+      const site = join(tmp, "site"), ds = join(tmp, "ds");
+      for (const d of [join(site, "src", "patterns"), join(site, "shared"), join(ds, "patterns"), join(tmp, "home")]) await mkdir(d, { recursive: true });
+      await save(join(site, "src", "patterns", "a.hbs"), "a");
+      await save(join(site, "shared", "b.hbs"), "b");
+      await save(join(ds, "patterns", "c.hbs"), "c");
+      await symlink(join(tmp, "home"), join(site, "src", "patterns", "home"));
+      await symlink(join(site, "shared"), join(site, "src", "patterns", "shared"));
+      await symlink(join(ds, "patterns", "c.hbs"), join(ds, "patterns", "d.hbs"));
+      const ignored = outsideLinks([join(site, "src", "patterns"), join(ds, "patterns")], site);
+      expect(["src/patterns/home", "src/patterns/shared", "src/patterns/a.hbs", "src/patterns"].map(p => ignored(join(site, p))))
+        .toEqual([true, false, false, false]);
+      expect([ignored(join(ds, "patterns", "d.hbs")), ignored(join(ds, "patterns", "c.hbs"))]).toEqual([false, false]);
+    } finally { await rm(tmp, { recursive: true, force: true }); }
   });
 });

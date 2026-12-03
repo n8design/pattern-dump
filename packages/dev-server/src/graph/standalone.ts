@@ -31,7 +31,7 @@ export async function buildProjectGraph(cfg: ResolvedConfig, o: StandaloneGraphO
   const composition = o.composition ?? await buildCompositionRegistry(cfg.patternDirs, discovery.handleMap, discovery.discoveryMap);
   const style = await buildAllStyleData(cfg.styleRoots, baseComponentIds(discovery));
   const pages = cfg.storefront
-    ? await (await sitePagesRead(cfg.storefront, { live: o.live, today: o.today ?? todayOf(new Date()), discoveryMap: discovery.discoveryMap })).read()
+    ? await (await sitePagesRead(cfg.storefront, { project: cfg.cwd, live: o.live, today: o.today ?? todayOf(new Date()), discoveryMap: discovery.discoveryMap })).read()
     : null;
   return buildGraph(await gatherGraphInputs({
     discovery, composition, style, pages,

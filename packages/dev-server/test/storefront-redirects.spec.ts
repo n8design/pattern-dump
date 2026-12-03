@@ -66,6 +66,32 @@ describe("redirectProblems", () => {
     ))).toEqual([]);
   });
 
+  it("takes old addresses from other generators: any case, underscores, dots, escapes", () => {
+    expect(redirectProblems(site(
+      file("index.md", "/", "title: Home\n"),
+      file("post.md", "/post/", "title: Post\nredirectFrom: [/2019/My_Post/, /Downloads/Guide.html, /my%20notes/, /v1.2/old.html]\n"),
+    ))).toEqual([]);
+  });
+
+  it("compares an old route by the file it is written to: decoded, in any case, without trailing dots", () => {
+    const one = (old: string, ...more: PageFile[]) => redirectProblems(site(
+      file("index.md", "/", "title: Home\n"), file("guide.md", "/guide/", "title: Guide\n"),
+      file("a.md", "/a/", `title: A\nredirectFrom: "${old}"\n`), ...more));
+    for (const old of ["/Guide/", "/gu%69de/", "/GUIDE/", "/guide./"]) {
+      expect(one(old), old).toEqual([`a.md:3: redirectFrom "${old}" is the page guide.md: a route can't both be a page and forward to one`]);
+    }
+    expect(one("/%69ndex.html")).toEqual([`a.md:3: redirectFrom "/%69ndex.html" is the file of the route /: list "/" instead`]);
+    expect(one("/Guide/Index.html")).toEqual([`a.md:3: redirectFrom "/Guide/Index.html" is the file of the route /Guide/: list "/Guide/" instead`]);
+    for (const old of ["/40%34.html", "/%34%30%34.html"]) {
+      expect(one(old), old).toEqual([`a.md:3: redirectFrom "${old}" is the site's 404 page, which Pattern Dump writes`]);
+    }
+    for (const [old, prefix] of [["/%5Fpd/x.html", "/_pd/"], ["/_PD/x/", "/_pd/"], ["/Assets/x/", "/assets/"], ["/_Pagefind/x.html", "/_pagefind/"]]) {
+      expect(one(old!), old).toEqual([`a.md:3: redirectFrom "${old}" is under ${prefix}, which Pattern Dump serves itself`]);
+    }
+    expect(one("/Old/", file("b.md", "/b/", "title: B\nredirectFrom: /old/\n")))
+      .toEqual([`b.md:3: redirectFrom "/old/" is also claimed by a.md (as "/Old/"): one old route forwards to one page`]);
+  });
+
   it("leaves a badly shaped old route to the page's own check", () => {
     expect(redirectProblems(site(file("a.md", "/a/", "title: A\nredirectFrom: [old, /old]\n")))).toEqual([]);
   });

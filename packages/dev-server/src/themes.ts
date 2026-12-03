@@ -7,11 +7,13 @@
 // sources would make a swatch's provenance unknowable.
 
 import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
+import { linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import type { ThemeScheme, ThemeSummary } from "@pattern-dump/contracts";
 import postcss from "postcss";
 import { scopedDeclarations } from "./css-tokens.js";
 import { say } from "@pattern-dump/config/console";
+import { sayRefusedStylesheet } from "./style-index.js";
 
 /**
  * Theme names in the picker's order (themes.order): the names `order` lists first, in its order, then every other
@@ -43,12 +45,23 @@ export function reorderThemes<V>(map: Map<string, V>, order: readonly string[] =
 
 /** Every `*.theme.scss` across the theme folders, with the folder it lives in, in the picker's order (`order`). A
  *  name already found in an earlier folder (the project's) hides a later one (a package's). */
-export async function discoverThemeFiles(themesDirs: string | string[], order: readonly string[] = []): Promise<Array<{ name: string; dir: string }>> {
+export async function discoverThemeFiles(
+  themesDirs: string | string[], order: readonly string[] = [],
+  /** The project's root: a theme file that is a link is read only when it leads inside its folder or this
+   *  (links.ts); one that leads elsewhere is left out and named. */
+  projectRoot?: string,
+): Promise<Array<{ name: string; dir: string }>> {
   const found = new Map<string, string>();
   for (const dir of Array.isArray(themesDirs) ? themesDirs : [themesDirs]) {
     const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+    const bounds = linkBounds(dir, projectRoot);
     for (const e of entries) {
       if (e.isDirectory() || !e.name.endsWith(".theme.scss")) continue;
+      if (e.isSymbolicLink()) {
+        const named = projectRoot ?? dir;
+        const out = await linkLeaves(join(dir, e.name), bounds);
+        if (out) { sayRefusedStylesheet(refusedLinkMessage(relative(named, join(dir, e.name)).split(sep).join("/"), out, named)); continue; }
+      }
       const name = e.name.slice(0, -".theme.scss".length);
       if (!found.has(name)) found.set(name, dir);
     }

@@ -25,6 +25,8 @@ export interface StyleRoot {
   readonly source?: string;
   /** documentBase: paths (relative to `dir`) whose rules always go into the base layer. */
   readonly base?: readonly string[];
+  /** The project's root (links.ts). */
+  readonly projectRoot?: string;
 }
 
 export interface ResolvedConfig {
@@ -234,17 +236,17 @@ export function resolveServerConfig(
   const asList = <T>(v: T | T[] | undefined): T[] => v === undefined ? [] : Array.isArray(v) ? v : [v];
 
   const patternRoots: PatternRoot[] = [
-    { dir: patternsDir, ...(config.exclude?.length ? { exclude: config.exclude } : {}) },
+    { dir: patternsDir, projectRoot: cwd, ...(config.exclude?.length ? { exclude: config.exclude } : {}) },
     ...packages.filter(p => p.manifest.patterns).map(p => ({
-      dir: inPackage(p, p.manifest.patterns!), source: p.name, ...(p.exclude.length ? { exclude: p.exclude } : {}),
+      dir: inPackage(p, p.manifest.patterns!), source: p.name, projectRoot: cwd, ...(p.exclude.length ? { exclude: p.exclude } : {}),
     })),
   ];
   const styleRoots: StyleRoot[] = [
-    { dir: stylesDir, entries: stylesEntries, base: config.documentBase },
+    { dir: stylesDir, entries: stylesEntries, base: config.documentBase, projectRoot: cwd },
     ...packages.filter(p => p.manifest.styles && p.styles).map(p => {
       const dir = inPackage(p, p.manifest.styles!.dir);
       const entries = asList(p.manifest.styles!.entry).map(e => resolve(dir, e));
-      return { dir, entries: entries.length ? entries : undefined, source: p.name, base: p.manifest.styles!.documentBase };
+      return { dir, entries: entries.length ? entries : undefined, source: p.name, base: p.manifest.styles!.documentBase, projectRoot: cwd };
     }),
   ];
 

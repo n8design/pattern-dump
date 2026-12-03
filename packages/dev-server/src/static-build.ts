@@ -15,6 +15,7 @@ import { constants as fsConstants } from "node:fs";
 import { statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createImageCache } from "@pattern-dump/build";
+import { ASSET_LINK_FIX, linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import { sameHostWorkbenchPath, type PatternDumpConfig, SKIPPABLE_CHECKS, type SkippableCheck } from "@pattern-dump/config";
 import {
   componentUrl, dataSourceUrl, normalizeBasePath, overviewUrl, PD_ROUTE_PREFIX, PD_ROUTES, previewUrl, renderedSourceUrl,
@@ -417,7 +418,7 @@ async function buildOnce(
     const mountedPaths = new Set(mountFiles.map(f => f.path));
     // A preview's theme link can be pointed at any theme of a set switched by stylesheet (crawl.ts).
     const switchedThemes = storefront && cfg.themeSwitch === "stylesheet"
-      ? (await discoverThemeFiles(cfg.themeDirs, cfg.themeOrder)).map(t => themeCssUrl(t.name)) : [];
+      ? (await discoverThemeFiles(cfg.themeDirs, cfg.themeOrder, cfg.cwd)).map(t => themeCssUrl(t.name)) : [];
     const sfCrawl = sfGet ? await crawlStorefront(sfGet, sfFiles, sfBase, mountedPaths, switchedThemes) : null;
     if (sfCrawl && sfCrawl.problems.length) {
       throw new Error(`pd build: the site has problems, so nothing was written:\n${sfCrawl.problems.map(p => `  - ${p}`).join("\n")}`);
@@ -677,8 +678,20 @@ async function buildOnce(
         }
         const exists = await stat(rootDir).then(s => s.isDirectory(), () => false);
         if (!exists) continue;
-        await cp(rootDir, join(wbStage, "assets", cfg.assetRootNames[i]), { recursive: true, filter: notABarrier });
-        if (cfg.assetRoots.length === 1) await cp(rootDir, join(wbStage, "assets"), { recursive: true, force: false, filter: notABarrier });
+        // Links are copied as the files they lead to, so nothing written is a link. As pd dev serves an asset
+        // (containedFile), a link is followed only inside its asset folder, and never to a folder it is in itself;
+        // any other is left out and named (links.ts).
+        const bounds = linkBounds(rootDir);
+        const refused = new Map<string, string>();
+        const filter = async (path: string): Promise<boolean> => {
+          if (!notABarrier(path)) return false;
+          const out = await linkLeaves(path, bounds);
+          if (out) refused.set(path, refusedLinkMessage(relative(root, path).split(sep).join("/"), out, root, "its asset folder", ASSET_LINK_FIX));
+          return out === null;
+        };
+        await cp(rootDir, join(wbStage, "assets", cfg.assetRootNames[i]), { recursive: true, dereference: true, filter });
+        if (cfg.assetRoots.length === 1) await cp(rootDir, join(wbStage, "assets"), { recursive: true, force: false, dereference: true, filter });
+        report.warnings.push(...[...refused.values()].map(m => `assets: ${m}`));
       }
 
       // Each symbol image's standalone file.

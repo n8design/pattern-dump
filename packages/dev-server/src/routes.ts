@@ -133,7 +133,7 @@ const pagesCaches = new WeakMap<RouteContext, PagesCache>();
  *  as if their files weren't there. Every reader in a server takes its pages from here (the routes, and index.ts
  *  sitePages for the others), so they read one model with one set of options. */
 export async function readStorefrontPages(ctx: RouteContext, sf: NonNullable<RouteContext["cfg"]["storefront"]>, discoveryMap?: DiscoveryMap): ReturnType<typeof readPages> {
-  const { key, read } = await sitePagesRead(sf, { live: ctx.live, today: ctx.today ?? todayOf(ctx.now()), ...(discoveryMap ? { discoveryMap } : {}),
+  const { key, read } = await sitePagesRead(sf, { project: ctx.cfg.cwd, live: ctx.live, today: ctx.today ?? todayOf(ctx.now()), ...(discoveryMap ? { discoveryMap } : {}),
     ...(ctx.scheduled ? { scheduled: ctx.scheduled } : {}),
     // The component pages: pd build writes them, pd dev serves none (storefront/kiosk/).
     ...(discoveryMap && !ctx.live ? { kiosk: { patternDirs: ctx.cfg.patternDirs,
@@ -1043,7 +1043,7 @@ async function routeRequest(
           titleOf: (id: string) => titles.get(id) ?? id.split("/").at(-1)!,
           themesOf: (id: string, layoutId: string) => exampleThemes({
             source: discoveryMap.get(id)?.source ?? "", layoutSource: discoveryMap.get(layoutId)?.source ?? "",
-            roots: cfg.themeRoots, order: cfg.themeOrder, known: themesDir ? [...state.themeCss.keys()] : [], defaultTheme: cfg.defaultTheme,
+            roots: cfg.themeRoots, order: cfg.themeOrder, projectRoot: cwd, known: themesDir ? [...state.themeCss.keys()] : [], defaultTheme: cfg.defaultTheme,
             tokens: name => state.themeTokens.get(name),
           }),
         } } : {}),

@@ -287,6 +287,8 @@ export interface DiscoveryResult {
   overrides: OverrideEntry[];
   /** Data-overlay variants left out for want of a base template, by variantPath. Reported like collisions. */
   orphanVariants: OrphanVariantEntry[];
+  /** Files left out because each is a link that leads out of the project (links.ts), one sentence each, sorted. */
+  refusedLinks: string[];
 }
 
 export interface OverrideEntry {
@@ -308,6 +310,9 @@ export interface PatternRoot {
   source?: string;
   /** Globs relative to `dir` of templates to leave undiscovered. */
   exclude?: string[];
+  /** The project's root: a link under `dir` is read when it leads inside `dir` or inside this folder, and refused
+   *  otherwise (links.ts). Absent: inside `dir` only. */
+  projectRoot?: string;
 }
 
 /**

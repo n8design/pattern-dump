@@ -3,8 +3,9 @@
 // saved, added or removed while the build ran: the build stops instead of writing output that is part old, part new.
 // pd build runs no watcher, and the storefront is written as the crawl read it, so this is what notices.
 
-import { readdir, stat } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { stat } from "node:fs/promises";
+import { filesWithin, linkBounds } from "@pattern-dump/contracts/links";
+import { relative, sep } from "node:path";
 
 export type InputStamps = Map<string, string>;
 
@@ -26,8 +27,8 @@ export async function stampInputs(inputs: readonly string[], skip: readonly stri
   for (const input of new Set(inputs)) {
     await stampOf(input);
     if (stamps.get(input) !== "folder") continue;
-    const entries = await readdir(input, { recursive: true, withFileTypes: true }).catch(() => []);
-    await Promise.all(entries.map(e => stampOf(join(e.parentPath, e.name))));
+    // Links followed only inside the input, so a link back up never loops (links.ts).
+    await Promise.all((await filesWithin(input, linkBounds(input), { folders: true })).map(stampOf));
   }
   return stamps;
 }
