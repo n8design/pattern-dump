@@ -333,6 +333,10 @@ figure.preview {
 }
 
 .gallery-label-link {
+  display: inline-flex; // a list entry, not a link in a sentence: the 24px target (WCAG 2.5.8)
+  align-items: center;
+  min-block-size: 1.5rem;
+  min-inline-size: 1.5rem;
   color: inherit;
   text-decoration: none;
 

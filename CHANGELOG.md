@@ -189,6 +189,10 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   connection.
 - **The Nav Rail scrolls above its foot when it runs out of height.** Open lines or large text no longer draw over
   the Interface row, and the tree keeps room for about seven rows.
+- **Every workbench control is at least 24px high and wide at 100% text.** The Filter checkboxes grow with the text;
+  links inside your own Docs text keep their line height.
+- **Forced colours keep the current tree item's mark and the chosen viewport button's edge.** The severity slider,
+  which disappeared there, is drawn in system colours.
 - **The Nav Rail's filters fold into a Filter line under the search field, like Theme and Accessibility.** Its closed
   line says how many differ from the defaults. All four say "Show": **Hide packages** is now **Show packages**,
   checked by default.

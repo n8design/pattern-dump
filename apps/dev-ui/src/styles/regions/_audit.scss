@@ -166,6 +166,10 @@
 }
 
 .audit-link {
+  display: inline-flex; // a list entry, not a link in a sentence: the 24px target (WCAG 2.5.8)
+  align-items: center;
+  min-block-size: 1.5rem;
+  min-inline-size: 1.5rem;
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.8rem;
   color: var(--pd-link);

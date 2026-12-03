@@ -246,6 +246,8 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  min-block-size: 1.5rem; // the 24px target (WCAG 2.5.8)
+  box-sizing: border-box;
   padding: 0.2rem 0.5rem;
   cursor: pointer;
   font-size: 0.85rem;
@@ -306,6 +308,7 @@
 // workbench's selected mark.
 .cvd-type-btn {
   font-size: 0.8rem;
+  min-block-size: 1.5rem; // the 24px target (WCAG 2.5.8)
   padding: 0.15rem 0.4rem;
   background: none;
   border: thin solid var(--pd-border-control);
@@ -353,7 +356,7 @@
   flex: 1;
   appearance: none;
   -webkit-appearance: none; /* stylelint-disable-line property-no-vendor-prefix -- Safari still needs it to drop UA range chrome */
-  height: 1rem; // hit area — clears the ~14px thumb without clipping
+  height: 1.5rem; // hit area: the 24px target (WCAG 2.5.8), clears the ~14px thumb
   background: transparent;
   cursor: pointer;
 
@@ -415,6 +418,38 @@
     &::-moz-range-track { background: var(--pd-border-rest); }
     &::-moz-range-progress { background: var(--pd-border-rest); }
     &::-moz-range-thumb { background: var(--pd-ink-muted); }
+  }
+
+  // Forced colours drop the drawn track (a gradient) and thumb: the slider vanished. The browser's own slider loses
+  // its track at large text, so it is drawn here in system colours: the track in the text colour, the thumb in
+  // Highlight with a Canvas ring, both GrayText while no simulation runs.
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+
+    &::-webkit-slider-runnable-track { background: CanvasText; }
+    &::-moz-range-track { background: CanvasText; }
+    &::-moz-range-progress { background: CanvasText; }
+
+    &::-webkit-slider-thumb {
+      box-sizing: content-box;
+      border: 0.125rem solid Canvas;
+      margin-top: -0.375rem;
+      background: Highlight;
+    }
+
+    &::-moz-range-thumb {
+      border: 0.125rem solid Canvas;
+      background: Highlight;
+    }
+
+    &:disabled {
+      &::-webkit-slider-runnable-track,
+      &::-webkit-slider-thumb { background: GrayText; }
+
+      &::-moz-range-track,
+      &::-moz-range-progress,
+      &::-moz-range-thumb { background: GrayText; }
+    }
   }
 }
 
@@ -552,6 +587,25 @@
   &:hover,
   &:focus-visible {
     @include a.focus-ring;
+  }
+}
+
+// Forced colours give every button's transparent edge the text colour, so all eight sat in boxes and the chosen one
+// barely stood out. Here the buttons keep their own colours (system colours only): no box at rest, the chosen one its
+// selected edge (the border and the inside outline, CanvasText), and hover and focus a Highlight ring. No shadows.
+@media (forced-colors: active) {
+  .rail-vp-btn {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  // stylelint-disable-next-line selector-max-specificity -- must beat the selected and focus states' box-shadow above
+  .rail-vp-btn:is(*, [aria-checked="true"], [aria-pressed="true"], :hover, :focus-visible) {
+    box-shadow: none;
+  }
+
+  .rail-vp-btn:is(:hover, :focus-visible) {
+    outline-color: Highlight;
   }
 }
 
