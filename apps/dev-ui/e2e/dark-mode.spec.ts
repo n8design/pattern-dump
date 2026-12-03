@@ -370,15 +370,24 @@ for (const colorScheme of ["light", "dark"] as const) {
         const grow = offset < 0 ? 0 : room; // inside: the frame's own box; outside: the full reach with the glow
         const r = f.getBoundingClientRect();
         const ringBox = { l: r.left - grow, t: r.top - grow, r: r.right + grow, b: r.bottom + grow };
+        // Cut means outside what an ancestor can show. A box that clips shows its client box; a scroll container shows
+        // all it can scroll to (its scroll extent), and what it scrolls can't be cut by the boxes around it, so the
+        // walk stops there. (#182: measured against the visible box, a frame wider than the stage always counted as cut.)
         const clips: string[] = [];
+        let scroller: { right: number; name: string } | null = null;
         for (let a = f.parentElement; a; a = a.parentElement) {
           const acs = getComputedStyle(a);
           if (acs.overflowX === "visible" && acs.overflowY === "visible") continue;
           const ar = a.getBoundingClientRect();
-          const box = { l: ar.left + a.clientLeft, t: ar.top + a.clientTop, r: ar.left + a.clientLeft + a.clientWidth, b: ar.top + a.clientTop + a.clientHeight };
+          const scrolls = /auto|scroll/.test(acs.overflowX + acs.overflowY);
+          const l = ar.left + a.clientLeft - (scrolls ? a.scrollLeft : 0), t = ar.top + a.clientTop - (scrolls ? a.scrollTop : 0);
+          const box = scrolls
+            ? { l, t, r: l + a.scrollWidth, b: t + a.scrollHeight }
+            : { l, t, r: l + a.clientWidth, b: t + a.clientHeight };
           if (ringBox.l < box.l - 0.5 || ringBox.r > box.r + 0.5 || ringBox.t < box.t - 0.5 || ringBox.b > box.b + 0.5) clips.push(String(a.className || a.tagName));
+          if (scrolls) { scroller = { right: ar.left + a.clientLeft + a.clientWidth, name: String(a.className || a.tagName) }; break; }
         }
-        return { style: cs.outlineStyle, color: cs.outlineColor, focus, offset, width, shadow: cs.boxShadow, clips };
+        return { style: cs.outlineStyle, color: cs.outlineColor, focus, offset, width, shadow: cs.boxShadow, clips, ringRight: ringBox.r, scroller };
       });
       const readout = () => page.locator(".vp-readout").textContent();
       /** The readout once it has settled: the preview measures itself after load, so read until two reads agree. */
@@ -424,6 +433,14 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(preset.shadow).not.toContain("inset");
       expect(preset.shadow).not.toBe("none");
       expect(preset.clips).toEqual([]);
+
+      // Wider than the stage (tablet's 800px in a 640px stage), the preview scrolls: at its right end the ring's right
+      // edge, glow included, is in view.
+      await page.locator(".single-preview").evaluate(el => { el.scrollLeft = el.scrollWidth; });
+      const scrolled = await ring();
+      expect(scrolled.scroller?.name).toContain("single-preview");
+      expect(scrolled.ringRight).toBeLessThanOrEqual(scrolled.scroller!.right + 0.5);
+      expect(scrolled.clips).toEqual([]);
     });
   });
 }

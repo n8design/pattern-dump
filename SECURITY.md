@@ -21,7 +21,8 @@ Pattern Dump runs code by design: your project's config, its Handlebars helpers 
 scripts of the pattern packages you install. Running them is what you asked for, so anything that needs you to run
 code you installed or wrote is out of scope. Templates and stylesheets are trusted like code too: a template can call
 any helper and write unescaped output, and a stylesheet's `@use` or `@import` reads the file it names, inside the
-project or not.
+project or not. So component previews (the component pages, the live examples in the docs, and the workbench) run the
+design system's own templates, styles and scripts in iframes on the same origin, without a sandbox.
 
 In scope is what untrusted content can make Pattern Dump do: the markdown, frontmatter, JSON data, images and file
 names of a project or a package, such as a page someone sends you or a package's content. These count:
