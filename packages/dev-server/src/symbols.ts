@@ -122,8 +122,44 @@ const REMOVED_ELEMENTS = new Set(["script", "foreignobject", "image"]);
 /** What a symbol set (requires.ts) loses: never an <image>, which a sprite may hold with a `#` or no href. */
 const SET_REMOVED_ELEMENTS = new Set(["script", "foreignobject"]);
 
-/** An SVG source parsed as prepareSymbol reads it. */
-export const parseSvg = (raw: string): HTMLElement => parse(raw, { lowerCaseTagName: false, comment: false });
+/**
+ * An SVG source parsed for the removal that goes before it is inlined (prepareSymbol, prepareSvgSet). No element's
+ * content is raw text: in a page, a browser reads what an SVG's <style>, <script>, <pre> or <noscript> holds as
+ * markup, so the removal must see it as markup too (node-html-parser keeps those four as text by default).
+ */
+export const parseSvg = (raw: string): HTMLElement => parse(raw, { lowerCaseTagName: false, comment: false, blockTextElements: {} });
+
+/** One number of a viewBox, as SVG writes numbers, matched where the scan stands. */
+const VB_NUMBER = /[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?/iy;
+/** What may stand between two of them: spaces, at most one comma, or nothing before a sign or a dot. */
+const VB_SEPARATOR = /\s*,?\s*/y;
+/** Around the four: spaces only. */
+const VB_SPACE = /\s*/y;
+
+/**
+ * Whether a viewBox can be written into a page: four numbers and nothing else, as SVG reads them (`0 0 10 10`,
+ * `0,0,10,10`, `0-960 960 960`). Scanned one number at a time, so a long value costs its length and no more.
+ */
+function isViewBox(v: string): boolean {
+  let at = 0;
+  const take = (re: RegExp): boolean => {
+    re.lastIndex = at;
+    const m = re.exec(v);
+    if (m === null) return false;
+    at = re.lastIndex;
+    return true;
+  };
+  take(VB_SPACE);
+  for (let i = 0; i < 4; i++) {
+    if (i > 0) take(VB_SEPARATOR);
+    if (!take(VB_NUMBER)) return false;
+  }
+  take(VB_SPACE);
+  return at === v.length;
+}
+
+/** An attribute's value as written into markup: `&`, `"`, `<` and `>` escaped. */
+const attr = (v: string): string => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
  * The HTML start tags that end SVG in a browser's parser ("in foreign content"): such an element is HTML on the page,
@@ -174,9 +210,7 @@ export function removeActiveContent(root: HTMLElement, elements: ReadonlySet<str
  * ids are its own: a set is a sprite the components use, not one of the site's images.
  */
 export function prepareSvgSet(raw: string): { svg: string; removed: string[] } {
-  // No element's content is raw text here: in a page, a browser reads what an SVG's <style>, <script>, <pre> or
-  // <noscript> holds as markup, so the removal must see it as markup too.
-  const doc = parse(raw, { lowerCaseTagName: false, comment: false, blockTextElements: {} });
+  const doc = parseSvg(raw);
   const removed = removeActiveContent(doc, SET_REMOVED_ELEMENTS);
   return removed.length ? { svg: doc.toString(), removed } : { svg: raw, removed };
 }
@@ -257,8 +291,11 @@ export function prepareSymbol(stem: string, file: string, raw: string): SymbolEn
   // Size: the source's width and height when absolute, else its viewBox's.
   const size = svgSize(root.toString());
   if (!size) problems.push("it has no viewBox and no width and height, so its size can't be known");
+  // The viewBox goes into the page as written, so it is four numbers or the symbol can't be shown.
+  const written = root.getAttribute("viewBox")?.trim();
+  if (written && !isViewBox(written)) problems.push(`its viewBox "${written}" isn't four numbers`);
   if (problems.length) return fail();
-  const viewBox = root.getAttribute("viewBox")?.trim() || `0 0 ${size!.width} ${size!.height}`;
+  const viewBox = written || `0 0 ${size!.width} ${size!.height}`;
 
   // Ids, and every reference to one.
   const prefix = `${symbolId(stem)}--`;
@@ -297,7 +334,7 @@ export function prepareSymbol(stem: string, file: string, raw: string): SymbolEn
 
 /** A symbol as it goes into a page's sprite. */
 export function symbolElement(s: SymbolSource): string {
-  return `<symbol id="${symbolId(s.stem)}" viewBox="${s.viewBox}">${s.inner}</symbol>`;
+  return `<symbol id="${symbolId(s.stem)}" viewBox="${attr(s.viewBox)}">${s.inner}</symbol>`;
 }
 
 /** The hidden sprite of a page: its symbols, once each, in the order given. Hidden by size, never display:none,
@@ -330,5 +367,5 @@ export function standaloneSvg(s: SymbolSource, tokens: BaseTokens, currentColorT
     ? `<style>:root { ${decls("light")} } @media (prefers-color-scheme: dark) { :root { ${decls("dark")} } }</style>`
     : "";
   const xlink = /\sxlink:/.test(inner) ? ` xmlns:xlink="http://www.w3.org/1999/xlink"` : "";
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg"${xlink} viewBox="${s.viewBox}" width="${s.width}" height="${s.height}">${style}${inner}</svg>\n` };
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg"${xlink} viewBox="${attr(s.viewBox)}" width="${s.width}" height="${s.height}">${style}${inner}</svg>\n` };
 }
