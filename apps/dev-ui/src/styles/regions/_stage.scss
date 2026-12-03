@@ -12,7 +12,7 @@
   padding: 0.25rem 0.5rem;
   padding-block-start: var(--pd-focus-room); // the bar is at the page's top edge: room for the select's focus glow
   flex-shrink: 0;
-  border-bottom: thin solid var(--pd-divider);
+  border-bottom: thin solid var(--pd-border-rest);
 
   // Reads like the preview breadcrumb caption (.preview-caption): same 0.8em size + the muted-ink
   // token. --pd-ink-muted bakes the 80% alpha into the COLOUR, so the select's arrow/border aren't
@@ -34,7 +34,7 @@
   // appearance:none is the ONE mechanism that works in every browser (no @supports fork): it kills the
   // UA arrow AND the base-select default box, and makes the border styleable. Hairline outline in the
   // edge of a control (--pd-border-control, 3:1 on the surface; NOT the decorative --pd-border-rest or the
-  // sand --pd-divider), square (--pd-region-radius: 0, the flat shell). Right padding clears the chevron.
+  // the decorative --pd-border-rest), square (--pd-region-radius: 0, the flat shell). Right padding clears the chevron.
   appearance: none;
   border: thin solid var(--pd-border-control);
   border-radius: var(--pd-region-radius);

@@ -61,9 +61,7 @@
   /* ── Warm family — signal + warm structure ── */
   --pd-brand:      #CD0B0B; /* theming swap point — brand themes set this, nothing else */
   --pd-accent:     light-dark(var(--pd-brand), oklch(from var(--pd-brand) 66% c h)); /* dark: the brand at 66% lightness, so a brand theme still swaps one token; 5.35 / 5.03:1 */
-  --pd-accent-ink: light-dark(white, var(--pd-surface)); /* on the accent: 5.76 / 5.03:1 */
   --pd-warning:    oklch(72% 0.16 65deg); /* #E78C08 — warning signal, marks only (never text); one value: 2.39 / 6.72:1. Approved by eye through PD's CVD sim, in-gamut, CVD-separable from --pd-accent by luminance. */
-  --pd-warm-sand:  light-dark(#E0CCC5, oklch(33.5% 0.025 40deg)); /* 1.43 / 1.43:1 */
 
   --pd-region-radius: 0;
 
@@ -72,7 +70,6 @@
      mixin (abstracts/_mixins.scss). */
   --pd-selected-edge: 0.125rem;
 
-  --pd-divider: var(--pd-warm-sand);
 
   --pd-rail-icon-size: 2rem; /* icon-button hit target — applies to .rail-toggle and .rail-vp-btn */
   --pd-rail-min: 19.75rem;   /* track floor: 8 icons + readout/label row clears overflow:hidden */

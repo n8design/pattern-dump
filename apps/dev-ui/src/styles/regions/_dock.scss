@@ -243,10 +243,12 @@
 
   // Something to fix that breaks no render (a data variant left out, a preview that can't fit its frame). The text
   // keeps the normal ink: --pd-warning is too light for text (about 2.6:1 on the surface). The word "Warning:" leading
-  // the line carries the meaning; the warning-coloured left border is the marker, so the level shows at a glance.
-  p[data-level="warn"] {
-    padding-inline-start: 0.375rem;
-    border-inline-start: 3px solid var(--pd-warning);
+  // the line carries the meaning; the dock's warning glyph (▲ in --pd-warning, renderConsole) marks it at a glance
+  // (Stefan, 1.0: no side stripe).
+  p[data-level="warn"] .pd-sev-glyph {
+    display: inline-block;
+    margin-inline-end: 0.35em;
+    vertical-align: -0.05em;
   }
 }
 
@@ -301,7 +303,7 @@
   }
 
   // Flat hairline separating the top-level group heads — the STRUCTURAL tone (--pd-border-rest,
-  // the nav-line/rail grey), never sand --pd-divider.
+  // the nav-line/rail grey), never a tinted hairline.
   > details > summary {
     border-bottom: thin solid var(--pd-border-rest);
   }

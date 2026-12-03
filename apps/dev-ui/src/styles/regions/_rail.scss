@@ -33,7 +33,7 @@
 .rail-foot {
   flex-shrink: 0;
   margin-top: auto;
-  border-top: thin solid var(--pd-divider);
+  border-top: thin solid var(--pd-border-rest);
 }
 
 // Visual finish is deferred to the design-tokens milestone (system #1).
@@ -41,7 +41,7 @@
 // Brand slot — sits at the top of the sidebar above the theme picker.
 .rail-brand {
   padding: 0.4rem 0.5rem 0.25rem;
-  border-bottom: thin solid var(--pd-divider);
+  border-bottom: thin solid var(--pd-border-rest);
 }
 
 .rail-brand-title {
@@ -66,7 +66,7 @@
 
 // Theme picker — <details>/<summary> disclosure, same primitive as the nav tree.
 .theme-picker {
-  border-bottom: thin solid var(--pd-divider);
+  border-bottom: thin solid var(--pd-border-rest);
 }
 
 .theme-picker-summary {
@@ -216,14 +216,14 @@
 // ---- A11y picker — CVD simulator disclosure ----
 
 .a11y-picker {
-  border-bottom: thin solid var(--pd-divider);
+  border-bottom: thin solid var(--pd-border-rest);
   container-type: inline-size; // responsive label breakpoints
 }
 
 // The Nav Rail's Filter disclosure (Stefan, 1.0) is the same pattern as Accessibility: the same <details>, caret,
 // summary and divider. Its fieldset and the filter rows are in _sidebar.scss.
 .filter-picker {
-  border-bottom: thin solid var(--pd-divider);
+  border-bottom: thin solid var(--pd-border-rest);
 }
 
 .a11y-picker-summary,
@@ -490,7 +490,7 @@
   gap: 0.375rem;
   align-items: center;
   padding: 0.25rem 0.5rem;
-  border-bottom: thin solid var(--pd-divider);
+  border-bottom: thin solid var(--pd-border-rest);
 }
 
 // Collapse the radiogroup wrapper so its 5 children become direct grid items.
@@ -587,7 +587,7 @@
   gap: 0.4rem;
   padding: 0.25rem 0.5rem;
   font-size: 0.8rem;
-  border-top: thin solid var(--pd-divider);
+  border-top: thin solid var(--pd-border-rest);
   flex-shrink: 0;        // never squashed by the tree above it
 }
 

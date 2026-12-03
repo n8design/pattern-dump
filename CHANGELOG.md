@@ -112,6 +112,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 - **Keyboard focus in the Nav Rail's tree shows as blue text with an underline, not a ring.** The current item keeps
   its bar with focus, and a focused item that isn't current has none.
+- **The Nav Rail's dividers and the line under the variant bar are a neutral grey hairline.** They were pink in light
+  and reddish brown in dark. A Console warning is marked by the warning triangle instead of a side stripe.
+
 - **The viewport buttons mark the chosen size with an edge, as the theme and colour-vision choices do.** The others are
   no longer dimmed, and only Disco turns red, while it is on.
 - **The Nav Rail is in three parts: Preview, Navigation, and Interface at the foot.** Theme, Accessibility and the

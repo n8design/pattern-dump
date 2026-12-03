@@ -16,6 +16,7 @@ import { session } from "../core/session.js";
 import { store, type DockState } from "../core/store.js";
 import { runRenderedA11yScan } from "./a11y-scan.js";
 import { refreshDiagnostics } from "./diagnostics.js";
+import { severityGlyph } from "./severity.js";
 
 
 // DOM-only apply for the source facet — no store write. Used by both switchDockTab
@@ -190,6 +191,8 @@ export function renderConsole(message: string, level: "info" | "warn" | "error" 
   // data-level, matching the [data-severity] convention the dock tabs already use, rather than a
   // bookkeeping class — see docs/development/styling.md §2/§3.
   if (level !== "info") p.dataset.level = level;
+  // A warning is marked by the dock's warning glyph before the line (decorative; "Warning:" carries the meaning).
+  if (level === "warn") p.insertAdjacentHTML("afterbegin", severityGlyph("warning"));
   dom.consoleEl.appendChild(p);
   dom.consoleEl.scrollTop = dom.consoleEl.scrollHeight;
 }

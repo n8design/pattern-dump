@@ -162,7 +162,6 @@ for (const colorScheme of ["light", "dark"] as const) {
       await tok("--pd-link", "--pd-link");
       await tok("--pd-link-hover", "--pd-link-hover");
       await tok("--pd-accent (as text)", "--pd-accent");
-      pairs.push({ name: "--pd-accent-ink on --pd-accent", fg: await token(page, "--pd-accent-ink"), ground: await token(page, "--pd-accent"), opacity: 1 });
       // Rendered elements whose colour isn't a plain token use.
       pairs.push(await onGround(page, "variant bar caption", ".variant-bar", "color"));
       pairs.push(await onGround(page, "dock facet", "#dock-facet-data", "color"));
