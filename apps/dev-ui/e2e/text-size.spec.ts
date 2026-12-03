@@ -196,12 +196,38 @@ test.describe("text size", () => {
       // Scrolled to its end, the rail shows the tree with room for rows, above the foot; its last row is reachable.
       const tree = (await page.locator(".sidebar-tree").boundingBox())!;
       expect(tree.y + tree.height).toBeLessThanOrEqual(foot!.y + 1);
-      expect(tree.height).toBeGreaterThanOrEqual(6 * 32);
+      const minimum = await page.locator(".sidebar-tree").evaluate((el) => 12 * parseFloat(getComputedStyle(el).fontSize));
+      expect(tree.height).toBeGreaterThanOrEqual(minimum - 1);
       const last = page.locator(".sidebar-tree .tree-link:visible").last();
       await last.scrollIntoViewIfNeeded();
       await expect(last).toBeInViewport();
       const row = (await last.boundingBox())!;
       expect(row.y + row.height).toBeLessThanOrEqual(foot!.y + 1);
+
+      // A route change brings the current row into view in the tree only: the rail stays where the reader put it.
+      await scroller.evaluate((el) => { el.scrollTop = 0; });
+      await page.locator(".sidebar-tree a.tree-link[href='/atoms/chip']").evaluate((el) => (el as HTMLElement).click());
+      await expect(page.locator(".sidebar-tree a.tree-link[href='/atoms/chip']")).toHaveAttribute("aria-current", "page");
+      expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
+
+      // A classic scrollbar (Windows, Linux, macOS set to always show them) takes about 15px from the scrolling rail
+      // at any text size; against this rail in rem, that is 30px at 32px text. At the rail's narrowest the viewport
+      // buttons narrow toward their 24px target and all eight stay inside it. Headless Chromium draws overlay
+      // scrollbars only, so end padding stands in for the bar.
+      await page.addStyleTag({ content: ".rail-scroll { padding-inline-end: 30px; }" });
+      await page.evaluate(() => (document.querySelector(".main") as HTMLElement).style.setProperty("--pd-sidebar-w", "0px"));
+      const fit = await page.evaluate(() => {
+        const rail = document.querySelector(".rail-scroll")!;
+        const edge = rail.getBoundingClientRect().left + rail.clientWidth;
+        const buttons = [...document.querySelectorAll(".rail-vp-cluster .rail-vp-btn")].filter((b) => b.checkVisibility());
+        const edge2 = edge - parseFloat(getComputedStyle(rail).paddingInlineEnd);
+        return { scrollbar: edge - edge2, buttons: buttons.length,
+          outside: buttons.filter((b) => b.getBoundingClientRect().right > edge2 + 0.5).length,
+          narrowest: Math.min(...buttons.map((b) => b.getBoundingClientRect().width)) };
+      });
+      expect(fit.scrollbar).toBe(30);
+      expect(fit).toMatchObject({ buttons: 8, outside: 0 });
+      expect(fit.narrowest).toBeGreaterThanOrEqual(24);
     } finally {
       await context.close();
     }

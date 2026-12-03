@@ -72,7 +72,18 @@ export function setActiveTreeItem(path: string): void {
     el = el.parentElement;
   }
 
-  link.scrollIntoView({ block: "nearest" });
+  revealInTree(link);
+}
+
+/** Scrolls the tree, and only the tree, so the link shows: scrollIntoView would also scroll the rail around it
+ *  (.rail-scroll) and push Preview out of sight on every route change. The tree's scroll-padding keeps its ring room. */
+function revealInTree(link: HTMLElement): void {
+  const tree = dom.sidebarTree;
+  const pad = parseFloat(getComputedStyle(tree).scrollPaddingBlockStart) || 0;
+  const row = link.getBoundingClientRect();
+  const view = tree.getBoundingClientRect();
+  if (row.top < view.top + pad) tree.scrollTop -= view.top + pad - row.top;
+  else if (row.bottom > view.bottom - pad) tree.scrollTop += row.bottom - (view.bottom - pad);
 }
 
 export function filterTree(query: string): void {

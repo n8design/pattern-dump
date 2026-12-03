@@ -29,6 +29,7 @@
   flex-direction: column;
   min-height: 0;
   @include a.scroll-region(y);
+  scroll-padding-block: var(--pd-focus-room); // a control scrolled into view by keyboard focus keeps its ring in view
 }
 
 // Navigation takes the spare height; the tree scrolls inside it while it has its minimum (_sidebar.scss, in em, so
@@ -496,7 +497,7 @@
 
 .rail-vp-cluster {
   display: grid;
-  grid-template-columns: repeat(8, 2rem);
+  grid-template-columns: repeat(8, minmax(1.5rem, 2rem)); // 2rem, down to 24px when a classic scrollbar takes width
   justify-content: start;
   grid-template-areas:
     ". . . . . . . ."
@@ -528,7 +529,7 @@
   font-size: 1.25rem;
   line-height: 0;
   border-radius: 3px;
-  min-inline-size: var(--pd-rail-icon-size);
+  min-inline-size: 1.5rem; // its column's width, 2rem with room (.rail-vp-cluster)
   min-block-size: var(--pd-rail-icon-size);
 
   svg {
