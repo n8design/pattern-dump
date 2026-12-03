@@ -52,10 +52,10 @@ describe("pd audit", () => {
 });
 
 describe("pd build", () => {
-  it("passes --out and --base through as given; the root resolves against cwd", () => {
+  it("resolves --out and the root against the current folder, never --out against the root (#232); --base as given", () => {
     expect(parseCommand(["build"], "/work/project")).toEqual({ kind: "build", root: "/work/project" });
     expect(parseCommand(["build", "--root", "ds", "--out", "site", "--base=/docs/"], "/work/project"))
-      .toEqual({ kind: "build", root: "/work/project/ds", out: "site", base: "/docs/" });
+      .toEqual({ kind: "build", root: "/work/project/ds", out: "/work/project/site", base: "/docs/" });
   });
 
   it("--browser also checks the storefront's pages in Chromium; without it, nothing is set", () => {
@@ -89,9 +89,9 @@ describe("pd build", () => {
 });
 
 describe("pd export", () => {
-  it("passes --out through unresolved (runExport validates it against the root)", () => {
+  it("resolves --out against the current folder, as pd build does (runExport checks it is outside the root)", () => {
     expect(parseCommand(["export", "--root", "ds", "--out", "../out"], cwd))
-      .toEqual({ kind: "export", root: "/work/project/ds", out: "../out" });
+      .toEqual({ kind: "export", root: "/work/project/ds", out: "/work/out" });
   });
 });
 
