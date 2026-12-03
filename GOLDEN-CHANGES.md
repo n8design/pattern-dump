@@ -25,7 +25,9 @@ the base doesn't count for a later pull request: each change is recorded by the 
   70ch measure, line height and heading tiers in all three tabs; Relationships without empty rows; Audit's couplings
   as tables, its scope folded and its new headline (buildAuditRollup, shared with pd audit); the narrow Inspector
   overlay kept inside the window; the Colours choice (Auto, Light, Dark); theme chips by declared color-scheme with
-  swatches first; the theme chips' focus ring; the viewport cluster on the shared selected mark.
+  swatches first; the theme chips' focus ring; the viewport cluster on the shared selected mark; the rail's groups and
+  footer row; one focus ring (`--pd-focus`, a hairline with a glow) and the tree's own focus; weight tokens; neutral
+  dividers; the Console's warning glyph.
 - `api/themes.json`: each theme carries the color-scheme it declares as `scheme` (light, dark, system); test-bench's
   new System theme is listed, and teams-dark has swatch colours of its own (teams-dark.theme.json).
 - `_pd/themes/light.css`, `_pd/themes/teams-dark.css`: test-bench's light and teams-dark declare color-scheme
