@@ -326,7 +326,7 @@ export interface PackageManifest {
   patterns?: string;
   /** Global template data folder (`dataDir`). */
   data?: string;
-  /** Handlebars helper module or folder (`helpers`). */
+  /** Helpers for the project's template engine (Handlebars in 1.0): a module or a folder of them (`helpers`). */
   helpers?: string;
   /** Asset folders served under /assets/<folder name>/. */
   assets?: string[];

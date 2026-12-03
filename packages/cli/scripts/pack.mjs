@@ -127,9 +127,13 @@ for (const [pkg, target] of [["config", "config"], ["contracts", "contracts"]]) 
 const entry = Object.values(result.metafile.outputs).find(o => o.entryPoint?.endsWith("packages/cli/src/lib.ts"));
 if (!entry) throw new Error("pack: the bundle has no output for the library entry (packages/cli/src/lib.ts)");
 const runtimeExports = [...entry.exports].sort();
+// The types it declares are the list the library entry names (lib.ts), never `export type *` (#231).
+const libSource = await readFile(join(repo, "packages/cli/src/lib.ts"), "utf8");
+const typeList = /export type \{([^}]+)\} from "@pattern-dump\/config"/.exec(libSource)?.[1]?.split(",").map(n => n.trim()).filter(Boolean);
+if (!typeList?.length) throw new Error("pack: packages/cli/src/lib.ts names no config types (export type { … } from \"@pattern-dump/config\")");
 await writeFile(join(dist, "index.d.ts"),
   `export { ${runtimeExports.join(", ")} } from "./types/config/index.js";\n` +
-  'export type * from "./types/config/index.js";\n');
+  `export type { ${typeList.join(", ")} } from "./types/config/index.js";\n`);
 await rm(dtsTmp, { recursive: true, force: true });
 
 // ---- 5. package.json, README, LICENSE, notices, CHANGELOG -----------------------------------------

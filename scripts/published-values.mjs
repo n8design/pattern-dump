@@ -42,7 +42,7 @@ export async function publishedValues(project) {
     if (refused.has(-1)) throw new Error("published-values: the import of pattern-dump's names doesn't compile");
     const declared = names.filter((_, i) => !refused.has(i)).sort();
     const runtime = Object.keys(await import(pathToFileURL(join(pkg, "dist/index.js")).href)).sort();
-    return { declared, runtime };
+    return { declared, runtime, names: [...names].sort() };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
