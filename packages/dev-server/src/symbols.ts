@@ -129,8 +129,34 @@ const SET_REMOVED_ELEMENTS = new Set(["script", "foreignobject"]);
  */
 export const parseSvg = (raw: string): HTMLElement => parse(raw, { lowerCaseTagName: false, comment: false, blockTextElements: {} });
 
-/** A viewBox as it may be written into a page: four numbers, nothing else. */
-const VIEW_BOX = /^\s*-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?:(?:\s+,?\s*|,\s*)-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?){3}\s*$/i;
+/** One number of a viewBox, as SVG writes numbers, matched where the scan stands. */
+const VB_NUMBER = /[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?/iy;
+/** What may stand between two of them: spaces, at most one comma, or nothing before a sign or a dot. */
+const VB_SEPARATOR = /\s*,?\s*/y;
+/** Around the four: spaces only. */
+const VB_SPACE = /\s*/y;
+
+/**
+ * Whether a viewBox can be written into a page: four numbers and nothing else, as SVG reads them (`0 0 10 10`,
+ * `0,0,10,10`, `0-960 960 960`). Scanned one number at a time, so a long value costs its length and no more.
+ */
+function isViewBox(v: string): boolean {
+  let at = 0;
+  const take = (re: RegExp): boolean => {
+    re.lastIndex = at;
+    const m = re.exec(v);
+    if (m === null) return false;
+    at = re.lastIndex;
+    return true;
+  };
+  take(VB_SPACE);
+  for (let i = 0; i < 4; i++) {
+    if (i > 0) take(VB_SEPARATOR);
+    if (!take(VB_NUMBER)) return false;
+  }
+  take(VB_SPACE);
+  return at === v.length;
+}
 
 /** An attribute's value as written into markup: `&`, `"`, `<` and `>` escaped. */
 const attr = (v: string): string => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -267,7 +293,7 @@ export function prepareSymbol(stem: string, file: string, raw: string): SymbolEn
   if (!size) problems.push("it has no viewBox and no width and height, so its size can't be known");
   // The viewBox goes into the page as written, so it is four numbers or the symbol can't be shown.
   const written = root.getAttribute("viewBox")?.trim();
-  if (written && !VIEW_BOX.test(written)) problems.push(`its viewBox "${written}" isn't four numbers`);
+  if (written && !isViewBox(written)) problems.push(`its viewBox "${written}" isn't four numbers`);
   if (problems.length) return fail();
   const viewBox = written || `0 0 ${size!.width} ${size!.height}`;
 

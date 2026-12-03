@@ -67,13 +67,19 @@ describe("prepareSymbol", () => {
   });
 
   it("takes a viewBox of four numbers only, and writes it escaped", () => {
-    for (const vb of ["0 0 10 10", "0,0,10,10", "-1 -1.5 2e1 .5", " 0 0  10 10 "]) {
-      expect(ok(prepareSymbol("a", "f", svg(`<rect fill="none"/>`, `viewBox="${vb}"`))).viewBox, vb).toBe(vb.trim());
+    for (const vb of ["0 0 10 10", "0,0,10,10", "-1 -1.5 2e1 .5", " 0 0  10 10 ", "+0 +0 +10 +10", "0-960 960 960", "0 , 0 , 10 , 10"]) {
+      expect(ok(prepareSymbol("a", "f", svg(`<rect fill="none"/>`, `width="10" height="10" viewBox="${vb}"`))).viewBox, vb).toBe(vb.trim());
     }
-    for (const vb of [`0 0 10 10&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;`, "0 0 10", "0 0 10 10 10", "a b c d", "0 0 10 10;"]) {
+    for (const vb of [`0 0 10 10&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;`, "0 0 10", "0 0 10 10 10", "a b c d", "0 0 10 10;",
+      ",0 0 10 10", "0 0 10 10,", "0,,0 10 10"]) {
       const e = prepareSymbol("a", "f", svg(`<rect fill="none"/>`, `width="10" height="10" viewBox="${vb}"`));
       expect(problems(e).join("; "), vb).toMatch(/its viewBox ".*" isn't four numbers/);
     }
+    // A long value that isn't one is refused at once, never after a search through ways to split it.
+    const long = `${"1".repeat(3000)} ${"1".repeat(3000)} ${"1".repeat(3000)} ${"1".repeat(3000)}x`;
+    const started = performance.now();
+    expect(problems(prepareSymbol("a", "f", svg(`<rect fill="none"/>`, `width="10" height="10" viewBox="${long}"`))).join(" ")).toContain("isn't four numbers");
+    expect(performance.now() - started).toBeLessThan(1000);
     const s = { ...ok(prepareSymbol("a", "f", svg(`<rect fill="none"/>`))), viewBox: `0 0 1 1"><script>x()</script>` };
     expect(spriteMarkup([s])).not.toContain("<script>");
     expect(spriteMarkup([s])).toContain(`viewBox="0 0 1 1&quot;&gt;&lt;script&gt;x()&lt;/script&gt;"`);
