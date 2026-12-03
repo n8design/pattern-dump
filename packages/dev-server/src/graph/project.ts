@@ -5,7 +5,7 @@
 import type { PatternDumpConfig } from "@pattern-dump/config";
 import type { DiscoveryMap } from "@pattern-dump/contracts";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
-import { createDisplayPath } from "../display-path.js";
+import { createDisplayPath, graphPathOf } from "../display-path.js";
 import { loadPatternPackages } from "../packages.js";
 import { resolveServerConfig } from "../server-config.js";
 import type { ProjectGraph } from "./build.js";
@@ -24,6 +24,6 @@ export async function readProjectGraph(config: PatternDumpConfig, root: string):
   const graph = await buildProjectGraph(cfg, { live: true, discovery });
   return {
     graph, discoveryMap: discovery.discoveryMap,
-    display: createDisplayPath(cfg.cwd, cfg.packages),
+    display: graphPathOf(createDisplayPath(cfg.cwd, cfg.packages), cfg.cwd),
   };
 }

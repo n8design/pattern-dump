@@ -161,8 +161,11 @@ describe("a page's paths in the graph (#239)", () => {
       await cp(join(repo, file), to);
     }
     await save(join(root, "notes", "CHANGELOG.md"), "# Changelog\n\nThe first entry.\n");
+    // And one outside the project, as the validator's own example has it: "../core/CHANGELOG.md".
+    await save(join(tmp, "core", "CHANGELOG.md"), "# Core changelog\n\nThe first entry.\n");
     const config = validateConfig({ ...siteBenchConfig, site: { ...siteBenchConfig.site!,
-      pages: [{ from: "./notes/CHANGELOG.md", route: "/changelog/", title: "Changelog" }] } }, "storefront-bench");
+      pages: [{ from: "./notes/CHANGELOG.md", route: "/changelog/", title: "Changelog" },
+        { from: "../core/CHANGELOG.md", route: "/changelog/core/", title: "Core changelog" }] } }, "storefront-bench");
     read = await readProjectGraph(config, root);
   }, 120_000);
 
@@ -171,6 +174,9 @@ describe("a page's paths in the graph (#239)", () => {
     expect(pages.length).toBeGreaterThan(1);
     for (const p of pages) expect(existsSync(join(root, p.file)), p.file).toBe(true);
     expect(pages.find(p => p.route === "/changelog/")?.file).toBe("notes/CHANGELOG.md");
+    expect(pages.find(p => p.route === "/changelog/core/")?.file).toBe("../core/CHANGELOG.md");
+    // Never a path of the machine: the graph is published.
+    expect(JSON.stringify(graphJson(read.graph))).not.toContain(tmp);
     expect(pages.find(p => p.route === "/guides/setup/")?.file).toBe("pages/guides/setup.md");
     const vias = graphJson(read.graph).edges.flatMap(e => e.kind === "renders" && e.via !== undefined ? [e.via] : []);
     expect(vias.length).toBeGreaterThan(0);
@@ -180,5 +186,8 @@ describe("a page's paths in the graph (#239)", () => {
 
   it("finds the page of a site.pages file it is asked about", () => {
     expect(affectedOf(read.graph, { files: ["notes/CHANGELOG.md"] })).toMatchObject({ pages: ["/changelog/"], unknown: [] });
+    // As pd affected names a file it is given (readProjectGraph's display), one outside the project too.
+    expect(affectedOf(read.graph, { files: [read.display(join(tmp, "core", "CHANGELOG.md"))] }))
+      .toMatchObject({ pages: ["/changelog/core/"], unknown: [] });
   });
 });

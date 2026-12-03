@@ -114,8 +114,9 @@ export async function checkSitePages(root: string): Promise<string[]> {
 
 /**
  * `pd build` — write a static snapshot of the workbench (see dev-server/src/static-build.ts) and print
- * where it went. `out` resolves against the root and defaults to config.build.outDir, then outDir,
- * then "dist"; `base` defaults to config.build.basePath, then "/".
+ * where it went. `out` comes from the CLI resolved against the current folder (#232); a relative `out` from another
+ * caller resolves against the root. It defaults to config.build.outDir, then outDir, then "dist", each relative to the
+ * root; `base` defaults to config.build.basePath, then "/".
  */
 export async function runBuild(
   root: string,

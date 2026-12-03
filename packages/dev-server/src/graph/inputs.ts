@@ -26,6 +26,7 @@ import { propertyFacts, type PropertyFacts } from "../css-tokens.js";
 import { discoverThemeFiles } from "../themes.js";
 import type { GraphInputs, GraphPageInput } from "./build.js";
 import { verboseTiming } from "../timing.js";
+import { graphPathOf } from "../display-path.js";
 
 export interface GraphSources {
   discovery: DiscoveryResult;
@@ -35,6 +36,8 @@ export interface GraphSources {
   pages: PageModel | null;
   /** The site's pages folder: a folder's index.md (`via`) is named from it. */
   pagesDir?: string | undefined;
+  /** The project's root: a page file outside it and every package is named relative to it (graphPathOf). */
+  root?: string | undefined;
   /** The project's `assets.css` entries, and the asset folders they are looked up in (and their names). */
   assetsCss: readonly string[];
   assetRoots: readonly string[];
@@ -136,9 +139,9 @@ function bodiesOf(model: PageModel): Promise<Map<string, string | null>> {
   return bodies;
 }
 
-/** The site's pages for the graph: each with its layout and what it places. A page that can't be read places nothing. */
-/** The pages, each with its file and its layout's index.md named from the project's root (`display`), as every path in
- *  the graph is: a page of site.pages by the file it is read from (#239). */
+/** The site's pages for the graph: each with its layout and what it places (a page that can't be read places nothing),
+ *  its file and its layout's index.md named from the project's root (`display`), as every path in the graph is; a page
+ *  of site.pages by the file it is read from (#239). */
 async function graphPages(model: PageModel, discoveryMap: DiscoveryMap, handleMap: HandleMap, display: (absPath: string) => string, pagesDir: string | undefined): Promise<GraphPageInput[]> {
   const layouts = await layoutIndex(discoveryMap);
   const files = designFiles(discoveryMap);
@@ -259,7 +262,8 @@ export async function gatherGraphInputs(s: GraphSources): Promise<GraphInputs> {
   if (verboseTiming) console.timeEnd("[audit:timing] graph inputs: templates and requires");
   const layouts = await layoutIndex(discoveryMap);
   if (verboseTiming) console.time("[audit:timing] graph inputs: pages");
-  const pages = s.pages ? await graphPages(s.pages, discoveryMap, handleMap, s.display, s.pagesDir) : [];
+  const pageName = s.root !== undefined ? graphPathOf(s.display, s.root) : s.display;
+  const pages = s.pages ? await graphPages(s.pages, discoveryMap, handleMap, pageName, s.pagesDir) : [];
   if (verboseTiming) console.timeEnd("[audit:timing] graph inputs: pages");
   return {
     discovery: s.discovery,

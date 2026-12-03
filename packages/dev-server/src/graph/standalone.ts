@@ -34,7 +34,7 @@ export async function buildProjectGraph(cfg: ResolvedConfig, o: StandaloneGraphO
     ? await (await sitePagesRead(cfg.storefront, { project: cfg.cwd, live: o.live, today: o.today ?? todayOf(new Date()), discoveryMap: discovery.discoveryMap })).read()
     : null;
   return buildGraph(await gatherGraphInputs({
-    discovery, composition, style, pages, pagesDir: cfg.storefront?.pagesDir,
+    discovery, composition, style, pages, pagesDir: cfg.storefront?.pagesDir, root: cfg.cwd,
     assetsCss: cfg.assetsCss, assetRoots: cfg.assetRoots, assetRootNames: cfg.assetRootNames,
     display: createDisplayPath(cfg.cwd, cfg.packages),
     // The themes compiled here, as pd dev compiles them at boot; one that fails to compile declares nothing.

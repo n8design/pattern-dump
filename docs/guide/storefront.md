@@ -1794,7 +1794,7 @@ export default defineConfig({
 - `collections`: only these folders' feeds, such as `["articles"]`, each with `sort: date`
 - `site`: `false` leaves out the site's feed
 - `path`: the site feed's file name (below)
-- `author`: `{ name, uri }`. An Atom feed needs a name, so `site.feeds: true` alone is a config problem until
+- `author`: `{ name, url }`. An Atom feed needs a name, so `site.feeds: true` alone is a config problem until
   `author` is set or the format is RSS. In RSS, the name is each item's `dc:creator`.
 
 An RSS feed also needs a description: its folder's `index.md` gives it (its description, else its first paragraph),

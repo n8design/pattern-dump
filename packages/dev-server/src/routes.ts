@@ -160,7 +160,7 @@ export async function currentGraph(ctx: RouteContext, taken?: DiscoveryResult): 
   const pages = cfg.storefront ? await readStorefrontPages(ctx, cfg.storefront, discovery.discoveryMap) : null;
   return state.graph.get([generation, discovery, style, composition, pages], async () => {
     const inputs = await gatherGraphInputs({
-      discovery, composition, style, pages, pagesDir: cfg.storefront?.pagesDir,
+      discovery, composition, style, pages, pagesDir: cfg.storefront?.pagesDir, root: cfg.cwd,
       assetsCss: cfg.assetsCss, assetRoots: cfg.assetRoots, assetRootNames: cfg.assetRootNames,
       display: createDisplayPath(cfg.cwd, cfg.packages),
       // The themes as compiled at boot and on each save (watch.ts): a theme save moves the watch generation.

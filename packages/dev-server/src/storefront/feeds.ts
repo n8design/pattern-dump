@@ -20,7 +20,6 @@ import { routeFor, type PageModel } from "./pages.js";
 import { claimsOf, collisionOf, describeClaim } from "./site-output.js";
 import { escapeXml } from "./xml.js";
 
-/** A feed's author (Atom's person construct: a name, and a page about them). */
 /** A feed's author: `url` as everywhere else in the config; Atom writes it in its `<uri>` element. */
 export interface FeedPerson { name: string; url?: string | undefined }
 
