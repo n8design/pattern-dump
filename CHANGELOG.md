@@ -15,6 +15,15 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Upgrading from 0.10.1
 
+- **`site.feeds.author.uri` is now `site.feeds.author.url`, as everywhere else in the config.** The old name fails
+  with the new one named. Atom feeds still write it in their `<uri>` element.
+- **`pd build --out` is relative to the folder you run it in, as `pd export --out` is.** `pd build --root x --out y`
+  now writes to `./y`, not `x/y`. The config's `build.outDir` and `outDir` stay relative to the root.
+- **The MCP `checks` answer says `from: "last-audit"`, not `"last audit"`.**
+- **In `api/graph.json`, a `uses-property` edge's boolean `context` is now `inContext`.** A `declares` edge keeps
+  `context`, the at-rule it is declared in.
+- **In `api/graph.json`, a page's `file` and a `renders` edge's `via` now start at the project's root.** A page from
+  `site.pages` names the file it is read from.
 - **`redirectFrom` refuses an old address that could name another file than it reads as.** That is an empty or a
   dot part, a backslash, a control character, or an escaped slash, dot or backslash. Case, underscores, dots and
   other escapes are kept, as in `/2019/My_Post/`.
