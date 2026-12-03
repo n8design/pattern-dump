@@ -18,6 +18,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **`redirectFrom` refuses an old address that could name another file than it reads as.** That is an empty or a
   dot part, a backslash, a control character, or an escaped slash, dot or backslash. Case, underscores, dots and
   other escapes are kept, as in `/2019/My_Post/`.
+- **`redirectFrom` takes an old address without an extension, such as `/old-page`, and one ending in `.htm`.** The
+  first is written as a folder's `index.html`, the second as that file.
 - **An old address of another kind of file, such as `/Downloads/Guide.pdf`, is refused in `redirectFrom`.** A static
   host serves it as that file, never as a page that forwards. Forward it with the host's own redirect rules.
 - **A link in the pages, patterns, styles or themes that leads out of the project is left out.** Pattern Dump

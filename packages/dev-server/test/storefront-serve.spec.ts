@@ -160,7 +160,7 @@ describe("an old route that is a file (redirectFrom: /how-to/x.html), in pd dev"
   beforeAll(async () => {
     const root = await benchCopy("file-redirect");
     const about = join(root, "pages", "about.md");
-    await save(about, (await readFile(about, "utf8")).replace("title: About\n", "title: About\nredirectFrom: [/how-to/x.html, /about.html]\n"));
+    await save(about, (await readFile(about, "utf8")).replace("title: About\n", "title: About\nredirectFrom: [/how-to/x.html, /about.html, /old-page, /old.htm]\n"));
     ({ port } = await serve(root, config));
   }, 120_000);
 
@@ -172,6 +172,16 @@ describe("an old route that is a file (redirectFrom: /how-to/x.html), in pd dev"
       expect(r.body, old).toContain(`<meta name="robots" content="noindex">`);
     }
     expect((await get(port, "live.localhost", "/about/")).body).toContain("<title>About · Storefront bench</title>");
+  });
+
+  it("answers an old route without an extension at every address its folder is served at, and one ending in .htm", async () => {
+    for (const old of ["/old-page", "/old-page/", "/old-page/index.html", "/old.htm"]) {
+      const r = await get(port, "live.localhost", old);
+      expect(r.status, old).toBe(200);
+      expect(r.body, old).toContain(`<meta http-equiv="refresh" content="0; url=/about/">`);
+    }
+    // Another case is another file on a static host: the site's 404 page.
+    expect((await get(port, "live.localhost", "/old.HTM")).status).toBe(404);
   });
 
   it("answers a .html path no page claims with the 404 page", async () => {

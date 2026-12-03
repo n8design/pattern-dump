@@ -87,10 +87,10 @@ describe("pd build — the storefront's settings", () => {
     const root = await benchCopy();
     const about = join(root, "pages", "about.md");
     await save(about, (await readFile(about, "utf8")).replace("title: About\n",
-      `title: About\nredirectFrom: [/2019/My_Post/, "/my%20notes/", /Old_Pages/About.html]\n`));
+      `title: About\nredirectFrom: [/2019/My_Post/, "/my%20notes/", /Old_Pages/About.html, /old-page, /old.htm]\n`));
     await build(root, join(root, "..", "wb-redirect-old"));
     const site = join(root, ".out", "site");
-    for (const file of ["2019/My_Post/index.html", "my notes/index.html", "Old_Pages/About.html"]) {
+    for (const file of ["2019/My_Post/index.html", "my notes/index.html", "Old_Pages/About.html", "old-page/index.html", "old.htm"]) {
       expect(await readFile(join(site, file), "utf8"), file).toContain(`<meta http-equiv="refresh" content="0; url=/about/">`);
     }
   }, 60_000);

@@ -25,6 +25,7 @@ import type { DiscoveryMap } from "@pattern-dump/contracts";
 import { suggest } from "@pattern-dump/config";
 import { checkDeclared, readSchema, type PropertySchema } from "./declared-values.js";
 import { DEFAULT_LAYOUT, imageBase, type PageFile } from "./pages.js";
+import { isOldRoute } from "./redirects.js";
 import { isRelativePath, resolvePageImage } from "./page-images.js";
 import type { FrontmatterValue } from "../frontmatter.js";
 import { readChildLayout, readDate, readDraft, readFeed, readSort, readTerms, readUpdated, readView, type FeedSettings, type Read, type SortBy } from "./listing-keys.js";
@@ -98,32 +99,6 @@ export interface BuildKeys {
   feed?: false | FeedSettings;
 }
 
-/** Whether `t` holds a control character (U+0000 to U+001F, U+007F). */
-const hasControl = (t: string): boolean => [...t].some(c => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f);
-
-/**
- * Whether a value can be an old route: an address another generator published, so any case, underscores, dots and
- * percent-escapes are kept. Refused is only what could name a place other than the one file it reads as: not starting
- * with "/", an empty part (`//`, which also starts an address on another host), a "." or ".." part, a query or
- * fragment, a backslash, whitespace other than a space, a control character (written or escaped), a percent-escape
- * that doesn't decode or that encodes "/", "." or "\\", and a scheme. It ends with "/" (a folder: /2019/My_Post/) or
- * ".html" (/old/page.html), the one file a static host serves as a page (isFileRoute); another extension is
- * otherFile's. Where it is written, against the site's other files, is checked by the file it decodes to
- * (redirects.ts, outputKey).
- */
-function isOldRoute(r: unknown): r is string {
-  if (typeof r !== "string" || !r.startsWith("/") || r.length < 2) return false;
-  if (/[?#\\]|[^\S ]/.test(r) || hasControl(r) || /%(?:2f|2e|5c)/i.test(r)) return false;
-  const parts = r.slice(1).split("/");
-  const last = parts.pop()!;
-  if (parts.some(p => p === "" || p === "." || p === "..") || last === "." || last === "..") return false;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(parts[0] ?? last)) return false;
-  let decoded: string;
-  try { decoded = decodeURIComponent(r); } catch { return false; }
-  if (hasControl(decoded)) return false;
-  return last === "" || /[^.]\.html$/.test(last);
-}
-
 /** An old address that would be an old route but for its extension (/Downloads/Guide.pdf): a static host serves it
  *  by that extension, never as the page that forwards, so only the host's own redirect rules can move it. */
 const otherFile = (r: unknown): r is string =>
@@ -154,7 +129,8 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
     }
     if (bad.length) {
       at("redirectFrom", `redirectFrom: ${bad.map(r => `"${String(r)}"`).join(", ")} ${bad.length === 1 ? "is" : "are"} not `
-        + `an old route: each starts with "/" and ends with "/" or ".html", such as "/2019/My_Post/" or "/old/page.html", `
+        + `an old route: each starts with "/" and ends with "/", a name without an extension, ".html" or ".htm", such as `
+        + `"/2019/My_Post/", "/old-page" or "/old/page.html", `
         + `with no empty, "." or ".." part, no query or fragment, no backslash or control character, and no escaped "/", "." or "\\"`);
     }
     if (!files.length && !bad.length && list.length) out.redirectFrom = list as string[];
