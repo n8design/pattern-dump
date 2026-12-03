@@ -266,8 +266,8 @@ details[open] .disclosure-caret {
     background: transparent;
   }
 
-  &:hover::before,
-  &:focus-visible::before {
+  // Hover shows the bar; keyboard focus doesn't (Stefan, 1.0): the bar means "current", focus has its own look below.
+  &:hover::before {
     background: var(--pd-ink);
   }
 
@@ -337,14 +337,6 @@ details[open] .disclosure-caret {
   color: var(--pd-ink);
 }
 
-// Keyboard focus on a depth-0 head: full-ink text + thin inset ring. Mouse click gets no ring
-// (:focus-visible is keyboard/heuristic only). ring-offset -1px hugs the row like .tree-link.
-// stylelint-disable-next-line selector-max-specificity -- focus state of the depth-0 head must beat its 0,4,1 ink rule
-.tree-folder-row[data-depth="0"] > .tree-details > summary.tree-folder:focus-visible {
-  color: var(--pd-ink);
-  outline: var(--pd-focus-width) solid var(--pd-focus);
-  outline-offset: var(--pd-focus-offset);
-}
 
 // Disclosure-group rows (depth-1+): same item-level type as .tree-link.
 // Overrides the generic summary.tree-folder bold so these read as items, not section heads.
@@ -399,3 +391,14 @@ details[open] .disclosure-caret {
     color: var(--pd-ink);
   }
 }
+
+// ---- Keyboard focus in the tree (Stefan, 1.0, variant 1) ----
+// Every focusable row (links, folder heads at any depth, "All") takes the tree's own focus look (abstracts tree-focus):
+// the text and a hairline underline in --pd-focus, no ring, glow or tint. Last in the file and specific enough to beat
+// the folder heads' colour rules (the trail and stuck-head ink, 0,5,1), so focus always shows.
+// stylelint-disable-next-line selector-max-specificity -- must beat the folder heads' 0,5,1 colour rules above
+.sidebar-tree .tree-node :is(.tree-link, .tree-folder-row > .tree-details > summary.tree-folder):focus-visible,
+.sidebar-tree .tree-show-all:focus-visible {
+  @include a.tree-focus;
+}
+

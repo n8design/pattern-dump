@@ -48,6 +48,20 @@
   }
 }
 
+// tree-focus: keyboard focus in the Nav Rail's tree (Stefan, 1.0, variant 1): no ring, glow or tint; the text in
+// --pd-focus with a hairline underline in the token. The outline is transparent so forced colours, which paint every
+// outline in the system colour, still draw a real ring.
+@mixin tree-focus {
+  outline: var(--pd-focus-width) solid transparent;
+  outline-offset: calc(-1 * var(--pd-focus-width));
+  box-shadow: none;
+  color: var(--pd-focus);
+  text-decoration-line: underline;
+  text-decoration-color: var(--pd-focus);
+  text-decoration-thickness: var(--pd-focus-width);
+  text-underline-offset: 0.2em;
+}
+
 // focus-ring: the workbench's one keyboard focus ring (Stefan, 1.0): a hairline of --pd-focus at --pd-focus-offset
 // from the control, and outside it a soft glow (--pd-focus-shadow) over a strip of the ground. Every focus ring
 // includes it, the base :focus-visible rule and a rule that draws a ring of its own. A control that also carries the

@@ -215,15 +215,23 @@ for (const colorScheme of ["light", "dark"] as const) {
         expect(r.shadow, r.what).not.toBe("none"); // the glow
         expect(r.clips, r.what).toEqual([]);
       };
-      await page.locator(".rail-brand").evaluate(el => (el as HTMLElement).focus?.());
-      for (let i = 0; i < 30; i++) {
-        await page.keyboard.press("Tab");
-        const r = await focusRing(page);
-        if (!r) continue;
-        seen.push(r.what);
-        check(r);
-      }
-      expect(seen.length).toBeGreaterThan(10);
+      // Two passes, the tree between them left out (it has a look of its own; the test below): from the top of the rail
+      // to the tree, then from the foot's first button on through the stage and the dock.
+      const pass = async (start: string, presses: number) => {
+        await page.locator(start).focus();
+        await page.keyboard.press("Shift+Tab");
+        for (let i = 0; i < presses; i++) {
+          await page.keyboard.press("Tab");
+          if (await page.evaluate(() => !!document.activeElement?.closest(".sidebar-tree"))) break;
+          const r = await focusRing(page);
+          if (!r) continue;
+          seen.push(r.what);
+          check(r);
+        }
+      };
+      await pass(".theme-picker-summary", 20);
+      await pass(".panel-toggle-btn", 15);
+      expect(seen.length).toBeGreaterThan(14);
       for (const sel of ['.panel-tabs [data-tab="docs"]', "#dock-tab-source"]) {
         await page.locator(sel).focus();
         await page.keyboard.press("Shift+Tab");
@@ -279,6 +287,57 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(r!.style).toBe("solid");
       expect(r!.color).toBe(r!.want);
       expect(r!.offset).toBeCloseTo(r!.wantOffset, 1);
+    });
+
+    // Stefan, 1.0 (variant 1): keyboard focus in the tree is the text and a hairline underline in --pd-focus, no ring,
+    // glow or tint; the outline is transparent, so forced colours still draw a ring. The ink bar marks the current item
+    // only: a focused link that isn't current has none, the current one keeps it with focus.
+    test("tree focus: text and underline in --pd-focus, no ring or glow, the ink bar only on the current item", async ({ page }) => {
+      await gotoComponent(page, "atoms/button");
+      const look = (sel: string) => page.locator(sel).first().evaluate(el => {
+        (el as HTMLElement).focus({ focusVisible: true } as FocusOptions);
+        const cs = getComputedStyle(el), bar = getComputedStyle(el, "::before");
+        const probe = document.createElement("span");
+        probe.style.cssText = "color: var(--pd-focus); block-size: var(--pd-focus-width); position: absolute";
+        el.parentElement!.appendChild(probe);
+        const want = getComputedStyle(probe).color, width = probe.getBoundingClientRect().height;
+        probe.remove();
+        return { focused: el.matches(":focus-visible"), color: cs.color, line: cs.textDecorationLine, lineColor: cs.textDecorationColor,
+          thickness: parseFloat(cs.textDecorationThickness), outline: cs.outlineColor, outlineStyle: cs.outlineStyle,
+          shadow: cs.boxShadow, bar: bar.backgroundColor, want, width };
+      });
+      const ink = await token(page, "--pd-ink");
+      const other = await look('.sidebar-tree .tree-node[data-path="atoms/badge"] .tree-link');
+      expect(other.focused).toBe(true);
+      expect(other.color).toBe(other.want);
+      expect(other.line).toBe("underline");
+      expect(other.lineColor).toBe(other.want);
+      expect(other.thickness).toBeCloseTo(other.width, 1);
+      expect(other.outlineStyle).toBe("solid");
+      expect(other.outline).toBe("rgba(0, 0, 0, 0)");
+      expect(other.shadow).toBe("none");
+      expect(other.bar).toBe("rgba(0, 0, 0, 0)"); // no ink bar on a focused link that isn't current
+      const current = await look('.sidebar-tree .tree-link[aria-current="page"]');
+      expect(current.color).toBe(current.want);
+      expect(current.bar).toBe(ink); // the current item keeps its bar with focus
+    });
+
+    test("tree focus in forced colours: the transparent outline is drawn as a ring", async ({ browser }) => {
+      const context = await browser.newContext({ colorScheme, forcedColors: "active" });
+      const page = await context.newPage();
+      try {
+        await gotoComponent(page, "atoms/button");
+        const r = await page.locator('.sidebar-tree .tree-node[data-path="atoms/badge"] .tree-link').first().evaluate(el => {
+          (el as HTMLElement).focus({ focusVisible: true } as FocusOptions);
+          const cs = getComputedStyle(el);
+          return { style: cs.outlineStyle, colour: cs.outlineColor, width: parseFloat(cs.outlineWidth) };
+        });
+        expect(r.style).toBe("solid");
+        expect(r.colour).not.toBe("rgba(0, 0, 0, 0)");
+        expect(r.width).toBeGreaterThan(0);
+      } finally {
+        await context.close();
+      }
     });
   });
 }
