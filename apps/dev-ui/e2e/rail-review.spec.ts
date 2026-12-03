@@ -7,7 +7,7 @@
 //   3. The colour-vision severity as a percentage beside the slider and in the Accessibility summary; the URL keeps 0-1.
 
 import { test, expect, type Page } from "@playwright/test";
-import { footRow, gotoComponent } from "./helpers.js";
+import { footRow, gotoComponent, pinRailFont } from "./helpers.js";
 
 /** --pd-accent (the red) as the browser resolves it, in the rail's scheme. */
 const accent = (page: Page) => page.locator(".sidebar").evaluate(el => {
@@ -124,15 +124,21 @@ test.describe("Nav Rail — the 1.0 review", () => {
   });
 
   // Stefan, 1.0: the visible "Interface" heading labels the whole row; "Colours" stays the segments' group name, out of
-  // sight. One line at the default rail width and 100% text. The rail's width is in rem, so the row scales with the
-  // text and stays one line at any text size with this font; it wraps when the text gets wider than the font alone,
-  // as with a reader's text spacing (WCAG 1.4.12: letter 0.12em, word 0.16em). Then cleanly: inside the row, no
-  // overlap, the 24px targets kept.
-  test("the foot: one line at the default rail width, a clean wrap under wider text spacing", async ({ page }) => {
+  // sight. One line at the default rail width and 100% text where the font allows it: fitted to the macOS system font
+  // (300.3px of 303px). The workbench's font is system-ui, so a wider system font (CI's Linux one) wraps the row, by
+  // design. So "one line" is checked in a pinned font (helpers.ts pinRailFont: Montserrat at size-adjust 90%, the row
+  // 294.7px of 303px, about 8px of slack; any real addition still breaks the line), and the clean wrap in
+  // the machine's own font and under a reader's text spacing (WCAG 1.4.12: letter 0.12em, word 0.16em): inside the
+  // row, no overlap, the 24px targets kept.
+  test("the foot: one line where the font allows it, a clean wrap otherwise", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
     await expect(page.getByRole("group", { name: "Colours" })).toBeAttached();
     await expect(page.locator(".rail-scheme-label")).toHaveCSS("position", "absolute");
-    await expect(footRow(page)).resolves.toMatchObject({ lines: 1, inside: true, overlap: false, minTarget: 24 });
+    // The machine's own font: one line or a clean wrap.
+    await expect(footRow(page)).resolves.toMatchObject({ inside: true, overlap: false, minTarget: 24 });
+    await pinRailFont(page);
+    await expect.poll(async () => (await footRow(page)).lines).toBe(1);
+    await expect(footRow(page)).resolves.toMatchObject({ inside: true, overlap: false, minTarget: 24 });
     await page.addStyleTag({ content: "* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }" });
     await expect.poll(async () => (await footRow(page)).lines).toBeGreaterThan(1);
     await expect(footRow(page)).resolves.toMatchObject({ inside: true, overlap: false, minTarget: 24 });
