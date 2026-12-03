@@ -83,6 +83,27 @@ describe("pd build — the storefront's settings", () => {
     expect(await exists(out)).toBe(false);
   }, 60_000);
 
+  it("writes a forward at an old address from another generator: any case, an underscore, an escape, a file", async () => {
+    const root = await benchCopy();
+    const about = join(root, "pages", "about.md");
+    await save(about, (await readFile(about, "utf8")).replace("title: About\n",
+      `title: About\nredirectFrom: [/2019/My_Post/, "/my%20notes/", /Old_Pages/About.html]\n`));
+    await build(root, join(root, "..", "wb-redirect-old"));
+    const site = join(root, ".out", "site");
+    for (const file of ["2019/My_Post/index.html", "my notes/index.html", "Old_Pages/About.html"]) {
+      expect(await readFile(join(site, file), "utf8"), file).toContain(`<meta http-equiv="refresh" content="0; url=/about/">`);
+    }
+  }, 60_000);
+
+  it("fails on an old route that names another page's file in another spelling, and writes nothing", async () => {
+    const root = await benchCopy();
+    const about = join(root, "pages", "about.md");
+    await save(about, (await readFile(about, "utf8")).replace("title: About\n", "title: About\nredirectFrom: /Gu%69des/\n"));
+    const out = join(root, "..", "wb-redirect-alias");
+    await expect(build(root, out)).rejects.toThrow(`about.md:4: redirectFrom "/Gu%69des/" is the page guides/index.md: a route can't both be a page and forward to one`);
+    expect(await exists(out)).toBe(false);
+  }, 60_000);
+
   it("fails on a 404 page with a relative URL, naming it, and writes nothing", async () => {
     const root = await benchCopy();
     await save(join(root, "pages", "404.md"), "---\ntitle: Lost\n---\n\nTry [the guides](./guides/).\n");

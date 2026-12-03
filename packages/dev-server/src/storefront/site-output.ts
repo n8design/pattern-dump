@@ -14,7 +14,7 @@
 
 import { PD_ROUTE_PREFIX, PD_ROUTES } from "@pattern-dump/contracts";
 import type { PageModel } from "./pages.js";
-import { isFileRoute } from "./redirects.js";
+import { fileOfRoute } from "./redirects.js";
 
 /** One place in the site's output that Pattern Dump writes. A file's `path` is the file's (/guide/index.html); a
  *  folder's ends with "/" and covers everything under it. A page or a forward also has its `route`, a feed its
@@ -36,8 +36,7 @@ const FOLDERS = ["/_pd/", "/assets/", "/preview/", "/_pagefind/"];
 
 /** The file a route is written to: /guide/ -> /guide/index.html, / -> /index.html; an old route that is a file
  *  (/old.html, redirects.ts) is written at that path. */
-const fileOf = (route: string): string => isFileRoute(route) ? route
-  : `/${route.replace(/^\/+|\/+$/g, "")}/index.html`.replace(/^\/\//, "/");
+const fileOf = fileOfRoute;
 
 /**
  * Every place Pattern Dump writes into the site's output for this page model: the root files, its folders, each

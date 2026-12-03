@@ -36,7 +36,7 @@ import {
   computeCssClosure, linkableClosure, recomputeComponentCss, withRenderedClassOwners,
 } from "./css-closure.js";
 import { buildAllStyleData, patchClassOwnerIndex, type LastGoodCompile } from "./style-index.js";
-import { rootMatchers, watchedRoots, within, type WatchedRoots } from "./watch-roots.js";
+import { outsideLinks, rootMatchers, watchedRoots, within, type WatchedRoots } from "./watch-roots.js";
 import { auditInputs, auditWithHash, componentContentHash } from "./diagnostics.js";
 import { extractThemeTokens, reorderThemes, surfaceThemeScheme } from "./themes.js";
 import { surfaceCollisions, surfaceFlattening, type Standing } from "./surfacing.js";
@@ -237,7 +237,8 @@ const watchDirs = [
 // a watcher of their own, below.
 const sourcePages = new Map<string, string[]>();
 for (const p of cfg.storefront?.pages ?? []) sourcePages.set(resolve(p.file), [...(sourcePages.get(resolve(p.file)) ?? []), p.route]);
-const watcher   = chokidar.watch(watchDirs, { ignoreInitial: true, persistent: true });
+// A link that leads out of the project is not watched at its target (outsideLinks).
+const watcher   = chokidar.watch(watchDirs, { ignoreInitial: true, persistent: true, ignored: outsideLinks(watchDirs, cwd) });
 
 // TEST ONLY, not a feature: settle, behind PD_TEST_HOOKS=1 (routes.ts serves it as POST /_pd/__test/settle;
 // documented in packages/dev-server/test/watch-harness.ts). It appends to `.__testOnly_barrier` in every
@@ -1354,7 +1355,7 @@ async function rebuildAndSignalTree(label: string): Promise<void> {
   // slice cache so the next /api/audit re-seeds (still a hash-delta vs disk — only genuinely-changed
   // components re-audit). Not surgical, but adds/removes are rare and reshape the graph.
   state.audit.invalidate();
-  await surfaceCollisions(dr.collisions, cwd, { push: m => hotreloader.push(m), retain: m => standing.retain("components", m) }, dr.orphanVariants);
+  await surfaceCollisions(dr.collisions, cwd, { push: m => hotreloader.push(m), retain: m => standing.retain("components", m) }, dr.orphanVariants, dr.refusedLinks);
   // Re-derive the flattening artifact — the node set changed — from the new discovery's registry, which
   // the next request then reuses.
   await surfaceFlattening(dr.discoveryMap, await compositionFor(state, dr, patternDirs), cwd);

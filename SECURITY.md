@@ -19,7 +19,9 @@ versions. Only the latest release gets security fixes.
 
 Pattern Dump runs code by design: your project's config, its Handlebars helpers and scripts, and the helpers and
 scripts of the pattern packages you install. Running them is what you asked for, so anything that needs you to run
-code you installed or wrote is out of scope.
+code you installed or wrote is out of scope. Templates and stylesheets are trusted like code too: a template can call
+any helper and write unescaped output, and a stylesheet's `@use` or `@import` reads the file it names, inside the
+project or not.
 
 In scope is what untrusted content can make Pattern Dump do: the markdown, frontmatter, JSON data, images and file
 names of a project or a package, such as a page someone sends you or a package's content. These count:
@@ -31,3 +33,8 @@ names of a project or a package, such as a page someone sends you or a package's
   `site.mounts`.
 - The Chromium step that renders social images loading anything it shouldn't: another host, or a file outside the
   project.
+
+A symbolic link is content too. Pattern Dump reads a link in the pages, patterns, styles or themes only when it
+leads to a file inside the project, or inside the pattern package it is in, and a link in an asset folder only when
+it leads inside that folder, as `pd dev` serves it. A link that leads anywhere else is left out and named. Pattern packages themselves are found through `node_modules` as Node finds them, so a `file:`
+dependency or a package kept in the project as a submodule loads from wherever its folder is.

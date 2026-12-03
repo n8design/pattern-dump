@@ -20,6 +20,7 @@
 import type { SiteTermPages } from "@pattern-dump/config";
 import type { TermIndex, TermKind } from "./categories.js";
 import type { TermPage } from "./derived.js";
+import { fileOfRoute, outputKey } from "./redirects.js";
 
 /** A generated page: a term's, or the index of a kind. */
 export interface GeneratedPage {
@@ -67,7 +68,8 @@ export function termPages(input: TermPagesInput): { pages: GeneratedPage[]; prob
   const newest = (xs: readonly TermSource[]): string | null =>
     xs.map(x => x.updated ?? x.date).filter((d): d is string => d !== null).sort().at(-1) ?? null;
   const claimed = new Map<string, string>();
-  for (const s of input.sources) for (const old of s.redirectFrom) claimed.set(old, s.path);
+  // By the file each is written to (outputKey), as the redirects' own checks compare them.
+  for (const s of input.sources) for (const old of s.redirectFrom) claimed.set(outputKey(fileOfRoute(old)), s.path);
 
   for (const kind of ["tag", "category"] as const) {
     const k = KINDS[kind];
@@ -117,7 +119,7 @@ export function termPages(input: TermPagesInput): { pages: GeneratedPage[]; prob
           const top = file.path.includes("/") ? `${file.path.split("/")[0]}/` : file.path;
           problems.push(`${file.path} is the page at ${route}, which is ${what} as well${forwards}: rename ${top}, or ${fix}`);
         }
-        const by = claimed.get(route);
+        const by = claimed.get(outputKey(fileOfRoute(route)));
         if (by) problems.push(`${by}: redirectFrom "${route}" is ${what}${forwards}: a route can't both be a page and forward to one`);
       }
     }

@@ -110,7 +110,7 @@ import type { PageModel } from "./storefront/pages.js";
 import { projectPagefindEntry, type SearchRecord } from "./storefront/search.js";
 // The style index — class ownership attributed from compiled CSS + source maps, and the SCSS
 // module graph. Substrate for the style and style-modules graphs.
-import { buildAllStyleData } from "./style-index.js";
+import { buildAllStyleData, sayRefusedStylesheet } from "./style-index.js";
 // Per-component CSS recompile, preview link closure, and the styleUses (class-borrowing) edge.
 // The diagnostics graph. `runDiagnosticsAudit` (the headless bootstrap) stays below — it wires
 // config -> renderer -> discovery, which is orchestration, not graph shaping.
@@ -344,6 +344,7 @@ export async function startDevServer(
   const tracker = await createSassDependencyTracker(
     [stylesDir, ...linkedStyleRoots.filter(r => !r.entries).map(r => r.dir)],
     linkedStyleRoots.flatMap(r => r.entries ?? []),
+    { projectRoot: cwd, refused: sayRefusedStylesheet },
   );
   say("sass", "SCSS compiled (dependency tracker ready)");
 
@@ -360,7 +361,7 @@ export async function startDevServer(
 
   // Pre-compile all known themes.
   if (cfg.themeDirs.length) {
-    for (const { name, dir } of await discoverThemeFiles(cfg.themeDirs, cfg.themeOrder)) {
+    for (const { name, dir } of await discoverThemeFiles(cfg.themeDirs, cfg.themeOrder, cwd)) {
       try {
         const css = await compileSassFile(join(dir, `${name}.theme.scss`));
         state.themeCss.set(name, css);
@@ -390,7 +391,7 @@ export async function startDevServer(
       throw new ConfigError(`"shell.start": there is no component "${start}"${near ? `: did you mean "${near}"?` : ""}`);
     }
     setDiscovery(state, dr);
-    await surfaceCollisions(dr.collisions, cwd, surfaced, dr.orphanVariants);
+    await surfaceCollisions(dr.collisions, cwd, surfaced, dr.orphanVariants, dr.refusedLinks);
     for (const o of dr.overrides) {
       say("components", `${o.id} overrides ${o.shadowedSource}'s component of the same handle ("${o.handle}")`);
     }

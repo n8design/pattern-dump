@@ -1,5 +1,6 @@
 import { readdir } from "node:fs/promises";
 import { join, basename, dirname, relative } from "node:path";
+import { linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import type {
   DiscoveryEntry, DiscoveryResult, CollisionEntry, OrphanVariantEntry, OverrideEntry, PatternRoot,
 } from "@pattern-dump/contracts";
@@ -76,6 +77,17 @@ export async function buildDiscoveryMap(roots: string | PatternRoot[]): Promise<
   const allVarJsonFiles: string[] = [];
   /** absolute file → the root it was found under, and that root's position. */
   const rootOf = new Map<string, { root: PatternRoot; index: number }>();
+  /** Per root folder: where its links may lead (links.ts), and the folder they are named from. */
+  const boundsOf = new Map<string, { bounds: string[]; project: string }>();
+  /** Every link left out, by path: its sentence. */
+  const refused = new Map<string, string>();
+  /** Whether `path` (a link under the root `rootDir`) leads out of the project, recorded once when it does. */
+  const refuse = async (path: string, rootDir: string): Promise<boolean> => {
+    const b = boundsOf.get(rootDir)!;
+    const out = await linkLeaves(path, b.bounds);
+    if (out) refused.set(path, refusedLinkMessage(relative(b.project, path).split("\\").join("/"), out, b.project));
+    return out !== null;
+  };
 
   for (const [index, root] of rootList.entries()) {
     const excludes = (root.exclude ?? []).map(globToRegExp);
@@ -86,12 +98,15 @@ export async function buildDiscoveryMap(roots: string | PatternRoot[]): Promise<
     };
     const hbs: string[] = [];
     const varJson: string[] = [];
+    const bounds = linkBounds(root.dir, root.projectRoot);
+    boundsOf.set(root.dir, { bounds, project: root.projectRoot ?? root.dir });
     const collectFiles = async (dir: string): Promise<void> => {
       const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
       for (const e of entries) {
         if (e.name.startsWith(".")) continue;
         const full = join(dir, e.name);
         if (excluded(full, e.isDirectory())) continue;
+        if (e.isSymbolicLink() && await refuse(full, root.dir)) continue;
         if (e.isDirectory()) {
           await collectFiles(full);
         } else if (e.name.endsWith(".hbs")) {
@@ -118,9 +133,17 @@ export async function buildDiscoveryMap(roots: string | PatternRoot[]): Promise<
   // Pre-fetch directory file listings for sidecar matching.
   const dirFileSets = new Map<string, Set<string>>();
   const allDirs = new Set([...allHbsFiles, ...allVarJsonFiles].map(fp => dirname(fp)));
+  const dirRoot = new Map([...allHbsFiles, ...allVarJsonFiles].map(fp => [dirname(fp), rootDir(fp)]));
+  // A sidecar that is a link out of the project is no sidecar: left out like a template.
   await Promise.all([...allDirs].map(async dir => {
     const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
-    dirFileSets.set(dir, new Set(entries.filter(e => !e.isDirectory()).map(e => e.name)));
+    const names = new Set<string>();
+    for (const e of entries) {
+      if (e.isDirectory()) continue;
+      if (e.isSymbolicLink() && await refuse(join(dir, e.name), dirRoot.get(dir)!)) continue;
+      names.add(e.name);
+    }
+    dirFileSets.set(dir, names);
   }));
 
   const discoveryMap = new Map<string, DiscoveryEntry>();
@@ -277,5 +300,6 @@ export async function buildDiscoveryMap(roots: string | PatternRoot[]): Promise<
   }
 
   orphanVariants.sort((a, b) => a.variantPath < b.variantPath ? -1 : a.variantPath > b.variantPath ? 1 : 0);
-  return { discoveryMap, handleMap, collisions, hbsPathToId, quarantineMap, overrides, orphanVariants };
+  const refusedLinks = [...refused.keys()].sort().map(k => refused.get(k)!);
+  return { discoveryMap, handleMap, collisions, hbsPathToId, quarantineMap, overrides, orphanVariants, refusedLinks };
 }

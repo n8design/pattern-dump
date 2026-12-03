@@ -12,6 +12,7 @@
     "baseUrl": ".",
     "paths": {
       "@pattern-dump/contracts": ["packages/contracts/src/index.ts"],
+      "@pattern-dump/contracts/links": ["packages/contracts/src/links.ts"],
       "@pattern-dump/config": ["packages/config/src/index.ts"],
       "@pattern-dump/config/console": ["packages/config/src/console.ts"],
       "@pattern-dump/renderer": ["packages/renderer/src/index.ts"],

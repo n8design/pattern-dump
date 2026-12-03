@@ -12,8 +12,9 @@
 //     becomes attributes on the elements with that class, and the <style> goes. Anything else in it is an error.
 //     A <style> left in a page is a stylesheet for the whole page, and page CSS reaches elements inside a <use>,
 //     so every `class` goes too;
-//   - <script>, <foreignObject>, <image>, event attributes (`on…`) and an `href` that leaves the file are removed,
-//     with one warning per file naming what was;
+//   - <script>, <foreignObject>, <image>, event attributes (`on…`), an `href` that leaves the file and an animation
+//     that sets an event attribute or an href are removed, with one warning per file naming what was
+//     (removeActiveContent; symbol sets, requires.ts, go through it too);
 //   - <title> and <desc> go: the image's name is the alt text the page gives it;
 //   - every id becomes `img-<stem>--<id>`, and every `url(#…)` and `href="#…"` with it, so two symbols on a page,
 //     and a symbol and the page's own ids, never meet.
@@ -118,6 +119,67 @@ const PRESENTATION = new Set([
 const COLOUR_PROPS = new Set(["fill", "stroke", "stop-color", "color", "flood-color", "lighting-color"]);
 const COLOUR_OK = /^(?:var\(\s*--color-[A-Za-z0-9_-]+\s*\)|currentColor|none|transparent|url\(\s*#[^)\s]+\s*\))$/i;
 const REMOVED_ELEMENTS = new Set(["script", "foreignobject", "image"]);
+/** What a symbol set (requires.ts) loses: never an <image>, which a sprite may hold with a `#` or no href. */
+const SET_REMOVED_ELEMENTS = new Set(["script", "foreignobject"]);
+
+/** An SVG source parsed as prepareSymbol reads it. */
+export const parseSvg = (raw: string): HTMLElement => parse(raw, { lowerCaseTagName: false, comment: false });
+
+/**
+ * The HTML start tags that end SVG in a browser's parser ("in foreign content"): such an element is HTML on the page,
+ * not part of the drawing, so it never belongs in an SVG that goes into one. (`font` does so only with a colour, face
+ * or size, which no drawing needs either.)
+ */
+const LEAVES_SVG = new Set([
+  "b", "big", "blockquote", "body", "br", "center", "code", "dd", "div", "dl", "dt", "em", "embed", "font", "h1", "h2",
+  "h3", "h4", "h5", "h6", "head", "hr", "i", "img", "li", "listing", "menu", "meta", "nobr", "ol", "p", "pre", "ruby",
+  "s", "small", "span", "strong", "strike", "sub", "sup", "table", "tt", "u", "ul", "var",
+]);
+
+/**
+ * Removes what may run or load from outside in an SVG that goes into a page: the elements `elements` names
+ * (lowercase), every event attribute (`on…`), every `href` and `xlink:href` that does not point inside the file
+ * (`#…`), and every animation that sets one of those. Returns what went, each kind once, for the warning.
+ */
+export function removeActiveContent(root: HTMLElement, elements: ReadonlySet<string> = REMOVED_ELEMENTS): string[] {
+  const removed: string[] = [];
+  const note = (what: string): void => { if (!removed.includes(what)) removed.push(what); };
+  // Removed elements, so what was inside one is neither named nor looked at again.
+  const gone = new Set<unknown>();
+  const inGone = (el: HTMLElement): boolean => { for (let p = el.parentNode; p; p = p.parentNode) if (gone.has(p)) return true; return false; };
+  for (const el of root.querySelectorAll("*")) {
+    if (inGone(el)) continue;
+    const tag = el.rawTagName.toLowerCase();
+    if (elements.has(tag) || LEAVES_SVG.has(tag)) { note(`<${el.rawTagName}>`); gone.add(el); el.remove(); continue; }
+    const target = /^(?:set|animate|animatemotion|animatetransform)$/.test(tag) ? el.getAttribute("attributeName")?.trim() : undefined;
+    if (target !== undefined && /^(?:on|href$|xlink:href$)/i.test(target)) { note(`<${el.rawTagName}> of ${target}`); gone.add(el); el.remove(); }
+  }
+  for (const el of [root, ...root.querySelectorAll("*")]) {
+    for (const name of Object.keys(el.attributes)) {
+      if (/^on/i.test(name)) { note(`${name} attributes`); el.removeAttribute(name); continue; }
+      // Compared lowercase, as a browser reads an attribute's name in a page; the parser keeps it as written.
+      const lower = name.toLowerCase();
+      if ((lower === "href" || lower === "xlink:href") && !el.getAttribute(name)!.trim().startsWith("#")) {
+        note(`an href that leaves the file (${el.getAttribute(name)!.trim()})`);
+        el.removeAttribute(name);
+      }
+    }
+  }
+  return removed;
+}
+
+/**
+ * A symbol set (`requireAssets`) as a page inlines it: as written when nothing in it may run or load from outside,
+ * else with that removed (removeActiveContent, keeping <image>) and `removed` naming it. Its colours, styles and
+ * ids are its own: a set is a sprite the components use, not one of the site's images.
+ */
+export function prepareSvgSet(raw: string): { svg: string; removed: string[] } {
+  // No element's content is raw text here: in a page, a browser reads what an SVG's <style>, <script>, <pre> or
+  // <noscript> holds as markup, so the removal must see it as markup too.
+  const doc = parse(raw, { lowerCaseTagName: false, comment: false, blockTextElements: {} });
+  const removed = removeActiveContent(doc, SET_REMOVED_ELEMENTS);
+  return removed.length ? { svg: doc.toString(), removed } : { svg: raw, removed };
+}
 
 /** A source, checked and prepared to inline (see the header), or why it can't be. */
 export function prepareSymbol(stem: string, file: string, raw: string): SymbolEntry {
@@ -127,28 +189,17 @@ export function prepareSymbol(stem: string, file: string, raw: string): SymbolEn
     problems.push(`its name can't be a symbol's: use letters, digits, "-" and "_", starting with a letter or digit`);
     return fail();
   }
-  const doc = parse(raw, { lowerCaseTagName: false, comment: false });
+  const doc = parseSvg(raw);
   const root = doc.querySelector("svg");
   if (!root) { problems.push("it has no <svg> element"); return fail(); }
 
-  const removed: string[] = [];
-  const note = (what: string): void => { if (!removed.includes(what)) removed.push(what); };
   const all = (): HTMLElement[] => root.querySelectorAll("*");
 
   // Removed before anything else reads the tree.
+  const removed = removeActiveContent(root);
   for (const el of all()) {
     const tag = el.rawTagName.toLowerCase();
-    if (REMOVED_ELEMENTS.has(tag)) { note(`<${el.rawTagName}>`); el.remove(); continue; }
     if (tag === "title" || tag === "desc") el.remove();
-  }
-  for (const el of [root, ...all()]) {
-    for (const name of Object.keys(el.attributes)) {
-      if (/^on/i.test(name)) { note(`${name} attributes`); el.removeAttribute(name); continue; }
-      if ((name === "href" || name === "xlink:href") && !el.getAttribute(name)!.trim().startsWith("#")) {
-        note(`an href that leaves the file (${el.getAttribute(name)!.trim()})`);
-        el.removeAttribute(name);
-      }
-    }
   }
 
   // <style>: simple class rules become attributes.

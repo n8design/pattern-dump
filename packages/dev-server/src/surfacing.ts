@@ -54,7 +54,10 @@ export async function surfaceCollisions(
   cwd: string,
   hotreloader: Pick<HotReloader, "push" | "retain">,
   orphanVariants: OrphanVariantEntry[] = [],
+  /** DiscoveryResult.refusedLinks: named in the terminal, each pass. */
+  refusedLinks: readonly string[] = [],
 ): Promise<void> {
+  for (const m of refusedLinks) say("components", m, "warn");
   const messages: CollisionMessage[] = collisions.map(col => (
     { type: "collision", handle: col.handle, incumbentPath: col.incumbentPath, quarantinedPath: col.quarantinedPath }
   ));
