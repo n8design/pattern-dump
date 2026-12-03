@@ -1178,7 +1178,7 @@ async function handleConfig(filePath: string): Promise<boolean> {
 // change needs is a reload of the pages it touches. An edited page reloads itself, unless the edit changed
 // what other pages show of it: its title, description or order is in every page's nav, and what a listing shows
 // of it (its date, tags, image, draft, or its first paragraph when it has no description) is on its folder's
-// listing and in site.collections, so then every page reloads. A file or folder added or removed can change the nav (or the folder's problems), so every page
+// listing and in the queries that list it, so then every page reloads. A file or folder added or removed can change the nav (or the folder's problems), so every page
 // reloads. Dotfiles are not pages and change nothing. Checked first, with a folder boundary, because the
 // other handlers match on a path prefix.
 const inPages = (p: string): boolean => pagesDir !== null && (within(pagesDir, p) || sourcePages.has(resolve(p)));

@@ -12,7 +12,6 @@
 // ties by route; a page with no date at all is then a problem in pd build and a note in pd dev, where it sorts
 // last.
 
-import { suggest } from "@pattern-dump/config";
 import { dateFormatter, type DateFormat } from "./date-text.js";
 import type { DatesMode, GitDates } from "./git-dates.js";
 import type { PageModel } from "./pages.js";
@@ -106,58 +105,24 @@ export async function entriesOf(folder: string, model: PageModel, o: EntryOption
 
 export const COLLECTIONS_KEY = "collections";
 type Obj = Record<string, unknown>;
-const isObject = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
- * What partials/document lists under site.collections (`declared`, its schema there): names only, each a folder's path
- * in the pages folder, with no shape of their own. `folders`: every folder's path ("articles", "blog/news");
- * `leftOut`: the drafts a build leaves out (a name whose folder's index.md is one of them is an empty list, not an
- * error). `configured`: storefront.site from the config, which can't set collections.
+ * site.collections is gone (#235: deprecated in 0.5.0, removed in 1.0): a skin that still lists folders under
+ * site.properties.collections in partials/document's schema (`declared`), or a config that sets site.globals.collections
+ * (`configured`), gets a problem naming the query to declare instead, as the other old names fail.
  */
-export function checkCollections(
-  declared: Obj | undefined, owner: string, folders: ReadonlySet<string>, leftOut: readonly string[], configured: Obj | undefined,
-): { listed: string[]; problems: string[]; notes: string[] } {
-  const problems: string[] = [], notes: string[] = [];
+export function collectionsRemoved(declared: Obj | undefined, owner: string, configured: Obj | undefined): string[] {
+  const problems: string[] = [];
   if (configured && Object.hasOwn(configured, COLLECTIONS_KEY)) {
-    problems.push(`site.globals.${COLLECTIONS_KEY} is filled by Pattern Dump from the pages folders: list the names in ${owner}'s schema, and don't set it in the config`);
+    problems.push(`site.globals.${COLLECTIONS_KEY} is gone in 1.0: remove it from the config, and declare a query on the layouts that `
+      + `show a list of pages (x-pd-query on a sub-key of page)`);
   }
-  if (!declared) return { listed: [], problems, notes };
-  const names = isObject(declared["properties"]) ? declared["properties"] : {};
-  const extra = Object.keys(declared).filter(k => !["type", "description", "title", "properties", "required"].includes(k));
-  if (extra.length || (declared["type"] !== undefined && declared["type"] !== "object")) {
-    problems.push(`${owner} declares a shape for site.${COLLECTIONS_KEY}: the shape of an entry is Pattern Dump's, so list the folders' names under properties only`);
+  if (declared) {
+    const names = typeof declared["properties"] === "object" && declared["properties"] !== null ? Object.keys(declared["properties"]) : [];
+    const first = names[0] ?? "articles";
+    problems.push(`${owner} lists site.${COLLECTIONS_KEY}, which is gone in 1.0: remove it from the schema, and declare a query on the `
+      + `layouts that show the list instead (x-pd-query on a sub-key of page, such as page.latest with `
+      + `{ "collections": ["${first}"], "sort": "date", "limit": 3 })`);
   }
-  const required = Array.isArray(declared["required"]) ? declared["required"].map(String) : [];
-  const listed = [...new Set([...Object.keys(names), ...required])];
-  for (const name of listed) {
-    const schema = names[name];
-    const own = Object.keys(isObject(schema) ? schema : {}).filter(k => k !== "description" && k !== "title");
-    if (own.length) {
-      problems.push(`${owner} declares ${own.map(k => `"${k}"`).join(", ")} for site.${COLLECTIONS_KEY}.${name}: the shape of an entry is Pattern Dump's, so list the name only (a description at most)`);
-    }
-    // A skin can list a collection a site doesn't have (a skin is shared): an empty list, and a note naming the
-    // nearest folder, unless the skin requires it.
-    if (!folders.has(name) && !leftOut.includes(`${name}/index.md`)) {
-      const near = suggest(name, [...folders]);
-      const text = `${owner} lists site.${COLLECTIONS_KEY}.${name}, but the pages folder has no folder "${name}" with an index.md`;
-      const hint = near ? `: did you mean "${near}"?` : folders.size ? ` (its folders: ${[...folders].map(f => `"${f}"`).join(", ")})` : "";
-      if (required.includes(name)) problems.push(`${text}, and ${owner} requires it${hint}`);
-      else notes.push(`${text}, so it is an empty list${hint}`);
-    }
-  }
-  return { listed, problems, notes };
-}
-
-/** Every listed collection's entries, by name, for the page being rendered. */
-export async function resolveCollections(listed: readonly string[], model: PageModel, o: EntryOptions)
-  : Promise<{ collections: Record<string, Entry[]>; problems: string[]; notes: string[] }> {
-  const collections: Record<string, Entry[]> = {};
-  const problems: string[] = [], notes: string[] = [];
-  for (const name of listed) {
-    const r = await entriesOf(`/${name}/`, model, o);
-    collections[name] = r.entries;
-    problems.push(...r.problems);
-    notes.push(...r.notes);
-  }
-  return { collections, problems, notes };
+  return problems;
 }
