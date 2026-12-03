@@ -26,6 +26,7 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  padding: var(--pd-focus-room) 0 0 var(--pd-focus-room); // the dock clips (overflow): room for the tabs' focus rings
   border-bottom: thin solid var(--pd-border-rest); // shared baseline tone — matches the nav line + rail border (#D4DAE0), not sand
 }
 
@@ -39,7 +40,7 @@
     padding-block: 0.5rem 0.35rem; // breathing room above the label; 0.35rem text-to-underline gap
     font-size: 0.85em;
     white-space: nowrap;
-    border: 0; // flat on the shared baseline — kills the UA button box; focus uses the UA outline
+    border: 0; // flat on the shared baseline — kills the UA button box; focus takes the one ring (_root.scss)
     background: none;
 
     &[aria-selected="true"] {
@@ -150,6 +151,7 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  padding-inline: var(--pd-focus-room); // room for the facets' and the copy button's focus rings
   border-bottom: thin solid var(--pd-border-rest); // shared baseline tone — matches the nav line + rail border (#D4DAE0), not sand
 }
 
@@ -165,7 +167,7 @@
   font-size: 0.8em;
   color: var(--pd-ink-muted); // the colour carries the muting, not opacity: 4.91 / 8.37:1 on the surface
   white-space: nowrap;
-  border: 0; // flat on the shared baseline — kills the UA button box; focus uses the UA outline
+  border: 0; // flat on the shared baseline — kills the UA button box; focus takes the one ring (_root.scss)
   background: none;
 
   &[aria-selected="true"] {
@@ -191,6 +193,7 @@
 .source-body {
   flex: 1;
   @include a.scroll-region(both);
+  padding: var(--pd-focus-room); // the code block can take focus (to scroll): room for its ring inside this scroller
   font-family: monospace;
   font-size: 0.85em;
 
@@ -249,7 +252,7 @@
 
 // Action button of the Diagnostics panel — the same button as the dock's copy button: the ink on the surface, a
 // control edge (--pd-border-control, 3:1), no fill, in both schemes. NOT --pd-accent: a red button reads as danger,
-// and red stays reserved for severity. Square like the rest of the shell. Focus ring: the UA :focus-visible outline
+// and red stays reserved for severity. Square like the rest of the shell. Focus ring: the one :focus-visible outline
 // is left intact (same as the dock tabs) — never outline:none.
 .pd-run-rendered {
   padding: 0.4rem 0.8rem;

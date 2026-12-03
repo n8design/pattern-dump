@@ -80,7 +80,13 @@
   min-height: 0;    // required: prevents flex child expanding to content size before scrolling
   @include a.scroll-region(y);
   margin: 0;
-  padding: 0;
+  padding: var(--pd-focus-room); // its rows run edge to edge: room for their focus rings inside the scroll area
+  scroll-padding-block: var(--pd-focus-room); // a row scrolled into view by keyboard focus keeps its ring in view
+
+  // A row counts as in view only with its ring: focus then scrolls it far enough, not just its box.
+  :where(.tree-link, summary.tree-folder, .tree-show-all) {
+    scroll-margin-block: var(--pd-focus-room);
+  }
   list-style: none;
 
   ul {
@@ -136,8 +142,8 @@
 // (ul > .tree-node > .tree-link[aria-current]) means an ancestor <ul> — whose current
 // descendant is deeper than one .tree-node level — never matches, so grandparents never draw.
 // Colour is the rail's own border token (--pd-border-rest): a quiet structural tone matched to the
-// rail's right edge, so the line recedes and only the red accent bar pops. State over structure —
-// never --pd-accent red (state), never a strong ink.
+// rail's right edge, so the line recedes and only the current item's ink pill stands out. Never red (Stefan, 1.0:
+// red is for errors), never a strong ink.
 // Subject is a bare `ul` (not `.tree-node > ul`) so specificity stays 0,3,1, under the
 // 0,4,0 stylelint ceiling; the visible border only exists on `.tree-node > ul` anyway.
 ul:has(> .tree-node > .tree-link[aria-current="page"]) {
@@ -159,7 +165,7 @@ ul:has(> .tree-node > .tree-link[aria-current="page"]) {
   z-index: 3;
 
   // Scroll-state container so the section head can query its own stuck state (obscured-parent
-  // accent below). Only depth-0 heads are containers — nested pinned heads never take the accent.
+  // full-ink rule below). Only depth-0 heads are containers — nested pinned heads never take it.
   // scroll-state imposes no size/layout containment, so it coexists with the sticky pin.
   container-type: scroll-state;
 }
@@ -222,7 +228,7 @@ details[open] .disclosure-caret {
   }
 
   &[aria-current="page"] {
-    color: var(--pd-accent);
+    color: var(--pd-ink); // no red for a position (Stefan, 1.0): the full ink and the weight against muted siblings
     font-weight: bold;
   }
 }
@@ -266,18 +272,19 @@ details[open] .disclosure-caret {
   }
 
   &:focus-visible {
-    outline: 0.125rem solid var(--pd-accent);
-    outline-offset: -0.0625rem; // pull ring inside row boundary
+    outline: var(--pd-focus-width) solid var(--pd-focus); // the one focus ring (_root.scss), never red
+    outline-offset: var(--pd-focus-offset);
   }
 
   &[aria-current="page"] {
     color: var(--pd-ink);
 
     // font-weight 500 removed: system stack has no 500 face → snaps to 700, shifts row metrics.
-    // Accent pill alone carries "you are here". Re-add once a variable font with 500 is loaded.
+    // The pill, in the full ink, carries "you are here" against the muted siblings (Stefan, 1.0: no red for a
+    // position).
 
     &::before {
-      background: var(--pd-accent);
+      background: var(--pd-ink);
     }
   }
 }
@@ -312,7 +319,8 @@ details[open] .disclosure-caret {
 // ---- Type hierarchy ----
 
 // Section heads: depth-0 folder labels (Atoms, Molecules, organisms, pages).
-// Full-ink uppercase — case + scale carry the header role vs. items; muted was washed at scale.
+// Uppercase in the muted ink; the head over the current item takes the full ink (below), so "you are here" reads
+// without red (Stefan, 1.0).
 // Row height (14px) is set by the flex parent, not line-height; min-block-size: 0.625rem
 // guards a 10px floor but flex already exceeds it. line-height: 1.2 is a normal text ratio.
 // stylelint-disable-next-line selector-max-specificity -- must beat the generic summary.tree-folder rules; see the type-hierarchy notes above
@@ -321,20 +329,26 @@ details[open] .disclosure-caret {
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--pd-ink);
+  color: var(--pd-ink-muted);
   line-height: 1.2;
   min-block-size: 0.625rem;
   padding-block: 0;
   margin-block: 0.25rem;  // 4px each (was 0.275rem → 4.4px fractional)
 }
 
-// Keyboard focus on a depth-0 head: accent text + thin inset ring. Mouse click gets no ring
+// The head over the current item: the full ink against its muted siblings, open or closed.
+// stylelint-disable-next-line selector-max-specificity -- must beat the depth-0 head's muted rule above
+.tree-node:has([aria-current="page"]) > .tree-folder-row[data-depth="0"] > .tree-details > summary.tree-folder {
+  color: var(--pd-ink);
+}
+
+// Keyboard focus on a depth-0 head: full-ink text + thin inset ring. Mouse click gets no ring
 // (:focus-visible is keyboard/heuristic only). ring-offset -1px hugs the row like .tree-link.
 // stylelint-disable-next-line selector-max-specificity -- focus state of the depth-0 head must beat its 0,4,1 ink rule
 .tree-folder-row[data-depth="0"] > .tree-details > summary.tree-folder:focus-visible {
-  color: var(--pd-accent);
-  outline: 0.0625rem solid var(--pd-accent);
-  outline-offset: -0.0625rem;
+  color: var(--pd-ink);
+  outline: var(--pd-focus-width) solid var(--pd-focus);
+  outline-offset: var(--pd-focus-offset);
 }
 
 // Disclosure-group rows (depth-1+): same item-level type as .tree-link.
@@ -359,24 +373,24 @@ details[open] .disclosure-caret {
 // Selector anchored on .tree-node (NOT .tree-details): <details> only contains <summary>;
 // [aria-current] lives in the sibling <ul>, so .tree-details:has([aria-current]) never fires.
 // :has() matches through display:none -- correct, collapsed <ul> still exists in DOM.
-// stylelint-disable-next-line selector-max-specificity -- the accent must beat the depth-0 ink rule (0,4,1) or it never paints
+// stylelint-disable-next-line selector-max-specificity -- the full ink must beat the depth-0 head's muted rule (0,4,1) or it never paints
 .tree-node:has(> .tree-folder-row > .tree-details:not([open])):has([aria-current="page"])
   > .tree-folder-row > .tree-details > summary.tree-folder {
-  color: var(--pd-accent);
+  color: var(--pd-ink);
 }
 
-// Second obscuring trigger for the SAME principle: a stuck (pinned) section head. Same accent as
+// Second obscuring trigger for the SAME principle: a stuck (pinned) section head. Same full ink as
 // the collapsed trail above; the trigger is genuine stuck state via a scroll-state container query
 // on the depth-0 head (container-type set above), not :not([open]). Contains-descendant + stuck.
 // Depth-0 only: only section heads are scroll-state containers, and a head's folder-row is an
 // ancestor of ONLY its own summary (nested content is in the sibling <ul>), so the query gates the
-// accent to exactly the pinned section head that holds the selection. Off-capable — a pinned head
+// full ink to exactly the pinned section head that holds the selection. Off-capable — a pinned head
 // with no selected descendant fails the :has gate and stays ink.
 // ---
 // The target chain MIRRORS the collapsed-parent rule above (> .tree-folder-row > .tree-details >
 // summary.tree-folder) on purpose: the depth-0 head has its own ink-colour rule at 0,4,1
 // (.tree-folder-row[data-depth="0"] > .tree-details > summary.tree-folder), so a leaner selector
-// (0,3,1) loses the cascade and the accent never paints. This chain computes ~0,5,1, beating the
+// (0,3,1) loses the cascade and the full ink never paints. This chain computes ~0,5,1, beating the
 // ink rule — the same reason the collapsed sibling works. It sits above the 0,4,0 stylelint ceiling
 // (one advisory warning, same tree-family exception the collapsed + ink rules already carry).
 // ---
@@ -385,8 +399,8 @@ details[open] .disclosure-caret {
 // cascade-sensitive: assert the PAINTED colour on a genuinely-stuck head, not just that the selector
 // matches — a matching selector can still lose to a higher-specificity colour rule.
 @container scroll-state(stuck: top) {
-  // stylelint-disable-next-line selector-max-specificity -- mirrors the collapsed-parent chain above so the accent beats the depth-0 ink rule
+  // stylelint-disable-next-line selector-max-specificity -- mirrors the collapsed-parent chain above so the full ink beats the depth-0 muted rule
   .tree-node:has([aria-current="page"]) > .tree-folder-row > .tree-details > summary.tree-folder {
-    color: var(--pd-accent);
+    color: var(--pd-ink);
   }
 }

@@ -61,6 +61,39 @@ async function token(page: Page, name: string): Promise<string> {
   }, name);
 }
 
+/** The focus ring of the focused control (a hidden radio's is on its label): style, colour against --pd-focus, offset in
+ *  px against --pd-focus-offset, and the clipping ancestors (overflow) that cut any side of it. */
+async function focusRing(page: Page): Promise<{ what: string; style: string; color: string; want: string; offset: number;
+  wantOffset: number; clips: string[] } | null> {
+  return page.evaluate(() => {
+    let el = document.activeElement as HTMLElement | null;
+    if (!el || el === document.body || el.tagName === "IFRAME") return null;
+    if (el.matches(".theme-radio, .rail-scheme-radio")) el = el.nextElementSibling as HTMLElement;
+    const cs = getComputedStyle(el);
+    const probe = document.createElement("span");
+    probe.style.cssText = "color: var(--pd-focus); inline-size: var(--pd-focus-offset); position: absolute";
+    el.parentElement!.appendChild(probe);
+    const want = getComputedStyle(probe).color;
+    const wantOffset = probe.getBoundingClientRect().width;
+    probe.remove();
+    const grow = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth);
+    const r = el.getBoundingClientRect();
+    const ring = { l: r.left - grow, t: r.top - grow, r: r.right + grow, b: r.bottom + grow };
+    const clips: string[] = [];
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      const acs = getComputedStyle(a);
+      if (acs.overflowX === "visible" && acs.overflowY === "visible") continue;
+      const ar = a.getBoundingClientRect();
+      const box = { l: ar.left + a.clientLeft, t: ar.top + a.clientTop, r: ar.left + a.clientLeft + a.clientWidth, b: ar.top + a.clientTop + a.clientHeight };
+      const cut = acs.overflowX !== "visible" && (ring.l < box.l - 0.5 || ring.r > box.r + 0.5)
+        || acs.overflowY !== "visible" && (ring.t < box.t - 0.5 || ring.b > box.b + 0.5);
+      if (cut) clips.push(a.className || a.tagName);
+    }
+    return { what: String(el.className || el.tagName), style: cs.outlineStyle, color: cs.outlineColor, want,
+      offset: parseFloat(cs.outlineOffset), wantOffset, clips };
+  });
+}
+
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`workbench frame, ${colorScheme} system setting`, () => {
     test.use({ colorScheme });
@@ -142,7 +175,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       const pairs: Pair[] = [
         { name: "--pd-border-control", fg: await token(page, "--pd-border-control"), ground: surface, opacity: 1 },
         { name: "--pd-border-active (focus, active, drag)", fg: await token(page, "--pd-border-active"), ground: surface, opacity: 1 },
-        { name: "--pd-accent (focus ring, state edge)", fg: await token(page, "--pd-accent"), ground: surface, opacity: 1 },
+        { name: "--pd-focus (every focus ring)", fg: await token(page, "--pd-focus"), ground: surface, opacity: 1 },
+        { name: "--pd-accent (errors, Disco on)", fg: await token(page, "--pd-accent"), ground: surface, opacity: 1 },
       ];
       // Not --pd-warning: a mark beside a line that carries its meaning in words, 2.39:1 in light by the palette's
       // own choice (docs/development/palette.md).
@@ -158,6 +192,66 @@ for (const colorScheme of ["light", "dark"] as const) {
       pairs.push(await onGround(page, "preview frame focus outline", "#preview-frame", "outline-color"));
       const r = await contrasts(page, pairs);
       for (const [name, ratio] of Object.entries(r)) expect(ratio, `${name}: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    });
+
+    // Stefan, 1.0: every keyboard focus ring in the workbench is the ink, through one token (--pd-focus), and the
+    // token reaches 3:1 on the frame's surface (the pair above). Tab through the rail, then focus the Inspector and
+    // dock tabs: each focused control's ring is solid and in --pd-focus. A visually hidden radio draws its ring on the
+    // label after it.
+    test("every focus ring is --pd-focus, offset from its control and never cut", async ({ page }) => {
+      await gotoComponent(page, "atoms/button");
+      const seen: string[] = [];
+      const check = (r: NonNullable<Awaited<ReturnType<typeof focusRing>>>) => {
+        expect(r.style, r.what).toBe("solid");
+        expect(r.color, r.what).toBe(r.want);
+        expect(r.offset, r.what).toBeCloseTo(r.wantOffset, 1);
+        expect(r.clips, r.what).toEqual([]);
+      };
+      await page.locator(".rail-brand").evaluate(el => (el as HTMLElement).focus?.());
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press("Tab");
+        const r = await focusRing(page);
+        if (!r) continue;
+        seen.push(r.what);
+        check(r);
+      }
+      expect(seen.length).toBeGreaterThan(10);
+      for (const sel of ['.panel-tabs [data-tab="docs"]', "#dock-tab-source"]) {
+        await page.locator(sel).focus();
+        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Tab");
+        const r = await focusRing(page);
+        expect(r, sel).not.toBeNull();
+        check(r!);
+      }
+    });
+
+    // Stefan, 1.0: the ring stands a strip of the ground away from its control, so it stays visible where the
+    // control is selected (the selected mark is an ink edge) or ends in an ink fill (the severity slider).
+    test("a focused selected panel button and the CVD slider: the ring is offset and visible", async ({ page }) => {
+      await gotoComponent(page, "atoms/button");
+      if (await page.locator(".panel-toggle-btn").getAttribute("aria-expanded") !== "true") await page.click(".panel-toggle-btn");
+      await expect(page.locator(".panel-toggle-btn")).toHaveAttribute("aria-expanded", "true");
+      await page.locator(".dock-toggle-btn").focus();
+      await page.keyboard.press("Shift+Tab");
+      await expect(page.locator(".panel-toggle-btn")).toBeFocused();
+      const button = await focusRing(page);
+      expect(button!.style).toBe("solid");
+      expect(button!.color).toBe(button!.want);
+      expect(button!.offset).toBeGreaterThanOrEqual(button!.wantOffset - 0.5);
+      expect(button!.offset).toBeGreaterThan(0);
+      expect(button!.clips).toEqual([]);
+
+      await page.click(".a11y-picker-summary");
+      await page.click('.cvd-type-btn[data-cvd-type="achromatopsia"]');
+      await page.locator('.cvd-type-btn[data-cvd-type="achromatopsia"]').focus();
+      await page.keyboard.press("Tab");
+      await expect(page.locator(".cvd-severity-slider")).toBeFocused();
+      const slider = await focusRing(page);
+      expect(slider!.style).toBe("solid");
+      expect(slider!.color).toBe(slider!.want);
+      expect(slider!.offset).toBeGreaterThan(0);
+      expect(slider!.clips).toEqual([]);
     });
   });
 }

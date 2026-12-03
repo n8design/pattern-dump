@@ -1,6 +1,41 @@
 @use '../abstracts' as a;
 
 // Left-rail brand slot, theme-picker disclosure, and layout toggle cluster.
+
+// The rail's full-width disclosure lines (Theme, Accessibility, Filter) keep one ring's room from the rail's sides,
+// which clip (overflow): their focus ring stays whole, and the dividers above and below still run the full width.
+:where(.theme-picker-summary, .a11y-picker-summary, .filter-picker-summary) {
+  margin-inline: var(--pd-focus-room);
+}
+
+// ---- The rail's groups (Stefan, 1.0): Preview, Navigation, then the Interface group at the foot ----
+// Source order is the visual order: the title, Preview (Theme, Accessibility, the viewport sizes), Navigation (search,
+// Filter, the tree; the rail's one <nav>), and at the foot Interface (the panel toggles, Colours), then Connected.
+// Only the foot group has a visible heading, which reads like the Colours label: 0.8rem in the muted ink; Preview and
+// Navigation are named by aria-label.
+.rail-group-label {
+  margin: 0;
+  padding: 0.4rem 0.5rem 0.1rem;
+  font-size: 0.8rem;
+  font-weight: normal;
+  color: var(--pd-ink-muted);
+}
+
+// Navigation takes the rail's spare height; the tree scrolls inside it.
+.rail-group-navigation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+// The foot: pushed to the bottom when the tree has spare space, never squashed by it.
+.rail-foot {
+  flex-shrink: 0;
+  margin-top: auto;
+  border-top: thin solid var(--pd-divider);
+}
+
 // Visual finish is deferred to the design-tokens milestone (system #1).
 
 // Brand slot — sits at the top of the sidebar above the theme picker.
@@ -104,8 +139,8 @@
   // radio's :focus-visible (#212; a :focus-visible on the label never matched).
   &:hover,
   .theme-radio:focus-visible + & {
-    outline: 2px solid currentcolor;
-    outline-offset: 1px;
+    outline: var(--pd-focus-width) solid var(--pd-focus);
+    outline-offset: var(--pd-focus-offset);
   }
 }
 
@@ -270,8 +305,8 @@
 
   &:hover,
   &:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 1px;
+    outline: var(--pd-focus-width) solid var(--pd-focus);
+    outline-offset: var(--pd-focus-offset);
   }
 }
 
@@ -280,6 +315,14 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.8rem;
+}
+
+// The severity as a percentage beside the slider (Stefan, 1.0); a fixed width in ch so the slider doesn't move as the
+// number changes. Screen readers get the same through the slider's aria-valuetext.
+.cvd-severity-value {
+  min-inline-size: 4ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 // CVD severity slider — native <input type=range> brought into the shell language: ink thumb, red
@@ -308,7 +351,7 @@
     height: 0.375rem;
     border-radius: 0.1875rem; // pill (half the height) — reads better than a hard rect at this size
     background: linear-gradient(to right,
-      var(--pd-accent) 0 var(--fill, 0%),
+      var(--pd-ink) 0 var(--fill, 0%),
       var(--pd-border-control) var(--fill, 0%) 100%);
   }
 
@@ -318,11 +361,11 @@
     background: var(--pd-border-control);
   }
 
-  // Firefox's native progress pseudo carries the red (cleaner than the gradient on -moz).
+  // Firefox's native progress pseudo carries the fill (cleaner than the gradient on -moz).
   &::-moz-range-progress {
     height: 0.375rem;
     border-radius: 0.1875rem;
-    background: var(--pd-accent);
+    background: var(--pd-ink);
   }
 
   // Thumb — a real grab handle: ~14px, rounded (functionally right for a handle, not a surface),
@@ -347,8 +390,8 @@
   }
 
   &:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 2px;
+    outline: var(--pd-focus-width) solid var(--pd-focus);
+    outline-offset: var(--pd-focus-offset);
   }
 
   // Disabled (type=None) — no red anywhere: track + progress fall to hairline, thumb muted.
@@ -381,7 +424,7 @@
   justify-content: center;
   padding: 0.2rem;
   background: none;
-  border: none;
+  border: thin solid transparent; // the edge selected-mark paints when open; the box keeps its size
   cursor: pointer;
   color: inherit;
   font-size: 1.25rem;
@@ -397,19 +440,16 @@
     flex-shrink: 0;
   }
 
+  // Open: the filled icon (wiring.ts) and the workbench's one selected mark, in the ink (Stefan, 1.0: no red or
+  // dimming for a state). The focus ring comes after it, so in forced colours it still wins over the mark's outline.
+  &[aria-expanded="true"] {
+    @include a.selected-mark;
+  }
+
   &:hover,
   &:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 1px;
-  }
-
-  // Expanded state — structural differentiation only; tokens milestone adds colour finish.
-  &[aria-expanded="true"] {
-    opacity: 1;
-  }
-
-  &[aria-expanded="false"] {
-    opacity: 0.55;
+    outline: var(--pd-focus-width) solid var(--pd-focus);
+    outline-offset: var(--pd-focus-offset);
   }
 }
 
@@ -501,8 +541,8 @@
 
   &:hover,
   &:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 1px;
+    outline: var(--pd-focus-width) solid var(--pd-focus);
+    outline-offset: var(--pd-focus-offset);
   }
 
   // The chosen viewport, and a toggle that is on (Disco, Full height), carry the workbench's one selected mark
@@ -555,7 +595,7 @@
 
 // ---- Rail-foot status indicator ----
 // Always present; CSS reveals connected dot or disconnected warning per data-state.
-// Connected dot = --pd-accent; disconnected = --pd-warning (the token milestone's warning colour).
+// Connected: a neutral dot (--pd-ink-muted); disconnected: the error colour (--pd-accent), red's one use here.
 
 .rail-status {
   display: flex;
@@ -563,7 +603,6 @@
   gap: 0.4rem;
   padding: 0.25rem 0.5rem;
   font-size: 0.8rem;
-  margin-top: auto;      // pushes to foot when sidebar-tree has spare space
   border-top: thin solid var(--pd-divider);
   flex-shrink: 0;        // never squashed by the tree above it
 }
@@ -576,18 +615,17 @@
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
-    background: var(--pd-accent);
+    background: var(--pd-ink-muted); // neutral while connected: red is for errors only (Stefan, 1.0)
     flex-shrink: 0;
   }
 
   .rail-status-icon  { display: none; }
 }
 
-// Disconnected: warning icon + label visible; dot hidden. Warning colour tints the icon
-// (currentColor) + label — genuine state (HMR down has a real off), the same red/warning
-// signal-vs-position discipline the tab severity marker follows.
+// Disconnected: warning icon + label visible; dot hidden. The error colour tints the icon (currentColor) and the
+// label: a lost connection is an error, the one state in the rail that is red (Disco while on aside).
 .rail-status[data-state="disconnected"] {
-  color: var(--pd-warning);
+  color: var(--pd-accent); // the error colour: the connection is lost (Stefan, 1.0)
 
   &::before { display: none; }
 
@@ -666,6 +704,6 @@
 }
 
 .rail-scheme-radio:focus-visible + .rail-scheme-option {
-  outline: 0.125rem solid currentcolor;
-  outline-offset: 0.0625rem;
+  outline: var(--pd-focus-width) solid var(--pd-focus);
+  outline-offset: var(--pd-focus-offset);
 }

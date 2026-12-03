@@ -73,16 +73,19 @@ test.describe("Colours: Auto, Light, Dark", () => {
     expect(await scheme(page, ".panel-content .shiki")).toBe("light");
   });
 
-  test("the radios are one group in the source order, after the connection status, and arrow keys move the choice", async ({ page }) => {
+  test("the radios are one group in the Interface group, before Connected, and arrow keys move the choice", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
     const group = page.getByRole("group", { name: "Colours" });
     await expect(group.getByRole("radio")).toHaveCount(3);
     for (const h of await page.locator(".rail-scheme-option").evaluateAll(ls => ls.map(l => l.getBoundingClientRect().height))) {
       expect(h).toBeGreaterThanOrEqual(24); // each label is its radio's target (WCAG 2.5.8)
     }
-    const follows = await page.evaluate(() =>
-      !!(document.querySelector(".rail-status")!.compareDocumentPosition(document.querySelector(".rail-scheme")!) & Node.DOCUMENT_POSITION_FOLLOWING));
-    expect(follows).toBe(true);
+    // The rail review's order: the Interface group (the panel toggles, Colours), then Connected.
+    const placed = await page.evaluate(() => ({
+      inInterface: !!document.querySelector(".rail-group-interface .rail-scheme"),
+      beforeStatus: !!(document.querySelector(".rail-scheme")!.compareDocumentPosition(document.querySelector(".rail-status")!) & Node.DOCUMENT_POSITION_FOLLOWING),
+    }));
+    expect(placed).toEqual({ inInterface: true, beforeStatus: true });
     await page.locator(radio("auto")).focus();
     await page.keyboard.press("ArrowRight");
     await expect(page.locator(radio("light"))).toBeChecked();

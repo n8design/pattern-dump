@@ -16,6 +16,19 @@
   --pd-border-control: light-dark(oklch(64% 0.018 242.5deg), oklch(51% 0.012 245deg)); /* control edges: 3.12 / 3.02:1 */
   --pd-border-active: light-dark(oklch(61% 0.018 242.5deg), oklch(60% 0.012 245deg)); /* focus, active, drag: 3.51 / 4.39:1 */
 
+  /* Every keyboard focus ring in the workbench (Stefan, 1.0: in the ink, one token): the frame's ink, 8.36 / 12.47:1 on
+     the surface, well over the 3:1 a focus indicator needs. A ring never takes red, which is for errors only. */
+  --pd-focus: var(--pd-ink);
+
+  /* The ring's width and its gap from the control: a strip of the ground always separates the two, so a ring on a
+     selected control (whose selected mark is an ink edge) or beside an ink fill stays visible. */
+  --pd-focus-width: 0.125rem;
+  --pd-focus-offset: 0.125rem;
+
+  /* The room a ring takes outside its control: a container that clips (overflow) and holds controls at its edge keeps
+     this much padding, so no ring is cut. */
+  --pd-focus-room: calc(var(--pd-focus-width) + var(--pd-focus-offset));
+
   --pd-ink:         light-dark(#3B4B59, oklch(89% 0.018 245deg));     /* 8.36 / 12.47:1 */
   --pd-ink-muted:   color-mix(in srgb, var(--pd-ink) 80%, transparent); /* 4.91 / 8.37:1 on the surface */
   --pd-ink-overlay: color-mix(in srgb, #3B4B59 80%, transparent); /* scrim under the full-page close button: over the preview, which keeps its own scheme, so one value */
@@ -82,6 +95,14 @@ body {
 code,
 pre {
   font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+// The one focus ring: every :focus-visible in the frame, the UA's own ring included (tabs, inputs, the variant select,
+// links), in --pd-focus at --pd-focus-offset from the control. :where() keeps it at no specificity; a rule that draws
+// a ring of its own (a hover ring, a label drawing its hidden radio's ring) uses the same three tokens.
+:where(:focus-visible) {
+  outline: var(--pd-focus-width) solid var(--pd-focus);
+  outline-offset: var(--pd-focus-offset);
 }
 
 // Single-row grid: .main fills the full viewport height. Header retired.

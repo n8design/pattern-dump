@@ -197,10 +197,24 @@ figure.preview {
 // Focus outline: replaces the old always-on .vp-sized border.
 // .frame-focused is toggled by JS (syncFrameFocusListeners) — CSS :focus/:focus-within
 // don't cross the srcdoc boundary. Applies in all viewport modes, not just presets.
+// The ring stands off the frame (--pd-focus-offset), on the stage's ground, so it takes the FRAME's ink, not the
+// preview's: the frame element is pinned to the preview's scheme, and --pd-focus resolved there would be the light ink
+// on a dark stage. --pd-focus-stage is registered as a <color>, so it computes on .stage-view, in the frame's scheme,
+// and the iframe inherits that colour.
+@property --pd-focus-stage {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: currentcolor;
+}
+
+.stage-view {
+  --pd-focus-stage: var(--pd-focus);
+}
+
 // stylelint-disable-next-line selector-max-specificity -- #preview-frame is the shell's one styleable hook on the preview (an id by contract)
 #preview-frame.frame-focused {
-  outline: 1px solid var(--pd-border-active);
-  outline-offset: -1px;
+  outline: var(--pd-focus-width) solid var(--pd-focus-stage); // the one focus ring (_root.scss), in the frame's scheme
+  outline-offset: var(--pd-focus-offset);
 }
 
 @media (prefers-reduced-motion: reduce) {

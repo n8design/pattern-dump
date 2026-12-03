@@ -29,6 +29,7 @@
 .panel-tabs {
   display: flex;
   flex-shrink: 0;
+  padding: var(--pd-focus-room) var(--pd-focus-room) 0; // the panel clips (overflow): room for the tabs' focus rings
   border-bottom: thin solid var(--pd-border-rest); // shared baseline tone — matches the nav line + rail border (#D4DAE0), not sand
 
   button {
@@ -37,7 +38,7 @@
     padding-inline: 0.5rem; // match dock side padding (was 0.25rem)
     padding-block: 0.5rem 0.35rem; // breathing room above the label; 0.35rem text-to-underline gap
     font-size: 0.85em;
-    border: 0; // flat on the shared baseline — kills the UA button box; focus uses the UA outline
+    border: 0; // flat on the shared baseline — kills the UA button box; focus takes the one ring (_root.scss)
     background: none;
 
     &[aria-selected="true"] {

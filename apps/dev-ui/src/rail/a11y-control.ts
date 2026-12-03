@@ -41,15 +41,24 @@ export function applyType(): void {
   updateSignal();
 }
 
-// Drive the slider's red-fill stop (--fill, a %) from its value. The CSS gradient paints
-// --pd-accent up to --fill and hairline beyond; at value 0 the fill is 0% (no red), and the
-// :disabled state ignores it entirely (no red when type=None). Enabled + >0 → red proportional.
+// Drive the slider's fill stop (--fill, a %) from its value, and show the severity as a percentage beside it and to
+// screen readers (Stefan, 1.0: "47%"; the URL keeps 0 to 1). The CSS gradient paints the ink up to --fill; the
+// :disabled state ignores it (no fill when type=None).
 export function updateSeverityFill(): void {
   const min = parseFloat(dom.cvdSeveritySlider.min || "0");
   const max = parseFloat(dom.cvdSeveritySlider.max || "1");
   const v = parseFloat(dom.cvdSeveritySlider.value);
   const pct = max > min ? ((v - min) / (max - min)) * 100 : 0;
   dom.cvdSeveritySlider.style.setProperty("--fill", `${pct}%`);
+  const shown = severityPercent(v);
+  dom.cvdSeveritySlider.setAttribute("aria-valuetext", shown);
+  const out = dom.cvdSeveritySlider.parentElement?.querySelector(".cvd-severity-value");
+  if (out) out.textContent = shown;
+}
+
+/** A severity of 0 to 1 as a whole percentage, "47%". */
+export function severityPercent(severity: number): string {
+  return `${Math.round(severity * 100)}%`;
 }
 
 // Inject or remove the active-CVD signal badge in the collapsed summary.
@@ -72,7 +81,7 @@ export function updateSignal(): void {
     protanopia: "Protanopia", deuteranopia: "Deuteranopia",
     tritanopia: "Tritanopia",  achromatopsia: "Achrom.",
   };
-  el.textContent = `${LABELS[type] ?? type} · ${severity.toFixed(2)}`;
+  el.textContent = `${LABELS[type] ?? type} · ${severityPercent(severity)}`;
 }
 
 export function initA11yControl(): void {

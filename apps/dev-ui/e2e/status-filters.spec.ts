@@ -71,8 +71,9 @@ test.describe("Nav Rail · status filters", () => {
   });
 
   // Stefan's 1.0 styling decisions: the four filters sit in a Filter disclosure (the Accessibility pattern), closed by
-  // default, one per line, all "Show …", and the search field follows them; keyboard order is the source order.
-  test("the filters are a group named Filter, one per line, before the search field", async ({ page }) => {
+  // default, one per line, all "Show …"; in the rail review the search field moved above it (search, Filter, the tree).
+  // Keyboard order is the source order.
+  test("the filters are a group named Filter, one per line, after the search field", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
     await openFilters(page);
     const group = page.getByRole("group", { name: "Filter" });
@@ -88,9 +89,9 @@ test.describe("Nav Rail · status filters", () => {
     expect(new Set(tops).size).toBe(4);
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
 
-    await page.locator(".show-packages-check").focus();
+    await page.locator(".sidebar-search input").focus();
     await page.keyboard.press("Tab");
-    await expect(page.locator(".sidebar-search input")).toBeFocused();
+    await expect(page.locator(".filter-picker-summary")).toBeFocused();
   });
 
   // The search field is drawn like the variant select, and both meet the 24px minimum target (WCAG 2.5.8).
