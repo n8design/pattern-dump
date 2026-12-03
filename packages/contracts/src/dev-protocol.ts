@@ -1097,9 +1097,9 @@ export function staticPathFor(liveUrl: string): string {
   // A feed (/feed.xml, /articles/feed.xml, or the name a feed is given): a file under its own name. A route never
   // ends in one.
   if (/\/[^/]+\.xml$/.test(path)) return path.slice(1);
-  // An old route that is a file (redirectFrom: /how-to/old.html): the forwarding page at that path, not a folder of it.
-  // A route never ends in one; a path ending in "/" falls through, as before.
-  if (/\/[^/]+\.html$/.test(path)) return path.slice(1);
+  // An old route that is a file (redirectFrom: /how-to/old.html, /old.htm): the forwarding page at that path, not a
+  // folder of it. A route never ends in one; a path ending in "/" falls through, as before.
+  if (/\/[^/]+\.html?$/.test(path)) return path.slice(1);
   // Anything else is a shell route: one index.html per route, so deep links load without rewrites.
   const route = path.replace(/^\/+|\/+$/g, "");
   return route ? `${route}/index.html` : "index.html";

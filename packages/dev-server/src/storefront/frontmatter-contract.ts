@@ -106,9 +106,9 @@ const hasControl = (t: string): boolean => [...t].some(c => c.charCodeAt(0) < 0x
  * percent-escapes are kept. Refused is only what could name a place other than the one file it reads as: not starting
  * with "/", an empty part (`//`, which also starts an address on another host), a "." or ".." part, a query or
  * fragment, a backslash, whitespace other than a space, a control character (written or escaped), a percent-escape
- * that doesn't decode or that encodes "/", "." or "\\", and a scheme. It ends with "/" (a folder: /2019/My_Post/) or
- * ".html" (/old/page.html), the one file a static host serves as a page (isFileRoute); another extension is
- * otherFile's. Where it is written, against the site's other files, is checked by the file it decodes to
+ * that doesn't decode or that encodes "/", "." or "\\", and a scheme. It ends with "/" or a name without an
+ * extension (a folder: /2019/My_Post/, /old-page, written as its index.html), or ".html" or ".htm" (/old/page.html),
+ * the files a static host serves as a page (isFileRoute); another extension is otherFile's. Where it is written, against the site's other files, is checked by the file it decodes to
  * (redirects.ts, outputKey).
  */
 function isOldRoute(r: unknown): r is string {
@@ -121,7 +121,7 @@ function isOldRoute(r: unknown): r is string {
   let decoded: string;
   try { decoded = decodeURIComponent(r); } catch { return false; }
   if (hasControl(decoded)) return false;
-  return last === "" || /[^.]\.html$/.test(last);
+  return last === "" || !last.includes(".") || /[^.]\.html?$/.test(last);
 }
 
 /** An old address that would be an old route but for its extension (/Downloads/Guide.pdf): a static host serves it
@@ -154,7 +154,8 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
     }
     if (bad.length) {
       at("redirectFrom", `redirectFrom: ${bad.map(r => `"${String(r)}"`).join(", ")} ${bad.length === 1 ? "is" : "are"} not `
-        + `an old route: each starts with "/" and ends with "/" or ".html", such as "/2019/My_Post/" or "/old/page.html", `
+        + `an old route: each starts with "/" and ends with "/", a name without an extension, ".html" or ".htm", such as `
+        + `"/2019/My_Post/", "/old-page" or "/old/page.html", `
         + `with no empty, "." or ".." part, no query or fragment, no backslash or control character, and no escaped "/", "." or "\\"`);
     }
     if (!files.length && !bad.length && list.length) out.redirectFrom = list as string[];

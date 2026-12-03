@@ -21,7 +21,7 @@ const RESERVED = [PD_ROUTE_PREFIX.preview, "/_pd/", PD_ROUTE_PREFIX.assets, "/ap
 /** An old route that is a file (/old/page.html), not a folder: the forwarding page is written at that path itself,
  *  as staticPathFor names it. ".html" is the one extension: a static host serves any other file by its extension,
  *  never as a page, so it could not forward. */
-export const isFileRoute = (route: string): boolean => /\/[^/]+\.html$/.test(route);
+export const isFileRoute = (route: string): boolean => /\/[^/]+\.html?$/.test(route);
 
 /** The file a route is written to, from the site's root: /guide/ -> /guide/index.html; a file route is itself. */
 export const fileOfRoute = (route: string): string => isFileRoute(route) ? route
@@ -46,7 +46,7 @@ export function redirectProblems(files: ReadonlyMap<string, PageFile>, workbench
     const at = `${f.path}${f.frontmatter.lines["redirectFrom"] !== undefined ? `:${f.frontmatter.lines["redirectFrom"]}` : ""}`;
     for (const old of redirectsOf(f)) {
       const file = typeof old === "string" && old.startsWith("/") && isFileRoute(old);
-      if (typeof old !== "string" || !old.startsWith("/") || !(old.endsWith("/") || file)) continue; // a shape problem of the page's own
+      if (typeof old !== "string" || !old.startsWith("/")) continue; // a shape problem of the page's own
       const key = outputKey(fileOfRoute(old));
       if (key === notFound) { problems.push(`${at}: redirectFrom "${old}" is the site's 404 page, which Pattern Dump writes`); continue; }
       const reserved = RESERVED.find(r => key.startsWith(outputKey(r)));
