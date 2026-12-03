@@ -8,7 +8,8 @@
 //     with the old process; the page connects again).
 // Its own pd dev, the CLI as a person runs it, on free ports, with the bench's config under the path (--config).
 // The spec writes into the bench and restores every file afterwards.
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures.js";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
