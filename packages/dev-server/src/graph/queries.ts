@@ -92,7 +92,10 @@ export function layoutPagesOf(graph: ProjectGraph, id: string): LayoutPageUse[] 
       route: page.route, path: page.file!, source: e.source as "own" | "folder" | "default", ...(e.via !== undefined ? { from: e.via } : {}),
     }) satisfies LayoutPageUse)
     .sort((a, b) => cmp(a.path, b.path));
-  const generated = uses.filter(u => u.page.generated !== undefined)
+  // A generated page of a kind this version doesn't know is left out: a value may be added to `generated` without
+  // raising the graph's version, and a reader ignores one it doesn't know (graph.ts, #234).
+  const KNOWN = new Set<string>(["tag", "tags", "category", "categories"]);
+  const generated = uses.filter(u => u.page.generated !== undefined && KNOWN.has(u.page.generated))
     .map(({ page }) => ({
       route: page.route, source: "generated",
       generated: { kind: page.generated === "tags" || page.generated === "tag" ? "tag" : "category", ...(page.term !== undefined ? { term: page.term } : {}) },

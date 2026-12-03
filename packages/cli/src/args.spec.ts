@@ -175,6 +175,11 @@ describe("help and errors", () => {
     expect(USAGE).toMatch(/^ {2}--version, -v +Print the installed version$/m);
   });
 
+  it("names api/graph.json as what pd graph --json matches, never the workbench's internal route (#244)", () => {
+    expect(USAGE).toContain("the same as api/graph.json in a build");
+    expect(USAGE).not.toContain("/api/graph");
+  });
+
   it("an unknown command or flag is an error, not silently ignored", () => {
     expect(parseCommand(["serve"], cwd)).toEqual({ kind: "error", message: 'unknown command "serve"' });
     expect(parseCommand(["dev", "--prot", "4000"], cwd)).toMatchObject({ kind: "error" });

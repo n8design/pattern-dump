@@ -1,5 +1,8 @@
 // The project graph: one typed graph of components, styles and pages, built by pd dev, pd build, pd audit, pd graph
-// and pd mcp from what they already read. Its JSON (`pd graph --json`, `graph.json` in a build) is this shape.
+// and pd mcp from what they already read. Its JSON (`pd graph --json`, `api/graph.json` in a build) is this shape.
+//
+// It is public: `api/graph.json` is the one file of a build's `api/` folder with a promise, its path included (#244).
+// The other files there are the workbench's own and may change in any release.
 //
 // Every node id is its kind and a key (`component:atoms/button`, `page:/guides/setup/`), stable across runs. Paths
 // are relative to the project's root with `/`, a package's prefixed with its name, never absolute: the JSON is
@@ -7,7 +10,9 @@
 
 /**
  * The graph's JSON version. Raised for a change a reader must know about (a field or kind removed or renamed); an
- * added field or kind leaves it, and readers ignore what they don't know.
+ * added field or kind leaves it, and readers ignore what they don't know. So does an added value of any of the fields
+ * that take one of a list (`generated`, `source`, `how`, `role`, `type`, `form`, and the like): a reader ignores a value
+ * it doesn't know, and the version stays (#234).
  */
 export const GRAPH_VERSION = 1;
 

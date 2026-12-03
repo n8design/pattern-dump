@@ -323,7 +323,7 @@ export const USAGE = `Usage: pd <command> [options]
   graph    Print the project graph: components, stylesheets, classes and pages, and how they connect
     --root <path>      A specific project root
     --config <path>    Use a config file outside the root
-    --json             The graph as JSON (the same as the workbench's /api/graph); without it, a summary
+    --json             The graph as JSON, the same as api/graph.json in a build; without it, a summary
 
   describe <id>  What a component accepts, where it is used, which stylesheets style it, and what breaks
                  if it changes (its contract, usage, ownership and blast radius)
