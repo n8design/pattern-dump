@@ -274,7 +274,46 @@ function redirectsOf(model: { pages: readonly StorefrontPage[] }): Map<string, S
   return map;
 }
 
-export async function handleRequest(
+/**
+ * Every request pd dev gets, answered: never a rejection, so no request ends the server. An address that can't be read
+ * as a URL is a 400, wherever it is read (here first, and again after the base path is taken off, which can make one);
+ * any other error is a 500, named in the terminal.
+ */
+export async function handleRequest(req: IncomingMessage, res: ServerResponse, ctx: RouteContext): Promise<void> {
+  try {
+    if (!URL.canParse(req.url ?? "/", "http://x")) { badRequest(res); return; }
+    await answerRequest(req, res, ctx);
+  } catch (e) {
+    failRequest(req, res, e);
+  }
+}
+
+/** The answer to an address that can't be read as a URL. */
+function badRequest(res: ServerResponse): void {
+  res.writeHead(400, { "Content-Type": "text/plain" });
+  res.end("Bad Request: the address can't be read as a URL");
+}
+
+/**
+ * The answer to a request whose handling threw: a 400 when the request's own address can't be read as a URL (as
+ * it stands now: taking the base path off can make one), else a 500, named in the terminal. A response already
+ * begun can only be cut off; one already ended is left as it is. It never throws: it is the last answer.
+ */
+function failRequest(req: IncomingMessage, res: ServerResponse, e: unknown): void {
+  try {
+    const badUrl = (e as { code?: unknown } | null)?.code === "ERR_INVALID_URL" && !URL.canParse(req.url ?? "/", "http://x");
+    if (!badUrl) say("pd", "Unhandled request error:", "error", e);
+    if (res.writableEnded) return;
+    if (res.headersSent) { res.destroy(); return; }
+    if (badUrl) { badRequest(res); return; }
+    res.writeHead(500, { "Content-Type": "text/plain" });
+    res.end("Internal Server Error");
+  } catch {
+    res.destroy();
+  }
+}
+
+async function answerRequest(
   req: IncomingMessage,
   res: ServerResponse,
   ctx: RouteContext,
@@ -1120,8 +1159,6 @@ async function routeRequest(
     res.end(buildShellHtml({ mode: "live", wsPort }, config.shell?.brand));
 
   } catch (e) {
-    say("pd", "Unhandled request error:", "error", e);
-    res.writeHead(500, { "Content-Type": "text/plain" });
-    res.end("Internal Server Error");
+    failRequest(req, res, e);
   }
 }

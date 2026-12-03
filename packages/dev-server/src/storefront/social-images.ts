@@ -17,6 +17,7 @@ import { readSchema } from "./declared-values.js";
 import { designFiles } from "./design-files.js";
 import type { Read } from "./listing-keys.js";
 import type { PageModel } from "./pages.js";
+import { slugLabel } from "../label.js";
 
 /** What every social image is rendered with, whatever the page: its title, its description, the title of its
  *  top-level folder, its date (YYYY-MM-DD, and as the site writes it for readers), and the site's globals. */
@@ -119,15 +120,15 @@ export const CARD = { width: 1200, height: 630 } as const;
 /** How a card is rendered (social-render.ts): part of every hash. Change it with the rendering. */
 export const RENDER_SETTINGS = "png 1200x630 @1x; reduced motion; --font-render-hinting=none --disable-lcd-text --force-color-profile=srgb";
 
-/** The section of the page at `route`: the title of its top-level folder's index.md. None for the home page, a
- *  top-level page, or a folder without an index.md or without a title. */
+/** The section of the page at `route`: the title of its top-level folder's index.md, else that folder's label
+ *  (label.ts), as its breadcrumb shows it. None for the home page, a top-level page, or a folder without an index.md. */
 export function sectionOf(route: string, model: Pick<PageModel, "files">): string | undefined {
   const first = route.split("/").filter(Boolean)[0];
   if (first === undefined) return undefined;
   const top = model.files.get(`/${first}/`);
   if (!top || basename(top.path) !== "index.md") return undefined;
   const title = top.frontmatter.values["title"];
-  return typeof title === "string" ? title : undefined;
+  return typeof title === "string" ? title : slugLabel(first);
 }
 
 /** The data of a variant (`<component>~<name>.json`), which reaches its card under the fixed fields; {} without one. */
@@ -153,7 +154,7 @@ export async function missingFields(component: string, values: Record<string, un
 
 /** How a missing required field is named for a page: what to give it. */
 export function missingFieldMessage(page: string, field: string, variantId: string, component: string): string {
-  const fix = field === "section" ? "give its top-level folder an index.md with a title"
+  const fix = field === "section" ? "give its top-level folder an index.md"
     : field === "site" ? "set site.globals"
     : field === "dateText" ? "give the page a date"
     : `give the page a ${field}`;

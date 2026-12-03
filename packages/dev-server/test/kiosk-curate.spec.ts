@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { buildComponentTree } from "../src/component-tree.js";
 import { curate, slugOfName } from "../src/storefront/kiosk/curate.js";
+import { partLink } from "../src/storefront/kiosk/part-link.js";
 import { docParts } from "../src/storefront/kiosk/content.js";
 import { firstSentence, kioskModel } from "../src/storefront/kiosk/index.js";
 import type { PageModel } from "../src/storefront/pages.js";
@@ -36,6 +37,20 @@ async function curated(files: Record<string, string>, o: Partial<KioskConfig> = 
 }
 
 describe("curate", () => {
+  it("labels a component without title: from its name, and a part with a page of its own is linked by that label", async () => {
+    const c = await curated({
+      "atoms/index.md": "---\nkiosk: true\n---\n",
+      "atoms/quick-links/quick-links.hbs": "<i>q</i>", "atoms/design-tokens/design-tokens.hbs": "<i>d</i>",
+      "atoms/named/named.hbs": "<i>n</i>", "atoms/named/named.md": "---\ntitle: A name of its own\n---\n",
+    });
+    expect(c.sections[0]!.components.map(x => [x.id, x.title])).toEqual([
+      ["atoms/named", "A name of its own"], ["atoms/design-tokens", "Design tokens"], ["atoms/quick-links", "Quick links"]]);
+    // The tree's raw name, as the workbench shows it, is what the site no longer shows for a part with a page.
+    const deps = { curation: c, titleOf: (id: string) => id.split("/").at(-1)! };
+    expect(partLink("atoms/quick-links", deps)).toEqual({ id: "atoms/quick-links", title: "Quick links", href: "/components/quick-links/", where: "page" });
+    expect(partLink("atoms/elsewhere", deps)).toEqual({ id: "atoms/elsewhere", title: "elsewhere", href: null, where: "none" });
+  });
+
   it("takes a folder's kiosk: true for everything beneath it, a component's own flag over it, and the config's list", async () => {
     const c = await curated({
       "atoms/index.md": "---\nkiosk: true\n---\n",
@@ -96,7 +111,7 @@ describe("curate", () => {
       "atoms/zebra/zebra.hbs": "<i>z</i>", "atoms/apple/apple.hbs": "<i>a</i>", "atoms/apple/apple.md": "---\ntitle: Mango\n---\n",
       "molecules/index.md": "---\nkiosk: true\ntitle: Molecules\n---\n", "molecules/kiwi/kiwi.hbs": "<i>k</i>",
     });
-    expect(c.sections.map(s => [s.title, s.anchor, s.components.map(x => x.title)])).toEqual([["Components", "components", ["kiwi", "Mango", "zebra"]]]);
+    expect(c.sections.map(s => [s.title, s.anchor, s.components.map(x => x.title)])).toEqual([["Components", "components", ["Kiwi", "Mango", "Zebra"]]]);
     expect(c.flat).toBe(true);
     expect(c.problems).toEqual([]);
     expect(c.notes).toEqual([]);
