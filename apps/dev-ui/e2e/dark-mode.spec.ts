@@ -346,5 +346,84 @@ for (const colorScheme of ["light", "dark"] as const) {
         await context.close();
       }
     });
+
+    // Stefan, 1.0 (option B): the preview frame's focus ring. In Fit and full layout the frame fills its scrolling
+    // container, so the ring sits inside its edge in two tones (the --pd-focus hairline, the workbench's ground just
+    // inside it), no offset, no glow; the preview keeps its size and Fit readout. A preset size keeps the outside ring
+    // with its glow. Either way it is solid, in the token as the workbench's scheme resolves it, and never cut.
+    test("the preview frame's focus ring: inside in Fit and full layout, outside at a preset size, never cut", async ({ page }) => {
+      const ring = () => page.locator("#preview-frame").evaluate(f => {
+        f.classList.add("frame-focused");
+        const cs = getComputedStyle(f);
+        const probe = (prop: string) => {
+          const s = document.createElement("span");
+          s.style.cssText = `position:absolute;${prop}`;
+          document.querySelector(".stage-view")!.appendChild(s);
+          const cs2 = getComputedStyle(s);
+          const v = { color: cs2.color, width: s.getBoundingClientRect().width };
+          s.remove();
+          return v;
+        };
+        const focus = probe("color: var(--pd-focus)").color;
+        const room = probe("inline-size: var(--pd-focus-room)").width;
+        const offset = parseFloat(cs.outlineOffset), width = parseFloat(cs.outlineWidth);
+        const grow = offset < 0 ? 0 : room; // inside: the frame's own box; outside: the full reach with the glow
+        const r = f.getBoundingClientRect();
+        const ringBox = { l: r.left - grow, t: r.top - grow, r: r.right + grow, b: r.bottom + grow };
+        const clips: string[] = [];
+        for (let a = f.parentElement; a; a = a.parentElement) {
+          const acs = getComputedStyle(a);
+          if (acs.overflowX === "visible" && acs.overflowY === "visible") continue;
+          const ar = a.getBoundingClientRect();
+          const box = { l: ar.left + a.clientLeft, t: ar.top + a.clientTop, r: ar.left + a.clientLeft + a.clientWidth, b: ar.top + a.clientTop + a.clientHeight };
+          if (ringBox.l < box.l - 0.5 || ringBox.r > box.r + 0.5 || ringBox.t < box.t - 0.5 || ringBox.b > box.b + 0.5) clips.push(String(a.className || a.tagName));
+        }
+        return { style: cs.outlineStyle, color: cs.outlineColor, focus, offset, width, shadow: cs.boxShadow, clips };
+      });
+      const readout = () => page.locator(".vp-readout").textContent();
+      /** The readout once it has settled: the preview measures itself after load, so read until two reads agree. */
+      const settled = async () => {
+        let last = await readout();
+        for (let i = 0; i < 20; i++) {
+          await page.waitForTimeout(150);
+          const now = await readout();
+          if (now === last) return now;
+          last = now;
+        }
+        return last;
+      };
+
+      // Fit (the default): inside, two tones, the readout unchanged by focus.
+      await gotoComponent(page, "atoms/button");
+      await expect(page.locator("#preview-frame")).toHaveClass(/vp-fit/);
+      const before = await settled();
+      const fit = await ring();
+      expect(fit.style).toBe("solid");
+      expect(fit.color).toBe(fit.focus);
+      expect(fit.offset).toBeCloseTo(-fit.width, 1);
+      expect(fit.shadow).toContain("inset");
+      expect(fit.clips).toEqual([]);
+      expect(await settled()).toBe(before);
+
+      // Full layout: the same inside ring.
+      await gotoComponent(page, "layouts/article-shell");
+      await expect(page.locator(".stage-view")).toHaveAttribute("data-layout", "full");
+      const full = await ring();
+      expect(full.color).toBe(full.focus);
+      expect(full.offset).toBeCloseTo(-full.width, 1);
+      expect(full.shadow).toContain("inset");
+      expect(full.clips).toEqual([]);
+
+      // A preset size: the outside ring with its glow, room around the frame.
+      await gotoComponent(page, "atoms/button");
+      await page.click('[data-vp="tablet"]');
+      await expect(page.locator("#preview-frame")).not.toHaveClass(/vp-fit/);
+      const preset = await ring();
+      expect(preset.color).toBe(preset.focus);
+      expect(preset.offset).toBeGreaterThan(0);
+      expect(preset.shadow).not.toContain("inset");
+      expect(preset.shadow).not.toBe("none");
+      expect(preset.clips).toEqual([]);
+    });
   });
 }

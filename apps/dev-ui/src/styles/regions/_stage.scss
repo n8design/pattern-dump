@@ -102,6 +102,13 @@
   padding-block-start: 0;
 }
 
+// A preset or content size keeps the frame's outside focus ring (offset and glow): the scroll container gives it room on
+// every side, so the ring is never cut, also when the frame is wider than the stage and scrolls. Fit and full layout
+// fill the container instead and draw the ring inside the frame (below), so their size and Fit readout are unchanged.
+.stage-view:not([data-layout="full"]) .single-preview:not(:has(.vp-fit)) {
+  padding: var(--pd-focus-room);
+}
+
 // ---- Preview figure ----
 // <figure> fills stage-view; grid splits it into an iframe area (1fr) + caption row (auto).
 figure.preview {
@@ -229,6 +236,20 @@ figure.preview {
     0 0 0 calc(var(--pd-focus-offset) + var(--pd-focus-width) + var(--pd-focus-glow))
       color-mix(in oklch, var(--pd-focus-stage) 30%, transparent);
 }
+
+// In Fit and full layout the frame fills its scrolling container edge to edge, so a ring outside it would be cut off;
+// the preview keeps its full size and its Fit readout (Stefan, 1.0). There the ring sits inside the frame's edge, no
+// offset and no glow, in two tones so it holds 3:1 against any design-system content: the --pd-focus hairline at the
+// edge (the outline, drawn over the framed page) and a hairline of the workbench's ground just inside it (an inset
+// shadow twice the width, its outer half under the outline). Forced colours drop the shadow: the outline alone.
+// Preset sizes leave room around the frame and keep the outside ring above.
+// stylelint-disable selector-max-specificity -- #preview-frame is the shell's one styleable hook on the preview (an id by contract)
+#preview-frame.frame-focused.vp-fit,
+.stage-view[data-layout="full"] #preview-frame.frame-focused {
+  outline-offset: calc(-1 * var(--pd-focus-width));
+  box-shadow: inset 0 0 0 calc(2 * var(--pd-focus-width)) var(--pd-surface-stage);
+}
+// stylelint-enable selector-max-specificity
 
 @media (prefers-reduced-motion: reduce) {
   .single-preview iframe {

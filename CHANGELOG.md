@@ -126,7 +126,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **The workbench uses red for errors only.** The current component and its folder use the text colour, and an open
   panel's button a filled icon. A lost connection is red, and so is Disco while it is on.
 - **Every keyboard focus ring in the workbench is one blue hairline with a soft glow.** A small gap keeps it off the
-  control, so it shows on selected controls too, and no panel or list cuts it off.
+  control, so it shows on selected controls too, and no panel or list cuts it off. A preview that fills the stage
+  draws its ring just inside its edge, in two tones, and keeps its size.
 - **The colour-vision severity shows as a percentage, beside the slider and in the Accessibility line.** The URL
   still carries it from 0 to 1.
 - **The Inspector keeps its text to a 70-character measure, with more space between lines.** This holds in Docs,
