@@ -98,10 +98,12 @@ export interface BuildKeys {
   feed?: false | FeedSettings;
 }
 
-/** An old route: root-relative, plain segments only (no query, fragment, "." or ".."), and either slash-wrapped (a
- *  folder, /old/page/) or a file ending in ".html" (/old/page.html). No other extension: adding one later is easy,
- *  taking one away is not. */
-const OLD_ROUTE = /^\/(?:(?:(?!\.\.?\/)[^/?#\s]+\/)+|(?:(?!\.\.?\/)[^/?#\s]+\/)*[^/?#\s]+\.html)$/;
+/** An old route: a page route, so each segment is what a page's file or folder name may be (lowercase letters, digits
+ *  and hyphens, URL_NAME: no escape, no other case, no dot), and either slash-wrapped (a folder, /old/page/) or a
+ *  file ending in ".html" (/old/page.html). The route as written is then the file it is written to, so the checks
+ *  against the site's other files (redirects.ts) compare what the build writes. No other extension: adding one later
+ *  is easy, taking one away is not. */
+const OLD_ROUTE = /^\/(?:(?:[a-z0-9-]+\/)+|(?:[a-z0-9-]+\/)*[a-z0-9-]+\.html)$/;
 /** The same rule as storefront.image in the config. */
 const ASSET_PATH = /^\/assets\/[^?#]+[^/?#]$/;
 
@@ -122,8 +124,8 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
     const bad = list.filter(r => typeof r !== "string" || !OLD_ROUTE.test(r));
     if (bad.length) {
       at("redirectFrom", `redirectFrom: ${bad.map(r => `"${String(r)}"`).join(", ")} ${bad.length === 1 ? "is" : "are"} not `
-        + `a route: each old route starts with "/" and ends with "/" or ".html", such as "/old/page/" or "/old/page.html", `
-        + `with no query or fragment`);
+        + `a page route: each old route starts with "/" and ends with "/" or ".html", such as "/old/page/" or "/old/page.html", `
+        + `and each part between the slashes is lowercase letters, digits and hyphens, as a page's file and folder names are`);
     } else if (list.length) out.redirectFrom = list as string[];
   }
   const toc = values["toc"];

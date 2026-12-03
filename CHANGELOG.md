@@ -15,6 +15,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Upgrading from 0.10.1
 
+- **`redirectFrom` takes page routes only: lowercase letters, digits and hyphens between the slashes.** An old
+  route such as `/Old_Page/`, or one with an escape like `%20`, now fails the page. Forward such an address on the
+  host instead.
 - **A link in the pages, patterns, styles, themes or assets that leads out of the project is left out.** Pattern
   Dump names each one; copy the file into the project. Links inside the project and inside a package work as before.
 - **A symbol set (`requireAssets`) is looked up inside the asset folders only, by plain name segments.** A set loses
