@@ -954,9 +954,10 @@ export interface StorefrontPage {
    *  index.md it came from: `{ "tags": "services/index.md", "related.limit": "services/europe/index.md" }`. A
    *  query's options are named one by one. Absent when it took none (its layout is in `layoutFrom`). */
   defaultsFrom?: Record<string, string>;
-  /** Old routes that forward to this page (frontmatter `redirectFrom`), each root-relative: slash-wrapped (a folder,
-   *  `/old/`), or a file ending in `.html` (`/old.html`). `pd build` writes a forwarding page at each, in the folder's
-   *  index.html or at the file's own path. Absent when the page has none. */
+  /** Old routes that forward to this page (frontmatter `redirectFrom`), each root-relative, as written: a folder
+   *  (`/old/`, or `/old-page` without an extension), or a file ending in `.html` or `.htm` (`/old.html`). `pd build`
+   *  writes a forwarding page at each, in the folder's index.html or at the file's own path. Absent when the page has
+   *  none. */
   redirectFrom?: string[];
 }
 

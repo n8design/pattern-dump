@@ -65,6 +65,7 @@ import type { GeneratedPage } from "./terms.js";
 import { COMPONENT_FRAMES, componentPageScript, kioskBody, kioskNav, type ExampleThemes, type KioskPage } from "./kiosk/index.js";
 import type { ProjectGraph } from "../graph/build.js";
 import type { PatternDirs } from "../pattern-dirs.js";
+import { isFileRoute } from "./redirects.js";
 
 /** Said once (the same text from every page) when JSON-LD leaves git's date out for a shallow clone. */
 export const SHALLOW_SEO_NOTE = "the repository is a shallow clone, so pages without a date of their own have no datePublished "
@@ -1131,7 +1132,9 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // (links.ts). pd build checks every link of every page once the whole site is built (static-build.ts).
   if (a.live) {
     const self = isNotFound ? PD_ROUTES.notFound : route;
-    const routes = new Set<string>([...model.pages.map(p => p.route), ...model.pages.flatMap(p => p.redirectFrom ?? []), PD_ROUTES.notFound]);
+    // An old route without an extension or a slash (/old-page) is written as a folder, so /old-page/ is built too.
+    const olds = model.pages.flatMap(p => p.redirectFrom ?? []).flatMap(r => r.endsWith("/") || isFileRoute(r) ? [r] : [r, `${r}/`]);
+    const routes = new Set<string>([...model.pages.map(p => p.route), ...olds, PD_ROUTES.notFound]);
     routes.add(self);
     for (const path of a.mounted ?? []) routes.add(path);
     const links = checkLinks({ built: routes, documents: new Map([[self, html]]), pages: [self], pagesOnly: true,

@@ -103,8 +103,11 @@ describe("redirectProblems", () => {
     ]);
   });
 
-  it("leaves a badly shaped old route to the page's own check", () => {
-    expect(redirectProblems(site(file("a.md", "/a/", "title: A\nredirectFrom: [old, /old]\n")))).toEqual([]);
+  it("leaves a badly shaped old route to the page's own check, even one that would collide", () => {
+    expect(redirectProblems(site(
+      file("b.md", "/b/", "title: B\n"),
+      file("a.md", "/a/", "title: A\nredirectFrom: [old, /_pd/x.pdf, /a/../b/, /404.HTML, //b/]\n"),
+    ))).toEqual([]);
   });
 
   it("refuses an old route at or under the path of a workbench published on the same host", () => {

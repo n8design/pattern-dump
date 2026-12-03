@@ -25,6 +25,7 @@ import type { DiscoveryMap } from "@pattern-dump/contracts";
 import { suggest } from "@pattern-dump/config";
 import { checkDeclared, readSchema, type PropertySchema } from "./declared-values.js";
 import { DEFAULT_LAYOUT, imageBase, type PageFile } from "./pages.js";
+import { isOldRoute } from "./redirects.js";
 import { isRelativePath, resolvePageImage } from "./page-images.js";
 import type { FrontmatterValue } from "../frontmatter.js";
 import { readChildLayout, readDate, readDraft, readFeed, readSort, readTerms, readUpdated, readView, type FeedSettings, type Read, type SortBy } from "./listing-keys.js";
@@ -96,32 +97,6 @@ export interface BuildKeys {
   socialImage?: string | false;
   /** On a folder's index.md: its feed off (false), or its own settings. */
   feed?: false | FeedSettings;
-}
-
-/** Whether `t` holds a control character (U+0000 to U+001F, U+007F). */
-const hasControl = (t: string): boolean => [...t].some(c => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f);
-
-/**
- * Whether a value can be an old route: an address another generator published, so any case, underscores, dots and
- * percent-escapes are kept. Refused is only what could name a place other than the one file it reads as: not starting
- * with "/", an empty part (`//`, which also starts an address on another host), a "." or ".." part, a query or
- * fragment, a backslash, whitespace other than a space, a control character (written or escaped), a percent-escape
- * that doesn't decode or that encodes "/", "." or "\\", and a scheme. It ends with "/" or a name without an
- * extension (a folder: /2019/My_Post/, /old-page, written as its index.html), or ".html" or ".htm" (/old/page.html),
- * the files a static host serves as a page (isFileRoute); another extension is otherFile's. Where it is written, against the site's other files, is checked by the file it decodes to
- * (redirects.ts, outputKey).
- */
-function isOldRoute(r: unknown): r is string {
-  if (typeof r !== "string" || !r.startsWith("/") || r.length < 2) return false;
-  if (/[?#\\]|[^\S ]/.test(r) || hasControl(r) || /%(?:2f|2e|5c)/i.test(r)) return false;
-  const parts = r.slice(1).split("/");
-  const last = parts.pop()!;
-  if (parts.some(p => p === "" || p === "." || p === "..") || last === "." || last === "..") return false;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(parts[0] ?? last)) return false;
-  let decoded: string;
-  try { decoded = decodeURIComponent(r); } catch { return false; }
-  if (hasControl(decoded)) return false;
-  return last === "" || !last.includes(".") || /[^.]\.html?$/.test(last);
 }
 
 /** An old address that would be an old route but for its extension (/Downloads/Guide.pdf): a static host serves it
