@@ -46,6 +46,11 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   [Titles and descriptions for search engines](docs/guide/storefront.md#titles-and-descriptions-for-search-engines).
 - **A page without a description takes the site's, `site.globals.description`, as its meta description.** A warning
   names each such page.
+- **`site.requireDescription: true` stops `pd build` on a page that has the site's description as its own.** Off by
+  default, when each such page is a warning; see
+  [Titles and descriptions for search engines](docs/guide/storefront.md#titles-and-descriptions-for-search-engines).
+- **The package ships a JSON Schema of a page's front matter, for editors.** It is
+  `pattern-dump/schemas/page-frontmatter.schema.json`; see [Frontmatter](docs/guide/storefront.md#frontmatter).
 - **`sitemap: false` leaves a page out of the sitemap and `llms.txt` and keeps it indexed.** `index: false` keeps its
   meaning; see [Search engines and link previews](docs/guide/storefront.md#search-engines-and-link-previews).
 - **A query can keep the pages with a front matter value, such as `next: true`.** Name it with `where` in the

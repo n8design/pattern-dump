@@ -271,6 +271,12 @@ export interface SiteConfig {
    * `robots.txt` disallows everything, and there is no sitemap. Default: `true`.
    */
   index?: boolean;
+  /**
+   * `true`: a page search engines see that has no description of its own (`description` or `seo.description`), so
+   * that its meta description is the site's (`globals.description`), stops `pd build`, naming the page. Default:
+   * `false`, where each such page is a warning in pd build. pd dev notes it either way.
+   */
+  requireDescription?: boolean;
   /** The image a page shows in link previews when it names none of its own: a raster image in the assets
    *  (PNG, JPEG, GIF or WebP), such as `/assets/images/share.png`. */
   image?: string;

@@ -110,6 +110,8 @@ export interface ResolvedConfig {
     readonly images: ImageEncoding;
     /** storefront.index: false keeps the whole site out of search engines. */
     readonly index: boolean;
+    /** site.requireDescription: a page search engines see with the site's description for its own stops pd build. */
+    readonly requireDescription: boolean;
     /** storefront.head, resolved against the root: the site's own head additions (a Handlebars file). */
     readonly head: string | undefined;
     /** storefront.head as the config writes it, for messages. */
@@ -330,6 +332,7 @@ export function resolveServerConfig(
       lang: config.site.lang ?? "en",
       dates: config.site.dates ?? DEFAULT_DATES,
       index: config.site.index !== false,
+      requireDescription: config.site.requireDescription === true,
       images: { ...images, ...config.site.images },
       head: config.site.head !== undefined ? resolve(cwd, config.site.head) : undefined,
       headName: config.site.head,

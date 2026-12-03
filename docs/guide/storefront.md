@@ -340,6 +340,11 @@ lede: Three folders make a site.
 them (a layout shows them through `page.date`, `page.updated`, `page.tags`, `page.categories` and `page.author`). `nav: true` or
 `false` belongs to the build as well; the layout still gets `nav`, the navigation, and may declare it.
 
+**A schema for editors.** The package ships these keys as a JSON Schema,
+`node_modules/pattern-dump/schemas/page-frontmatter.schema.json`, with `title`, `description` and `seo:`. An editor
+that reads one for YAML front matter offers the keys and checks their form; the layout's own keys are allowed beside
+them, and `pd build` checks those against the layout.
+
 **The layout's schema is the frontmatter contract.** A layout is a component, and its
 `<name>.schema.json` lists the keys a page using it may set (`properties`) and must set (`required`). A
 page fails when:
@@ -2011,7 +2016,7 @@ seo:
   (`site.globals.description`, when the skin's `partials/document` declares it). A page on the site's description
   is named in a warning in `pd build` and a note in `pd dev`, since every such page then shares it: a page in the
   pages folder that search engines see (not one with `index: false`; generated tag, category and component pages are
-  not named).
+  not named). With `site.requireDescription: true`, such a page stops `pd build` instead; `pd dev` still notes it.
 - **Everything else keeps `title` and `description`:** `og:title`, the JSON-LD, the social image, a listing's
   teaser and what the layout shows. A page may have only `seo.description`: no lead on the page, no teaser, but a
   meta description.
@@ -2020,7 +2025,8 @@ seo:
 `noindex` is `index: false`, and its image is `image`. A description over 160 characters in a page's front matter,
 its own or its `seo.description`, is a warning in `pd build` and a note in `pd dev`, since search results cut about
 there; it is never cut. `seo:` can't come from a
-folder's `childDefaults`: a folder-wide text would be every page's.
+folder's `childDefaults`: a folder-wide text would be every page's. The workbench never reads `seo:`: there it is neither a problem
+nor a note.
 
 ## Hosts in `pd dev`
 

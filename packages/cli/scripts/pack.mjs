@@ -97,6 +97,8 @@ for (const f of devUiFiles) await cp(join(devUi, f), join(dist, "dev-ui", f));
 
 // ---- 3b. The pd init templates, beside dist/ (index.ts reads ../templates/ from the binary) -------
 await cp(join(cliDir, "templates"), join(stage, "templates"), { recursive: true });
+// ---- 3c. The JSON Schemas for editors: a page's front matter (schemas/page-frontmatter.schema.json) ----------
+await cp(join(cliDir, "schemas"), join(stage, "schemas"), { recursive: true });
 
 // ---- 4. Type declarations for the config surface ------------------------------------------------
 // tsc emits config + the contracts types it references; the workspace specifier is rewritten to the
@@ -154,9 +156,10 @@ const pkg = {
   exports: {
     ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
     "./package.json": "./package.json",
+    "./schemas/*": "./schemas/*",
   },
   types: "./dist/index.d.ts",
-  files: ["dist", "templates", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md", "CHANGELOG.md"],
+  files: ["dist", "templates", "schemas", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md", "CHANGELOG.md"],
   engines: { node: ">=22.22" },
   dependencies,
 };
