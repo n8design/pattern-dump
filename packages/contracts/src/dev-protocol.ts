@@ -942,7 +942,7 @@ export interface ShellClientConfig {
 export interface StorefrontPage {
   /** Root-relative and slash-wrapped: "/" for pages/index.md, "/guides/setup/" for pages/guides/setup.md. */
   route: string;
-  /** The page's `title`, or its route when it has none. */
+  /** The page's `title`, or a label from its route when it has none ("quick-links" is "Quick links", "/" is "Home"). */
   title: string;
   /** The layout it renders with: the component `layouts/<layout>`. */
   layout: string;

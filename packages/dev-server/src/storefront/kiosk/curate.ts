@@ -26,6 +26,7 @@ import { statusOf } from "../../component-meta.js";
 import type { KioskConfig } from "../../server-config.js";
 import { designFiles } from "../design-files.js";
 import { Slugger } from "../slug.js";
+import { slugLabel } from "../../label.js";
 
 /** The layouts the pages render with: a component's page, and the overview. */
 export const COMPONENT_LAYOUT = "component";
@@ -176,7 +177,7 @@ export async function curate(input: CurateInput): Promise<Curation> {
     const section = configured[0] ?? named ?? DEFAULT_SECTION;
     if (!configured.length && named !== undefined) ownSections.add(named);
     byId.set(id, {
-      id, title: node.title, status: statusOf(fm), slug, route: `${path}${slug}/`, section,
+      id, title: frontmatterString(fm, "title") ?? slugLabel(id.split("/").pop()!), status: statusOf(fm), slug, route: `${path}${slug}/`, section,
       description: frontmatterString(fm, "description") ?? firstSentence(docParts(frontmatterBody(text)).lead), deprecatedUse: frontmatterString(fm, "deprecated-use") ?? null,
     });
   }

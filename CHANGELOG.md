@@ -126,6 +126,12 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Changed
 
+- **A page without a title is labelled from its name, not its route: `quick-links.md` is "Quick links".** Every
+  place that shows the page's title shows the label; see [Frontmatter](docs/guide/storefront.md#frontmatter).
+- **A component page without `title:` is labelled the same way: "quick-links" is "Quick links".** Links to it from
+  other component pages use the label too; the workbench keeps the raw name.
+- **A social image's `section` is its top-level folder's label when that folder's `index.md` has no title.** Before,
+  such a card had no section.
 - **Keyboard focus in the Nav Rail's tree shows as blue text with an underline, not a ring.** The current item keeps
   its bar with focus, and a focused item that isn't current has none.
 - **The Nav Rail's dividers and the line under the variant bar are a neutral grey hairline.** They were pink in light

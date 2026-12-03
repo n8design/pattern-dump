@@ -65,6 +65,7 @@ import type { GeneratedPage } from "./terms.js";
 import { COMPONENT_FRAMES, componentPageScript, kioskBody, kioskNav, type ExampleThemes, type KioskPage } from "./kiosk/index.js";
 import type { ProjectGraph } from "../graph/build.js";
 import type { PatternDirs } from "../pattern-dirs.js";
+import { routeLabel } from "../label.js";
 
 /** Said once (the same text from every page) when JSON-LD leaves git's date out for a shallow clone. */
 export const SHALLOW_SEO_NOTE = "the repository is a shallow clone, so pages without a date of their own have no datePublished "
@@ -997,7 +998,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     const markup = checkHeadMarkup(siteHead, { label, subject: "the site's head" });
     if (markup.length) { siteWide = [...siteWide, ...markup]; return fail(markup); }
   }
-  const title = typeof checked.values["title"] === "string" ? checked.values["title"] : isNotFound ? "Page not found" : route;
+  const title = typeof checked.values["title"] === "string" ? checked.values["title"] : isNotFound ? "Page not found" : routeLabel(route);
   const siteTitle = typeof site.values["title"] === "string" ? site.values["title"] : undefined;
   const description = typeof checked.values["description"] === "string" ? checked.values["description"] : undefined;
   // What search engines get (seo.ts): seo.title and seo.description over title and description, there only.

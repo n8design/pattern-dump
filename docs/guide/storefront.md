@@ -313,6 +313,7 @@ lede: Three folders make a site.
 
 | Key | |
 |---|---|
+| `title` | The page's title. Without one, it is labelled from its file or folder name: `quick-links.md` is "Quick links", the folder `design-tokens/` "Design tokens" (hyphens and underscores become spaces, the first letter a capital). That label is its `<title>`, its entry in the navigation, the breadcrumbs and the JSON-LD; a layout that requires `title` still needs one written |
 | `layout` | The layout the page renders with: `layouts/<name>` in the skin. Without it, its folder's `childLayout`, else `page`. See [A folder's default layout](#a-folders-default-layout) |
 | `childLayout` | On a folder's `index.md` only: the layout of the pages under it that name none. See [A folder's default layout](#a-folders-default-layout) |
 | `order` | Its position in the navigation, see [Pages](#pages) |
@@ -1366,8 +1367,9 @@ the folder, and a component's own `kiosk: false` opts it out. A private componen
 
 ### What a component page shows
 
-Every page has one structure, so a skin arranges it and never rewrites it. The component's name is the only `h1`,
-each section an `h2`, each variant an `h3`, and every heading has an anchor.
+Every page has one structure, so a skin arranges it and never rewrites it. The component's name is the only `h1`: its
+`title:`, else its folder's name as a label ("quick-links" is "Quick links"), as the site labels a page without a title;
+the workbench keeps the raw name. Each section is an `h2`, each variant an `h3`, and every heading has an anchor.
 
 1. The intro: a breadcrumb, the name with its status as text, the examples' theme control, the default example, a
    notice when the component is deprecated or removed (with its `deprecated-use` replacement), a notice when its
@@ -1850,7 +1852,7 @@ It is rendered in the layers a page of the site has, without a theme. Without `s
 |---|---|
 | `title` | The page's title |
 | `description` | The page's description, if any |
-| `section` | The title of the page's top-level folder (its `index.md`); none for a top-level page |
+| `section` | The title of the page's top-level folder (its `index.md`), else the folder's name as a label (`design-tokens` is "Design tokens"); none for a top-level page or a folder without an `index.md` |
 | `date` | The page's date, if any |
 | `dateText` | The page's date as the site writes it for readers (see [Dates as text](#dates-as-text)), if any |
 | `site` | `site.globals` |

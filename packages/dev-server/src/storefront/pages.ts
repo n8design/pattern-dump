@@ -39,6 +39,7 @@ import { termPages, type GeneratedPage } from "./terms.js";
 import type { KioskModel } from "./kiosk/index.js";
 import { applyFolderDefaults, type DefaultOrigin } from "./folder-defaults.js";
 import { teaserOf } from "./teaser.js";
+import { routeLabel } from "../label.js";
 import { isImageName, isValidImageName, PAGE_IMAGE_FORMATS, isRelativePath, reservedPrefixOf, resolvePageImage, suggestImageName, URL_NAME } from "./page-images.js";
 
 /** The layout a page uses when its frontmatter names none. */
@@ -372,7 +373,7 @@ export async function readPages(pagesDir: string, opts: {
     const inherited = own === undefined ? f.inherited : undefined;
     return {
       route: f.route,
-      title: scalar(f.frontmatter.values["title"]) ?? f.route,
+      title: scalar(f.frontmatter.values["title"]) ?? routeLabel(f.route),
       layout: scalar(own) ?? inherited?.layout ?? DEFAULT_LAYOUT,
       ...(inherited ? { layoutFrom: inherited.from } : {}),
       ...(f.defaults ? { defaultsFrom: Object.fromEntries(Object.entries(f.defaults).sort(([a], [b]) => a < b ? -1 : 1).map(([k, o]) => [k, o.from])) } : {}),
