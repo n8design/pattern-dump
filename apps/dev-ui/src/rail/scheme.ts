@@ -8,6 +8,13 @@
 import { dom } from "../core/dom.js";
 import { fromJSON, STORAGE_KEY, store, type ColorSchemeChoice } from "../core/store.js";
 
+/** The media for a <picture> logo's dark source under the choice in effect now (data-pd-scheme on the root, absent
+ *  for Auto): brand.ts creates the logo before the store is read, so it starts in the right scheme. */
+export function brandDarkMedia(): string {
+  const set = document.documentElement.dataset["pdScheme"];
+  return DARK_MEDIA[set === "light" || set === "dark" ? set : "auto"];
+}
+
 const DARK_MEDIA: Record<ColorSchemeChoice, string> = {
   auto:  "(prefers-color-scheme: dark)",
   light: "not all",

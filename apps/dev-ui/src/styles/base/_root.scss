@@ -141,8 +141,9 @@ pre {
 
 // The one focus ring: every :focus-visible in the frame, the UA's own ring included (tabs, inputs, the variant select,
 // links). :where() keeps it at no specificity; a rule that draws a ring of its own (a hover ring, a label drawing its
-// hidden radio's ring) includes the same mixin.
-:where(:focus-visible) {
+// hidden radio's ring) includes the same mixin. Not inside a Docs live example (.doc-example): that is the design
+// system's own HTML, with its own focus style; the shell styles only its own furniture.
+:where(:focus-visible:not(.doc-example *)) {
   @include a.focus-ring;
 }
 

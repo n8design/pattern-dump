@@ -360,8 +360,10 @@ details[open] .disclosure-caret {
 // Selector anchored on .tree-node (NOT .tree-details): <details> only contains <summary>;
 // [aria-current] lives in the sibling <ul>, so .tree-details:has([aria-current]) never fires.
 // :has() matches through display:none -- correct, collapsed <ul> still exists in DOM.
-// stylelint-disable-next-line selector-max-specificity -- the full ink must beat the depth-0 head's muted rule (0,4,1) or it never paints
-.tree-node:has(> .tree-folder-row > .tree-details:not([open])):has([aria-current="page"])
+// The :has() tests sit in :where(), so the rule is 0,4,1: it ties with the depth-0 head's muted rule and wins by coming
+// later, and the tree's focus rule (0,6,1, at the end) still beats it, so a focused collapsed head shows the focus colour.
+// stylelint-disable-next-line selector-max-specificity -- the full ink must beat the depth-0 head's muted rule (0,4,1)
+.tree-node:where(:has(> .tree-folder-row > .tree-details:not([open])):has([aria-current="page"]))
   > .tree-folder-row > .tree-details > summary.tree-folder {
   color: var(--pd-ink);
 }

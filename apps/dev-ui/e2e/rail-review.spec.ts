@@ -113,8 +113,12 @@ test.describe("Nav Rail — the 1.0 review", () => {
     await btn.click();
     await expect(btn).toHaveAttribute("aria-expanded", "false");
     await expect(btn).toHaveAttribute("title", "Show source dock");
+    await page.mouse.move(600, 400); // off the button: no hover ring
+    await btn.evaluate(el => (el as HTMLElement).blur());
     const off = await look();
     expect(off.bg).toBe("rgba(0, 0, 0, 0)");
+    expect(off.border).toBe("none");
+    expect(off.shadow).toBe("none");
     expect(off.fill).not.toBe(on.fill); // the outline icon, not the filled one
     await expect(page.locator(".rail-toggle-label")).toHaveCount(0);
   });

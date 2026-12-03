@@ -28,6 +28,8 @@ describe("themeScheme", () => {
       .toEqual({ needsScheme: "prefers-color-scheme" });
     expect(themeScheme("t", "@media (prefers-color-scheme: dark){[data-theme=t]{--s:light-dark(#fff,#000)}}"))
       .toEqual({ needsScheme: "light-dark()" });
+    // A color-scheme elsewhere in the sheet (on :root) gives light-dark() its scheme: no warning, still a brand theme.
+    expect(themeScheme("t", ":root{color-scheme:light dark}[data-theme=t]{--s:light-dark(#fff,#000)}")).toEqual({});
     // Declared: nothing is needed.
     expect(themeScheme("t", "[data-theme=t]{color-scheme:light dark;--s:light-dark(#fff,#000)}")).toEqual({ scheme: "system" });
   });

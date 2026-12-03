@@ -127,6 +127,11 @@ export function themeScheme(name: string, compiledCss: string): { scheme?: Theme
   let needsScheme: "light-dark()" | "prefers-color-scheme" | undefined;
   try {
     const root = postcss.parse(compiledCss);
+    // A sheet that declares color-scheme somewhere else (on :root, say) gives light-dark() a scheme to resolve by: no
+    // warning, though the picker still shows the theme as a brand theme (its own selector declares none).
+    let declaresElsewhere = false;
+    root.walkDecls("color-scheme", () => { declaresElsewhere = true; });
+    if (declaresElsewhere) return {};
     root.walkAtRules("media", at => { if (/prefers-color-scheme/i.test(at.params)) needsScheme ??= "prefers-color-scheme"; });
     root.walkDecls(decl => { if (/\blight-dark\(/i.test(decl.value)) needsScheme = "light-dark()"; });
   } catch { /* a compiled sheet that doesn't parse is reported where it is compiled */ }

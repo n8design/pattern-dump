@@ -125,6 +125,13 @@
 }
 
 // Swatch chip — the clickable label wrapping the colour strip.
+// Selected chip: styled off :checked state, not an aria hook. The workbench's selected mark (abstracts/_mixins.scss).
+// Before the chip's focus rule, so in forced colours the focus outline wins over the mark's (focus usually sits on the
+// checked radio).
+.theme-radio:checked + .theme-swatch-chip {
+  @include a.selected-mark;
+}
+
 // The edge at rest is a thin transparent one with a hairline of padding: selected-mark draws the selected edge over
 // both, so a chip is the same size selected or not.
 .theme-swatch-chip {
@@ -141,11 +148,6 @@
   .theme-radio:focus-visible + & {
     @include a.focus-ring;
   }
-}
-
-// Selected chip: styled off :checked state, not an aria hook. The workbench's selected mark (abstracts/_mixins.scss).
-.theme-radio:checked + .theme-swatch-chip {
-  @include a.selected-mark;
 }
 
 // Swatch strip — flex row of colour bands inside a chip or the summary. The ABC chip below has the same size: six chips
@@ -524,17 +526,19 @@
     flex-shrink: 0;
   }
 
-  &:hover,
-  &:focus-visible {
-    @include a.focus-ring;
-  }
-
   // The chosen viewport, and a toggle that is on (Disco, Full height), carry the workbench's one selected mark
   // (Stefan, 1.0; abstracts/_mixins.scss) beside the filled glyph: an edge in the current colour, no dimming of the
   // rest, no accent for a position. The others keep the full ink.
   &[aria-checked="true"],
   &[aria-pressed="true"] {
     @include a.selected-mark;
+  }
+
+  // After the selected mark, so in forced colours the focus outline wins over the mark's (the checked button is the
+  // one keyboard focus lands on, roving tabindex).
+  &:hover,
+  &:focus-visible {
+    @include a.focus-ring;
   }
 }
 

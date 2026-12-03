@@ -70,8 +70,9 @@
   // height is set in _relationships.scss and _audit.scss.
   --pd-panel-measure: 70ch;
 
-  // hr has no line length, and capped it would centre itself (the UA's margin-inline: auto): it keeps the width.
-  > :not(.shiki-container, pre, hr) {
+  // hr has no line length, and capped it would centre itself (the UA's margin-inline: auto): it keeps the width. A live
+  // example (.doc-example) keeps it too, as code blocks do (Stefan, 1.0: the cap is for readable prose).
+  > :not(.shiki-container, pre, hr, .doc-example) {
     max-inline-size: var(--pd-panel-measure);
   }
 

@@ -294,6 +294,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("tree focus: text and underline in --pd-focus, no ring or glow, the ink bar only on the current item", async ({ page }) => {
       await gotoComponent(page, "atoms/button");
       const look = (sel: string) => page.locator(sel).first().evaluate(el => {
+        (document.activeElement as HTMLElement | null)?.blur(); // a mouse click may have focused it without :focus-visible
         (el as HTMLElement).focus({ focusVisible: true } as FocusOptions);
         const cs = getComputedStyle(el), bar = getComputedStyle(el, "::before");
         const probe = document.createElement("span");
@@ -319,6 +320,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       const current = await look('.sidebar-tree .tree-link[aria-current="page"]');
       expect(current.color).toBe(current.want);
       expect(current.bar).toBe(ink); // the current item keeps its bar with focus
+      // A collapsed folder head over the current page: its trail ink gives way to the focus colour.
+      const head = '.sidebar-tree .tree-node[data-path="atoms"] > .tree-folder-row summary.tree-folder';
+      await page.locator(head).click();
+      await expect(page.locator('.sidebar-tree .tree-node[data-path="atoms"] > .tree-folder-row details')).not.toHaveAttribute("open");
+      const collapsed = await look(head);
+      expect(collapsed.color).toBe(collapsed.want);
+      expect(collapsed.line).toBe("underline");
     });
 
     test("tree focus in forced colours: the transparent outline is drawn as a ring", async ({ browser }) => {

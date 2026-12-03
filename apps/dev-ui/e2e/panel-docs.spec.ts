@@ -85,7 +85,7 @@ test.describe("Inspector — Docs facet", () => {
         const e = root.querySelector(sel)!;
         return { width: e.getBoundingClientRect().width, lineHeight: parseFloat(getComputedStyle(e).lineHeight), fontSize: parseFloat(getComputedStyle(e).fontSize) };
       };
-      return { measure, panel: root.clientWidth, p: box(":scope > p"), h1: box(":scope > h1"), ul: box(":scope > ul"), code: box(":scope > .shiki-container") };
+      return { measure, panel: root.clientWidth, p: box(":scope > p"), h1: box(":scope > h1"), ul: box(":scope > ul"), code: box(":scope > .shiki-container"), example: box(":scope > .doc-example") };
     });
     await expect.poll(async () => (await read()).panel).toBeGreaterThan(800);
     const m = await read();
@@ -95,6 +95,8 @@ test.describe("Inspector — Docs facet", () => {
     expect(m.ul.width).toBeCloseTo(m.measure, 0);
     expect(m.p.lineHeight / m.p.fontSize).toBeCloseTo(1.6, 2);
     expect(m.code.width).toBeGreaterThan(m.measure + 50);
+    // A live example keeps the full width too (Stefan, 1.0: the cap is for prose).
+    expect(m.example.width).toBeGreaterThan(m.measure + 50);
   });
 
   test("Relationships and Audit keep to the same measure and line height", async ({ page }) => {
@@ -127,5 +129,27 @@ test.describe("Inspector — Docs facet", () => {
     await expect(page.locator(".audit-h").first()).toBeVisible({ timeout: 10_000 });
     const row = (await sizes(".audit-finding-msg"))[0];
     for (const s of await sizes(".audit-h, .audit-subh")) expect(s).toBeGreaterThan(row);
+  });
+
+  // The shell styles only its own furniture: a focused control inside a live example (the design system's own HTML)
+  // keeps the design system's focus style, never the workbench's ring and glow.
+  test("a live example's controls don't take the workbench focus ring", async ({ page }) => {
+    await gotoComponent(page, "atoms/md-specimen");
+    await page.click(PANEL_TAB("docs"));
+    const control = page.locator(`${panelContent} .doc-example :is(button, a, input)`).first();
+    await expect(control).toBeAttached();
+    const r = await control.evaluate(el => {
+      (el as HTMLElement).focus({ focusVisible: true } as FocusOptions);
+      const probe = document.createElement("span");
+      probe.style.color = "var(--pd-focus)";
+      document.body.appendChild(probe);
+      const focus = getComputedStyle(probe).color;
+      probe.remove();
+      const cs = getComputedStyle(el);
+      return { focused: el.matches(":focus-visible"), outline: cs.outlineColor, shadow: cs.boxShadow, focus };
+    });
+    expect(r.focused).toBe(true);
+    expect(r.outline).not.toBe(r.focus);
+    expect(r.shadow).toBe("none");
   });
 });

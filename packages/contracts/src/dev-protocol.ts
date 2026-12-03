@@ -377,7 +377,9 @@ function auditHeadline(components: number, defects: number, affected: number): s
   const checked = `${components} ${components === 1 ? "component" : "components"} checked`;
   return defects === 0
     ? `${checked}: no static defects found.`
-    : `${checked}: ${defects} static ${defects === 1 ? "defect" : "defects"} in ${affected} of them.`;
+    : components === 1
+      ? `${checked}: ${defects} static ${defects === 1 ? "defect" : "defects"}.`
+      : `${checked}: ${defects} static ${defects === 1 ? "defect" : "defects"} in ${affected} of them.`;
 }
 
 /** Build the structured rollup from the graph — the numbers exist as data here, not only as strings.
