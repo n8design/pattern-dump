@@ -1,7 +1,8 @@
 // The workbench opens on its start item (config shell.start: molecules/card) at its root, in pd dev and in the static
 // build: the URL names the item, its preview renders, and Back doesn't return to an empty root. Read off the rendered
 // page. pd dev is the suite's own (port 4800); the static workbench is the one the suite builds, served here.
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures.js";
 import { spawn, type ChildProcess } from "node:child_process";
 import os from "node:os";
 import path from "node:path";

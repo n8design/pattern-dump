@@ -2,7 +2,8 @@
 // and the storefront home page (live.localhost), which embeds the design system's card. Each edit to a
 // linked package, through its real folder vendor/ (and once through node_modules/), must reach both
 // pages, read off the rendered DOM. The spec writes into the bench and restores every file afterwards.
-import { expect, test, type FrameLocator, type Page } from "@playwright/test";
+import type { FrameLocator, Page } from "@playwright/test";
+import { expect, test } from "./fixtures.js";
 import { execFileSync } from "node:child_process";
 import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
