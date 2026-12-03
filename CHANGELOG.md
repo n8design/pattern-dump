@@ -183,6 +183,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- **A symbol image's `viewBox` must be four numbers.** Another value is a problem of that symbol. Markup inside its
+  `<style>`, `<noscript>` or `<pre>` is now checked like the rest of the file.
 - **`pd dev` answers an address that can't be read as a URL with 400, and keeps running.** Any error while
   answering a request is now a 400 or a 500 for that request alone.
 - **The theme picker shows which chip has keyboard focus.** Tabbing into the chips showed no focus ring on any of
