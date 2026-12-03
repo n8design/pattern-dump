@@ -1,6 +1,7 @@
-// Which pages the graph has: pd dev's graph, and pd graph / pd describe / pd affected (readProjectGraph), read the
-// site as pd dev shows it, drafts in, so an agent working on a draft sees it; pd build's graph.json leaves drafts out,
-// as the published site does. On a copy of storefront-bench with one draft page that places a component.
+// Which pages the graph has. pd dev's graph reads the site as pd dev shows it, drafts and scheduled pages in. pd graph,
+// pd describe and pd affected (readProjectGraph) read it as pd build does, so `pd graph --json` is the JSON of the
+// build's api/graph.json, the one public file of the snapshot (#233): drafts and scheduled pages out, as the published
+// site has them. On a copy of storefront-bench with a draft page that places a component and a scheduled page.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -28,27 +29,31 @@ beforeAll(async () => {
   }
   await save(join(root, "pages/draft-note.md"),
     `---\ntitle: A draft\ndescription: Not published yet.\ndraft: true\n---\n\n<pd-components-icon-label label="Draft"></pd-components-icon-label>\n`);
+  await save(join(root, "pages/later-note.md"), `---\ntitle: Later\ndescription: Published later.\ndate: 2999-01-01\n---\n\nLater.\n`);
 }, 60_000);
 afterAll(async () => { if (root) await rm(dirname(root), { recursive: true, force: true }); });
 
 const hasDraft = (g: ProjectGraphJson): boolean => g.nodes.some(n => n.id === "page:/draft-note/");
+const hasScheduled = (g: ProjectGraphJson): boolean => g.nodes.some(n => n.id === "page:/later-note/");
 
-describe("drafts in the project graph", () => {
-  it("pd graph (readProjectGraph) has them, as pd dev does", async () => {
-    const read = graphJson((await readProjectGraph(config, root)).graph);
-    expect(hasDraft(read)).toBe(true);
-    expect(read.edges).toContainEqual(expect.objectContaining({ kind: "places", from: "page:/draft-note/", to: "component:components/icon-label" }));
+describe("drafts and scheduled pages in the project graph", () => {
+  it("pd dev's graph has them", async () => {
     const server = await startDevServer(config, root, { port: 0, wsPort: 0 });
     try {
-      expect(hasDraft(await (await fetch(`http://127.0.0.1:${server.port}${PD_ROUTES.graph}`)).json() as ProjectGraphJson)).toBe(true);
+      const live = await (await fetch(`http://127.0.0.1:${server.port}${PD_ROUTES.graph}`)).json() as ProjectGraphJson;
+      expect([hasDraft(live), hasScheduled(live)]).toEqual([true, true]);
+      expect(live.edges).toContainEqual(expect.objectContaining({ kind: "places", from: "page:/draft-note/", to: "component:components/icon-label" }));
     } finally { await server.close(); }
   }, 60_000);
 
-  it("pd build's graph.json leaves them out", async () => {
+  it("pd graph (readProjectGraph) leaves them out, and is the JSON of pd build's api/graph.json", async () => {
+    const read = graphJson((await readProjectGraph(config, root)).graph);
+    expect([hasDraft(read), hasScheduled(read)]).toEqual([false, false]);
     const out = join(dirname(root), "out");
     await buildStaticSite(config, root, { outDir: out, pdVersion: "0.0.0-test", audit: false });
     const built = JSON.parse(await readFile(join(out, staticPathFor(PD_ROUTES.graph)), "utf8")) as ProjectGraphJson;
-    expect(hasDraft(built)).toBe(false);
+    expect([hasDraft(built), hasScheduled(built)]).toEqual([false, false]);
     expect(built.nodes.some(n => n.id === "page:/about/")).toBe(true);
+    expect(JSON.stringify(read)).toBe(JSON.stringify(built));
   }, 180_000);
 });
