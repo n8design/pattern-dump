@@ -17,6 +17,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 - **A link in the pages, patterns, styles, themes or assets that leads out of the project is left out.** Pattern
   Dump names each one; copy the file into the project. Links inside the project and inside a package work as before.
+- **A symbol set (`requireAssets`) is looked up inside the asset folders only, by plain name segments.** A set loses
+  scripts, event attributes and links to other files when a page inlines it, with a warning naming what went.
 - **`pd audit`, the Audit tab and the MCP checks now open with what was checked.** For example
   `74 components checked: 20 static defects in 18 of them.` A script that matches the old headline must match the
   new one; the JSON keeps its shape.

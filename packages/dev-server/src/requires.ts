@@ -19,6 +19,8 @@ import { parsePartialsFromHbs } from "./hbs-partials.js";
 import { designFiles } from "./storefront/design-files.js";
 import { frontmatterList, readFrontmatter } from "./frontmatter.js";
 import { say } from "@pattern-dump/config/console";
+import { containedFile } from "./contained-file.js";
+import { prepareSvgSet } from "./symbols.js";
 
 // ---- requireScript / requireAssets aggregation ----
 
@@ -94,24 +96,36 @@ export async function aggregateRequires(
 /** A symbol set a component needs (`requireAssets: [id]`), as found in the asset folders. */
 export interface SvgSet { id: string; svg: string; file: string }
 
+/** A set's id: name segments (letters, digits, `.`, `_`, `-`, not starting with `.`) joined by `/`. */
+const SET_ID = /^[A-Za-z0-9_-][A-Za-z0-9._-]*(?:\/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/;
+
+/** What was removed from a set, said once per file and text in the terminal. */
+const removedSaid = new Set<string>();
+
 /**
  * Each set `ids` names, in order: `<id>.svg`, then `images/<id>.svg`, in each asset folder in turn, the first that
- * has it winning (the project's folders come before packages', as for symbol images). `missing` lists the ids no
- * folder has.
+ * has it winning (the project's folders come before packages', as for symbol images). Looked up as every asset is,
+ * inside its folder with links followed (containedFile); an id that is not plain name segments names no file.
+ * `missing` lists the ids no folder has. Each set is prepared to inline (prepareSvgSet).
  */
 export async function findSvgSets(ids: readonly string[], assetRoots: readonly string[]): Promise<{ sets: SvgSet[]; missing: string[] }> {
   const sets: SvgSet[] = [];
   const missing: string[] = [];
   for (const id of ids) {
-    let found: SvgSet | undefined;
-    for (const root of assetRoots) {
+    let found: SvgSet | undefined, shown = "";
+    for (const root of SET_ID.test(id) ? assetRoots : []) {
       for (const candidate of [`${id}.svg`, `images/${id}.svg`]) {
-        const file = join(root, candidate);
-        try { found = { id, svg: await readFile(file, "utf-8"), file }; break; } catch { /* try the next */ }
+        const real = await containedFile(root, candidate);
+        if (real === null) continue;
+        try { found = { id, svg: await readFile(real, "utf-8"), file: join(root, candidate) }; shown = `${basename(root)}/${candidate}`; break; } catch { /* try the next */ }
       }
       if (found) break;
     }
-    if (found) sets.push(found); else missing.push(id);
+    if (!found) { missing.push(id); continue; }
+    const { svg, removed } = prepareSvgSet(found.svg);
+    const said = `symbol set ${id} (${shown}): removed ${removed.join(", ")}`;
+    if (removed.length && !removedSaid.has(said)) { removedSaid.add(said); say("images", said, "warn"); }
+    sets.push({ ...found, svg });
   }
   return { sets, missing };
 }
