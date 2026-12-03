@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { save } from "../../../test-support/save.js";
-import { isInside, linkBounds, linkLeaves, linkLeavesSync, refusedLinkMessage } from "./links";
+import { filesWithin, isInside, linkBounds, linkLeaves, linkLeavesSync, refusedLinkMessage } from "./links";
 
 let tmp = "", project = "", walked = "", pkg = "";
 beforeAll(async () => {
@@ -65,6 +65,23 @@ describe("linkLeaves", () => {
   });
 });
 
+describe("filesWithin", () => {
+  it("follows a link inside the bounds, file or folder, and never one out of them or back up into a folder it is in", async () => {
+    const assets = join(tmp, "walk", "assets");
+    await mkdir(join(assets, "icons"), { recursive: true });
+    await save(join(assets, "icons", "a.svg"), "a");
+    await symlink(join(assets, "icons"), join(assets, "linked"));
+    await symlink(join(assets, "icons", "a.svg"), join(assets, "alias.svg"));
+    await symlink(assets, join(assets, "icons", "self"));
+    await symlink(join(tmp, "walk"), join(assets, "up"));
+    await symlink(tmp, join(assets, "out"));
+    expect(await filesWithin(assets, linkBounds(assets))).toEqual(
+      [join(assets, "alias.svg"), join(assets, "icons", "a.svg"), join(assets, "linked", "a.svg")]);
+    expect(await filesWithin(assets, linkBounds(assets), { folders: true })).toEqual(
+      [join(assets, "alias.svg"), join(assets, "icons"), join(assets, "icons", "a.svg"), join(assets, "linked"), join(assets, "linked", "a.svg")]);
+  });
+});
+
 describe("refusedLinkMessage", () => {
   it("names the target from the project's root, or says the link leads nowhere", () => {
     expect(refusedLinkMessage("pages/secret.md", { path: "", target: join(tmp, "secret.txt") }, project)).toBe(
@@ -72,6 +89,9 @@ describe("refusedLinkMessage", () => {
       + "so it is left out; copy the file in, or remove the link");
     expect(refusedLinkMessage("pages/gone.md", { path: "", target: null }, project)).toBe(
       "pages/gone.md is a link to nothing: Pattern Dump reads only files inside the project, so it is left out; copy the file in, or remove the link");
+    expect(refusedLinkMessage("assets/up", { path: "", target: project, above: true }, project, "its asset folder")).toBe(
+      "assets/up is a link to ., a folder it is in itself: Pattern Dump reads only files inside its asset folder, so it is left out; "
+      + "copy the file in, or remove the link");
   });
 });
 

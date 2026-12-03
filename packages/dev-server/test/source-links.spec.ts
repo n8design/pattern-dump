@@ -74,6 +74,11 @@ beforeAll(async () => {
   await write(join(project, "src", "assets", "own.txt"), "own asset\n");
   await link(join(outside, "secret.txt"), join(project, "src", "assets", "out.txt"));
   await link(join(project, "shared", "inside.txt"), join(project, "src", "assets", "in.txt"));
+  await write(join(project, "src", "assets", "icons", "a.txt"), "icon a\n");
+  await link(join(project, "src", "assets", "own.txt"), join(project, "src", "assets", "alias.txt"));
+  await link(join(project, "src", "assets", "icons"), join(project, "src", "assets", "linked-icons"));
+  await link(project, join(project, "src", "assets", "up"));
+  await link(join(project, "src", "assets"), join(project, "src", "assets", "icons", "self"));
 });
 afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: true }); });
 
@@ -110,6 +115,8 @@ describe("stylesheets and themes", () => {
     const logged = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       expect((await discoverThemeFiles([join(project, "src", "themes")], [], project)).map(t => t.name)).toEqual(["light"]);
+      expect([...said.mock.calls, ...logged.mock.calls].map(c => c.join(" ")).join("\n"))
+        .toContain(`src/themes/out.theme.scss is a link to ../outside/secret.scss, outside the project: ${LEFT_OUT}`);
     } finally { said.mockRestore(); logged.mockRestore(); }
   });
 });
@@ -130,12 +137,27 @@ describe("pd build's assets", () => {
     report = await buildStaticSite(noPages, project, { outDir: site, basePath: "/", pdVersion: "0.0.0-test" });
   }, 120_000);
 
-  it("copy a link inside the project as the file it points to, and leave out one that leads out, named", async () => {
-    expect(await readFile(join(site, "assets", "in.txt"), "utf-8")).toBe("inside asset\n");
-    expect((await lstat(join(site, "assets", "in.txt"))).isSymbolicLink()).toBe(false);
-    expect(await readFile(join(site, "assets", "own.txt"), "utf-8")).toBe("own asset\n");
-    await expect(lstat(join(site, "assets", "out.txt"))).rejects.toThrow();
-    await expect(lstat(join(site, "assets", "assets", "out.txt"))).rejects.toThrow();
-    expect(report.warnings).toContain(`assets: src/assets/out.txt is a link to ../outside/secret.txt, outside the project: ${LEFT_OUT}`);
+  it("copy a link inside its asset folder as what it points to, file or folder, never as a link", async () => {
+    for (const rel of ["alias.txt", "linked-icons/a.txt", "own.txt"]) {
+      expect((await lstat(join(site, "assets", rel))).isSymbolicLink(), rel).toBe(false);
+    }
+    expect(await readFile(join(site, "assets", "alias.txt"), "utf-8")).toBe("own asset\n");
+    expect(await readFile(join(site, "assets", "linked-icons", "a.txt"), "utf-8")).toBe("icon a\n");
+  });
+
+  it("leave out, named, a link out of its asset folder, and one to a folder it is in itself", async () => {
+    for (const rel of ["out.txt", "in.txt", "up", "icons/self"]) {
+      await expect(lstat(join(site, "assets", rel)), rel).rejects.toThrow();
+      await expect(lstat(join(site, "assets", "assets", rel)), rel).rejects.toThrow();
+    }
+    const within = "Pattern Dump reads only files inside its asset folder, so it is left out; copy the file in, or remove the link";
+    expect(report.warnings.filter(w => w.startsWith("assets: ")).sort()).toEqual([
+      `assets: src/assets/icons/self is a link to src/assets, a folder it is in itself: ${within}`,
+      `assets: src/assets/in.txt is a link to shared/inside.txt, outside its asset folder: ${within}`,
+      // The same link again, reached through the linked folder: each path that would be written is named.
+      `assets: src/assets/linked-icons/self is a link to src/assets, a folder it is in itself: ${within}`,
+      `assets: src/assets/out.txt is a link to ../outside/secret.txt, outside its asset folder: ${within}`,
+      `assets: src/assets/up is a link to ., outside its asset folder: ${within}`,
+    ]);
   });
 });

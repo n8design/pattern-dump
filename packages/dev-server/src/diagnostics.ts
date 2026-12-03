@@ -21,7 +21,8 @@
 import { closedDialogOnly } from "./closed-dialog.js";
 import { checkCodeDigest } from "./check-code.js";
 import { createHash, randomUUID } from "node:crypto";
-import { readdir, readFile, writeFile, rename, rm, stat } from "node:fs/promises";
+import { readFile, writeFile, rename, rm, stat } from "node:fs/promises";
+import { filesWithin, linkBounds } from "@pattern-dump/contracts/links";
 import { join } from "node:path";
 import type { CompositionRegistry } from "./composition.js";
 import { borrowedStyleMessage } from "./css-closure.js";
@@ -329,8 +330,7 @@ async function filesUnder(path: string): Promise<string[]> {
   const s = await stat(path).catch(() => undefined);
   if (!s) return [];
   if (!s.isDirectory()) return [path];
-  const entries = await readdir(path, { recursive: true, withFileTypes: true });
-  return entries.filter(e => e.isFile()).map(e => join(e.parentPath, e.name)).sort();
+  return filesWithin(path, linkBounds(path));
 }
 
 export async function auditInputs(o: {

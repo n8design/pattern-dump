@@ -18,8 +18,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **`redirectFrom` takes page routes only: lowercase letters, digits and hyphens between the slashes.** An old
   route such as `/Old_Page/`, or one with an escape like `%20`, now fails the page. Forward such an address on the
   host instead.
-- **A link in the pages, patterns, styles, themes or assets that leads out of the project is left out.** Pattern
-  Dump names each one; copy the file into the project. Links inside the project and inside a package work as before.
+- **A link in the pages, patterns, styles or themes that leads out of the project is left out.** Pattern Dump
+  names each one; copy the file in. In the assets, `pd build` copies a link only when it stays in its asset folder.
 - **A symbol set (`requireAssets`) is looked up inside the asset folders only, by plain name segments.** A set loses
   scripts, event attributes and links to other files when a page inlines it, with a warning naming what went.
 - **`pd audit`, the Audit tab and the MCP checks now open with what was checked.** For example

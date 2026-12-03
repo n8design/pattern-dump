@@ -678,14 +678,15 @@ async function buildOnce(
         }
         const exists = await stat(rootDir).then(s => s.isDirectory(), () => false);
         if (!exists) continue;
-        // Links are copied as the files they lead to, so nothing written is a link; one that leads out of the project
-        // (and out of a package's own asset folder) is left out and named, as pd dev answers it 404 (links.ts).
-        const bounds = linkBounds(rootDir, root);
+        // Links are copied as the files they lead to, so nothing written is a link. As pd dev serves an asset
+        // (containedFile), a link is followed only inside its asset folder, and never to a folder it is in itself;
+        // any other is left out and named (links.ts).
+        const bounds = linkBounds(rootDir);
         const refused = new Map<string, string>();
         const filter = async (path: string): Promise<boolean> => {
           if (!notABarrier(path)) return false;
           const out = await linkLeaves(path, bounds);
-          if (out) refused.set(path, refusedLinkMessage(relative(root, path).split(sep).join("/"), out, root));
+          if (out) refused.set(path, refusedLinkMessage(relative(root, path).split(sep).join("/"), out, root, "its asset folder"));
           return out === null;
         };
         await cp(rootDir, join(wbStage, "assets", cfg.assetRootNames[i]), { recursive: true, dereference: true, filter });

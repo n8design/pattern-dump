@@ -8,8 +8,8 @@
 // index never meet node:fs.
 
 import { lstatSync, realpathSync } from "node:fs";
-import { lstat, realpath } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { lstat, readdir, realpath, stat } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 /** Whether `path` is `root` itself or lies inside it (both absolute and resolved). */
 export function isInside(path: string, root: string): boolean {
@@ -17,10 +17,17 @@ export function isInside(path: string, root: string): boolean {
   return rel === "" || (!rel.startsWith(`..${sep}`) && rel !== ".." && !isAbsolute(rel));
 }
 
-/** Where a refused link leads: its real path, or null when it leads nowhere. */
-export interface RefusedLink { path: string; target: string | null }
+/** Where a refused link leads: its real path, or null when it leads nowhere. `above`: a folder the link itself is
+ *  in, so following it would walk the same files again without end. */
+export interface RefusedLink { path: string; target: string | null; above?: true }
 
-const realOr = (p: string): string => { try { return realpathSync(p); } catch { return resolve(p); } };
+// The native realpath, as fs.promises.realpath is: on Windows the JavaScript one can name a subst or mapped drive
+// where the native one names the real one, and the two must agree.
+const realOr = (p: string): string => { try { return realpathSync.native(p); } catch { return resolve(p); } };
+
+/** A refusal for a link whose real path is inside the bounds: one that leads to a folder it is itself in. */
+const aboveOf = (path: string, target: string): RefusedLink | null =>
+  isInside(realOr(dirname(path)), target) ? { path, target, above: true } : null;
 
 /**
  * The folders a link may lead into, as the file system resolves them: `walked` (the folder being walked) and
@@ -32,15 +39,15 @@ export function linkBounds(walked: string, project?: string): string[] {
 
 /**
  * Null when `path` is not a symbolic link, or is one whose real path is inside one of `bounds` (linkBounds).
- * Otherwise the refusal: where it leads, or that it leads nowhere. Only `path` itself is looked at: a walker
- * that never descends into a linked folder needs nothing more, and the roots it starts from are real or
- * resolved by package resolution.
+ * Otherwise the refusal: where it leads, or that it leads nowhere. A link inside the bounds that leads to a folder
+ * it is in itself is refused too, so a walker that follows linked folders (pd build's asset copy) never loops. Only
+ * `path` itself is looked at: the roots a walker starts from are real or resolved by package resolution.
  */
 export async function linkLeaves(path: string, bounds: readonly string[]): Promise<RefusedLink | null> {
   const st = await lstat(path).catch(() => null);
   if (!st?.isSymbolicLink()) return null;
   const target = await realpath(path).catch(() => null);
-  if (target !== null && bounds.some(b => isInside(target, b))) return null;
+  if (target !== null && bounds.some(b => isInside(target, b))) return aboveOf(path, target);
   return { path, target };
 }
 
@@ -50,17 +57,47 @@ export function linkLeavesSync(path: string, bounds: readonly string[]): Refused
   try { st = lstatSync(path); } catch { return null; }
   if (!st.isSymbolicLink()) return null;
   let target: string | null;
-  try { target = realpathSync(path); } catch { target = null; }
-  if (target !== null && bounds.some(b => isInside(target!, b))) return null;
+  try { target = realpathSync.native(path); } catch { target = null; }
+  if (target !== null && bounds.some(b => isInside(target!, b))) return aboveOf(path, target);
   return { path, target };
 }
 
 /**
  * The one sentence for a refused link. `shown` is the link as the message names it (relative to the project);
  * `from` is the project's root, so the target is named relative to it and no message names a folder of the machine
- * beyond what the link itself says.
+ * beyond what the link itself says. `within` names the bounds: "the project", or for assets "its asset folder".
  */
-export function refusedLinkMessage(shown: string, link: RefusedLink, from: string): string {
-  const where = link.target === null ? "to nothing" : `to ${relative(realOr(from), link.target).split(sep).join("/")}, outside the project`;
-  return `${shown} is a link ${where}: Pattern Dump reads only files inside the project, so it is left out; copy the file in, or remove the link`;
+export function refusedLinkMessage(shown: string, link: RefusedLink, from: string, within = "the project"): string {
+  const named = (t: string): string => relative(realOr(from), t).split(sep).join("/") || ".";
+  const where = link.target === null ? "to nothing"
+    : link.above ? `to ${named(link.target)}, a folder it is in itself` : `to ${named(link.target)}, outside ${within}`;
+  return `${shown} is a link ${where}: Pattern Dump reads only files inside ${within}, so it is left out; copy the file in, or remove the link`;
+}
+
+/**
+ * Every file under `root` (and with `folders`, every folder), by the path it has under `root` (a link's own path, not its target's), sorted. A link,
+ * to a file or a folder, is followed only when linkLeaves lets it through `bounds`, so the walk never leaves them and
+ * never loops; Node's `readdir({ recursive: true })` follows every linked folder, loops included. Refused links are
+ * left out silently: the walker that reads them names them.
+ */
+export async function filesWithin(root: string, bounds: readonly string[], o: {
+  /** The folders under `root` too, each before what is in it. */
+  folders?: boolean;
+} = {}): Promise<string[]> {
+  const out: string[] = [];
+  const walk = async (dir: string): Promise<void> => {
+    for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+      const path = join(dir, e.name);
+      let isDir = e.isDirectory(), isFile = e.isFile();
+      if (e.isSymbolicLink()) {
+        if (await linkLeaves(path, bounds)) continue;
+        const s = await stat(path).catch(() => null);
+        isDir = s?.isDirectory() ?? false; isFile = s?.isFile() ?? false;
+      }
+      if (isDir) { if (o.folders) out.push(path); await walk(path); }
+      else if (isFile) out.push(path);
+    }
+  };
+  await walk(root);
+  return out.sort();
 }

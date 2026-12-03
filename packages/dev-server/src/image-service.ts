@@ -9,8 +9,8 @@
 //
 // The index is rebuilt when the generation changes (pd dev: every handled change; a file whose stat stamp holds keeps
 // its entry). pd build has one generation and reads every file fresh.
-import { readdir } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { filesWithin, linkBounds } from "@pattern-dump/contracts/links";
+import { relative, sep } from "node:path";
 import {
   createImageIndexer, imageVariantKeyFromSourceHash, loadSharp,
   type ImageEncoding, type ImageIndex,
@@ -44,10 +44,8 @@ export interface ImageService {
 export async function assetFiles(roots: readonly string[], names: readonly string[]): Promise<Array<{ url: string; path: string }>> {
   const files: Array<{ url: string; path: string }> = [];
   for (const [i, root] of roots.entries()) {
-    const entries = await readdir(root, { recursive: true, withFileTypes: true }).catch(() => []);
-    for (const e of entries) {
-      if (!e.isFile()) continue;
-      const path = join(e.parentPath, e.name);
+    // As the asset route serves them (containedFile): a link only inside its root.
+    for (const path of await filesWithin(root, linkBounds(root))) {
       const rel = relative(root, path).split(sep).join("/");
       files.push({ url: `${PD_ROUTE_PREFIX.assets}${names[i]}/${rel}`, path });
       if (i === 0 && !names.includes(rel.split("/")[0]!)) files.push({ url: `${PD_ROUTE_PREFIX.assets}${rel}`, path });

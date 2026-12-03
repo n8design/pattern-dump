@@ -122,8 +122,19 @@ const REMOVED_ELEMENTS = new Set(["script", "foreignobject", "image"]);
 /** What a symbol set (requires.ts) loses: never an <image>, which a sprite may hold with a `#` or no href. */
 const SET_REMOVED_ELEMENTS = new Set(["script", "foreignobject"]);
 
-/** An SVG source parsed as prepareSymbol and the symbol sets read it. */
+/** An SVG source parsed as prepareSymbol reads it. */
 export const parseSvg = (raw: string): HTMLElement => parse(raw, { lowerCaseTagName: false, comment: false });
+
+/**
+ * The HTML start tags that end SVG in a browser's parser ("in foreign content"): such an element is HTML on the page,
+ * not part of the drawing, so it never belongs in an SVG that goes into one. (`font` does so only with a colour, face
+ * or size, which no drawing needs either.)
+ */
+const LEAVES_SVG = new Set([
+  "b", "big", "blockquote", "body", "br", "center", "code", "dd", "div", "dl", "dt", "em", "embed", "font", "h1", "h2",
+  "h3", "h4", "h5", "h6", "head", "hr", "i", "img", "li", "listing", "menu", "meta", "nobr", "ol", "p", "pre", "ruby",
+  "s", "small", "span", "strong", "strike", "sub", "sup", "table", "tt", "u", "ul", "var",
+]);
 
 /**
  * Removes what may run or load from outside in an SVG that goes into a page: the elements `elements` names
@@ -133,16 +144,22 @@ export const parseSvg = (raw: string): HTMLElement => parse(raw, { lowerCaseTagN
 export function removeActiveContent(root: HTMLElement, elements: ReadonlySet<string> = REMOVED_ELEMENTS): string[] {
   const removed: string[] = [];
   const note = (what: string): void => { if (!removed.includes(what)) removed.push(what); };
+  // Removed elements, so what was inside one is neither named nor looked at again.
+  const gone = new Set<unknown>();
+  const inGone = (el: HTMLElement): boolean => { for (let p = el.parentNode; p; p = p.parentNode) if (gone.has(p)) return true; return false; };
   for (const el of root.querySelectorAll("*")) {
+    if (inGone(el)) continue;
     const tag = el.rawTagName.toLowerCase();
-    if (elements.has(tag)) { note(`<${el.rawTagName}>`); el.remove(); continue; }
+    if (elements.has(tag) || LEAVES_SVG.has(tag)) { note(`<${el.rawTagName}>`); gone.add(el); el.remove(); continue; }
     const target = /^(?:set|animate|animatemotion|animatetransform)$/.test(tag) ? el.getAttribute("attributeName")?.trim() : undefined;
-    if (target !== undefined && /^(?:on|href$|xlink:href$)/i.test(target)) { note(`<${el.rawTagName}> of ${target}`); el.remove(); }
+    if (target !== undefined && /^(?:on|href$|xlink:href$)/i.test(target)) { note(`<${el.rawTagName}> of ${target}`); gone.add(el); el.remove(); }
   }
   for (const el of [root, ...root.querySelectorAll("*")]) {
     for (const name of Object.keys(el.attributes)) {
       if (/^on/i.test(name)) { note(`${name} attributes`); el.removeAttribute(name); continue; }
-      if ((name === "href" || name === "xlink:href") && !el.getAttribute(name)!.trim().startsWith("#")) {
+      // Compared lowercase, as a browser reads an attribute's name in a page; the parser keeps it as written.
+      const lower = name.toLowerCase();
+      if ((lower === "href" || lower === "xlink:href") && !el.getAttribute(name)!.trim().startsWith("#")) {
         note(`an href that leaves the file (${el.getAttribute(name)!.trim()})`);
         el.removeAttribute(name);
       }
@@ -157,7 +174,9 @@ export function removeActiveContent(root: HTMLElement, elements: ReadonlySet<str
  * ids are its own: a set is a sprite the components use, not one of the site's images.
  */
 export function prepareSvgSet(raw: string): { svg: string; removed: string[] } {
-  const doc = parseSvg(raw);
+  // No element's content is raw text here: in a page, a browser reads what an SVG's <style>, <script>, <pre> or
+  // <noscript> holds as markup, so the removal must see it as markup too.
+  const doc = parse(raw, { lowerCaseTagName: false, comment: false, blockTextElements: {} });
   const removed = removeActiveContent(doc, SET_REMOVED_ELEMENTS);
   return removed.length ? { svg: doc.toString(), removed } : { svg: raw, removed };
 }
