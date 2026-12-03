@@ -46,7 +46,7 @@ describe("a setup mistake", () => {
   });
 
   const MESSAGE = `[pd] Error: pattern package "@acme/not-installed" is not installed. Run: npm install --save-dev @acme/not-installed`;
-  for (const args of [["dev", "--port", "4963"], ["audit"], ["build"], ["graph"],
+  for (const args of [["dev", "--port", "0"], ["audit"], ["build"], ["graph"],
     ["describe", "atoms/x"], ["affected", "src/patterns/x.hbs"]]) {
     it(`is its message alone in pd ${args[0]}`, () => {
       const r = pd(missing, args);
@@ -60,7 +60,7 @@ describe("a setup mistake", () => {
     const root = await project("export-inside", { "pattern-dump.config.json": JSON.stringify(CONFIG) });
     const r = pd(root, ["export", "--out", "./exported"]);
     expect(r.status, r.stderr).toBe(1);
-    expect(r.stderr).toMatch(/^\[pd\] Error: .+/m);
+    expect(r.stderr).toContain("[pd] Error: --out must be outside --root (the root is read-only; export writes the corrected form elsewhere).");
     expect(r.stderr).not.toMatch(STACK);
   }, 60_000);
 
@@ -101,14 +101,26 @@ describe("a config file that doesn't load", () => {
     expect(r.stderr).not.toMatch(STACK);
   }, 60_000);
 
+  it("names where in the file the TypeScript stops parsing", async () => {
+    const root = await project("broken-ts-at", { "pattern-dump.config.ts": `export default {\n  sourceDir: "./src",,\n};\n` });
+    expect(pd(root, ["graph"]).stderr).toMatch(/could not be loaded: .+ \(.*pattern-dump\.config\.ts:2:\d+\)$/m);
+  }, 60_000);
+
+  it("keeps the config's own error as the cause, which PD_DEBUG=1 prints", async () => {
+    const root = await project("throws-at-import", { "pattern-dump.config.ts": `const x: string | undefined = undefined;\nexport default { sourceDir: x!.trim() };\n` });
+    const quiet = pd(root, ["graph"]);
+    expect(quiet.stderr).toMatch(/^\[pd\] Error: pattern-dump\.config\.ts could not be loaded: .*trim.*$/m);
+    expect(quiet.stderr).not.toMatch(STACK);
+    expect(pd(root, ["graph"], { PD_DEBUG: "1" }).stderr).toMatch(/\[cause\]: TypeError/);
+  }, 60_000);
+
   it("says to run npm install when pattern-dump can't be found from it", async () => {
     const root = await project("not-installed", {
       "pattern-dump.config.ts": `import { defineConfig } from "pattern-dump";\nexport default defineConfig(${JSON.stringify(CONFIG)});\n`,
     });
     const r = pd(root, ["graph"]);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain(`[pd] Error: pattern-dump.config.ts could not be loaded: Could not resolve "pattern-dump": `
-      + `Pattern Dump isn't installed where the config can see it; run npm install in the project`);
+    expect(r.stderr).toMatch(/^\[pd\] Error: pattern-dump\.config\.ts could not be loaded: Could not resolve "pattern-dump" \(pattern-dump\.config\.ts:1:\d+\): Pattern Dump isn't installed where the config can see it; run npm install in the project$/m);
     expect(r.stderr).not.toMatch(STACK);
   }, 60_000);
 });

@@ -904,8 +904,6 @@ function staged(output: string): string {
   return join(dirname(output), `.${basename(output)}.pd-build-${process.pid}`);
 }
 
-/** Put a finished folder in an output's place: the earlier output is moved aside, then removed. When the finished
- *  one can't take its place, the earlier one is put back, so the output is never missing. */
 /** Where the output marker is, in an output folder: inside _pd/, which every output of Pattern Dump's has. */
 export const OUTPUT_MARKER = "_pd/output.json";
 
@@ -925,6 +923,8 @@ function realPathOf(path: string): string {
   }
 }
 
+/** Put a finished folder in an output's place: the earlier output is moved aside, then removed. When the finished
+ *  one can't take its place, the earlier one is put back, so the output is never missing. */
 async function putInPlace(stage: string, output: string): Promise<void> {
   const aside = `${stage}.earlier`;
   await rm(aside, { recursive: true, force: true });

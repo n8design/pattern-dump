@@ -509,15 +509,18 @@ async function readConfigFile(path: string, shown: string): Promise<unknown> {
   if (path.endsWith(".json")) {
     const text = await readFile(path, "utf-8");
     try { return JSON.parse(text); } catch (e) {
-      throw new ConfigError(`${shown}: not valid JSON (${firstLine(e)})`);
+      throw new ConfigError(`${shown}: not valid JSON (${firstLine(e)})`, { cause: e });
     }
   }
   try { return await loadTsConfig(path); } catch (e) {
-    const errors = (e as { errors?: Array<{ text?: string }> }).errors;
-    const why = errors?.[0]?.text ?? firstLine(e);
+    // The bundler's first error, with where it is (file:line:column); else the import's own message. The original
+    // error is the cause, which PD_DEBUG=1 prints with its stack.
+    const first = (e as { errors?: Array<{ text?: string; location?: { file?: string; line?: number; column?: number } | null }> }).errors?.[0];
+    const at = first?.location ? ` (${first.location.file}:${first.location.line}:${first.location.column})` : "";
+    const why = first?.text !== undefined ? `${first.text}${at}` : firstLine(e);
     const hint = /Could not resolve "pattern-dump"/.test(why)
       ? `: Pattern Dump isn't installed where the config can see it; run npm install in the project` : "";
-    throw new ConfigError(`${shown} could not be loaded: ${why}${hint}`);
+    throw new ConfigError(`${shown} could not be loaded: ${why}${hint}`, { cause: e });
   }
 }
 
@@ -539,6 +542,8 @@ async function loadTsConfig(tsPath: string): Promise<unknown> {
       platform: "node",
       // No packages:"external" — the temp file runs from /tmp so we must inline deps.
       outfile: tmp,
+      // Its errors become the one ConfigError readConfigFile throws: nothing printed of its own.
+      logLevel: "silent",
     });
     const { default: cfg } = await import(pathToFileURL(tmp).href);
     return cfg as unknown;

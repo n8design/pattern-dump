@@ -12,12 +12,14 @@ const repo = fileURLToPath(new URL("../../../", import.meta.url));
 const ALLOWED: Record<string, string> = {
   // The generated file's own note on how to regenerate it, in the repository.
   "packages/a11y/src/classify-pages.ts": "npm run classify-pages --workspace @pattern-dump/a11y",
+  // The packages whose code a check's verdict depends on, by name: identifiers the code hashes, never shown.
+  "packages/dev-server/src/check-code.ts": "@pattern-dump/",
 };
 
 /** The strings in a source line that name a private package, outside imports, exports and comments. */
 export function privateNames(line: string): string[] {
   const code = line.trim();
-  if (/^(import|export)\b|^(\/\/|\*|\/\*)/.test(code) || /\bfrom\s+["']@pattern-dump\//.test(code) || /import\(["']@pattern-dump\//.test(code)) return [];
+  if (/^import\b|^(\/\/|\*|\/\*)/.test(code) || /\bfrom\s+["']@pattern-dump\//.test(code) || /import\(["']@pattern-dump\//.test(code)) return [];
   return [...code.matchAll(/["'`]([^"'`]*@pattern-dump\/[a-z-]+[^"'`]*)["'`]/g)].map(m => m[1]!);
 }
 
@@ -26,6 +28,8 @@ describe("private package names", () => {
     expect(privateNames(`throw new Error("See X in @pattern-dump/contracts.");`)).toEqual(["See X in @pattern-dump/contracts."]);
     expect(privateNames(`import { a } from "@pattern-dump/contracts";`)).toEqual([]);
     expect(privateNames(`// see @pattern-dump/contracts`)).toEqual([]);
+    expect(privateNames(`export * from "@pattern-dump/contracts";`)).toEqual([]);
+    expect(privateNames(`export const HINT = "See @pattern-dump/contracts";`)).toEqual(["See @pattern-dump/contracts"]);
     expect(privateNames(`const m = await import("@pattern-dump/core");`)).toEqual([]);
   });
 

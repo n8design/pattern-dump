@@ -20,7 +20,13 @@ const core = () => import("@pattern-dump/core");
 function reportError(e: unknown): void {
   const debug = process.env["PD_DEBUG"] === "1";
   if (debug) { console.error("[pd] Error:", e); return; }
-  console.error(`[pd] Error: ${e instanceof Error ? e.message : String(e)}`);
+  // An error whose message says little (an AggregateError's is often empty; fetch's "fetch failed") has the reason in
+  // its cause: its first line, after it. A ConfigError is written for the person editing the config, whole; its cause
+  // is for PD_DEBUG=1.
+  const message = e instanceof Error ? e.message : String(e);
+  const cause = e instanceof Error && e.name !== "ConfigError" && e.cause instanceof Error && e.cause.message !== message
+    ? e.cause.message.split("\n")[0]!.trim() : "";
+  console.error(`[pd] Error: ${[message, cause && `(${cause})`].filter(Boolean).join(" ")}`);
 }
 
 switch (command.kind) {
