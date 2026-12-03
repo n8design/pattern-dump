@@ -41,6 +41,14 @@ describe("custom properties in the graph", () => {
     expect(JSON.stringify(graphJson(graph))).toBe(JSON.stringify(json));
   });
 
+  it("names a use's place inContext (a boolean) and a declaration's at-rule context (#238): never one name for both", () => {
+    const uses = json.edges.filter(e => e.kind === "uses-property");
+    const declares = json.edges.filter(e => e.kind === "declares");
+    expect(uses.length).toBeGreaterThan(0);
+    expect(uses.every(e => typeof (e as { inContext?: unknown }).inContext === "boolean" && !("context" in e))).toBe(true);
+    expect(declares.every(e => typeof (e as { context?: unknown }).context === "string" && !("inContext" in e))).toBe(true);
+  });
+
   it("a property is a node; a theme is a stylesheet of no component", () => {
     expect(json.nodes).toContainEqual({ id: "property:--pp-neutral-light", kind: "property" });
     expect(json.nodes).toContainEqual({
@@ -51,19 +59,19 @@ describe("custom properties in the graph", () => {
 
   it("the document card uses the property its Sass variable holds and the one its mixin writes; the facepile none", () => {
     expect(json.edges).toContainEqual(edge({
-      kind: "uses-property", from: "class:pp-doccard", to: "property:--pp-neutral-light", selector: ".pp-doccard", context: false,
+      kind: "uses-property", from: "class:pp-doccard", to: "property:--pp-neutral-light", selector: ".pp-doccard", inContext: false,
     }));
     expect(json.edges).toContainEqual(edge({
-      kind: "uses-property", from: "class:pp-doccard", to: "property:--pp-focus", selector: ".pp-doccard:focus-within", context: false,
+      kind: "uses-property", from: "class:pp-doccard", to: "property:--pp-focus", selector: ".pp-doccard:focus-within", inContext: false,
     }));
     expect(names("organisms/cards/doccard")).toEqual(["--pp-focus", "--pp-link", "--pp-neutral-light"]);
     expect(names("molecules/facepile")).toEqual([]);
   });
 
-  it("a use in context is the inner class's, with context: true and the class it is inside", () => {
+  it("a use in context is the inner class's, with inContext: true and the class it is inside", () => {
     const e = json.edges.find(x => x.kind === "uses-property" && x.to === "property:--pp-body-bg");
     expect(e).toEqual({
-      kind: "uses-property", from: "class:pp-avatar", to: "property:--pp-body-bg", selector: ".pp-doccard .pp-avatar", context: true,
+      kind: "uses-property", from: "class:pp-avatar", to: "property:--pp-body-bg", selector: ".pp-doccard .pp-avatar", inContext: true,
       within: ["pp-doccard"],
     });
     const avatar = propertiesOf(graph, "atoms/avatar");
@@ -94,7 +102,7 @@ describe("custom properties in the graph", () => {
 
   it("a use with a fallback is an API property with a default: no warning, and the edge carries the fallback", () => {
     expect(json.edges).toContainEqual({
-      kind: "uses-property", from: "class:pp-dialog", to: "property:--pp-dlg-width", selector: ".pp-dialog", context: false,
+      kind: "uses-property", from: "class:pp-dialog", to: "property:--pp-dlg-width", selector: ".pp-dialog", inContext: false,
       fallback: "30rem",
     });
     const width = propertiesOf(graph, "atoms/dialog").find(p => p.name === "--pp-dlg-width")!;

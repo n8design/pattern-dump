@@ -84,7 +84,7 @@ describe("the project graph after a save", () => {
     const e = { kind: "uses-property" as const, from: "class:card", to: "property:--graph-gap" };
     expect((await graph()).edges).not.toContainEqual(edge(e));
     await b.step(() => append("src/styles/components/card.scss", `.card { gap: var(--graph-gap); }\n`));
-    expect((await graph()).edges).toContainEqual(edge({ ...e, selector: ".card", context: false }));
+    expect((await graph()).edges).toContainEqual(edge({ ...e, selector: ".card", inContext: false }));
   }, 60_000);
 
   it("a theme that declares a custom property (a style guide alone)", async () => {

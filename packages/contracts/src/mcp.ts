@@ -28,13 +28,13 @@ export interface ComponentsAnswer {
 
 /**
  * `checks`: the latest results of the corpus audit, never a new audit run by the tool. `from`: "workbench" when the
- * running pd dev has audited (its Audit tab, or /api/audit), "last audit" for the results a pd audit or an earlier
+ * running pd dev has audited (its Audit tab, or /api/audit), "last-audit" for the results a pd audit or an earlier
  * pd dev saved, null when there are none (then `note` says how to get them). For one component, its findings; for the
  * project, the audit's summary and its rules.
  */
 export interface ChecksAnswer {
   version: typeof GRAPH_VERSION;
-  from: "workbench" | "last audit" | null;
+  from: "workbench" | "last-audit" | null;
   note?: string;
   id?: string;
   render?: RenderOutcome;

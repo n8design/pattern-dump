@@ -365,14 +365,14 @@ export async function runDescribe(root: string, configPath: string | undefined, 
 /** `pd affected <id|file>...`: everything the change reaches. A target that names a file (from `cwd`) is a changed
  *  file; anything else a component id. */
 export async function runAffected(root: string, configPath: string | undefined, targets: readonly string[], json: boolean, cwd: string): Promise<string> {
-  const { graph, pagesPrefix, display } = await readProjectGraph(await loadConfig(root, configPath), root);
+  const { graph, display } = await readProjectGraph(await loadConfig(root, configPath), root);
   const files: string[] = [];
   const ids: string[] = [];
   for (const t of targets) {
     const abs = resolve(cwd, t);
     if (existsSync(abs)) files.push(display(abs)); else ids.push(t);
   }
-  const a = affectedOf(graph, { ids, files }, pagesPrefix);
+  const a = affectedOf(graph, { ids, files });
   if (json) return JSON.stringify(a, null, 2);
   return [
     `Changed: ${a.changed.join(", ") || "nothing the graph knows"}${a.unknown.length ? ` (not in the graph: ${a.unknown.join(", ")})` : ""}`,

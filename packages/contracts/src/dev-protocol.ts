@@ -605,12 +605,13 @@ export type LayoutPageUse = LayoutFilePageUse | LayoutGeneratedPageUse;
 /** A page of the pages folder that renders with a layout. */
 export interface LayoutFilePageUse {
   route: string;
-  /** The page file, relative to the pages folder ("articles/one.md"). */
+  /** The page file, relative to the project's root as the graph names it ("pages/articles/one.md"; a page of
+   *  site.pages, the file it is read from). */
   path: string;
   /** "own": its `layout:`; "folder": the `childLayout` of the index.md in `from`; "default": it names none, and no
    *  folder above it sets one. */
   source: "own" | "folder" | "default";
-  /** With source "folder": the index.md whose childLayout the page took ("articles/index.md"). */
+  /** With source "folder": the index.md whose childLayout the page took, root-relative ("pages/articles/index.md"). */
   from?: string;
 }
 

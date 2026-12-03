@@ -1,13 +1,19 @@
 // The answers pd describe, pd affected and the MCP tools give (src/graph/answers.ts), on the committed fixtures:
 // contract, usage, ownership, blast radius and affected, against values written out by hand. package-bench is the
 // site on pattern packages, where usage crosses from the site's pages into a package.
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { save } from "../../../test-support/save.js";
 import { validateConfig } from "@pattern-dump/config";
 import type { GraphEdge, GraphNode } from "@pattern-dump/contracts";
 import type { ProjectGraphRead } from "../src/graph/project.js";
 import { readProjectGraph } from "../src/graph/project.js";
+import { graphJson } from "../src/graph/build.js";
 import { affectedOf, blastRadiusOf, contractOf, describeOf, ownershipOf, UnknownIdError, usageOf } from "../src/graph/answers.js";
 import testBenchConfig from "../../../test-bench/pattern-dump.config.js";
 import siteBenchConfig from "../../../storefront-bench/pattern-dump.config.js";
@@ -119,15 +125,14 @@ describe("blast radius", () => {
 
 describe("affected", () => {
   it("maps changed files to what they are and lists everything they reach", () => {
-    const a = affectedOf(tb.graph, { files: ["src/styles/00-base/_tokens.scss", "src/patterns/molecules/field/field.hbs", "nope.txt"] }, tb.pagesPrefix);
+    const a = affectedOf(tb.graph, { files: ["src/styles/00-base/_tokens.scss", "src/patterns/molecules/field/field.hbs", "nope.txt"] });
     expect(a.changed).toEqual(["src/patterns/molecules/field/field.hbs", "src/styles/00-base/_tokens.scss"]);
     expect(a.unknown).toEqual(["nope.txt"]);
     expect(a.components).toEqual(expect.arrayContaining(["atoms/button", "molecules/field", "molecules/coupled"]));
   });
 
   it("a page file is its page, and a component reaches its pages", () => {
-    const a = affectedOf(sb.graph, { ids: ["components/icon-label"], files: ["pages/guides/setup.md"] }, sb.pagesPrefix);
-    expect(sb.pagesPrefix).toBe("pages/");
+    const a = affectedOf(sb.graph, { ids: ["components/icon-label"], files: ["pages/guides/setup.md"] });
     expect(a.pages).toEqual(expect.arrayContaining(["/about/", "/guides/setup/"]));
   });
 });
@@ -139,5 +144,41 @@ describe("describe", () => {
     expect(d.usage).toEqual(usageOf(tb.graph, "atoms/button"));
     expect(d.ownership).toEqual(ownershipOf(tb.graph, "atoms/button"));
     expect(d.blastRadius).toEqual(blastRadiusOf(tb.graph, "atoms/button"));
+  });
+});
+
+describe("a page's paths in the graph (#239)", () => {
+  /** A copy of storefront-bench with one page from outside its pages folder (site.pages). */
+  let root = "", tmp = "";
+  let read: Awaited<ReturnType<typeof readProjectGraph>>;
+  afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: true }); });
+  beforeAll(async () => {
+    tmp = await mkdtemp(join(tmpdir(), "pd-graph-paths-"));
+    root = join(tmp, "site");
+    for (const file of execFileSync("git", ["ls-files", "storefront-bench"], { cwd: repo, encoding: "utf8" }).split("\n").filter(Boolean)) {
+      const to = join(root, file.slice("storefront-bench/".length));
+      await mkdir(dirname(to), { recursive: true });
+      await cp(join(repo, file), to);
+    }
+    await save(join(root, "notes", "CHANGELOG.md"), "# Changelog\n\nThe first entry.\n");
+    const config = validateConfig({ ...siteBenchConfig, site: { ...siteBenchConfig.site!,
+      pages: [{ from: "./notes/CHANGELOG.md", route: "/changelog/", title: "Changelog" }] } }, "storefront-bench");
+    read = await readProjectGraph(config, root);
+  }, 120_000);
+
+  it("names each page's file and its layout's index.md from the project's root, a site.pages page by the file it is read from", () => {
+    const pages = [...read.graph.nodes.values()].filter(n => n.kind === "page" && n.file !== undefined) as Array<{ route: string; file: string }>;
+    expect(pages.length).toBeGreaterThan(1);
+    for (const p of pages) expect(existsSync(join(root, p.file)), p.file).toBe(true);
+    expect(pages.find(p => p.route === "/changelog/")?.file).toBe("notes/CHANGELOG.md");
+    expect(pages.find(p => p.route === "/guides/setup/")?.file).toBe("pages/guides/setup.md");
+    const vias = graphJson(read.graph).edges.flatMap(e => e.kind === "renders" && e.via !== undefined ? [e.via] : []);
+    expect(vias.length).toBeGreaterThan(0);
+    for (const v of vias) expect(existsSync(join(root, v)), v).toBe(true);
+    expect(vias).toContain("pages/articles/index.md");
+  });
+
+  it("finds the page of a site.pages file it is asked about", () => {
+    expect(affectedOf(read.graph, { files: ["notes/CHANGELOG.md"] })).toMatchObject({ pages: ["/changelog/"], unknown: [] });
   });
 });

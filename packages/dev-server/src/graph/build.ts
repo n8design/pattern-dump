@@ -60,7 +60,7 @@ const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 /** An edge's identity: where it starts, its kind and where it ends; a use of a property in context also by the
  *  classes it is inside, so a class's own use and each context of one property are edges of their own. */
 const edgeKey = (e: GraphEdge): string =>
-  `${e.from}\u0000${e.kind}\u0000${e.to}${e.kind === "uses-property" && e.context ? `\u0000${e.within!.join(" ")}` : ""}`;
+  `${e.from}\u0000${e.kind}\u0000${e.to}${e.kind === "uses-property" && e.inContext ? `\u0000${e.within!.join(" ")}` : ""}`;
 
 /** The node id of a discovery id: a variant's has `~`. */
 export const componentNodeId = (id: string): string => (id.includes("~") ? `variant:${id}` : `component:${id}`);
@@ -105,10 +105,10 @@ export function buildGraph(inputs: GraphInputs): ProjectGraph {
    *  each declaration from the sheet. */
   const propertyEdges = (sheetId: string, facts: PropertyFacts): void => {
     for (const u of facts.uses) {
-      const context = u.within.length > 0;
+      const inContext = u.within.length > 0;
       edge({
         kind: "uses-property", from: u.class === null ? sheetId : classNode(u.class), to: propertyNode(u.property),
-        selector: u.selector, context, ...(context ? { within: u.within } : {}), ...(u.fallback !== undefined ? { fallback: u.fallback } : {}),
+        selector: u.selector, inContext, ...(inContext ? { within: u.within } : {}), ...(u.fallback !== undefined ? { fallback: u.fallback } : {}),
       });
     }
     for (const [name, d] of facts.declares) edge({ kind: "declares", from: sheetId, to: propertyNode(name), selector: d.selector, context: d.context });
