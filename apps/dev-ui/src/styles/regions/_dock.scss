@@ -26,6 +26,7 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  padding: var(--pd-focus-room) 0 0 var(--pd-focus-room); // the dock clips (overflow): room for the tabs' focus rings
   border-bottom: thin solid var(--pd-border-rest); // shared baseline tone — matches the nav line + rail border (#D4DAE0), not sand
 }
 
@@ -39,11 +40,11 @@
     padding-block: 0.5rem 0.35rem; // breathing room above the label; 0.35rem text-to-underline gap
     font-size: 0.85em;
     white-space: nowrap;
-    border: 0; // flat on the shared baseline — kills the UA button box; focus uses the UA outline
+    border: 0; // flat on the shared baseline — kills the UA button box; focus takes the one ring (_root.scss)
     background: none;
 
     &[aria-selected="true"] {
-      font-weight: bold;
+      font-weight: var(--pd-font-weight-bold);
     }
 
     // ---- Severity marker (Diagnostics tab) ----
@@ -150,6 +151,7 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  padding-inline: var(--pd-focus-room); // room for the facets' and the copy button's focus rings
   border-bottom: thin solid var(--pd-border-rest); // shared baseline tone — matches the nav line + rail border (#D4DAE0), not sand
 }
 
@@ -165,12 +167,12 @@
   font-size: 0.8em;
   color: var(--pd-ink-muted); // the colour carries the muting, not opacity: 4.91 / 8.37:1 on the surface
   white-space: nowrap;
-  border: 0; // flat on the shared baseline — kills the UA button box; focus uses the UA outline
+  border: 0; // flat on the shared baseline — kills the UA button box; focus takes the one ring (_root.scss)
   background: none;
 
   &[aria-selected="true"] {
     color: var(--pd-ink);
-    font-weight: bold;
+    font-weight: var(--pd-font-weight-bold);
   }
 }
 
@@ -191,6 +193,7 @@
 .source-body {
   flex: 1;
   @include a.scroll-region(both);
+  padding: var(--pd-focus-room); // the code block can take focus (to scroll): room for its ring inside this scroller
   font-family: monospace;
   font-size: 0.85em;
 
@@ -240,16 +243,18 @@
 
   // Something to fix that breaks no render (a data variant left out, a preview that can't fit its frame). The text
   // keeps the normal ink: --pd-warning is too light for text (about 2.6:1 on the surface). The word "Warning:" leading
-  // the line carries the meaning; the warning-coloured left border is the marker, so the level shows at a glance.
-  p[data-level="warn"] {
-    padding-inline-start: 0.375rem;
-    border-inline-start: 3px solid var(--pd-warning);
+  // the line carries the meaning; the dock's warning glyph (▲ in --pd-warning, renderConsole) marks it at a glance
+  // (Stefan, 1.0: no side stripe).
+  p[data-level="warn"] .pd-sev-glyph {
+    display: inline-block;
+    margin-inline-end: 0.35em;
+    vertical-align: -0.05em;
   }
 }
 
 // Action button of the Diagnostics panel — the same button as the dock's copy button: the ink on the surface, a
 // control edge (--pd-border-control, 3:1), no fill, in both schemes. NOT --pd-accent: a red button reads as danger,
-// and red stays reserved for severity. Square like the rest of the shell. Focus ring: the UA :focus-visible outline
+// and red stays reserved for severity. Square like the rest of the shell. Focus ring: the one :focus-visible outline
 // is left intact (same as the dock tabs) — never outline:none.
 .pd-run-rendered {
   padding: 0.4rem 0.8rem;
@@ -298,7 +303,7 @@
   }
 
   // Flat hairline separating the top-level group heads — the STRUCTURAL tone (--pd-border-rest,
-  // the nav-line/rail grey), never sand --pd-divider.
+  // the nav-line/rail grey), never a tinted hairline.
   > details > summary {
     border-bottom: thin solid var(--pd-border-rest);
   }
@@ -347,14 +352,14 @@
   // The head marker + row dot already carry the severity colour; bolding the word labels it without
   // spending red/orange a third time.
   .diag-sev {
-    font-weight: 600;
+    font-weight: var(--pd-font-weight-semibold);
   }
 
   // Separator between the bold label and the message — a quiet divider: muted ink, normal weight,
   // so it reads as punctuation, not part of the label.
   .diag-sep {
     color: var(--pd-ink-muted);
-    font-weight: 400;
+    font-weight: var(--pd-font-weight-regular);
   }
 
   // Per-row severity dot — inline before the row text. Present ONLY in mixed groups; in a uniform

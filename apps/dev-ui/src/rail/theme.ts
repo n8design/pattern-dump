@@ -41,6 +41,36 @@ export function buildSwatchStrip(tokens: Record<string, string | null> | undefin
 }
 
 /**
+ * A theme's chip, in the list and in the closed row alike (Stefan, 1.0). Swatches win: a theme with swatch colours of
+ * its own shows them, whatever color-scheme it declares, and a slot it doesn't define stays hatched. A theme without
+ * swatches shows what its color-scheme declares (ThemeSummary.scheme): Light or Dark its one pair, the frame's ink on
+ * its surface with a decorative "ABC"; `light dark` both grounds side by side, no text. The pairs are the frame's own
+ * tokens pinned per chip (_rail.scss), so a chip looks the same whatever the rail's Colours choice is.
+ */
+export function buildThemeChip(t: ThemeSummary | undefined, slots: string[]): HTMLElement {
+  const hasSwatches = Object.values(t?.tokens ?? {}).some(v => v !== null && v !== undefined);
+  if (hasSwatches || !t?.scheme) return buildSwatchStrip(t?.tokens, slots);
+  const chip = document.createElement("span");
+  chip.className = "theme-abc";
+  chip.setAttribute("aria-hidden", "true");
+  chip.dataset["scheme"] = t.scheme;
+  if (t.scheme === "system") {
+    for (const half of ["light", "dark"]) {
+      const ground = document.createElement("span");
+      ground.className = "theme-abc-half";
+      ground.dataset["scheme"] = half;
+      chip.appendChild(ground);
+    }
+    return chip;
+  }
+  const text = document.createElement("span");
+  text.className = "theme-abc-text";
+  text.textContent = "ABC";
+  chip.appendChild(text);
+  return chip;
+}
+
+/**
  * The theme actually in effect: the user's explicit choice, else the project's configured default.
  *
  * store.local.theme is "" until the user picks one, and "" means "follow the project default" —
@@ -86,7 +116,7 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
   // state extraction turning `current` into a property access.
   const activeTheme = fetchedThemes.find(t => t.name === currentTheme);
   dom.themePickerSwatch.innerHTML = "";
-  dom.themePickerSwatch.appendChild(buildSwatchStrip(activeTheme?.tokens, slotsOf(activeTheme)));
+  dom.themePickerSwatch.appendChild(buildThemeChip(activeTheme, slotsOf(activeTheme)));
   // Still reachable — and then genuinely true — when the project configures no themes at all.
   dom.themePickerCurrentName.textContent = currentTheme || "(no theme)";
   dom.themePickerReadout.textContent = currentTheme || "";
@@ -109,7 +139,8 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
     label.className = "theme-swatch-chip";
     label.title = t.name;
     label.setAttribute("aria-label", t.name);
-    label.appendChild(buildSwatchStrip(t.tokens, slotsOf(t)));
+    label.dataset["theme"] = t.name;
+    label.appendChild(buildThemeChip(t, slotsOf(t)));
 
     radio.addEventListener("change", () => {
       store.setLocal({ theme: t.name });
@@ -117,7 +148,7 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
       dom.themePickerCurrentName.textContent = t.name;
       dom.themePickerReadout.textContent = t.name;
       dom.themePickerSwatch.innerHTML = "";
-      dom.themePickerSwatch.appendChild(buildSwatchStrip(t.tokens, slotsOf(t)));
+      dom.themePickerSwatch.appendChild(buildThemeChip(t, slotsOf(t)));
       onThemeApplied();
     });
 

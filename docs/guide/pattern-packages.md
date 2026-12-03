@@ -2,7 +2,7 @@
 
 A design system published as an npm package can be used next to your own patterns. Your components
 include its components by handle, its styles, themes, data, helpers and scripts come along, and the
-Nav Rail's **Hide packages** switch keeps the library out of the tree while it stays usable.
+Nav Rail's **Show packages** filter, turned off, keeps the library out of the tree while it stays usable.
 
 ## Using a package
 
@@ -88,7 +88,7 @@ The same for the project and for every linked package, while `pd dev` runs:
 | Themes | Themes come from every source; your theme wins a name clash. |
 | Data, helpers, scripts | Packages first, your project last, so your own data, helper or script with the same name wins. |
 | Watching | A linked package is watched like your own files; an installed copy is not. `pd export` leaves package files out; the audit includes them. |
-| Nav Rail | Package components are marked with their package; **Hide packages** removes them from the tree and from folder galleries. |
+| Nav Rail | Package components are marked with their package; turning off **Show packages** removes them from the tree and from folder galleries. |
 
 ## Making a package
 

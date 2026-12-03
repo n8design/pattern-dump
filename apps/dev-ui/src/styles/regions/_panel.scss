@@ -1,5 +1,13 @@
 @use '../abstracts' as a;
 
+// Where @property is supported, --pd-panel-measure computes to a length on .panel-content; elsewhere each
+// element resolves 70ch at its own size, still a measure.
+@property --pd-panel-measure {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0;
+}
+
 // Right panel — docs + relationships. Width driven by --pd-panel-w custom property.
 .panel {
   position: relative; // anchor for [data-resize="panel-w"] splitter handle
@@ -21,6 +29,7 @@
 .panel-tabs {
   display: flex;
   flex-shrink: 0;
+  padding: var(--pd-focus-room) var(--pd-focus-room) 0; // the panel clips (overflow): room for the tabs' focus rings
   border-bottom: thin solid var(--pd-border-rest); // shared baseline tone — matches the nav line + rail border (#D4DAE0), not sand
 
   button {
@@ -29,11 +38,11 @@
     padding-inline: 0.5rem; // match dock side padding (was 0.25rem)
     padding-block: 0.5rem 0.35rem; // breathing room above the label; 0.35rem text-to-underline gap
     font-size: 0.85em;
-    border: 0; // flat on the shared baseline — kills the UA button box; focus uses the UA outline
+    border: 0; // flat on the shared baseline — kills the UA button box; focus takes the one ring (_root.scss)
     background: none;
 
     &[aria-selected="true"] {
-      font-weight: bold;
+      font-weight: var(--pd-font-weight-bold);
     }
   }
 }
@@ -52,6 +61,35 @@
   // previews' scheme (--pd-preview-scheme, _root.scss), not the frame's, so its controls don't turn dark with it.
   .doc-example {
     color-scheme: var(--pd-preview-scheme);
+  }
+
+  // Every tab (Docs, Relationships, Audit) keeps to the body-text measure; code blocks and rules keep the panel's
+  // full width. The measure is registered (@property, top of file) so 70ch is taken at the panel's own font size
+  // and inherited as a length: a heading shares the text's edge instead of 70 of its larger ch. Relationships and
+  // Audit render one section each (.rel-panel, .audit-panel), so the cap holds their whole content; their line
+  // height is set in _relationships.scss and _audit.scss.
+  --pd-panel-measure: 70ch;
+
+  // hr has no line length, and capped it would centre itself (the UA's margin-inline: auto): it keeps the width. A live
+  // example (.doc-example) keeps it too, as code blocks do (Stefan, 1.0: the cap is for readable prose).
+  > :not(.shiki-container, pre, hr, .doc-example) {
+    max-inline-size: var(--pd-panel-measure);
+  }
+
+  // Docs prose: a reading line height. Direct children only, so a live example (.doc-example) keeps its own.
+  > :is(p, ul, ol, dl, blockquote) {
+    line-height: 1.6;
+  }
+
+  // Docs headings: the UA draws h5 and h6 smaller than the text under them (0.83em, 0.67em). Every heading is at
+  // least the body size, so each sits visibly above its text; h6 is told from h5 by the muted ink.
+  > :is(h5, h6) {
+    margin-block: 1.33em; // h4's UA margin: the UA's 1.67em and 2.33em were sized for the smaller text
+    font-size: 1rem;
+  }
+
+  > h6 {
+    color: var(--pd-ink-muted);
   }
 
   pre {

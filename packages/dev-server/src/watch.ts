@@ -38,7 +38,7 @@ import {
 import { buildAllStyleData, patchClassOwnerIndex, type LastGoodCompile } from "./style-index.js";
 import { rootMatchers, watchedRoots, within, type WatchedRoots } from "./watch-roots.js";
 import { auditInputs, auditWithHash, componentContentHash } from "./diagnostics.js";
-import { extractThemeTokens, reorderThemes } from "./themes.js";
+import { extractThemeTokens, reorderThemes, surfaceThemeScheme } from "./themes.js";
 import { surfaceCollisions, surfaceFlattening, type Standing } from "./surfacing.js";
 import { verboseTiming } from "./timing.js";
 import type { PatternDumpConfig } from "@pattern-dump/config";
@@ -1422,6 +1422,7 @@ async function handleTheme(filePath: string, themesDir: string, what: "updated" 
     const css = await compileSassFile(filePath);
     state.themeCss.set(themeName, css);
     state.themeTokens.set(themeName, await extractThemeTokens(themeName, css, swatchSlots, themesDir));
+    surfaceThemeScheme(themeName, css);
     reorderThemes(state.themeCss, cfg.themeOrder);
     reorderThemes(state.themeTokens, cfg.themeOrder);
     hmr.push({ type: "content-swap", componentId: state.lastComponentId });

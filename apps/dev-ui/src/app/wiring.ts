@@ -37,6 +37,7 @@ import { followDocsLink, wireFrameLinks } from "./frame-links.js";
 import { renderShellHtml } from "./shell.js";
 import { initContentHeight } from "../stage/content-height.js";
 import { initContentWidth } from "../stage/content-width.js";
+import { updateFilterSummary } from "../rail/filter-summary.js";
 
 
 export function applyRightPanelDom(open: boolean): void {
@@ -44,6 +45,13 @@ export function applyRightPanelDom(open: boolean): void {
   else delete dom.mainEl.dataset.panelOpen;
   dom.panelToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
   dom.panelToggleBtn.innerHTML = svgIcon(open ? "panel-fill" : "panel");
+  toggleTooltip(dom.panelToggleBtn, open);
+}
+
+/** The Interface buttons' tooltip says what a press does ("Hide docs panel"); their name stays the panel's ("Docs
+ *  panel") and aria-expanded carries the state, so the state isn't read twice (Stefan, 1.0: no visible label). */
+function toggleTooltip(btn: HTMLElement, open: boolean): void {
+  btn.title = (open ? btn.dataset["labelOpen"] : btn.dataset["labelClosed"]) ?? "";
 }
 
 export function applyConsoleDockDom(open: boolean): void {
@@ -52,6 +60,7 @@ export function applyConsoleDockDom(open: boolean): void {
   else dom.mainEl.dataset.dockHidden = "";
   dom.dockToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
   dom.dockToggleBtn.innerHTML = svgIcon(open ? "dock-fill" : "dock");
+  toggleTooltip(dom.dockToggleBtn, open);
 }
 
 // ---- Mount ----
@@ -88,6 +97,7 @@ export function mount(): void {
     const checked = dom.showInternalsCheck.checked;
     store.setLocal({ navFilters: { ...store.local.navFilters, showPrivate: checked } });
     dom.sidebarTree.classList.toggle("show-internals", checked);
+    updateFilterSummary();
   });
 
   // The status filters: the tree's classes hide deprecated and removed entries (_sidebar.scss).
@@ -95,17 +105,21 @@ export function mount(): void {
     const show = dom.showDeprecatedCheck.checked;
     store.setLocal({ navFilters: { ...store.local.navFilters, showDeprecated: show } });
     dom.sidebarTree.classList.toggle("hide-deprecated", !show);
+    updateFilterSummary();
   });
   dom.showRemovedCheck.addEventListener("change", () => {
     const show = dom.showRemovedCheck.checked;
     store.setLocal({ navFilters: { ...store.local.navFilters, showRemoved: show } });
     dom.sidebarTree.classList.toggle("show-removed", show);
+    updateFilterSummary();
   });
 
-  dom.hidePackagesCheck.addEventListener("change", () => {
-    const hide = dom.hidePackagesCheck.checked;
+  // "Show packages" is the inverse of the stored hidePackages flag: checked (the default) shows them.
+  dom.showPackagesCheck.addEventListener("change", () => {
+    const hide = !dom.showPackagesCheck.checked;
     store.setLocal({ navFilters: { ...store.local.navFilters, hidePackages: hide } });
     applyPackageFilter(hide);
+    updateFilterSummary();
   });
 
   dom.variantSelect.addEventListener("change", async () => {
@@ -281,25 +295,6 @@ export function mount(): void {
     store.setLocal({ dockVisibility: { ...vis, consoleDockOpen: open } });
     applyConsoleDockDom(open);
   });
-
-  // Row-1 hover/focus label — shared slot, swaps text per button and state; AT-silent.
-  const showToggleLabel = (e: Event): void => {
-    const btn = (e.target as Element).closest<HTMLElement>(".rail-toggle");
-    if (!btn) return;
-    const open = btn.getAttribute("aria-expanded") === "true";
-    dom.railToggleLabelEl.textContent = open
-      ? (btn.dataset.labelOpen ?? "")
-      : (btn.dataset.labelClosed ?? "");
-  };
-  const clearToggleLabel = (e: FocusEvent): void => {
-    if (!e.relatedTarget || !dom.railToggleClusterEl.contains(e.relatedTarget as Node)) {
-      dom.railToggleLabelEl.textContent = "";
-    }
-  };
-  dom.railToggleClusterEl.addEventListener("pointerenter", showToggleLabel, true);
-  dom.railToggleClusterEl.addEventListener("pointerleave", () => { dom.railToggleLabelEl.textContent = ""; });
-  dom.railToggleClusterEl.addEventListener("focusin", showToggleLabel);
-  dom.railToggleClusterEl.addEventListener("focusout", clearToggleLabel);
 
   window.addEventListener("popstate", () => {
     void routeFromCurrentLocation();

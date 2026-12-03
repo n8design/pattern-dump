@@ -43,8 +43,9 @@ export interface Dom {
   showInternalsCheck: HTMLInputElement;
   showDeprecatedCheck: HTMLInputElement;
   showRemovedCheck: HTMLInputElement;
-  hidePackagesCheck: HTMLInputElement;
-  hidePackagesLabel: HTMLElement;
+  showPackagesCheck: HTMLInputElement;
+  showPackagesLabel: HTMLElement;
+  filterState: HTMLElement;
   variantSelect: HTMLSelectElement;
   themePickerList: HTMLElement;
   themePickerCurrentName: HTMLElement;
@@ -52,10 +53,10 @@ export interface Dom {
   themePickerReadout: HTMLElement;
   panelToggleBtn: HTMLButtonElement;
   railToggleClusterEl: HTMLElement;
-  railToggleLabelEl: HTMLElement;
   panelContent: HTMLElement;
   railStatus: HTMLElement;
   railStatusLabel: HTMLElement;
+  schemeRadios: HTMLInputElement[];
   dockEl: HTMLElement;
   dockToggleBtn: HTMLButtonElement;
   dockTabBtns: HTMLButtonElement[];
@@ -117,8 +118,9 @@ export function initDom(app: HTMLElement): void {
   dom.showInternalsCheck = app.querySelector(".show-internals-check") as HTMLInputElement;
   dom.showDeprecatedCheck = app.querySelector(".show-deprecated-check") as HTMLInputElement;
   dom.showRemovedCheck = app.querySelector(".show-removed-check") as HTMLInputElement;
-  dom.hidePackagesCheck  = app.querySelector(".hide-packages-check") as HTMLInputElement;
-  dom.hidePackagesLabel  = app.querySelector(".hide-packages-label") as HTMLElement;
+  dom.showPackagesCheck  = app.querySelector(".show-packages-check") as HTMLInputElement;
+  dom.showPackagesLabel  = app.querySelector(".show-packages-label") as HTMLElement;
+  dom.filterState        = app.querySelector(".filter-picker-state") as HTMLElement;
   dom.variantSelect          = app.querySelector(".variant-select") as HTMLSelectElement;
   dom.themePickerList        = app.querySelector(".theme-picker-list") as HTMLElement;
   dom.themePickerCurrentName = app.querySelector(".theme-picker-current-name") as HTMLElement;
@@ -126,10 +128,10 @@ export function initDom(app: HTMLElement): void {
   dom.themePickerReadout     = app.querySelector(".theme-picker-readout") as HTMLElement;
   dom.panelToggleBtn         = app.querySelector(".panel-toggle-btn") as HTMLButtonElement;
   dom.railToggleClusterEl    = app.querySelector(".rail-toggle-cluster") as HTMLElement;
-  dom.railToggleLabelEl      = app.querySelector(".rail-toggle-label") as HTMLElement;
   dom.panelContent           = app.querySelector(".panel-content") as HTMLElement;
   dom.railStatus             = app.querySelector(".rail-status") as HTMLElement;
   dom.railStatusLabel        = dom.railStatus.querySelector(".rail-status-label") as HTMLElement;
+  dom.schemeRadios           = [...app.querySelectorAll<HTMLInputElement>(".rail-scheme input[type='radio']")];
   dom.dockEl            = app.querySelector(".dock") as HTMLElement;
   dom.dockToggleBtn     = app.querySelector(".dock-toggle-btn") as HTMLButtonElement;
   dom.dockTabBtns       = Array.from(app.querySelectorAll(".dock-tab")) as HTMLButtonElement[];

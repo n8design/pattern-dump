@@ -1,1 +1,3 @@
-[data-theme="teams-dark"] { --buttonPrimaryBackground: #6264A7; --buttonPrimaryText: #ffffff; }
+// A dark brand theme: it declares color-scheme: dark and has swatches of its own (teams-dark.theme.json), so the
+// picker shows its swatches (swatches win, Stefan, 1.0).
+[data-theme="teams-dark"] { color-scheme: dark; --buttonPrimaryBackground: #6264A7; --buttonPrimaryText: #ffffff; }

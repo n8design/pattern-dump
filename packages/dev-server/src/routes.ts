@@ -86,6 +86,7 @@ import { pageBorrowedStyles, pageStylesheets, pageSymbolSets } from "./storefron
 import type { RenderingHandle } from "./rendering.js";
 import type { SiteValuesHandle } from "./storefront/site-values.js";
 import { say } from "@pattern-dump/config/console";
+import { themeScheme } from "./themes.js";
 
 /** Everything the routes need, handed in explicitly rather than captured from a closure. */
 /** TEST ONLY (PD_TEST_HOOKS=1): where a test asks the watcher to settle. Not part of PD_ROUTES. */
@@ -821,7 +822,10 @@ async function routeRequest(
     if (pathname === PD_ROUTES.themes) {
       // The themes as the server holds them, in the picker's order (themes.ts): the same list every preview links.
       const enriched: ThemeSummary[] = cfg.themeDirs.length
-        ? [...state.themeCss.keys()].map(name => ({ name, tokens: state.themeTokens.get(name) }))
+        ? [...state.themeCss.keys()].map(name => {
+          const { scheme } = themeScheme(name, state.themeCss.get(name) ?? "");
+          return { name, tokens: state.themeTokens.get(name), ...(scheme ? { scheme } : {}) };
+        })
         : [];
       json(res, 200, enriched satisfies ThemeSummary[]);
       return;

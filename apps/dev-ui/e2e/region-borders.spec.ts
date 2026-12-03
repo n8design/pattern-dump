@@ -209,78 +209,98 @@ test.describe("shell region borders", () => {
 });
 
 test.describe("shell dividers", () => {
-  // ---- Rail dividers carry the sand tone (--pd-divider) ----
+  // ---- Rail and variant-bar dividers are the neutral hairline (--pd-border-rest) ----
   //
-  // These asserted `rgba(0, 0, 0, 0)` under the seam-ownership approach, where dividers were
-  // drawn by a separate mechanism and the element border stayed transparent. `ad5e95d
-  // revert(shell): restore full-height element borders` returned to plain element borders and
-  // the shell settled on a deliberate two-tone divider language:
-  //   rail furniture  → sand  `--pd-divider`     (_rail.scss, _stage.scss)
-  //   dock/panel chrome → cool-grey `--pd-border-rest` (_dock.scss:296, _relationships.scss:14)
-  // Asserting the token rather than a literal keeps these independent of seed hex values,
-  // matching the region-border tests above.
+  // They were the sand tone (--pd-divider, pink in light and reddish brown in dark) until 1.0; Stefan's red inventory
+  // (2026-12-03) moved them to the cool-grey hairline the dock and panel chrome already use, and removed the sand token.
+  // Asserting the token rather than a literal keeps these independent of seed hex values.
 
-  test("rail-brand bottom border resolves to --pd-divider", async ({ page }) => {
+  test("rail-brand bottom border resolves to --pd-border-rest", async ({ page }) => {
     await gotoShell(page);
-    const dividerColor = await resolveToken(page, "--pd-divider");
+    const dividerColor = await resolveToken(page, "--pd-border-rest");
     const color = await page.evaluate(
       () => getComputedStyle(document.querySelector(".rail-brand")!).borderBottomColor,
     );
     expect(color).toBe(dividerColor);
   });
 
-  test("theme-picker bottom border resolves to --pd-divider", async ({ page }) => {
+  test("theme-picker bottom border resolves to --pd-border-rest", async ({ page }) => {
     await gotoShell(page);
-    const dividerColor = await resolveToken(page, "--pd-divider");
+    const dividerColor = await resolveToken(page, "--pd-border-rest");
     const color = await page.evaluate(
       () => getComputedStyle(document.querySelector(".theme-picker")!).borderBottomColor,
     );
     expect(color).toBe(dividerColor);
   });
 
-  test("a11y-picker bottom border resolves to --pd-divider", async ({ page }) => {
+  test("a11y-picker bottom border resolves to --pd-border-rest", async ({ page }) => {
     await gotoShell(page);
-    const dividerColor = await resolveToken(page, "--pd-divider");
+    const dividerColor = await resolveToken(page, "--pd-border-rest");
     const color = await page.evaluate(
       () => getComputedStyle(document.querySelector(".a11y-picker")!).borderBottomColor,
     );
     expect(color).toBe(dividerColor);
   });
 
-  test("rail-toggle-cluster bottom border resolves to --pd-divider", async ({ page }) => {
+  // The rail review (Stefan, 1.0) put the panel toggles in the foot's one row; the divider is the foot's top edge.
+  test("the rail foot's top border resolves to --pd-border-rest", async ({ page }) => {
     await gotoShell(page);
-    const dividerColor = await resolveToken(page, "--pd-divider");
+    const dividerColor = await resolveToken(page, "--pd-border-rest");
     const color = await page.evaluate(
-      () => getComputedStyle(document.querySelector(".rail-toggle-cluster")!).borderBottomColor,
+      () => getComputedStyle(document.querySelector(".rail-foot")!).borderTopColor,
     );
     expect(color).toBe(dividerColor);
   });
 
-  test("rail-vp-cluster bottom border resolves to --pd-divider", async ({ page }) => {
+  test("rail-vp-cluster bottom border resolves to --pd-border-rest", async ({ page }) => {
     await gotoShell(page);
-    const dividerColor = await resolveToken(page, "--pd-divider");
+    const dividerColor = await resolveToken(page, "--pd-border-rest");
     const color = await page.evaluate(
       () => getComputedStyle(document.querySelector(".rail-vp-cluster")!).borderBottomColor,
     );
     expect(color).toBe(dividerColor);
   });
 
-  test("rail-status top border resolves to --pd-divider", async ({ page }) => {
+  test("rail-status top border resolves to --pd-border-rest", async ({ page }) => {
     await gotoShell(page);
-    const dividerColor = await resolveToken(page, "--pd-divider");
+    const dividerColor = await resolveToken(page, "--pd-border-rest");
     const color = await page.evaluate(
       () => getComputedStyle(document.querySelector(".rail-status")!).borderTopColor,
     );
     expect(color).toBe(dividerColor);
   });
 
-  test("variant-bar bottom border resolves to --pd-divider", async ({ page }) => {
+  test("variant-bar bottom border resolves to --pd-border-rest", async ({ page }) => {
     await gotoShell(page);
-    const dividerColor = await resolveToken(page, "--pd-divider");
+    const dividerColor = await resolveToken(page, "--pd-border-rest");
     const color = await page.evaluate(
       () => getComputedStyle(document.querySelector(".variant-bar")!).borderBottomColor,
     );
     expect(color).toBe(dividerColor);
+  });
+
+  // No rail or variant-bar divider uses the old tinted hairline: every one paints the neutral one, and none is the red
+  // or pink family (Stefan, 1.0: red for errors only).
+  test("no rail or variant-bar divider uses the old tinted token", async ({ page }) => {
+    await gotoShell(page);
+    const rest = await resolveToken(page, "--pd-border-rest");
+    const edges = await page.evaluate(() => {
+      const side = (sel: string, prop: "borderTopColor" | "borderBottomColor") => getComputedStyle(document.querySelector(sel)!)[prop];
+      return {
+        ".rail-brand": side(".rail-brand", "borderBottomColor"), ".theme-picker": side(".theme-picker", "borderBottomColor"),
+        ".a11y-picker": side(".a11y-picker", "borderBottomColor"), ".filter-picker": side(".filter-picker", "borderBottomColor"),
+        ".rail-vp-cluster": side(".rail-vp-cluster", "borderBottomColor"), ".rail-foot": side(".rail-foot", "borderTopColor"),
+        ".rail-status": side(".rail-status", "borderTopColor"), ".variant-bar": side(".variant-bar", "borderBottomColor"),
+        tokens: ["--pd-divider", "--pd-warm-sand"].map(t => getComputedStyle(document.documentElement).getPropertyValue(t).trim()),
+      };
+    });
+    expect(edges.tokens).toEqual(["", ""]);
+    const red = await resolveToken(page, "--pd-accent");
+    for (const [sel, colour] of Object.entries(edges)) {
+      if (sel === "tokens") continue;
+      expect(colour, sel).toBe(rest);
+      expect(colour, sel).not.toBe(red);
+    }
   });
 
   // ---- Dock and panel chrome carries the cool-grey tone (--pd-border-rest) ----
@@ -380,14 +400,8 @@ test.describe("shell dividers", () => {
   // Guard: the two divider tones must stay distinct. Without this, if --pd-divider were ever
   // undefined both it and the element border would fall back to the same computed colour and
   // every token comparison above would pass vacuously.
-  test("sand divider and cool-grey border tones are distinct", async ({ page }) => {
-    await gotoShell(page);
-    const dividerColor = await resolveToken(page, "--pd-divider");
-    const restColor = await resolveToken(page, "--pd-border-rest");
-    expect(dividerColor).not.toBe(restColor);
-    expect(dividerColor).not.toBe("rgba(0, 0, 0, 0)");
-    expect(restColor).not.toBe("rgba(0, 0, 0, 0)");
-  });
+  // "Sand divider and cool-grey border tones are distinct" went with the sand token (Stefan, 1.0): one neutral hairline
+  // now, checked above by "no rail or variant-bar divider uses the old tinted token".
 
   // ---- Region borders unaffected ----
 

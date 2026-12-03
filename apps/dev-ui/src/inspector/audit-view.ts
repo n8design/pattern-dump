@@ -146,32 +146,48 @@ export function renderAuditView(rollup: AuditRollup): HTMLElement {
   }
 
   // Style couplings: information beside the findings, never counted, as pd audit lists them (from the project graph).
-  // Shown when the audit carries them; each row in the rules' row style, components as links.
+  // Shown when the audit carries them. Each kind is a table of one fixed shape, component · class · component (Stefan,
+  // 1.0 styling), so the rows scan down their columns instead of reading as sentences. Components are links.
   if (rollup.style) {
     section.appendChild(el("h3", "audit-h", "Style couplings (information, not defects)"));
-    const rows = el("ul", "audit-rules audit-style");
-    // One sentence per row, with real spaces between its parts (a flex gap would only look like one).
-    const row = (...parts: Array<Node | string>): void => {
-      const li = el("li", "audit-rule");
-      const sentence = el("span", "audit-finding-msg");
-      parts.forEach((p, i) => { if (i > 0 && !(typeof p === "string" && p.startsWith(","))) sentence.append(" "); sentence.append(p); });
-      li.appendChild(sentence);
-      rows.appendChild(li);
+    const classCell = (names: Array<{ name: string; selector?: string }>): HTMLTableCellElement => {
+      const td = el("td", "audit-coupling-classes");
+      for (const c of names) {
+        const line = el("span", "audit-coupling-class");
+        line.appendChild(el("code", "audit-rule-id", `.${c.name}`));
+        td.appendChild(line);
+        if (c.selector !== undefined && c.selector !== `.${c.name}`) td.appendChild(el("code", "audit-coupling-selector", c.selector));
+      }
+      return td;
     };
-    const classList = (names: string[]): HTMLElement => el("code", "audit-rule-id", names.map(n => `.${n}`).join(", "));
-    for (const b of rollup.style.borrowed) {
-      row(componentLink(b.component), "uses", classList(b.classes), "of", componentLink(b.owner), "without including it");
+    const table = (caption: string, head: [string, string, string], rows: Array<[Node, HTMLTableCellElement, Node]>): void => {
+      if (rows.length === 0) return;
+      section.appendChild(el("h4", "audit-subh", caption));
+      const t = el("table", "audit-couplings");
+      const tr = el("tr");
+      for (const h of head) { const th = el("th", undefined, h); th.scope = "col"; tr.appendChild(th); }
+      t.appendChild(el("thead")).appendChild(tr);
+      const body = t.appendChild(el("tbody"));
+      for (const [a, classes, b] of rows) {
+        const row = el("tr");
+        const first = el("td"); first.append(a);
+        const last = el("td"); last.append(b);
+        row.append(first, classes, last);
+        body.appendChild(row);
+      }
+      section.appendChild(t);
+    };
+    table("Uses another component's classes without including it", ["Component", "Classes", "Owner"],
+      rollup.style.borrowed.map(b => [componentLink(b.component), classCell(b.classes.map(name => ({ name }))), componentLink(b.owner)]));
+    table("Styles another component's classes", ["Component", "Classes", "Owner"],
+      rollup.style.couplings.map(c => {
+        const from = el("span");
+        from.append(componentLink(c.from), el("span", "audit-coupling-sheet", c.stylesheet));
+        return [from, classCell(c.classes), componentLink(c.component)];
+      }));
+    if (rollup.style.borrowed.length === 0 && rollup.style.couplings.length === 0) {
+      section.appendChild(el("p", "audit-empty", "None."));
     }
-    for (const c of rollup.style.couplings) {
-      const classes = el("span");
-      c.classes.forEach((x, i) => {
-        if (i > 0) classes.append(", ");
-        classes.append(el("code", "audit-rule-id", `.${x.name}`), " (", el("code", "audit-rule-id", x.selector), ")");
-      });
-      row(componentLink(c.from), "styles", classes, "of", componentLink(c.component), `, in ${c.stylesheet}`);
-    }
-    if (rows.childElementCount === 0) section.appendChild(el("p", "audit-empty", "None."));
-    else section.appendChild(rows);
 
     // Custom properties declared nowhere (PROPERTY_UNDECLARED): warnings beside the findings, with their own total,
     // never in the defect count (the findings are CSS-invariant; these are CSS).
@@ -193,10 +209,9 @@ export function renderAuditView(rollup: AuditRollup): HTMLElement {
     if (undeclared.childElementCount > 0) section.appendChild(undeclared);
   }
 
-  // Scope — NOT optional. The number is only meaningful next to what it excludes. Collapsible, open
-  // by default so the caveat is seen. Built from the structured scope, never from formatted text.
+  // Scope — NOT optional. The number is only meaningful next to what it excludes. A native <details>, closed by
+  // default (Stefan, 1.0 styling): its summary says what it holds, so the caveat stays one click away. Built from the structured scope, never from formatted text.
   const scope = el("details", "audit-scope");
-  scope.open = true;
   scope.appendChild(el("summary", "audit-scope-summary", "Scope: what this count does and does not cover"));
   const scopeList = (label: string, items: AuditScopeItem[], kind: string): void => {
     scope.appendChild(el("p", "audit-scope-label", label));

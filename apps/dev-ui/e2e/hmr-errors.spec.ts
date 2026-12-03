@@ -107,7 +107,8 @@ test.describe("HMR — build errors reach the Console", () => {
       await expect(line.first()).toHaveText(/^Warning: Data variant left out: /);
       await expect(page.locator(`${consoleLines}[data-level="error"]`, { hasText: `${slug}~loud.json` })).toHaveCount(0);
       // The rendered line, under the OS's light and dark setting: the text is the normal ink at 4.5:1 or more on the
-      // Console's ground (the word carries the meaning, not colour), and the marker paints in --pd-warning.
+      // Console's ground (the word carries the meaning, not colour), and the marker is the dock's warning glyph in
+      // --pd-warning before the line, no side stripe (Stefan, 1.0).
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme });
         const painted = await line.first().evaluate((el: HTMLElement) => {
@@ -125,23 +126,27 @@ test.describe("HMR — build errors reach the Console", () => {
           }
           const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(rgb(ground || "rgb(255, 255, 255)"))];
           const probe = document.createElement("span");
-          probe.style.borderLeft = "1px solid var(--pd-warning)";
+          probe.style.background = "var(--pd-warning)";
           document.body.appendChild(probe);
-          const warning = getComputedStyle(probe).borderLeftColor;
+          const warning = getComputedStyle(probe).backgroundColor;
           probe.remove();
           const s = getComputedStyle(el);
+          const glyph = el.firstElementChild as HTMLElement | null;
           return {
             contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
             inkIsBodyInk: s.color === getComputedStyle(el.parentElement!).color,
-            borderStyle: s.borderInlineStartStyle, borderWidth: parseFloat(s.borderInlineStartWidth),
-            borderColor: s.borderInlineStartColor, warning,
+            borderStyle: s.borderInlineStartStyle,
+            glyph: glyph?.matches('.pd-sev-glyph[data-severity="warning"][aria-hidden="true"]') ?? false,
+            glyphColour: glyph ? getComputedStyle(glyph).backgroundColor : "", glyphWidth: glyph?.getBoundingClientRect().width ?? 0,
+            warning,
           };
         });
         expect(painted.contrast, colorScheme).toBeGreaterThanOrEqual(4.5);
         expect(painted.inkIsBodyInk, colorScheme).toBe(true);
-        expect(painted.borderStyle, colorScheme).toBe("solid");
-        expect(painted.borderWidth, colorScheme).toBeGreaterThanOrEqual(2);
-        expect(painted.borderColor, colorScheme).toBe(painted.warning);
+        expect(painted.borderStyle, colorScheme).toBe("none");
+        expect(painted.glyph, colorScheme).toBe(true);
+        expect(painted.glyphColour, colorScheme).toBe(painted.warning);
+        expect(painted.glyphWidth, colorScheme).toBeGreaterThan(0);
       }
     } finally {
       await rm(variant, { force: true });

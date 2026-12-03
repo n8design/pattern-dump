@@ -295,3 +295,28 @@ test.describe("viewport simulator — animated width resize", () => {
     }
   });
 });
+
+// Stefan, 1.0: the viewport cluster marks its choice with the workbench's one selected mark (abstracts/_mixins.scss),
+// not with the accent and a dimmed rest: the chosen size has an edge in the current colour, the others none, and none
+// is faded. Disco keeps its accent while it is on, a state with a real off.
+test.describe("viewport cluster — the selected mark", () => {
+  test("the chosen size carries the selected mark; the rest keep the full ink, unfaded", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    await clickVp(page, "tablet");
+    const state = (key: string) => page.locator(`.rail-vp-btn[data-vp="${key}"]`).evaluate(el => {
+      const cs = getComputedStyle(el);
+      return { shadow: cs.boxShadow, edge: cs.borderTopColor, color: cs.color, opacity: cs.opacity };
+    });
+    const ink = await page.locator(".sidebar").evaluate(el => getComputedStyle(el).color);
+    const chosen = await state("tablet");
+    expect(chosen.shadow).not.toBe("none");
+    expect(chosen.edge).toBe(chosen.color);
+    expect(chosen.color).toBe(ink); // the ink, not the accent: a position, not a state
+    for (const key of ["fit", "mobile", "desktop"]) {
+      const rest = await state(key);
+      expect(rest.shadow, key).toBe("none");
+      expect(rest.opacity, key).toBe("1");
+      expect(rest.color, key).toBe(ink);
+    }
+  });
+});

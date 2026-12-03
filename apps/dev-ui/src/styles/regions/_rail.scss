@@ -1,17 +1,52 @@
 @use '../abstracts' as a;
 
 // Left-rail brand slot, theme-picker disclosure, and layout toggle cluster.
+
+// The rail's full-width disclosure lines (Theme, Accessibility, Filter) keep one ring's room from the rail's sides,
+// which clip (overflow): their focus ring stays whole, and the dividers above and below still run the full width.
+:where(.theme-picker-summary, .a11y-picker-summary, .filter-picker-summary) {
+  margin-inline: var(--pd-focus-room);
+}
+
+// ---- The rail's groups (Stefan, 1.0): Preview, Navigation, then the Interface group at the foot ----
+// Source order is the visual order: the title, Preview (Theme, Accessibility, the viewport sizes), Navigation (search,
+// Filter, the tree; the rail's one <nav>), and at the foot Interface (the panel toggles, Colours), then Connected.
+// Each group has a visible heading (Stefan, 1.0), Preview, Navigation and Interface alike: 0.8rem in the muted ink, at
+// the semibold weight (a token, lighter in dark). Each names its group (aria-labelledby).
+.rail-group-label {
+  margin: 0;
+  padding: 0.4rem 0.5rem 0.1rem;
+  font-size: 0.8rem;
+  font-weight: var(--pd-font-weight-semibold);
+  color: var(--pd-ink-muted);
+}
+
+// Navigation takes the rail's spare height; the tree scrolls inside it.
+.rail-group-navigation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+// The foot: pushed to the bottom when the tree has spare space, never squashed by it.
+.rail-foot {
+  flex-shrink: 0;
+  margin-top: auto;
+  border-top: thin solid var(--pd-border-rest);
+}
+
 // Visual finish is deferred to the design-tokens milestone (system #1).
 
 // Brand slot — sits at the top of the sidebar above the theme picker.
 .rail-brand {
   padding: 0.4rem 0.5rem 0.25rem;
-  border-bottom: thin solid var(--pd-divider);
+  border-bottom: thin solid var(--pd-border-rest);
 }
 
 .rail-brand-title {
   font-size: 1rem;
-  font-weight: bold;
+  font-weight: var(--pd-font-weight-bold);
 }
 
 .rail-brand-link {
@@ -31,7 +66,7 @@
 
 // Theme picker — <details>/<summary> disclosure, same primitive as the nav tree.
 .theme-picker {
-  border-bottom: thin solid var(--pd-divider);
+  border-bottom: thin solid var(--pd-border-rest);
 }
 
 .theme-picker-summary {
@@ -48,9 +83,9 @@
   flex-shrink: 0;
 }
 
-// Name readout in the summary shows the current theme; updates on hover/focus.
+// Name readout in the summary shows the current theme; updates on hover/focus. Upright: italics meant nothing here,
+// and no state in the picker rests on them (Stefan, 1.0).
 .theme-picker-current-name {
-  font-style: italic;
   color: var(--pd-ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -62,7 +97,6 @@
   margin: 0;
   padding: 0.1rem 0.5rem 0.25rem;
   font-size: 0.8rem;
-  font-style: italic;
   color: var(--pd-ink-muted);
   min-height: 1.2em;
 }
@@ -91,6 +125,13 @@
 }
 
 // Swatch chip — the clickable label wrapping the colour strip.
+// Selected chip: styled off :checked state, not an aria hook. The workbench's selected mark (abstracts/_mixins.scss).
+// Before the chip's focus rule, so in forced colours the focus outline wins over the mark's (focus usually sits on the
+// checked radio).
+.theme-radio:checked + .theme-swatch-chip {
+  @include a.selected-mark;
+}
+
 // The edge at rest is a thin transparent one with a hairline of padding: selected-mark draws the selected edge over
 // both, so a chip is the same size selected or not.
 .theme-swatch-chip {
@@ -101,24 +142,59 @@
   cursor: pointer;
   overflow: hidden;
 
+  // Keyboard focus sits on the visually hidden radio before the chip, never on the label: the ring is drawn from the
+  // radio's :focus-visible (#212; a :focus-visible on the label never matched).
   &:hover,
-  &:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 1px;
+  .theme-radio:focus-visible + & {
+    @include a.focus-ring;
   }
 }
 
-// Selected chip: styled off :checked state, not an aria hook. The workbench's selected mark (abstracts/_mixins.scss).
-.theme-radio:checked + .theme-swatch-chip {
-  @include a.selected-mark;
-}
-
-// Swatch strip — flex row of colour bands inside a chip or the summary.
+// Swatch strip — flex row of colour bands inside a chip or the summary. The ABC chip below has the same size: six chips
+// (three brand themes, light, dark, system) fit one row of the rail at 100% text; at 200% they may wrap (Stefan, 1.0).
+// A hairline edge, the ABC chip's token, so a band the rail's own colour (a near-white on light, a near-black on dark)
+// doesn't dissolve into it (Stefan, 1.0); box-sizing keeps the strip the ABC chip's size.
 .theme-swatch-strip {
   display: flex;
+  box-sizing: border-box;
   height: 1.4rem;
-  width: 2.8rem;
+  width: 2.5rem;
+  border: thin solid var(--pd-border-rest);
 }
+
+// ---- A theme without swatches: its declared scheme (Stefan, 1.0) ----
+// Light: dark text on the light ground; Dark: light text on the dark grey ground, each with a decorative "ABC". A theme
+// declaring `light dark` shows both grounds side by side, no text. The pairs are the frame's own --pd-ink on
+// --pd-surface (8.36:1 light, 12.47:1 dark), each chip or half pinning its color-scheme, so a chip looks the same
+// whatever the rail's Colours choice is. The size and the hairline edge are the swatch strip's.
+.theme-abc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 1.4rem;
+  width: 2.5rem;
+  overflow: hidden;
+  border: thin solid var(--pd-border-rest);
+  background: var(--pd-surface);
+  color: var(--pd-ink);
+  font-size: 0.625rem;
+  font-weight: var(--pd-font-weight-medium);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.theme-abc[data-scheme="light"] { color-scheme: light; }
+.theme-abc[data-scheme="dark"]  { color-scheme: dark; }
+
+.theme-abc-half {
+  flex: 1;
+  align-self: stretch;
+  background: var(--pd-surface);
+}
+
+.theme-abc-half[data-scheme="light"] { color-scheme: light; }
+.theme-abc-half[data-scheme="dark"]  { color-scheme: dark; }
 
 // Single colour band inside a strip.
 .theme-swatch-band {
@@ -142,11 +218,18 @@
 // ---- A11y picker — CVD simulator disclosure ----
 
 .a11y-picker {
-  border-bottom: thin solid var(--pd-divider);
+  border-bottom: thin solid var(--pd-border-rest);
   container-type: inline-size; // responsive label breakpoints
 }
 
-.a11y-picker-summary {
+// The Nav Rail's Filter disclosure (Stefan, 1.0) is the same pattern as Accessibility: the same <details>, caret,
+// summary and divider. Its fieldset and the filter rows are in _sidebar.scss.
+.filter-picker {
+  border-bottom: thin solid var(--pd-border-rest);
+}
+
+.a11y-picker-summary,
+.filter-picker-summary {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -223,8 +306,7 @@
 
   &:hover,
   &:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 1px;
+    @include a.focus-ring;
   }
 }
 
@@ -233,6 +315,14 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.8rem;
+}
+
+// The severity as a percentage beside the slider (Stefan, 1.0); a fixed width in ch so the slider doesn't move as the
+// number changes. Screen readers get the same through the slider's aria-valuetext.
+.cvd-severity-value {
+  min-inline-size: 4ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 // CVD severity slider — native <input type=range> brought into the shell language: ink thumb, red
@@ -261,7 +351,7 @@
     height: 0.375rem;
     border-radius: 0.1875rem; // pill (half the height) — reads better than a hard rect at this size
     background: linear-gradient(to right,
-      var(--pd-accent) 0 var(--fill, 0%),
+      var(--pd-ink) 0 var(--fill, 0%),
       var(--pd-border-control) var(--fill, 0%) 100%);
   }
 
@@ -271,11 +361,11 @@
     background: var(--pd-border-control);
   }
 
-  // Firefox's native progress pseudo carries the red (cleaner than the gradient on -moz).
+  // Firefox's native progress pseudo carries the fill (cleaner than the gradient on -moz).
   &::-moz-range-progress {
     height: 0.375rem;
     border-radius: 0.1875rem;
-    background: var(--pd-accent);
+    background: var(--pd-ink);
   }
 
   // Thumb — a real grab handle: ~14px, rounded (functionally right for a handle, not a surface),
@@ -300,8 +390,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 2px;
+    @include a.focus-ring;
   }
 
   // Disabled (type=None) — no red anywhere: track + progress fall to hairline, thumb muted.
@@ -323,8 +412,21 @@
   display: flex;
   flex-direction: row;
   gap: 0.5rem;
+}
+
+// The foot's one row (Stefan, 1.0): the Interface heading, which labels the whole row (the panels and the colour
+// scheme are all interface settings), its two buttons and the Colours segments side by side. One line at the default
+// rail width and 100% text; it wraps when the rail is narrow or the text is large. No query: flex-wrap decides; the
+// source order stays.
+.rail-group-interface {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.375rem; // 0.375rem, not 0.5rem: the semibold heading takes the 4px the row needs at the default width
   padding: 0.25rem 0.5rem;
-  border-bottom: thin solid var(--pd-divider);
+
+  .rail-group-label { padding: 0; }
+  .rail-scheme { padding: 0; }
 }
 
 // Icon-button reset — no background, no border, inherits currentColor for SVG.
@@ -350,45 +452,18 @@
     flex-shrink: 0;
   }
 
+  // Open: the filled icon (wiring.ts; closed is the outline icon) on a subtle halo, the ink tinted behind it, no edge
+  // (Stefan, 1.0). The state stays in aria-expanded; the button's name and tooltip say what a press does.
+  &[aria-expanded="true"] {
+    background: color-mix(in oklch, var(--pd-ink) 12%, transparent);
+  }
+
   &:hover,
   &:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 1px;
-  }
-
-  // Expanded state — structural differentiation only; tokens milestone adds colour finish.
-  &[aria-expanded="true"] {
-    opacity: 1;
-  }
-
-  &[aria-expanded="false"] {
-    opacity: 0.55;
+    @include a.focus-ring;
   }
 }
 
-// Shared state-description label — right-anchored in the toggle cluster, visible on hover/focus.
-// Opacity-gated (not display/content) so the slot always occupies space once first populated —
-// prevents margin-inline-start:auto from shifting buttons when the label appears.
-.rail-toggle-label {
-  margin-inline-start: auto;
-  align-self: center;
-  font-size: 0.75rem;
-  line-height: 1;
-  white-space: nowrap;
-  color: inherit;
-  opacity: 0;
-  transition: opacity 0.1s ease;
-  pointer-events: none;
-
-  // 0.8, not 0.7: at 0.7 this 12px label composites to 3.8:1 on the rail surface and fails
-  // WCAG AA (4.5:1) — one of the four serious axe violations on PD's own chrome. Measured on
-  // the rendered DOM, ink rgb(59, 75, 89) over rgb(244, 247, 250): 0.70 -> 3.83, 0.75 -> 4.33,
-  // 0.80 -> 4.91. 0.8 is the lowest 0.05 step that clears the threshold, so the label stays as
-  // muted as AA allows.
-  &:not(:empty) {
-    opacity: 0.8;
-  }
-}
 
 // The 0.1s fade passes through low opacities on its way to 0.8, and at those intermediate
 // values the label is briefly under the AA contrast floor. Honouring the reduced-motion
@@ -396,7 +471,6 @@
 // axe assertion deterministic, since a scan fired right after the toggle click was otherwise
 // sampling mid-fade (axe read 3.59 where the settled value is 3.83).
 @media (prefers-reduced-motion: reduce) {
-  .rail-toggle-label,
   .vp-mode-label {
     transition: none;
   }
@@ -418,7 +492,7 @@
   gap: 0.375rem;
   align-items: center;
   padding: 0.25rem 0.5rem;
-  border-bottom: thin solid var(--pd-divider);
+  border-bottom: thin solid var(--pd-border-rest);
 }
 
 // Collapse the radiogroup wrapper so its 5 children become direct grid items.
@@ -436,7 +510,7 @@
   justify-content: center;
   padding: 0.2rem;
   background: none;
-  border: none;
+  border: thin solid transparent; // the edge selected-mark paints on the chosen one; the box keeps its size
   cursor: pointer;
   color: inherit;
   font-size: 1.25rem;
@@ -452,42 +526,31 @@
     flex-shrink: 0;
   }
 
-  &:hover,
-  &:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 1px;
-  }
-
-  // Active state is carried by fill vs regular glyph weight, opacity, AND the accent colour tint
-  // (the .rail-vp-cluster accent rules below) — opacity is no longer the sole signal. (resolves the
-  // old TODO(design-tokens): replace opacity with a colour tint.)
-  &[aria-checked="false"],
-  &[aria-pressed="false"] {
-    opacity: 0.55;
-  }
-
+  // The chosen viewport, and a toggle that is on (Disco, Full height), carry the workbench's one selected mark
+  // (Stefan, 1.0; abstracts/_mixins.scss) beside the filled glyph: an edge in the current colour, no dimming of the
+  // rest, no accent for a position. The others keep the full ink.
   &[aria-checked="true"],
   &[aria-pressed="true"] {
-    opacity: 1;
+    @include a.selected-mark;
+  }
+
+  // After the selected mark, so in forced colours the focus outline wins over the mark's (the checked button is the
+  // one keyboard focus lands on, roving tabindex).
+  &:hover,
+  &:focus-visible {
+    @include a.focus-ring;
   }
 }
 
-// The "Full height" toggle (stage/layout-toggle.ts): in the icon row, between Disco and Full page. On/off
-// reads from the glyph weight and the opacity rule above, not the accent: the cluster keeps one accent
-// (active viewport or Disco). Hidden with no pattern on stage, and then takes no column.
+// The "Full height" toggle (stage/layout-toggle.ts): in the icon row, between Disco and Full page. On/off reads from
+// the glyph weight and the selected mark above, not the accent. Hidden with no pattern on stage, and then takes no
+// column.
 .rail-vp-btn.layout-toggle-btn[hidden] {
   display: none;
 }
 
-// Active viewport mode = accent, but ONLY while disco isn't engaged. Disco engaged = accent. The
-// data-disco-active flag (set in start/stopDisco) makes the two mutually exclusive → exactly one red
-// in the cluster at a time. Red is STATE here (disco has a genuine off, aria-pressed true/false) —
-// the sole-accent-as-state rule working, not the position-indicator case we keep red off (tabs, nav
-// line). This is the one rail spot accent is correct — do not "consistency-fix" it to ink. (from 1a3e5a9)
-.rail-vp-cluster:not([data-disco-active]) .rail-vp-btn[aria-checked="true"] {
-  color: var(--pd-accent);
-}
-
+// Disco engaged = accent: red is STATE here (Disco has a genuine off, aria-pressed true/false), the one red in the
+// cluster. The chosen viewport is a position, so it carries the selected mark in the ink, not the accent (Stefan, 1.0).
 .rail-vp-cluster .vp-disco-btn[aria-pressed="true"] {
   color: var(--pd-accent);
 }
@@ -512,15 +575,15 @@
   white-space: nowrap;
   color: inherit;
 
-  // 0.8 for WCAG AA — see the note on .rail-toggle-label; same ink, same surface, same measured
-  // ramp (0.70 -> 3.83, 0.80 -> 4.91 against the required 4.5:1).
+  // 0.8 for WCAG AA: at 0.7 this 12px label composites to 3.8:1 on the rail surface. Measured, ink rgb(59, 75, 89)
+  // over rgb(244, 247, 250): 0.70 -> 3.83, 0.75 -> 4.33, 0.80 -> 4.91 against the required 4.5:1.
   opacity: 0.8;
   pointer-events: none;
 }
 
 // ---- Rail-foot status indicator ----
 // Always present; CSS reveals connected dot or disconnected warning per data-state.
-// Connected dot = --pd-accent; disconnected = --pd-warning (the token milestone's warning colour).
+// Connected: a neutral dot (--pd-ink-muted); disconnected: the error colour (--pd-accent), red's one use here.
 
 .rail-status {
   display: flex;
@@ -528,8 +591,7 @@
   gap: 0.4rem;
   padding: 0.25rem 0.5rem;
   font-size: 0.8rem;
-  margin-top: auto;      // pushes to foot when sidebar-tree has spare space
-  border-top: thin solid var(--pd-divider);
+  border-top: thin solid var(--pd-border-rest);
   flex-shrink: 0;        // never squashed by the tree above it
 }
 
@@ -541,18 +603,17 @@
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
-    background: var(--pd-accent);
+    background: var(--pd-ink-muted); // neutral while connected: red is for errors only (Stefan, 1.0)
     flex-shrink: 0;
   }
 
   .rail-status-icon  { display: none; }
 }
 
-// Disconnected: warning icon + label visible; dot hidden. Warning colour tints the icon
-// (currentColor) + label — genuine state (HMR down has a real off), the same red/warning
-// signal-vs-position discipline the tab severity marker follows.
+// Disconnected: warning icon + label visible; dot hidden. The error colour tints the icon (currentColor) and the
+// label: a lost connection is an error, the one state in the rail that is red (Disco while on aside).
 .rail-status[data-state="disconnected"] {
-  color: var(--pd-warning);
+  color: var(--pd-accent); // the error colour: the connection is lost (Stefan, 1.0)
 
   &::before { display: none; }
 
@@ -565,4 +626,77 @@
   color: var(--pd-ink-muted);
 
   .rail-status-icon { display: none; }
+}
+
+// ---- Colours: Auto | Light | Dark, a segmented control at the foot under the connection status ----
+// Native radios underneath (one Tab stop, arrows within), visually hidden like the theme radios; each label is a
+// segment. The segments join into one group: each has the control edge (--pd-border-control) and the edge it shares
+// with the one before is left transparent, so one line divides them. The chosen one takes the workbench's selected
+// mark (selected-mark, --pd-selected-edge); keyboard focus draws the ring from the radio's :focus-visible, as the
+// theme chips do. 1.5rem tall: the 24px target (WCAG 2.5.8), the
+// same height as the search field and the variant select.
+.rail-scheme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  min-inline-size: 0;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+}
+
+// "Colours" stays the group's accessible name, out of sight: the row's visible "Interface" heading labels it.
+.rail-scheme-label {
+  position: absolute;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  margin: -0.0625rem;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rail-scheme-options {
+  display: inline-flex;
+}
+
+.rail-scheme-radio {
+  position: absolute;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  margin: -0.0625rem;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rail-scheme-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 1.5rem; // the 24px target stays; only the side padding is trimmed so the row fits one line
+  padding: 0 0.3rem;
+  border: thin solid var(--pd-border-control);
+  border-radius: var(--pd-region-radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+// One line between two segments: the edge a segment shares with the one before it is transparent.
+.rail-scheme-option:not(:first-of-type) {
+  border-inline-start-color: transparent;
+}
+
+.rail-scheme-radio:checked + .rail-scheme-option {
+  @include a.selected-mark;
+}
+
+.rail-scheme-radio:focus-visible + .rail-scheme-option {
+  @include a.focus-ring;
 }

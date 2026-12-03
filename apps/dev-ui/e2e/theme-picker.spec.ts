@@ -121,4 +121,128 @@ test.describe("Nav Rail — theme picker", () => {
       await expect(labels.nth(i)).toHaveAttribute("aria-label", /.+/);
     }
   });
+
+  // #212: keyboard focus sits on the visually hidden radio, so the ring is drawn on its chip from the radio's
+  // :focus-visible. Arrow keys move the choice (native radios), and the ring moves with it.
+  test("keyboard: Tab into the chips shows a focus ring on the focused chip", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    await openPicker(page);
+    await page.focus(".theme-picker-summary");
+    await page.keyboard.press("Tab");
+    const focused = page.locator(`${radios}:focus`);
+    await expect(focused).toHaveCount(1);
+    const ring = (radio: import("@playwright/test").Locator) => radio.evaluate(el => {
+      const chip = el.nextElementSibling as HTMLElement;
+      const cs = getComputedStyle(chip);
+      return { matches: el.matches(":focus-visible"), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) };
+    });
+    const first = await ring(focused);
+    expect(first.matches).toBe(true);
+    expect(first.style).toBe("solid");
+    expect(first.width).toBe(1); // the hairline, --pd-focus-width (0.0625rem at the default 16px; Stefan, 1.0)
+
+    await page.keyboard.press("ArrowRight");
+    const next = await ring(page.locator(`${radios}:focus`));
+    expect(next.matches).toBe(true);
+    expect(next.style).toBe("solid");
+  });
+
+  // Stefan, 1.0: swatches win. A theme with swatch colours of its own shows them, whatever color-scheme it declares
+  // (test-bench's teams-dark: a dark brand theme). A theme without swatches shows "ABC" in the pair its color-scheme
+  // declares (light; system, fixed below), and one with neither keeps the hatching. test-bench has no swatch-less Dark
+  // theme and no theme with neither, so two are added to the list the picker reads: "night" (dark) and "plain".
+  test("swatches win; a theme without them shows ABC in its declared pair, one with neither the hatching", async ({ page }) => {
+    await page.route("**/api/themes", async route => {
+      const res = await route.fetch();
+      const themes = await res.json() as Array<Record<string, unknown>>;
+      const empty = { "--bodyBackground": null, "--themePrimary": null, "--accent": null };
+      themes.push({ name: "night", tokens: empty, scheme: "dark" }, { name: "plain", tokens: empty });
+      await route.fulfill({ response: res, json: themes });
+    });
+    await page.emulateMedia({ colorScheme: "light" });
+    await gotoComponent(page, "atoms/button");
+    await openPicker(page);
+    const chip = (name: string) => page.locator(`.theme-swatch-chip[data-theme="${name}"]`);
+    // A dark brand theme keeps its swatches.
+    await expect(chip("teams-dark").locator(".theme-swatch-strip .theme-swatch-band:not(.theme-swatch-undefined)")).toHaveCount(3);
+    await expect(chip("teams-dark").locator(".theme-abc")).toHaveCount(0);
+    await expect(chip("brand-blue").locator(".theme-abc")).toHaveCount(0);
+    // Without swatches: ABC in the declared pair.
+    await expect(chip("light").locator(".theme-abc")).toHaveAttribute("data-scheme", "light");
+    await expect(chip("night").locator(".theme-abc")).toHaveAttribute("data-scheme", "dark");
+    await expect(chip("system").locator(".theme-abc")).toHaveAttribute("data-scheme", "system");
+    await expect(chip("light").locator(".theme-swatch-undefined")).toHaveCount(0);
+    // Neither: the hatching of slots it doesn't define.
+    await expect(chip("plain").locator(".theme-abc")).toHaveCount(0);
+    await expect(chip("plain").locator(".theme-swatch-undefined")).toHaveCount(3);
+    // The "ABC" is decoration; the theme's name is the accessible label.
+    await expect(chip("light").locator(".theme-abc")).toHaveAttribute("aria-hidden", "true");
+    await expect(chip("light")).toHaveAttribute("aria-label", "light");
+    await expect(chip("system")).toHaveAttribute("aria-label", "system");
+    // Text contrast 4.5:1 or more on both pairs (the frame's ink on its surface, pinned per chip).
+    for (const name of ["light", "night"]) {
+      const ratio = await chip(name).locator(".theme-abc").evaluate(el => {
+        const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+        const rgb = (c: string) => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
+        const lum = (c: number[]) => { const [r, g, b] = c.slice(0, 3).map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
+        const cs = getComputedStyle(el);
+        const [a, b] = [lum(rgb(cs.color)), lum(rgb(cs.backgroundColor))];
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      });
+      expect(ratio, name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // Stefan, 1.0: no System indication. A theme declaring `light dark` without swatches shows both grounds, split, no
+  // text; its name is its own, whatever the system says or Colours is set to.
+  for (const [system, colours] of [["light", "dark"], ["dark", "light"]] as const) {
+    test(`system ${system}, Colours ${colours}: the light dark theme shows both grounds, no text, under its own name`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: system });
+      await gotoComponent(page, "atoms/button");
+      await page.click(`.rail-scheme-option[for="pd-scheme-${colours}"]`);
+      await openPicker(page);
+      const label = page.locator('.theme-swatch-chip[data-theme="system"]');
+      await expect(label).toHaveAttribute("aria-label", "system");
+      const abc = label.locator(".theme-abc");
+      await expect(abc).toHaveText("");
+      const m = await abc.evaluate(el => {
+        const surface = (scheme: string) => {
+          const probe = document.createElement("div");
+          probe.style.cssText = `color-scheme:${scheme};background:var(--pd-surface)`;
+          document.body.appendChild(probe);
+          const c = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return c;
+        };
+        return { halves: [...el.querySelectorAll(".theme-abc-half")].map(h => getComputedStyle(h).backgroundColor),
+          light: surface("light"), dark: surface("dark") };
+      });
+      expect(m.halves).toEqual([m.light, m.dark]);
+    });
+  }
+
+  test("at 100% text the six chips fit one row, and swatch and ABC chips are the same height", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    await openPicker(page);
+    const boxes = await page.locator(`${list} .theme-swatch-chip`).evaluateAll(ls => ls.map(l => l.getBoundingClientRect()).map(r => ({ top: r.top, height: r.height })));
+    expect(boxes.length).toBe(6);
+    expect(new Set(boxes.map(b => Math.round(b.top))).size).toBe(1);
+    expect(new Set(boxes.map(b => Math.round(b.height * 10) / 10)).size).toBe(1);
+    // Both kinds have the same hairline edge, the --pd-border-rest token.
+    for (const sel of [".theme-swatch-strip", ".theme-abc"]) {
+      await expect(page.locator(`${list} ${sel}`).first()).toHaveCSS("border-top-style", "solid");
+    }
+  });
+
+  test("the closed row shows the chosen theme's chip and its own name, upright", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await gotoComponent(page, "atoms/button");
+    await openPicker(page);
+    await page.click('.theme-swatch-chip[data-theme="system"]');
+    await expect(page.locator(".theme-picker-swatch .theme-abc")).toHaveAttribute("data-scheme", "system");
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("system");
+    for (const sel of [".theme-picker-current-name", ".theme-picker-readout"]) {
+      await expect(page.locator(sel)).toHaveCSS("font-style", "normal");
+    }
+  });
 });

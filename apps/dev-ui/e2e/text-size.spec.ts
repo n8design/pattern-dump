@@ -10,7 +10,7 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { save } from "../../../test-support/save.js";
-import { gotoComponent } from "./helpers.js";
+import { footRow, gotoComponent, pinRailFont } from "./helpers.js";
 
 const profiles: string[] = [];
 
@@ -92,6 +92,53 @@ test.describe("text size", () => {
       await expect(short).toBeVisible();
       await picker.evaluate((el) => { (el as HTMLElement).style.width = "100px"; });
       await expect(short).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+
+  // A reflow failure fixed for 1.0: below the narrow breakpoint the open Inspector is an overlay, and without a width
+  // of its own it took the width of its widest unbreakable line (a Docs code line), 2306px at 760px and 200% text.
+  test("at 32px text, a 760px window: the opened Inspector stays inside the window, a long code line scrolls inside it", async ({}, testInfo) => {
+    const { context, page } = await openWithTextSize(testInfo.project.use.baseURL!, 32, 760);
+    try {
+      await gotoComponent(page, "atoms/md-specimen");
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
+      if (await page.locator(".panel-toggle-btn").getAttribute("aria-expanded") !== "true") await page.click(".panel-toggle-btn");
+      await page.click('.panel-tabs [data-tab="docs"]');
+      await expect(page.locator(".panel-content .shiki-container").first()).toBeVisible();
+      const m = await page.evaluate(() => {
+        const r = document.querySelector(".panel")!.getBoundingClientRect();
+        const widest = Math.max(...[...document.querySelectorAll(".panel-content code")].map(c => c.scrollWidth));
+        return { left: r.left, right: r.right, vw: document.documentElement.clientWidth, pageScroll: document.documentElement.scrollWidth, widest };
+      });
+      expect(m.widest).toBeGreaterThan(m.vw); // the content that used to set the width is still there
+      expect(m.left).toBeGreaterThanOrEqual(0);
+      expect(m.right).toBeLessThanOrEqual(m.vw + 0.5);
+      expect(m.pageScroll).toBeLessThanOrEqual(m.vw);
+    } finally {
+      await context.close();
+    }
+  });
+
+  // Stefan, 1.0: at 200% text the rail grows with the text (its width is in rem), so the foot row keeps its fit: one
+  // line, at the default width and at the rail's narrowest, in the pinned font (helpers.ts pinRailFont: Montserrat at
+  // size-adjust 90%, the row 294.7px of 303px at 100% text, about 8px of slack; a wider system font wraps it, by design). In the machine's own font and under a reader's
+  // text spacing (WCAG 1.4.12) it is one line or a clean wrap, each segment still a 48px target.
+  test("at 32px text the foot row: one line where the font allows it, a clean wrap otherwise", async ({}, testInfo) => {
+    const { context, page } = await openWithTextSize(testInfo.project.use.baseURL!, 32, 2560);
+    try {
+      await gotoComponent(page, "atoms/button");
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
+      await expect(footRow(page)).resolves.toMatchObject({ inside: true, overlap: false, minTarget: 48 });
+      await pinRailFont(page);
+      await expect.poll(async () => (await footRow(page)).lines).toBe(1);
+      await expect(footRow(page)).resolves.toMatchObject({ inside: true, overlap: false, minTarget: 48 });
+      await page.evaluate(() => (document.querySelector(".main") as HTMLElement).style.setProperty("--pd-sidebar-w", "0px"));
+      await expect(footRow(page)).resolves.toMatchObject({ lines: 1, inside: true, overlap: false, minTarget: 48 });
+      await page.addStyleTag({ content: "* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }" });
+      await expect.poll(async () => (await footRow(page)).lines).toBeGreaterThan(1);
+      await expect(footRow(page)).resolves.toMatchObject({ inside: true, overlap: false, minTarget: 48 });
     } finally {
       await context.close();
     }

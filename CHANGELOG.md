@@ -15,6 +15,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Upgrading from 0.10.1
 
+- **`pd audit`, the Audit tab and the MCP checks now open with what was checked.** For example
+  `74 components checked: 20 static defects in 18 of them.` A script that matches the old headline must match the
+  new one; the JSON keeps its shape.
 - **The text below the front matter of `src/patterns/index.md` is now shown.** Without `shell.start`, the workbench
   root shows it as the style guide's introduction, and `pd build` publishes it. Move notes not meant for readers out
   of it.
@@ -36,6 +39,11 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Added
 
+- **A theme without swatch colours shows the scheme it declares with `color-scheme`.** Light or dark shows "ABC" in
+  that pair, `light dark` both grounds side by side; a theme with swatches keeps them. See [Themes and the workbench](docs/guide/themes.md#themes-and-the-workbench).
+- **The workbench has a Colours choice at the foot of the Nav Rail: Auto, Light or Dark.** Auto, the default,
+  follows the system and names it, as in "Auto (dark)"; Light and Dark keep the workbench in one scheme. See
+  [Themes and the workbench](docs/guide/themes.md#themes-and-the-workbench).
 - **The starter's search shows 20 results at a time, with "Show more" for the next ones.** The address keeps how
   many are shown, so Back returns to them; only new projects get it.
 - **The home page's JSON-LD can name the organisation behind the site, and an article its author.** Set
@@ -102,6 +110,33 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Changed
 
+- **Keyboard focus in the Nav Rail's tree shows as blue text with an underline, not a ring.** The current item keeps
+  its bar with focus, and a focused item that isn't current has none.
+- **The Nav Rail's dividers and the line under the variant bar are a neutral grey hairline.** They were pink in light
+  and reddish brown in dark. A Console warning is marked by the warning triangle instead of a side stripe.
+
+- **The viewport buttons mark the chosen size with an edge, as the theme and colour-vision choices do.** The others are
+  no longer dimmed, and only Disco turns red, while it is on.
+- **The Nav Rail is in three parts: Preview, Navigation, and Interface at the foot.** Theme, Accessibility and the
+  viewport sizes come first, then search, Filter and the tree. The panel buttons and Colours share one row above the
+  connection.
+- **The Nav Rail's filters fold into a Filter line under the search field, like Theme and Accessibility.** Its closed
+  line says how many differ from the defaults. All four say "Show": **Hide packages** is now **Show packages**,
+  checked by default.
+- **The workbench uses red for errors only.** The current component and its folder use the text colour, and an open
+  panel's button a filled icon. A lost connection is red, and so is Disco while it is on.
+- **Every keyboard focus ring in the workbench is one blue hairline with a soft glow.** A small gap keeps it off the
+  control, so it shows on selected controls too, and no panel or list cuts it off. A preview that fills the stage
+  draws its ring just inside its edge, in two tones, and keeps its size.
+- **The colour-vision severity shows as a percentage, beside the slider and in the Accessibility line.** The URL
+  still carries it from 0 to 1.
+- **The Inspector keeps its text to a 70-character measure, with more space between lines.** This holds in Docs,
+  Relationships and Audit; code blocks keep the panel's full width. No heading is smaller than the text under it.
+- **Relationships shows only the rows that have something in them.** A section with nothing in it says so in one
+  line.
+- **Audit lists the style couplings as tables: component, classes, owner.** Its scope note is folded away, one
+  click from the counts.
+
 - **The starter's folder texts say what belongs in each folder.** They are what readers see above the gallery; how
   the workbench shows a folder stays in the front matter. Only new projects get them.
 
@@ -135,6 +170,11 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- **The theme picker shows which chip has keyboard focus.** Tabbing into the chips showed no focus ring on any of
+  them.
+- **The Inspector stays inside a narrow window, at any text size.** A long line in a code block made it wider than
+  the window, past its left edge; now the line scrolls inside the panel.
+- **The Nav Rail's search field and the variant select are 24 pixels tall, the minimum target size.** They were 20.
 - **The colour-vision types are plain buttons until one is chosen.** The types not chosen were dimmed to an edge
   of about 1.9:1. The chosen type loses its accent fill: like the chosen theme, it is marked by a thicker edge, not
   by colour.

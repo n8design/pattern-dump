@@ -163,7 +163,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       });
       expect(ring.matches).toBe(true);
       expect(ring.style).not.toBe("none");
-      expect(ring.width).toBeGreaterThanOrEqual(2);
+      expect(ring.width).toBe(1); // the hairline, --pd-focus-width (0.0625rem at the default 16px; Stefan, 1.0)
 
       // Space on a type selects it.
       await page.locator(`${BTN}[data-cvd-type="tritanopia"]`).focus();

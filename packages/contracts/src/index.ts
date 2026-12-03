@@ -350,7 +350,13 @@ export interface ThemeSummary {
   name: string;
   // group? deferred — no producer this branch; lands non-breaking when grouping is built
   tokens?: Record<string, string | null>;  // keyed by CSS prop (e.g. "--themePrimary"); null = slot undefined
+  /** The scheme the theme declares with `color-scheme` on its own selector: "light", "dark", or "system" for
+   *  `light dark` (it follows the viewer's setting). Absent for a brand theme, one that declares none. */
+  scheme?: ThemeScheme;
 }
+
+/** A preference-based theme's scheme (ThemeSummary.scheme). */
+export type ThemeScheme = "light" | "dark" | "system";
 
 // ---- Shell config shapes (defined here; packages/config imports them) ----
 

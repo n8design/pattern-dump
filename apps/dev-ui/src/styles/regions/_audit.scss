@@ -9,6 +9,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  line-height: 1.6; // the Inspector's reading line height (_panel.scss); headings set their own
 }
 
 .audit-loading,
@@ -16,6 +17,7 @@
 .audit-empty,
 .audit-undeclared-total {
   margin: 0;
+  font-size: 0.8rem; // the tab's row text, below the headings (it was the 1rem body size, a heading's size)
   color: var(--pd-ink-muted);
 }
 
@@ -28,8 +30,9 @@
 
 .audit-headline {
   margin: 0;
+  line-height: normal;
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   color: var(--pd-ink);
 }
 
@@ -60,13 +63,59 @@
 }
 
 // ---- Section headings ----
+// The Inspector's two heading tiers, the same as Relationships (_relationships.scss): a section at 1rem, a
+// sub-section at 0.875rem, both 600 in the full ink, above rows of 0.8rem text.
 .audit-h {
   margin: 0.5rem 0 0.25rem;
   padding-top: 0.5rem;
   border-top: thin solid var(--pd-border-rest);
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: var(--pd-font-weight-semibold);
+  line-height: normal;
   color: var(--pd-ink);
+}
+
+.audit-subh {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  font-weight: var(--pd-font-weight-semibold);
+  line-height: normal;
+  color: var(--pd-ink);
+}
+
+// ---- Style couplings: one table per kind, component · classes · component ----
+// Rows ruled by the structural hairline, column labels in the muted ink; cells top-aligned so a row of several
+// classes stays one row. The selector and the stylesheet are secondary: muted, under what they qualify.
+.audit-couplings {
+  border-collapse: collapse;
+  font-size: 0.8rem;
+
+  th {
+    padding: 0 0.75rem 0.15rem 0;
+    font-size: 0.75rem;
+    font-weight: var(--pd-font-weight-regular);
+    text-align: start;
+    color: var(--pd-ink-muted);
+  }
+
+  td {
+    padding: 0.15rem 0.75rem 0.15rem 0;
+    border-top: thin solid var(--pd-border-rest);
+    vertical-align: top;
+  }
+}
+
+.audit-coupling-class,
+.audit-coupling-selector,
+.audit-coupling-sheet {
+  display: block;
+}
+
+.audit-coupling-selector,
+.audit-coupling-sheet {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  color: var(--pd-ink-muted);
 }
 
 // ---- Rule → components pivot ----
@@ -170,34 +219,35 @@
   border: thin solid var(--pd-border-rest);
   border-radius: 0.2rem;
   font-size: 0.68rem;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   letter-spacing: 0.02em;
   color: var(--pd-ink-muted);
 
   &[data-tag='PD-GAP'] {
-    border-color: var(--pd-accent);
-    color: var(--pd-accent);
+    border-color: var(--pd-ink); // an attribution, not an error (Stefan, 1.0): the ink, carried by the weight
+    color: var(--pd-ink);
   }
 }
 
-// ---- Scope boundary — the honest caveat, never hidden by default ----
+// ---- Scope boundary — the honest caveat, one click away ----
 .audit-scope {
   margin-top: 0.5rem;
   padding-top: 0.5rem;
   border-top: thin solid var(--pd-border-rest);
 }
 
+// Closed by default; the summary is a sub-section heading in look (0.875rem, 600, ink) so it reads as one.
 .audit-scope-summary {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--pd-ink-muted);
+  font-size: 0.875rem;
+  font-weight: var(--pd-font-weight-semibold);
+  color: var(--pd-ink);
   cursor: pointer;
 }
 
 .audit-scope-label {
   margin: 0.5rem 0 0.25rem;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   color: var(--pd-ink-muted);
 }
 
@@ -205,7 +255,6 @@
   margin: 0;
   padding-inline-start: 1rem;
   font-size: 0.75rem;
-  line-height: 1.5;
   color: var(--pd-ink-muted);
 }
 
@@ -215,7 +264,7 @@
 
 .audit-scope-name {
   color: var(--pd-ink);
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
 }
 
 .audit-scope-code {
@@ -226,6 +275,6 @@
 .audit-scope-note {
   margin: 0.5rem 0 0;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   color: var(--pd-ink);
 }

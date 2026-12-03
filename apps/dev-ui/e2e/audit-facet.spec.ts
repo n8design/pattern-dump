@@ -38,16 +38,23 @@ test.describe("Audit facet — corpus diagnostics", () => {
     await openAuditTab(page);
     const heading = page.locator(`${auditPanel} .audit-h`, { hasText: "Style couplings (information, not defects)" });
     await expect(heading).toBeVisible();
-    const rows = page.locator(`${auditPanel} .audit-style > .audit-rule`);
-    // test-bench's molecules/coupled: its stylesheet and its template's <style> reach into Button's class.
-    await expect(rows.filter({ hasText: ".tb-coupled > .df-button" })).toHaveText(
-      "molecules/coupled styles .df-button (.tb-coupled > .df-button) of atoms/button, in src/styles/02-molecules/coupled.scss");
+    // One table per kind, of one fixed shape: component · classes · component (Stefan, 1.0 styling), not sentences.
+    const tables = page.locator(`${auditPanel} table.audit-couplings`);
+    await expect(tables).toHaveCount(2);
+    await expect(page.locator(`${auditPanel} .audit-subh`)).toHaveText([
+      "Uses another component's classes without including it", "Styles another component's classes"]);
+    for (let i = 0; i < 2; i++) await expect(tables.nth(i).locator("thead th")).toHaveText(["Component", "Classes", "Owner"]);
+    const cells = (row: import("@playwright/test").Locator) => row.locator("td");
     // organisms/toolbar writes Button's classes without including it.
-    await expect(rows.filter({ hasText: "organisms/toolbar uses" })).toHaveText(
-      "organisms/toolbar uses .df-button, .df-button--ghost, .df-button--primary of atoms/button without including it");
-    await expect(rows.filter({ hasText: "organisms/toolbar uses" }).locator("a.audit-link").first()).toHaveAttribute("href", "/organisms/toolbar");
-    // Information: the totals don't count them (the defect count is the findings' alone).
-    await expect(page.locator(`${auditPanel} .audit-style`)).toBeVisible();
+    const borrowed = tables.nth(0).locator("tbody tr").filter({ hasText: "organisms/toolbar" });
+    await expect(cells(borrowed)).toHaveText(["organisms/toolbar", ".df-button.df-button--ghost.df-button--primary", "atoms/button"]);
+    await expect(cells(borrowed).first().locator("a.audit-link")).toHaveAttribute("href", "/organisms/toolbar");
+    await expect(cells(borrowed).last().locator("a.audit-link")).toHaveAttribute("href", "/atoms/button");
+    // test-bench's molecules/coupled: its stylesheet reaches into Button's class; the stylesheet and the selector are
+    // named under the component and the class.
+    const coupled = tables.nth(1).locator("tbody tr").filter({ hasText: "coupled.scss" });
+    await expect(cells(coupled)).toHaveText([
+      "molecules/coupledsrc/styles/02-molecules/coupled.scss", ".df-button.tb-coupled > .df-button", "atoms/button"]);
   });
 
   test("lists the custom properties declared nowhere beside the findings, with their own total", async ({ page }) => {
@@ -79,11 +86,15 @@ test.describe("Audit facet — corpus diagnostics", () => {
     await expect(page.locator(`${auditPanel} .audit-components .audit-component`).first()).toBeAttached();
     await expect(page.locator(`${auditPanel} .audit-empty`)).toHaveCount(0);
 
-    // The scope boundary is not optional — the count is only honest beside what it excludes.
-    await expect(page.locator(`${auditPanel} .audit-scope`)).toHaveAttribute("open", "");
+    // The scope boundary is not optional — the count is only honest beside what it excludes. A native <details>,
+    // closed by default (Stefan, 1.0 styling), its summary naming what it holds.
+    const scope = page.locator(`${auditPanel} .audit-scope`);
+    await expect(scope).not.toHaveAttribute("open");
+    await expect(scope.locator("summary")).toHaveText("Scope: what this count does and does not cover");
+    await scope.locator("summary").click();
+    await expect(scope).toHaveAttribute("open", "");
 
     // It renders as real lists, not formatted source: no Markdown syntax reaches the page.
-    const scope = page.locator(`${auditPanel} .audit-scope`);
     await expect(scope.locator(".audit-scope-list[data-scope='covered'] > li").first()).toBeVisible();
     await expect(scope.locator(".audit-scope-list[data-scope='not-covered'] > li").first()).toBeVisible();
     await expect(scope.locator(".audit-scope-note")).toHaveText(/^No findings means/);

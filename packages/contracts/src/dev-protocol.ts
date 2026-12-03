@@ -369,6 +369,19 @@ export interface AuditRollup {
   undeclaredTotals?: { properties: number; components: number };
 }
 
+
+/** The audit's headline (Stefan, 1.0): what was checked first, then what the static checks found, so a zero never
+ *  reads as if nothing was checked. "51 components checked: no static defects found." / "74 components checked: 20
+ *  static defects in 18 of them." Never a bare "clean": the defects are named static. */
+function auditHeadline(components: number, defects: number, affected: number): string {
+  const checked = `${components} ${components === 1 ? "component" : "components"} checked`;
+  return defects === 0
+    ? `${checked}: no static defects found.`
+    : components === 1
+      ? `${checked}: ${defects} static ${defects === 1 ? "defect" : "defects"}.`
+      : `${checked}: ${defects} static ${defects === 1 ? "defect" : "defects"} in ${affected} of them.`;
+}
+
 /** Build the structured rollup from the graph — the numbers exist as data here, not only as strings.
  *  PURE: same graph → same rollup, no I/O or clock. The one builder both the CLI report renderers and
  *  the workbench audit facet call. */
@@ -406,7 +419,7 @@ export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: s
 
   return {
     ...(opts.subjectSha ? { subjectSha: opts.subjectSha } : {}),
-    headline: `${graph.occurrences.length} machine-detectable static defects across ${affected.size} of ${total} components, ${cleanPct}% clean of static machine-detectable defects.`,
+    headline: auditHeadline(total, graph.occurrences.length, affected.size),
     totals: { components: total, affected: affected.size, cleanPct, defects: graph.occurrences.length },
     renderOutcomes: { ok: outcomes["ok"] ?? 0, blank: outcomes["blank"] ?? 0, error: outcomes["error"] ?? 0 },
     rulesByBlast,

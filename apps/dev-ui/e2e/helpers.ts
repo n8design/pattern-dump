@@ -21,6 +21,7 @@
 // belongs in its own commit with its own evidence — not smuggled into a deduplication.
 
 import type { Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 /** Navigate to a component and wait for the preview iframe to receive a srcdoc. */
 export async function gotoComponent(page: Page, id: string, search = ""): Promise<void> {
@@ -60,3 +61,40 @@ export async function selectTheme(page: Page, name: string): Promise<void> {
   }, name);
   if (!found) throw new Error(`selectTheme: no theme radio with value "${name}"`);
 }
+
+/** Open the Nav Rail's Filter disclosure (closed by default, Stefan 1.0), as a reader does: a click on its summary. */
+export async function openFilters(page: Page): Promise<void> {
+  const details = page.locator("details.filter-picker");
+  if (!(await details.evaluate(d => (d as HTMLDetailsElement).open))) await page.click(".filter-picker-summary");
+}
+
+/** The rail in a pinned font, the same on every machine: the repo's Montserrat (variable, every weight), scaled with
+ *  size-adjust 90%, so the foot row needs 294.7px of its 303px at the default rail width: about 8px of slack for the
+ *  pixel or two Linux and macOS render the same font apart over a line this long, and still too little for any real
+ *  addition (a button, a longer label, a wider gap). The macOS system font it was fitted to needs 300.3px (Stefan,
+ *  1.0). The workbench's own font is system-ui, so whether the row is one line
+ *  depends on the reader's font: a wider one (CI's Linux font) wraps it, cleanly, by design. Only the "one line"
+ *  checks pin the font; the clean-wrap checks run in the machine's own font. */
+const PINNED_FONT = readFileSync(new URL("../../../skins/experimental/assets/skin-experimental/fonts/montserrat-variable.woff2", import.meta.url)).toString("base64");
+export async function pinRailFont(page: Page): Promise<void> {
+  await page.addStyleTag({ content: `@font-face { font-family: "pd-pinned"; font-weight: 100 900; size-adjust: 90%;
+    src: url(data:font/woff2;base64,${PINNED_FONT}); }
+    .sidebar, .sidebar * { font-family: "pd-pinned" !important; }` });
+  await page.evaluate(async () => { await document.fonts.load('16px "pd-pinned"'); await document.fonts.ready; });
+}
+
+/** The foot row's layout: how many lines its items take (by vertical centre), whether each stays inside the row,
+ *  whether any two overlap, and the smallest segment height (the 24px target). Used by rail-review.spec.ts and text-size.spec.ts. */
+export const footRow = (page: Page) => page.evaluate(() => {
+  const g = document.querySelector(".rail-group-interface")!.getBoundingClientRect();
+  const items = [".rail-group-interface .rail-group-label", ".rail-toggle-cluster", ".rail-scheme-options"]
+    .map(s => document.querySelector(s)!.getBoundingClientRect());
+  const centres = items.map(r => r.top + r.height / 2);
+  const lines = centres.filter((c, i) => centres.slice(0, i).every(d => Math.abs(c - d) > 6)).length;
+  return {
+    lines,
+    inside: items.every(r => r.left >= g.left - 0.5 && r.right <= g.right + 0.5),
+    overlap: items.some((a, i) => items.some((b, j) => i < j && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5)),
+    minTarget: Math.round(Math.min(...[...document.querySelectorAll(".rail-scheme-option")].map(o => o.getBoundingClientRect().height))),
+  };
+});
