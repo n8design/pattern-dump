@@ -105,7 +105,7 @@ export function loadPatternPackages(references: PackageReference[] | undefined, 
       if (!direct) return; // a peer without a manifest contributes nothing to PD
       throw new Error(
         `"${name}" has no "patternDump" field in its package.json, so Pattern Dump cannot tell where its ` +
-        "patterns, styles and themes are. See PackageManifest in @pattern-dump/contracts.",
+        "patterns, styles and themes are. See https://pattern-dump.design/reference/pattern-packages/ for the field.",
       );
     }
     checkHelpers(name, dir, pkg.patternDump.helpers);

@@ -466,11 +466,11 @@ export async function loadConfig(root: string, configPath?: string): Promise<Pat
     if (!existsSync(configPath)) {
       throw new ConfigError(`--config file not found: ${configPath}`);
     }
-    return validateConfig(await withRootManifest(root, await readConfigFile(configPath), configPath), configPath);
+    return validateConfig(await withRootManifest(root, await readConfigFile(configPath, configPath), configPath), configPath);
   }
 
   const path = configFileOf(root);
-  if (path) return validateConfig(await withRootManifest(root, await readConfigFile(path), basename(path)), basename(path));
+  if (path) return validateConfig(await withRootManifest(root, await readConfigFile(path, basename(path)), basename(path)), basename(path));
 
   throw new ConfigError(
     `No pattern-dump.config.ts or pattern-dump.config.json found in ${root} (and no --config given)`
@@ -500,9 +500,30 @@ export function configFileOf(root: string, configPath?: string): string | undefi
 }
 const CONFIG_NAMES = ["pattern-dump.config.ts", "pattern-dump.config.json"] as const;
 
-/** The config file's value, not yet validated: parsed JSON, or a TS config's default export. */
-async function readConfigFile(path: string): Promise<unknown> {
-  return path.endsWith(".json") ? JSON.parse(await readFile(path, "utf-8")) : loadTsConfig(path);
+/**
+ * The config file's value, not yet validated: parsed JSON, or a TS config's default export. A file that doesn't
+ * parse, or a TS config that can't be bundled or imported, is a ConfigError naming it as `shown` (#229): one line,
+ * like any other config problem, never a parser's or bundler's stack.
+ */
+async function readConfigFile(path: string, shown: string): Promise<unknown> {
+  if (path.endsWith(".json")) {
+    const text = await readFile(path, "utf-8");
+    try { return JSON.parse(text); } catch (e) {
+      throw new ConfigError(`${shown}: not valid JSON (${firstLine(e)})`);
+    }
+  }
+  try { return await loadTsConfig(path); } catch (e) {
+    const errors = (e as { errors?: Array<{ text?: string }> }).errors;
+    const why = errors?.[0]?.text ?? firstLine(e);
+    const hint = /Could not resolve "pattern-dump"/.test(why)
+      ? `: Pattern Dump isn't installed where the config can see it; run npm install in the project` : "";
+    throw new ConfigError(`${shown} could not be loaded: ${why}${hint}`);
+  }
+}
+
+/** An error's message, its first line only. */
+function firstLine(e: unknown): string {
+  return (e instanceof Error ? e.message : String(e)).split("\n")[0]!.trim();
 }
 
 /** Transpile a TS config to a temp ESM file and import its default export. */
