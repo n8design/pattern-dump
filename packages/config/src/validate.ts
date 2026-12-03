@@ -71,7 +71,7 @@ const SHAPE: Shape = {
   site: {
     keys: {
       pagesDir: "string", outDir: "string", host: "host", workbenchUrl: "workbench-url", globals: "plain-object",
-      url: "site-url", lang: "lang", dates: "date-format", index: "boolean", image: "asset-path", images: IMAGES, head: "hbs-file",
+      url: "site-url", lang: "lang", dates: "date-format", index: "boolean", requireDescription: "boolean", image: "asset-path", images: IMAGES, head: "hbs-file",
       categories: "categories", tags: "tags", tagPages: "term-pages", categoryPages: "term-pages", search: "boolean",
       llms: "boolean", socialImages: { keys: { component: "component-id" }, required: ["component"] },
       checks: { keys: { classes: { values: ["warning", "error", "off"] }, allowClasses: "strings", allowProperties: "strings" } },

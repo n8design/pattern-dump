@@ -12,7 +12,8 @@
 //   - meta description and og:description: `seo.description`, then `description`, then (a slot, FEAT-META-DESCRIPTIONS)
 //     a description generated from the page, then `site.globals.description`. A page whose description is the site's
 //     is named in a warning (pd build) or a note (pd dev), so pages sharing one description show: a page written as a
-//     file that search engines see (not one with index: false, nor a generated page or a component page).
+//     file that search engines see (not one with index: false, nor a generated page or a component page). With
+//     site.requireDescription it stops pd build instead (page.ts).
 //   - Everything else keeps `title` and `description`: og:title, JSON-LD, the social image, a listing's teaser, the
 //     layout's own `description`.
 //

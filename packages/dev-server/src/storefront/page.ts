@@ -130,6 +130,9 @@ export interface PageAssembly {
   dateFormat?: DateFormat;
   /** storefront.index: false gives every page noindex. Default: true. */
   siteIndex?: boolean;
+  /** site.requireDescription: in pd build, a page search engines see whose meta description is the site's is a
+   *  problem, not a warning. pd dev notes it either way. Default: false. */
+  requireDescription?: boolean;
   /** site.organization: the home page's JSON-LD Organization, and every article's publisher. Its logo is checked on the
    *  home page, as an image of the page is. */
   organization?: SiteOrganization;
@@ -1009,8 +1012,11 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       if (text !== undefined && text.length > DESCRIPTION_LENGTH) say(longDescription(placeOf(page, key), key, text));
     }
     if (meta?.from === "site" && a.siteIndex !== false && checked.build.index !== false) {
-      say(`${page.path}: no description of its own, so its meta description is the site's (site.globals.description), `
-        + `the same as every other such page: give it a description, or seo.description for search results only`);
+      const text = `${page.path}: no description of its own, so its meta description is the site's (site.globals.description), `
+        + `the same as every other such page: give it a description, or seo.description for search results only`;
+      // site.requireDescription makes it a stop in pd build; pd dev keeps it a note, so a page being written still shows.
+      if (a.requireDescription && !a.live) return fail([`${text} (site.requireDescription)`]);
+      say(text);
     }
   }
   const article = isNotFound ? undefined : articleOf(route, model, checked.build.date, checked.build.updated);
