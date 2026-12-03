@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFile, execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
+import { existsSync, statSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { save } from "../../../test-support/save.js";
@@ -178,6 +179,34 @@ describe("the pass, on a repository with history", () => {
   });
 });
 
+describe("reading the working tree", () => {
+  it("never writes .git/index nor runs the repository's fsmonitor (#249)", async () => {
+    const repo = join(tmp, "read-only");
+    const pages = join(repo, "pages");
+    await mkdir(pages, { recursive: true });
+    sh(repo, ["init", "-q", "-b", "main"]);
+    await put(join(pages, "index.md"), body("index"));
+    sh(repo, ["add", "-A"]); commit(repo, "one", "2026-01-10T10:00:00+01:00");
+    // A program the repository's own config names, which git would run for status: it leaves a file when it runs.
+    const ran = join(tmp, "fsmonitor-ran");
+    await put(join(repo, "fsmonitor.sh"), `#!/bin/sh\ntouch "${ran}"\nexit 1\n`);
+    sh(repo, ["config", "core.fsmonitor", join(repo, "fsmonitor.sh")]);
+    execFileSync("chmod", ["+x", join(repo, "fsmonitor.sh")]);
+    // A tracked file whose modification time no longer matches the index: a plain status would refresh and write it.
+    const later = new Date(Date.now() + 60_000);
+    utimesSync(join(pages, "index.md"), later, later);
+    const index = join(repo, ".git", "index");
+    const before = statSync(index).mtimeMs;
+    const seen: string[][] = [];
+    const recording: RunGit = (cwd, args) => { seen.push(args); return git(cwd, args); };
+    const h = await readHistory(pages, ["index.md"], git);
+    await readStatus(h, recording);
+    expect(seen.find(a => a.includes("status"))?.slice(0, 3)).toEqual(["--no-optional-locks", "-c", "core.fsmonitor=false"]);
+    expect(statSync(index).mtimeMs).toBe(before);
+    expect(existsSync(ran)).toBe(false);
+  });
+});
+
 describe("the pass, with no history to read", () => {
   it("gives every page null in a folder outside any repository, with one reason", async () => {
     const pages = join(tmp, "plain", "pages");
@@ -200,7 +229,8 @@ describe("the pass, with no history to read", () => {
 describe("createGitDates", () => {
   it("reads the history once, and the status again only after statusChanged", async () => {
     const calls: string[] = [];
-    const counting: RunGit = (cwd, args) => { calls.push(args[0]!); return git(cwd, args); };
+    // The subcommand, after the options that come before it (STATUS_ARGS).
+    const counting: RunGit = (cwd, args) => { calls.push(args.find(a => a === "log" || a === "status") ?? args[0]!); return git(cwd, args); };
     const repo = join(tmp, "counted");
     await put(join(repo, "pages", "index.md"), "x\n");
     sh(repo, ["init", "-q"]); sh(repo, ["add", "-A"]); commit(repo, "one", "2026-01-10T10:00:00+01:00");
