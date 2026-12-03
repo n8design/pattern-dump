@@ -68,7 +68,10 @@ export default defineConfig({
     baseURL: `http://localhost:${PD_PORT}`,
     trace: "on-first-retry",
     video: "retain-on-failure",
-    reducedMotion: "reduce", // skip View Transition animations in tests; keeps assertions instant
+    // Reduced motion for every page: no View Transition runs, so a click never waits on a transition's overlay. It is
+    // a context option; at the top of `use` Playwright ignores it (#182). A spec that tests a transition sets
+    // `reducedMotion: "no-preference"` for itself (live-generation.spec.ts).
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: "static/**" },
