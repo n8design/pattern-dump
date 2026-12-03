@@ -239,7 +239,8 @@ describe("checkPageFrontmatter — seo: title and description for search engines
 });
 
 /** The second half of the redirectFrom shape message. */
-const SHAPE = `each starts with "/" and ends with "/" or ".html", such as "/2019/My_Post/" or "/old/page.html", `
+const SHAPE = `each starts with "/" and ends with "/", a name without an extension, ".html" or ".htm", such as `
+  + `"/2019/My_Post/", "/old-page" or "/old/page.html", `
   + `with no empty, "." or ".." part, no query or fragment, no backslash or control character, and no escaped "/", "." or "\\"`;
 
 describe("checkPageFrontmatter — the build's own keys: redirectFrom, index, image", () => {
@@ -262,20 +263,21 @@ describe("checkPageFrontmatter — the build's own keys: redirectFrom, index, im
   });
 
   it("takes old addresses from other generators: any case, underscores, dots, escapes", async () => {
-    const olds = ["/2019/My_Post/", "/Downloads/Guide.html", "/my%20notes/", "/my notes/", "/v1.2/", "/Old.Page.html", "/caf%C3%A9/"];
+    const olds = ["/2019/My_Post/", "/Downloads/Guide.html", "/my%20notes/", "/my notes/", "/v1.2/", "/Old.Page.html", "/caf%C3%A9/",
+      "/old-page", "/2019/My_Post", "/old.htm"];
     const r = await check(`---\ntitle: T\nredirectFrom: [${olds.map(o => JSON.stringify(o)).join(", ")}]\n---\n`);
     expect(r.problems).toEqual([]);
     expect(r.build).toEqual({ redirectFrom: olds });
   });
 
   it("refuses old routes that can name another place than the one file they read as, with the line", async () => {
-    const r = await check("---\ntitle: T\nredirectFrom: [old/, /old, /a?b/, /a/../b/, /, //x/]\n---\n");
-    expect(r.problems).toEqual([P(3, `redirectFrom: "old/", "/old", "/a?b/", "/a/../b/", "/", "//x/" are not an old route: ${SHAPE}`)]);
+    const r = await check("---\ntitle: T\nredirectFrom: [old/, /a?b/, /a/../b/, /, //x/]\n---\n");
+    expect(r.problems).toEqual([P(3, `redirectFrom: "old/", "/a?b/", "/a/../b/", "/", "//x/" are not an old route: ${SHAPE}`)]);
     expect(r.build).toEqual({});
   });
 
   it("refuses an old address of another kind of file, which only the host's redirect rules can move", async () => {
-    for (const old of ["/Downloads/Guide.pdf", "/old/page.htm", "/old/page.HTML", "/feed.xml"]) {
+    for (const old of ["/Downloads/Guide.pdf", "/old/page.aspx", "/index.php", "/old/page.HTML", "/feed.xml"]) {
       const r = await check(`---\ntitle: T\nredirectFrom: "${old}"\n---\n`);
       expect(r.problems, old).toEqual([P(3, `redirectFrom: "${old}" is a file that isn't a page: a static host serves it by its `
         + `extension, so a page written there could not forward; forward it with the host's own redirect rules`)]);
@@ -286,7 +288,7 @@ describe("checkPageFrontmatter — the build's own keys: redirectFrom, index, im
   it("refuses each one alone: dots, empty parts, schemes, backslashes, control characters, escaped separators", async () => {
     for (const old of ["/x.htm#y", "/x.html?y", "/../x.html", "x.html", "/a/./x.html", "/.html", "/a/.", "/a/..",
       "/a//b/", "//evil.example/x/", "/https:/x/", "/javascript:x/", "/a\\b/", "/a%2Fb/", "/a%2fb/", "/%2E%2E/x/",
-      "/a%2e/", "/a%5Cb/", "/a%00b/", "/a%0Ab/", "/a%zz/", "/a\tb/", "/old", "/a/../x.pdf"]) {
+      "/a%2e/", "/a%5Cb/", "/a%00b/", "/a%0Ab/", "/a%zz/", "/a\tb/", "/a/../x.pdf", "/old-page."]) {
       const r = await check(`---\ntitle: T\nredirectFrom: "${old}"\n---\n`);
       expect(r.problems, old).toEqual([P(3, `redirectFrom: "${old.replace("\\t", "\t")}" is not an old route: ${SHAPE}`)]);
       expect(r.build, old).toEqual({});

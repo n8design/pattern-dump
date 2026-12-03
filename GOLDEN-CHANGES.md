@@ -24,6 +24,12 @@ the base doesn't count for a later pull request: each change is recorded by the 
 - `_pd/output.json`: new. `pd build` writes it into every output folder, `{"by":"pattern-dump","version":…}`, so a
   later version can tell its own output folders from others before it replaces one (#248, #203).
 
+## 2026-12-03: Old routes ending in .htm
+
+- `_pd/main.js`: the workbench bundles `staticPathFor`, whose old-route file form now takes `.htm` beside `.html`
+  (`/\/[^/]+\.html?$/`), so `redirectFrom: /old.htm` is written as that file. The workbench's own routes never end
+  in either, so what it reads is unchanged.
+
 ## 2026-12-03: The Nav Rail scrolls above its foot
 
 - `_pd/main.css`, `_pd/main.js`: the rail's title, Preview and Navigation sit in one scroll container above the foot

@@ -92,8 +92,22 @@ describe("redirectProblems", () => {
       .toEqual([`b.md:3: redirectFrom "/old/" is also claimed by a.md (as "/Old/"): one old route forwards to one page`]);
   });
 
-  it("leaves a badly shaped old route to the page's own check", () => {
-    expect(redirectProblems(site(file("a.md", "/a/", "title: A\nredirectFrom: [old, /old]\n")))).toEqual([]);
+  it("takes an old route without an extension or a slash as the folder it is written to", () => {
+    expect(redirectProblems(site(
+      file("old-page.md", "/old-page/", "title: Old\n"),
+      file("a.md", "/a/", "title: A\nredirectFrom: [/old-page, /older]\n"),
+      file("b.md", "/b/", "title: B\nredirectFrom: /older/\n"),
+    ))).toEqual([
+      `a.md:3: redirectFrom "/old-page" is the page old-page.md: a route can't both be a page and forward to one`,
+      `b.md:3: redirectFrom "/older/" is also claimed by a.md (as "/older"): one old route forwards to one page`,
+    ]);
+  });
+
+  it("leaves a badly shaped old route to the page's own check, even one that would collide", () => {
+    expect(redirectProblems(site(
+      file("b.md", "/b/", "title: B\n"),
+      file("a.md", "/a/", "title: A\nredirectFrom: [old, /_pd/x.pdf, /a/../b/, /404.HTML, //b/]\n"),
+    ))).toEqual([]);
   });
 
   it("refuses an old route at or under the path of a workbench published on the same host", () => {

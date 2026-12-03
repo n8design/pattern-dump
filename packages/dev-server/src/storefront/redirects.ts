@@ -18,10 +18,37 @@ export function redirectsOf(f: PageFile): string[] {
 
 /** Old routes that can't be one: those the server answers itself. */
 const RESERVED = [PD_ROUTE_PREFIX.preview, "/_pd/", PD_ROUTE_PREFIX.assets, "/api/", PD_ROUTE_PREFIX.source, "/_pagefind/"];
-/** An old route that is a file (/old/page.html), not a folder: the forwarding page is written at that path itself,
- *  as staticPathFor names it. ".html" is the one extension: a static host serves any other file by its extension,
- *  never as a page, so it could not forward. */
-export const isFileRoute = (route: string): boolean => /\/[^/]+\.html$/.test(route);
+/** An old route that is a file (/old/page.html, /old.htm), not a folder: the forwarding page is written at that path
+ *  itself, as staticPathFor names it. ".html" and ".htm" are the extensions: a static host serves any other file by
+ *  its extension, never as a page, so it could not forward. */
+export const isFileRoute = (route: string): boolean => /\/[^/]+\.html?$/.test(route);
+
+/** Whether `t` holds a control character (U+0000 to U+001F, U+007F). */
+const hasControl = (t: string): boolean => [...t].some(c => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f);
+
+/**
+ * Whether a value can be an old route: an address another generator published, so any case, underscores, dots and
+ * percent-escapes are kept. Refused is only what could name a place other than the one file it reads as: not starting
+ * with "/", an empty part (`//`, which also starts an address on another host), a "." or ".." part, a query or
+ * fragment, a backslash, whitespace other than a space, a control character (written or escaped), a percent-escape
+ * that doesn't decode or that encodes "/", "." or "\\", and a scheme. It ends with "/" or a name without an
+ * extension (a folder: /2019/My_Post/, /old-page, written as its index.html), or ".html" or ".htm"
+ * (/old/page.html), the files a static host serves as a page (isFileRoute); another extension is refused (the
+ * front matter contract says so in a message of its own). Where it is written, against the site's other files, is checked by the file it decodes to
+ * (redirects.ts, outputKey).
+ */
+export function isOldRoute(r: unknown): r is string {
+  if (typeof r !== "string" || !r.startsWith("/") || r.length < 2) return false;
+  if (/[?#\\]|[^\S ]/.test(r) || hasControl(r) || /%(?:2f|2e|5c)/i.test(r)) return false;
+  const parts = r.slice(1).split("/");
+  const last = parts.pop()!;
+  if (parts.some(p => p === "" || p === "." || p === "..") || last === "." || last === "..") return false;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(parts[0] ?? last)) return false;
+  let decoded: string;
+  try { decoded = decodeURIComponent(r); } catch { return false; }
+  if (hasControl(decoded)) return false;
+  return last === "" || !last.includes(".") || /[^.]\.html?$/.test(last);
+}
 
 /** The file a route is written to, from the site's root: /guide/ -> /guide/index.html; a file route is itself. */
 export const fileOfRoute = (route: string): string => isFileRoute(route) ? route
@@ -45,8 +72,8 @@ export function redirectProblems(files: ReadonlyMap<string, PageFile>, workbench
   for (const f of files.values()) {
     const at = `${f.path}${f.frontmatter.lines["redirectFrom"] !== undefined ? `:${f.frontmatter.lines["redirectFrom"]}` : ""}`;
     for (const old of redirectsOf(f)) {
-      const file = typeof old === "string" && old.startsWith("/") && isFileRoute(old);
-      if (typeof old !== "string" || !old.startsWith("/") || !(old.endsWith("/") || file)) continue; // a shape problem of the page's own
+      if (!isOldRoute(old)) continue; // a shape problem of the page's own (frontmatter-contract.ts)
+      const file = isFileRoute(old);
       const key = outputKey(fileOfRoute(old));
       if (key === notFound) { problems.push(`${at}: redirectFrom "${old}" is the site's 404 page, which Pattern Dump writes`); continue; }
       const reserved = RESERVED.find(r => key.startsWith(outputKey(r)));

@@ -376,6 +376,8 @@ describe("staticPathFor — every builder's URL maps to one file", () => {
   it("writes an old route that is a file ending in .html at that path (redirectFrom: /how-to/old.html)", () => {
     expect(staticPathFor("/a/b.html")).toBe("a/b.html");
     expect(staticPathFor("/x.html")).toBe("x.html");
+    expect(staticPathFor("/old/x.htm")).toBe("old/x.htm");
+    expect(staticPathFor("/old-page")).toBe("old-page/index.html");
     expect(staticPathFor("/how-to/how-to-spfx-react.html")).toBe("how-to/how-to-spfx-react.html");
   });
 
