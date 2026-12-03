@@ -98,12 +98,37 @@ export interface BuildKeys {
   feed?: false | FeedSettings;
 }
 
-/** An old route: a page route, so each segment is what a page's file or folder name may be (lowercase letters, digits
- *  and hyphens, URL_NAME: no escape, no other case, no dot), and either slash-wrapped (a folder, /old/page/) or a
- *  file ending in ".html" (/old/page.html). The route as written is then the file it is written to, so the checks
- *  against the site's other files (redirects.ts) compare what the build writes. No other extension: adding one later
- *  is easy, taking one away is not. */
-const OLD_ROUTE = /^\/(?:(?:[a-z0-9-]+\/)+|(?:[a-z0-9-]+\/)*[a-z0-9-]+\.html)$/;
+/** Whether `t` holds a control character (U+0000 to U+001F, U+007F). */
+const hasControl = (t: string): boolean => [...t].some(c => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f);
+
+/**
+ * Whether a value can be an old route: an address another generator published, so any case, underscores, dots and
+ * percent-escapes are kept. Refused is only what could name a place other than the one file it reads as: not starting
+ * with "/", an empty part (`//`, which also starts an address on another host), a "." or ".." part, a query or
+ * fragment, a backslash, whitespace other than a space, a control character (written or escaped), a percent-escape
+ * that doesn't decode or that encodes "/", "." or "\\", and a scheme. It ends with "/" (a folder: /2019/My_Post/) or
+ * ".html" (/old/page.html), the one file a static host serves as a page (isFileRoute); another extension is
+ * otherFile's. Where it is written, against the site's other files, is checked by the file it decodes to
+ * (redirects.ts, outputKey).
+ */
+function isOldRoute(r: unknown): r is string {
+  if (typeof r !== "string" || !r.startsWith("/") || r.length < 2) return false;
+  if (/[?#\\]|[^\S ]/.test(r) || hasControl(r) || /%(?:2f|2e|5c)/i.test(r)) return false;
+  const parts = r.slice(1).split("/");
+  const last = parts.pop()!;
+  if (parts.some(p => p === "" || p === "." || p === "..") || last === "." || last === "..") return false;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(parts[0] ?? last)) return false;
+  let decoded: string;
+  try { decoded = decodeURIComponent(r); } catch { return false; }
+  if (hasControl(decoded)) return false;
+  return last === "" || /[^.]\.html$/.test(last);
+}
+
+/** An old address that would be an old route but for its extension (/Downloads/Guide.pdf): a static host serves it
+ *  by that extension, never as the page that forwards, so only the host's own redirect rules can move it. */
+const otherFile = (r: unknown): r is string =>
+  typeof r === "string" && /\/[^/]*[^/.]\.[A-Za-z0-9]+$/.test(r) && isOldRoute(r.replace(/\.[A-Za-z0-9]+$/, ".html"));
+
 /** The same rule as storefront.image in the config. */
 const ASSET_PATH = /^\/assets\/[^?#]+[^/?#]$/;
 
@@ -121,12 +146,18 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
   const redirect = values["redirectFrom"];
   if (redirect !== undefined) {
     const list = Array.isArray(redirect) ? redirect : [redirect];
-    const bad = list.filter(r => typeof r !== "string" || !OLD_ROUTE.test(r));
+    const files = list.filter(r => !isOldRoute(r) && otherFile(r));
+    const bad = list.filter(r => !isOldRoute(r) && !otherFile(r));
+    for (const r of files) {
+      at("redirectFrom", `redirectFrom: "${String(r)}" is a file that isn't a page: a static host serves it by its extension, `
+        + `so a page written there could not forward; forward it with the host's own redirect rules`);
+    }
     if (bad.length) {
       at("redirectFrom", `redirectFrom: ${bad.map(r => `"${String(r)}"`).join(", ")} ${bad.length === 1 ? "is" : "are"} not `
-        + `a page route: each old route starts with "/" and ends with "/" or ".html", such as "/old/page/" or "/old/page.html", `
-        + `and each part between the slashes is lowercase letters, digits and hyphens, as a page's file and folder names are`);
-    } else if (list.length) out.redirectFrom = list as string[];
+        + `an old route: each starts with "/" and ends with "/" or ".html", such as "/2019/My_Post/" or "/old/page.html", `
+        + `with no empty, "." or ".." part, no query or fragment, no backslash or control character, and no escaped "/", "." or "\\"`);
+    }
+    if (!files.length && !bad.length && list.length) out.redirectFrom = list as string[];
   }
   const toc = values["toc"];
   if (toc !== undefined) {

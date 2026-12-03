@@ -15,9 +15,11 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Upgrading from 0.10.1
 
-- **`redirectFrom` takes page routes only: lowercase letters, digits and hyphens between the slashes.** An old
-  route such as `/Old_Page/`, or one with an escape like `%20`, now fails the page. Forward such an address on the
-  host instead.
+- **`redirectFrom` refuses an old address that could name another file than it reads as.** That is an empty or a
+  dot part, a backslash, a control character, or an escaped slash, dot or backslash. Case, underscores, dots and
+  other escapes are kept, as in `/2019/My_Post/`.
+- **An old address of another kind of file, such as `/Downloads/Guide.pdf`, is refused in `redirectFrom`.** A static
+  host serves it as that file, never as a page that forwards. Forward it with the host's own redirect rules.
 - **A link in the pages, patterns, styles or themes that leads out of the project is left out.** Pattern Dump
   names each one; copy the file in. In the assets, `pd build` copies a link only when it stays in its asset folder.
 - **A symbol set (`requireAssets`) is looked up inside the asset folders only, by plain name segments.** A set loses

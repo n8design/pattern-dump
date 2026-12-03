@@ -3,7 +3,8 @@
 // A writer belongs to one output root. It fetches a live URL from the headless server, or takes a body
 // already in hand, and writes it to the file `staticPathFor` names under that root — rewriting
 // root-relative PD URLs for the base path on the way. Its `done` record means each file is written once:
-// the first writer of a path wins and later ones are skipped; `store` says which URL holds the file.
+// the first writer of a path wins and later ones are skipped; `store` says which URL holds the file. Paths are
+// compared by the file they are written to (outputKey), so two spellings of one file are one.
 //
 // Fetch failures are reported, never thrown. By default they are warnings (a component that fails to
 // render is a finding about the design system, not a reason to stop the build); a `fatal` capture
@@ -40,6 +41,19 @@ function diskPath(outDir: string, urlPath: string, liveUrl: string): string {
     throw new Error(`pd build: ${liveUrl} does not name a file inside the output folder: nothing was written for it`);
   }
   return target;
+}
+
+/**
+ * The file a site path is written to, as a file system may take it: each part decoded (diskPath writes decoded
+ * names), in one Unicode form, in lowercase (macOS and Windows ignore case), and without the dots and spaces Windows
+ * drops from a name's end. Two paths with one key are one file: the writer writes it once, and the redirects' checks
+ * (storefront/redirects.ts) compare old routes by it. A part that doesn't decode is kept as written.
+ */
+export function outputKey(path: string): string {
+  return path.split("/").map(part => {
+    const d = decodePath(part) ?? part;
+    return d.normalize("NFC").toLowerCase().replace(/[. ]+$/, "");
+  }).join("/");
 }
 
 /** The counters and warnings a writer adds to. Shared by every writer of one build. */
@@ -79,14 +93,19 @@ export interface SnapshotWriter {
 }
 
 export function createSnapshotWriter({ outDir, basePath, origin, report, fetch: get = (u: string) => fetch(`${origin}${u}`) }: SnapshotWriterOptions): SnapshotWriter {
-  /** Snapshot file → the live URL that wrote it. */
+  /** Snapshot file, by its key (outputKey) → the live URL that wrote it. */
   const done = new Map<string, string>();
   const failures: string[] = [];
+  const writable = (file: string, liveUrl: string): boolean => { try { diskPath(outDir, file, liveUrl); return true; } catch { return false; } };
 
   async function capture(liveUrl: string, { optional = false, fatal = false }: CaptureOptions = {}): Promise<string | null> {
     const file = staticPathFor(liveUrl);
-    if (done.has(file)) return null;
-    done.set(file, liveUrl);
+    // Only a path that names a file inside the output folder takes its file: one that doesn't is refused when it is
+    // written (below), whichever spelling of it came first.
+    if (writable(file, liveUrl)) {
+      if (done.has(outputKey(file))) return null;
+      done.set(outputKey(file), liveUrl);
+    }
     const res = await get(liveUrl);
     // The 404 page is written as it is answered, with its 404 status; anything else is written when it is 200.
     if (res.status !== (liveUrl === PD_ROUTES.notFound ? 404 : 200)) {
@@ -119,10 +138,10 @@ export function createSnapshotWriter({ outDir, basePath, origin, report, fetch: 
 
   async function store(liveUrl: string, body: string): Promise<string | null> {
     const file = staticPathFor(liveUrl);
-    const holder = done.get(file);
+    const holder = done.get(outputKey(file));
     if (holder !== undefined) return holder;
     const target = diskPath(outDir, file, liveUrl);
-    done.set(file, liveUrl);
+    done.set(outputKey(file), liveUrl);
     await mkdir(dirname(target), { recursive: true });
     const out = withBasePath(body, basePath);
     await writeFile(target, out);

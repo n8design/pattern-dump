@@ -94,6 +94,13 @@ describe("createSnapshotWriter", () => {
     expect(counts.files).toBe(2);
   });
 
+  it("takes two spellings of one file as one: escaped, in another case, with a trailing dot", async () => {
+    const w = createSnapshotWriter({ outDir: root, basePath: "/", origin, report: counts });
+    expect(await w.store("/guide/", "<p>page</p>")).toBeNull();
+    for (const url of ["/gu%69de/", "/Guide/", "/GUIDE./"]) expect(await w.store(url, "<p>forward</p>"), url).toBe("/guide/");
+    expect(await readFile(join(root, "guide", "index.html"), "utf8")).toBe("<p>page</p>");
+  });
+
   it("rewrites a stored body for the base path once", async () => {
     const w = createSnapshotWriter({ outDir: root, basePath: "/pd/", origin, report: counts });
     await w.store("/", `<script src="/_pd/main.js"></script>`);
