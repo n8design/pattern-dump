@@ -6,7 +6,7 @@
 // Each case runs on a copy of the storefront bench with a data folder, a helpers file and a head file added.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -147,4 +147,26 @@ describe("pd build — an output folder on an input", () => {
       await inputsKept(root);
     }, 120_000);
   }
+});
+
+describe("pd build — the output's real path, and its marker (#248)", () => {
+  it("refuses --out that reaches the data folder through a linked parent folder, as it does the folder itself", async () => {
+    const root = await benchCopy();
+    // A folder beside the project that is a link into it: `linked/_data` is the data folder under another name.
+    const linked = join(root, "..", `linked-${n}`);
+    await symlink(join(root, "src"), linked);
+    const out = join(linked, "_data");
+    await expect(build(root, out)).rejects.toThrow(
+      `pd build: --out ${out} overlaps the data folder ${join(root, "src", "_data")}, which Pattern Dump reads: choose another folder`);
+    await inputsKept(root);
+  }, 120_000);
+
+  it("writes the marker into each output it builds, with the version that wrote it", async () => {
+    const root = await benchCopy();
+    const out = join(root, "..", `wb-marker-${n}`);
+    await build(root, out);
+    const marker = { by: "pattern-dump", version: "0.0.0-test" };
+    expect(JSON.parse(await readFile(join(out, "_pd", "output.json"), "utf8"))).toEqual(marker);
+    expect(JSON.parse(await readFile(join(root, ".out", "site", "_pd", "output.json"), "utf8"))).toEqual(marker);
+  }, 120_000);
 });

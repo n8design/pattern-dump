@@ -19,6 +19,11 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-03: The output marker
+
+- `_pd/output.json`: new. `pd build` writes it into every output folder, `{"by":"pattern-dump","version":…}`, so a
+  later version can tell its own output folders from others before it replaces one (#248, #203).
+
 ## 2026-12-03: Old routes ending in .htm
 
 - `_pd/main.js`: the workbench bundles `staticPathFor`, whose old-route file form now takes `.htm` beside `.html`

@@ -164,10 +164,18 @@ export async function readFileHistory(file: string, page: string, git: RunGit = 
   return { shallow, dates, oldest: new Map(), repoPath: () => repoFile, top, scope: repoFile, single: true };
 }
 
+/**
+ * The `git status` that reads the working tree for page dates, and only reads it (#249): `--no-optional-locks`, so
+ * it never refreshes and writes `.git/index` (nor meets the user's own git on the index lock), and
+ * `core.fsmonitor=false`, so no program the repository's config names runs for it.
+ */
+export const STATUS_ARGS = (scope: string): string[] =>
+  ["--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", scope];
+
 /** Which pages git does not track, and which have changes not yet committed: the working tree now. */
 export async function readStatus(history: GitHistory, git: RunGit = runGit): Promise<{ untracked: Set<string>; changed: Set<string> }> {
   if (history.none) return { untracked: new Set(), changed: new Set() };
-  const s = parseStatus(await git(history.top, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", history.scope]));
+  const s = parseStatus(await git(history.top, STATUS_ARGS(history.scope)));
   return { untracked: new Set(s.untracked), changed: new Set(s.changed) };
 }
 

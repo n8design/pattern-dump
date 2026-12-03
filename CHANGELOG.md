@@ -52,6 +52,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Added
 
+- **`pd build` writes `_pd/output.json` into each output folder it builds.** It says the folder is Pattern Dump's
+  and which version wrote it; nothing reads it yet.
 - **A theme without swatch colours shows the scheme it declares with `color-scheme`.** Light or dark shows "ABC" in
   that pair, `light dark` both grounds side by side; a theme with swatches keeps them. See [Themes and the workbench](docs/guide/themes.md#themes-and-the-workbench).
 - **The workbench has a Colours choice at the foot of the Nav Rail: Auto, Light or Dark.** Auto, the default,
@@ -128,6 +130,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Changed
 
+- **A failed command prints its message alone, in every command.** Set `PD_DEBUG=1` to see the stack as well; it is
+  listed under Environment in `pd help`.
 - **A page without a title is labelled from its name, not its route: `quick-links.md` is "Quick links".** Every
   place that shows the page's title shows the label; see [Frontmatter](docs/guide/storefront.md#frontmatter).
 - **A component page without `title:` is labelled the same way: "quick-links" is "Quick links".** Links to it from
@@ -196,6 +200,12 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- **A config file that doesn't parse is named, with the reason.** A TypeScript config that can't find
+  `pattern-dump` says to run `npm install`.
+- **A package without a `patternDump` field points to the pattern packages page of the docs.**
+- **`pd build` sees an output folder reached through a linked folder as the folder it is.** An `--out` that is an
+  input under another name is refused like the input itself.
+- **Page dates read `git status` without writing `.git/index`, and without the repository's fsmonitor.**
 - **A symbol image's `viewBox` must be four numbers.** Another value is a problem of that symbol. Markup inside its
   `<style>`, `<noscript>` or `<pre>` is now checked like the rest of the file.
 - **`pd dev` answers an address that can't be read as a URL with 400, and keeps running.** Any error while

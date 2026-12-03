@@ -14,11 +14,19 @@ const command = parseCommand(process.argv.slice(2), process.cwd());
  *  and exit without it. Loading it takes most of a cold start (about 0.75 s of 0.83 s idle, measured on Node 22). */
 const core = () => import("@pattern-dump/core");
 
-/** What to print for a failed command. A config problem is written for the person editing the
- *  config, so it gets its message alone; anything else keeps its stack trace. Matched by name, not
- *  class, so the CLI needs no import beyond core. */
-function describeError(e: unknown): unknown {
-  return e instanceof Error && (e.name === "ConfigError" || e.name === "AxeVersionError" || e.name === "UnknownIdError") ? e.message : e;
+/** A failed command, on stderr: `[pd] Error: <message>`, every command alike, its stack only with PD_DEBUG=1
+ *  (listed in USAGE). A setup mistake is written for the person who made it; a stack is for whoever reports a
+ *  fault in Pattern Dump. */
+function reportError(e: unknown): void {
+  const debug = process.env["PD_DEBUG"] === "1";
+  if (debug) { console.error("[pd] Error:", e); return; }
+  // An error whose message says little (an AggregateError's is often empty; fetch's "fetch failed") has the reason in
+  // its cause: its first line, after it. A ConfigError is written for the person editing the config, whole; its cause
+  // is for PD_DEBUG=1.
+  const message = e instanceof Error ? e.message : String(e);
+  const cause = e instanceof Error && e.name !== "ConfigError" && e.cause instanceof Error && e.cause.message !== message
+    ? e.cause.message.split("\n")[0]!.trim() : "";
+  console.error(`[pd] Error: ${[message, cause && `(${cause})`].filter(Boolean).join(" ")}`);
 }
 
 switch (command.kind) {
@@ -51,7 +59,7 @@ switch (command.kind) {
       }),
     })
       .then(code => { rl?.close(); process.exitCode = code; })
-      .catch((e) => { rl?.close(); console.error("[pd] Error:", e); process.exitCode = 1; });
+      .catch((e) => { rl?.close(); reportError(e); process.exitCode = 1; });
     break;
   }
 
@@ -61,11 +69,11 @@ switch (command.kind) {
       ...(command.port !== undefined ? { port: command.port } : {}),
       ...(command.wsPort !== undefined ? { wsPort: command.wsPort } : {}),
     }, command.configPath, command.clearScreen !== undefined ? { clearScreen: command.clearScreen } : {})).catch((e: unknown) => {
-      // A port conflict is an everyday situation with a known fix: say so, without a stack trace.
-      if (typeof e === "object" && e !== null && (e as { code?: unknown }).code === "EADDRINUSE" && e instanceof Error) {
+      // A port conflict is an everyday situation with a known fix: its message says it, alone.
+      if (typeof e === "object" && e !== null && (e as { code?: unknown }).code === "EADDRINUSE" && e instanceof Error && process.env["PD_DEBUG"] !== "1") {
         console.error(`[pd] ${e.message}`);
       } else {
-        console.error("[pd] Error:", describeError(e));
+        reportError(e);
       }
       process.exit(1);
     });
@@ -79,7 +87,7 @@ switch (command.kind) {
     // It fails (exit code 1) when it found an error, or with --strict any finding, as pd build fails on its checks.
     core().then(({ runAudit }) => runAudit(command.root, command.configPath, command.format, { strict: command.strict === true }))
       .then(({ failed }) => process.stdout.write("", () => process.exit(failed ? 1 : 0)))
-      .catch((e) => { console.error("[pd] Error:", describeError(e)); process.exit(1); });
+      .catch((e) => { reportError(e); process.exit(1); });
     break;
 
   case "build":
@@ -94,14 +102,14 @@ switch (command.kind) {
       pdVersion: PD_VERSION,
     }))
       .then(() => process.stdout.write("", () => process.exit(0)))
-      .catch((e) => { console.error("[pd] Error:", e instanceof Error ? e.message : e); process.exit(1); });
+      .catch((e) => { reportError(e); process.exit(1); });
     break;
 
   case "social":
     // Explicit exit once written, as for build: the headless server's renderer may leave handles open.
     core().then(({ runSocial }) => runSocial(command.root, command.configPath, PD_VERSION))
       .then(() => process.stdout.write("", () => process.exit(0)))
-      .catch((e) => { console.error("[pd] Error:", e instanceof Error ? e.message : e); process.exit(1); });
+      .catch((e) => { reportError(e); process.exit(1); });
     break;
 
   case "export":
@@ -110,7 +118,7 @@ switch (command.kind) {
     // so Node exits cleanly once the report has drained.
     core().then(({ runExport }) => runExport(command.root, command.configPath, command.out))
       .then(() => { process.exitCode = 0; })
-      .catch((e) => { console.error("[pd] Error:", describeError(e)); process.exitCode = 1; });
+      .catch((e) => { reportError(e); process.exitCode = 1; });
     break;
 
   case "graph":
@@ -122,7 +130,7 @@ switch (command.kind) {
       : command.kind === "describe" ? c.runDescribe(command.root, command.configPath, command.id, command.json)
         : c.runAffected(command.root, command.configPath, command.targets, command.json, process.cwd()));
     run.then(out => process.stdout.write(`${out}\n`, () => process.exit(0)))
-      .catch((e) => { console.error("[pd] Error:", describeError(e)); process.exit(1); });
+      .catch((e) => { reportError(e); process.exit(1); });
     break;
   }
 
@@ -130,7 +138,7 @@ switch (command.kind) {
     // Runs until the client closes stdin; then the server is closed and the process exits.
     core().then(({ runMcp }) => runMcp(command.root, command.configPath, PD_VERSION))
       .then(() => process.exit(0))
-      .catch((e) => { console.error("[pd] Error:", describeError(e)); process.exit(1); });
+      .catch((e) => { reportError(e); process.exit(1); });
     break;
 
   case "help":

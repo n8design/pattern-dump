@@ -337,4 +337,7 @@ export const USAGE = `Usage: pd <command> [options]
     --config <path>    Use a config file outside the root
 
   help     Show this help
-  --version, -v        Print the installed version`;
+  --version, -v        Print the installed version
+
+Environment
+  PD_DEBUG=1           Print the stack trace of an error, not its message alone`;

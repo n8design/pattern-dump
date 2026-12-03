@@ -98,6 +98,8 @@ describe("pd build — the storefront root", () => {
       "_pd/images/images/cable-cars.cec7974822.320.webp",
       "_pd/images/images/cable-cars.f21cb99719.1600.webp",
       // The behaviour scripts of the header (every layout's) and of the slider the guides page places.
+      // The output marker (#248): this folder is Pattern Dump's.
+      "_pd/output.json",
       "_pd/scripts/header-ready.js",
       "_pd/scripts/slider-ready.js",
       // Each symbol image's standalone file, whether a page draws it or not.

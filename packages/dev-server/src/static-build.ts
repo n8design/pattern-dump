@@ -12,7 +12,7 @@
 
 import { copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
-import { statSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createImageCache } from "@pattern-dump/build";
 import { ASSET_LINK_FIX, linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
@@ -206,10 +206,14 @@ async function buildOnce(
   }
 
   // The output folder is emptied first, so it must not be — or contain — anything PD reads.
-  const inside = (child: string, parent: string): boolean => {
+  const lexicallyInside = (child: string, parent: string): boolean => {
     const rel = relative(parent, child);
     return rel === "" || (!rel.startsWith("..") && !rel.startsWith(sep) && !/^[a-zA-Z]:/.test(rel));
   };
+  /** Inside, as written or as the file system resolves both (#248): an output reached through a linked parent
+   *  folder is where its real path is. */
+  const inside = (child: string, parent: string): boolean =>
+    lexicallyInside(child, parent) || lexicallyInside(realPathOf(child), realPathOf(parent));
   const project = resolve(root);
   const storefront = cfg.storefront;
   // Every file the build reads, named by kind: the output folders must stay clear of each, and the input stamps
@@ -238,7 +242,7 @@ async function buildOnce(
    *  counts, so a project that is itself in a node_modules folder (a package built where it is installed) can
    *  still build into ./dist; outside it, the whole path. */
   const clearOfInputs = (name: string, out: string): void => {
-    if ((inside(out, project) ? relative(project, out) : out).split(/[\\/]/).includes("node_modules")) {
+    if ((lexicallyInside(out, project) ? relative(project, out) : out).split(/[\\/]/).includes("node_modules")) {
       throw new Error(`pd build: ${name} ${out} is in a node_modules folder, which holds installed packages: choose another folder, like ./dist`);
     }
     for (const { kind, path } of reads) {
@@ -848,6 +852,10 @@ async function buildOnce(
 
     // Every check has passed: each part takes its output's place. The workbench first: when the storefront then can't,
     // the two are out of step, and the build says so.
+    // Each output says it is Pattern Dump's (#248): written from 1.0 on, read by nothing yet. A later version replaces
+    // only an output folder that carries it (#203).
+    if (buildWorkbench) await writeMarker(wbStage, opts.pdVersion);
+    if (storefront && sfStage) await writeMarker(sfStage, opts.pdVersion);
     if (buildWorkbench) await putInPlace(wbStage, outDir);
     if (storefront && sfStage) {
       await putInPlace(sfStage, storefront.outDir).catch((e: unknown) => {
@@ -894,6 +902,25 @@ async function buildOnce(
  *  filesystem, and hidden. Named with the build's process, so a later build can tell a killed one's leftovers. */
 function staged(output: string): string {
   return join(dirname(output), `.${basename(output)}.pd-build-${process.pid}`);
+}
+
+/** Where the output marker is, in an output folder: inside _pd/, which every output of Pattern Dump's has. */
+export const OUTPUT_MARKER = "_pd/output.json";
+
+/** The marker that says a folder is a Pattern Dump output, and which version wrote it. */
+async function writeMarker(stage: string, version: string | undefined): Promise<void> {
+  await mkdir(join(stage, "_pd"), { recursive: true });
+  await writeFile(join(stage, ...OUTPUT_MARKER.split("/")), `${JSON.stringify({ by: "pattern-dump", version: version ?? null })}\n`);
+}
+
+/** A path as the file system resolves it: its nearest existing folder's real path, with the rest as written. */
+function realPathOf(path: string): string {
+  const rest: string[] = [];
+  for (let p = resolve(path); ; p = dirname(p)) {
+    try { return join(realpathSync.native(p), ...rest.reverse()); } catch { /* not there yet */ }
+    if (dirname(p) === p) return resolve(path);
+    rest.push(basename(p));
+  }
 }
 
 /** Put a finished folder in an output's place: the earlier output is moved aside, then removed. When the finished
