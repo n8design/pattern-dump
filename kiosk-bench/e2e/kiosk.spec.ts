@@ -170,7 +170,7 @@ test.describe("the navigation", () => {
     await expect(nav.locator(":scope > li > a.component-nav-group")).toHaveText(["Components"]);
     // The removed page is hidden by its filter, so read every entry's own text, not what is shown.
     const titles = await nav.locator(":scope > li > ul > li > a").evaluateAll(links => links.map(a => a.firstChild?.textContent?.trim()));
-    expect(titles).toEqual(["frame", "Gone", "Old swatch", "Sheet", "Swatch"]);
+    expect(titles).toEqual(["Frame", "Gone", "Old swatch", "Sheet", "Swatch"]);
     await expect(page.locator(".component-nav")).not.toContainText(/Atoms|Templates/);
     await expect(page.locator(".component-crumbs")).not.toContainText(/Atoms|Templates/);
   });
@@ -182,7 +182,7 @@ test.describe("the navigation", () => {
     await page.goto("/components/");
     await expect(page.locator("h1")).toHaveText("Components");
     await expect(page.locator(".component-overview h2")).toHaveCount(0);
-    await expect(page.locator(".component-overview .component-list a")).toHaveText(["frame", "Gone", "Old swatch", "Sheet", "Swatch"]);
+    await expect(page.locator(".component-overview .component-list a")).toHaveText(["Frame", "Gone", "Old swatch", "Sheet", "Swatch"]);
   });
 
   test("is a column on a wide page, its summary no control; folded and closed on a narrow one", async ({ page }) => {

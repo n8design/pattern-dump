@@ -110,6 +110,10 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Changed
 
+- **A page without a title is labelled from its name, not its route: `quick-links.md` is "Quick links".** The label
+  is its `<title>`, its nav entry, its breadcrumb and its JSON-LD name; see [Frontmatter](docs/guide/storefront.md#frontmatter).
+- **A component page without `title:` is labelled the same way: "quick-links" is "Quick links".** The workbench keeps
+  the raw name.
 - **Keyboard focus in the Nav Rail's tree shows as blue text with an underline, not a ring.** The current item keeps
   its bar with focus, and a focused item that isn't current has none.
 - **The Nav Rail's dividers and the line under the variant bar are a neutral grey hairline.** They were pink in light

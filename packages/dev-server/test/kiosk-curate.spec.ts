@@ -96,7 +96,7 @@ describe("curate", () => {
       "atoms/zebra/zebra.hbs": "<i>z</i>", "atoms/apple/apple.hbs": "<i>a</i>", "atoms/apple/apple.md": "---\ntitle: Mango\n---\n",
       "molecules/index.md": "---\nkiosk: true\ntitle: Molecules\n---\n", "molecules/kiwi/kiwi.hbs": "<i>k</i>",
     });
-    expect(c.sections.map(s => [s.title, s.anchor, s.components.map(x => x.title)])).toEqual([["Components", "components", ["kiwi", "Mango", "zebra"]]]);
+    expect(c.sections.map(s => [s.title, s.anchor, s.components.map(x => x.title)])).toEqual([["Components", "components", ["Kiwi", "Mango", "Zebra"]]]);
     expect(c.flat).toBe(true);
     expect(c.problems).toEqual([]);
     expect(c.notes).toEqual([]);

@@ -17,6 +17,7 @@ import { readFolderFile, type PatternDirs } from "./pattern-dirs.js";
 import { frontmatterString, readFrontmatter } from "./frontmatter.js";
 import { componentVisibilityOf, statusOf, visibilityOf } from "./component-meta.js";
 import { orderSiblings, parseOrder, type Orderable, type OrderSpec } from "./tree-order.js";
+import { slugLabel } from "./label.js";
 
 /** Return all direct child path strings for a given parent path from a flat id list. */
 function directChildPaths(parentPath: string, allIds: string[]): string[] {
@@ -30,18 +31,9 @@ function directChildPaths(parentPath: string, allIds: string[]): string[] {
   return [...seen];
 }
 
-/** Display title for a folder with no `title:` of its own: "organisms" → "Organisms",
- *  "quick-links" → "Quick links". Components keep their raw name — it is their handle's tail and
- *  what authors search for; a folder is only a label.
- *  An ordering prefix is NOT stripped here: "2-col" is a name, "04-templates" is a prefix, and
- *  nothing in the string tells them apart — tree-order.spec pins "2-col" → "2 col". A numbered
- *  folder that wants a clean label sets `title:` in its index.md. */
-export function folderTitle(segment: string): string {
-  const words = segment.split(/[-_\s]+/).filter(Boolean);
-  if (words.length === 0) return segment;
-  const text = words.join(" ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
+/** Display title for a folder with no `title:` of its own: the slug's label (label.ts), "quick-links" → "Quick links".
+ *  Components keep their raw name — it is their handle's tail and what authors search for; a folder is only a label. */
+export const folderTitle = slugLabel;
 
 const readText = (path: string): Promise<string | null> => readFile(path, "utf-8").catch(() => null);
 

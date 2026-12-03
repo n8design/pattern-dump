@@ -169,14 +169,14 @@ describe("readPages — what the nav shows", () => {
     expect(model.pages.map(p => p.route)).toEqual(["/a/", "/a/b/", "/", "/a/b/deep/"]);
   });
 
-  it("falls back to the route for the label only: the page's frontmatter values keep no title", async () => {
+  it("falls back to a label from the route for the page and nav only: the page's frontmatter values keep no title", async () => {
     // Step 8 validates the values against the layout's schema; a missing required title must still be
-    // missing there, so the fallback lives in the page entry and the nav, never in the values.
+    // missing there, so the fallback (label.ts) lives in the page entry and the nav, never in the values.
     const model = await readPages(await pages({ "index.md": page("Home"), "untitled.md": "---\ndescription: No title here\n---\n" }));
     expect(model.files.get("/untitled/")?.frontmatter.values).toEqual({ description: "No title here" });
     expect("title" in model.files.get("/untitled/")!.frontmatter.values).toBe(false);
-    expect(model.pages.find(p => p.route === "/untitled/")?.title).toBe("/untitled/");
-    expect(model.nav.find(n => n.route === "/untitled/")?.title).toBe("/untitled/");
+    expect(model.pages.find(p => p.route === "/untitled/")?.title).toBe("Untitled");
+    expect(model.nav.find(n => n.route === "/untitled/")?.title).toBe("Untitled");
   });
 
   it("a page without a title reaches the frontmatter check without one, so a required title is reported missing", async () => {
@@ -185,12 +185,12 @@ describe("readPages — what the nav shows", () => {
     const map = new Map([["layouts/page", { hbsPath: "/x/page.hbs", schemaPath: schemaFile, ownMarkup: true }]]) as DiscoveryMap;
     const checked = await checkPageFrontmatter(model.files.get("/")!, map);
     expect(checked.problems).toEqual([{ file: "index.md", message: `"title" is required by layout "page"` }]);
-    expect(model.nav[0].title).toBe("/");
+    expect(model.nav[0].title).toBe("Home");
   });
 
-  it("titles a page by its route when it has no title, and gives it the page layout when it names none", async () => {
+  it("labels a page from its route when it has no title, and gives it the page layout when it names none", async () => {
     const model = await readPages(await pages({ "index.md": "No frontmatter.\n", "x.md": "---\nlayout: article\n---\n" }));
-    expect(model.pages).toEqual([{ route: "/", title: "/", layout: "page" }, { route: "/x/", title: "/x/", layout: "article" }]);
+    expect(model.pages).toEqual([{ route: "/", title: "Home", layout: "page" }, { route: "/x/", title: "X", layout: "article" }]);
   });
 });
 
