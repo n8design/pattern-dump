@@ -120,6 +120,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **The Nav Rail is in three parts: Preview, Navigation, and Interface at the foot.** Theme, Accessibility and the
   viewport sizes come first, then search, Filter and the tree. The panel buttons and Colours share one row above the
   connection.
+- **The Nav Rail scrolls above its foot when it runs out of height.** Open lines or large text no longer draw over
+  the Interface row, and the tree keeps room for about seven rows.
 - **The Nav Rail's filters fold into a Filter line under the search field, like Theme and Accessibility.** Its closed
   line says how many differ from the defaults. All four say "Show": **Hide packages** is now **Show packages**,
   checked by default.

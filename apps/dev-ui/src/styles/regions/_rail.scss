@@ -21,7 +21,19 @@
   color: var(--pd-ink-muted);
 }
 
-// Navigation takes the rail's spare height; the tree scrolls inside it.
+// The title, Preview and Navigation scroll as one above the foot, which stays pinned (Stefan, 1.0): when open pickers
+// or large text need more height than the rail has, nothing draws over anything; the rail scrolls instead.
+.rail-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  @include a.scroll-region(y);
+}
+
+// Navigation takes the spare height; the tree scrolls inside it while it has its minimum (_sidebar.scss, in em, so
+// about seven rows at any text size). With less room, the tree keeps that minimum and Navigation runs past the rail's
+// bottom edge, the last thing in .rail-scroll, which then scrolls: nothing below it to draw over.
 .rail-group-navigation {
   display: flex;
   flex: 1;
