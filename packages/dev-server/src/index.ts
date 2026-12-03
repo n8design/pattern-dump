@@ -454,7 +454,7 @@ export async function startDevServer(
     // pd dev renders a site's social images on request (social-dev.ts); pd build renders them before its crawl.
     ...(live && cfg.storefront?.socialImages ? { cardRenderer: createDevCardRenderer(cfg, () => httpPort, opts.loadPlaywright) } : {}),
   };
-  const httpServer = createServer((req, res) => { void handleRequest(req, res, routeCtx); });
+  const httpServer = createServer((req, res) => { void handleRequest(req, res, routeCtx); }); // never rejects (routes.ts)
 
   await new Promise<void>((resolve, reject) => {
     httpServer.once("error", reject);

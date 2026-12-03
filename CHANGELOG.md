@@ -172,6 +172,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- **`pd dev` answers an address that can't be read as a URL with 400, and keeps running.** Any error while
+  answering a request is now a 400 or a 500 for that request alone.
 - **The theme picker shows which chip has keyboard focus.** Tabbing into the chips showed no focus ring on any of
   them.
 - **The Inspector stays inside a narrow window, at any text size.** A long line in a code block made it wider than
