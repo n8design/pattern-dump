@@ -77,7 +77,7 @@
 // <ul> siblings of .tree-folder-row are hidden by default; CSS :has() reveals them when open.
 .sidebar-tree {
   flex: 1;
-  min-height: 0;    // required: prevents flex child expanding to content size before scrolling
+  min-height: 12em; // a scroller's own minimum would be 0: the tree keeps about seven rows, the rail scrolls past that
   @include a.scroll-region(y);
   margin: 0;
   padding: var(--pd-focus-room); // its rows run edge to edge: room for their focus rings inside the scroll area

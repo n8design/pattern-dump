@@ -143,4 +143,93 @@ test.describe("text size", () => {
       await context.close();
     }
   });
+
+  test("at 32px text with Theme, Accessibility and Filter open, nothing in the rail overlaps and the tree scrolls into reach", async ({}, testInfo) => {
+    const { context, page } = await openWithTextSize(testInfo.project.use.baseURL!, 32, 1280);
+    try {
+      await gotoComponent(page, "atoms/button");
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
+      for (const summary of [".theme-picker-summary", ".a11y-picker-summary", ".filter-picker-summary"]) {
+        await page.locator(summary).click();
+      }
+      await expect(page.locator(".sidebar-filters")).toBeVisible();
+
+      // Every visible control and heading in the rail, and the tree as one box (its sticky heads cover its own rows
+      // by design), each cut to what its scrolling ancestors show. The radios hidden under the theme chips and the
+      // Colours segments are left out: they are drawn by their labels.
+      const overlaps = () => page.evaluate(() => {
+        const shown = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          let box = { l: r.left, t: r.top, r: r.right, b: r.bottom };
+          for (let a = el.parentElement; a; a = a.parentElement) {
+            const s = getComputedStyle(a);
+            if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+            const q = a.getBoundingClientRect();
+            box = { l: Math.max(box.l, q.left), t: Math.max(box.t, q.top), r: Math.min(box.r, q.right), b: Math.min(box.b, q.bottom) };
+          }
+          return box;
+        };
+        const parts = [...document.querySelectorAll(
+          ".sidebar :is(button, a[href], input:not([type=radio]), select, summary, label, h2, .vp-readout, .rail-status)",
+        )].filter((el) => !el.closest(".sidebar-tree") && el.checkVisibility());
+        parts.push(document.querySelector(".sidebar-tree")!);
+        const found: string[] = [];
+        for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+          const a = parts[i]!, b = parts[j]!;
+          if (a.contains(b) || b.contains(a)) continue;
+          const A = shown(a), B = shown(b);
+          if (Math.min(A.r, B.r) - Math.max(A.l, B.l) > 1 && Math.min(A.b, B.b) - Math.max(A.t, B.t) > 1)
+            found.push(`${a.className || a.tagName} × ${b.className || b.tagName}`);
+        }
+        return found;
+      });
+      expect(await overlaps()).toEqual([]);
+
+      // The rail scrolls; the foot stays where it is, below the scrolling part.
+      const scroller = page.locator(".rail-scroll");
+      const foot = await page.locator(".rail-foot").boundingBox();
+      expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      expect(await page.locator(".rail-foot").boundingBox()).toEqual(foot);
+      expect(await overlaps()).toEqual([]);
+
+      // Scrolled to its end, the rail shows the tree with room for rows, above the foot; its last row is reachable.
+      const tree = (await page.locator(".sidebar-tree").boundingBox())!;
+      expect(tree.y + tree.height).toBeLessThanOrEqual(foot!.y + 1);
+      const minimum = await page.locator(".sidebar-tree").evaluate((el) => 12 * parseFloat(getComputedStyle(el).fontSize));
+      expect(tree.height).toBeGreaterThanOrEqual(minimum - 1);
+      const last = page.locator(".sidebar-tree .tree-link:visible").last();
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport();
+      const row = (await last.boundingBox())!;
+      expect(row.y + row.height).toBeLessThanOrEqual(foot!.y + 1);
+
+      // A route change brings the current row into view in the tree only: the rail stays where the reader put it.
+      await scroller.evaluate((el) => { el.scrollTop = 0; });
+      await page.locator(".sidebar-tree a.tree-link[href='/atoms/chip']").evaluate((el) => (el as HTMLElement).click());
+      await expect(page.locator(".sidebar-tree a.tree-link[href='/atoms/chip']")).toHaveAttribute("aria-current", "page");
+      expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
+
+      // A classic scrollbar (Windows, Linux, macOS set to always show them) takes about 15px from the scrolling rail
+      // at any text size; against this rail in rem, that is 30px at 32px text. At the rail's narrowest the viewport
+      // buttons narrow toward their 24px target and all eight stay inside it. Headless Chromium draws overlay
+      // scrollbars only, so end padding stands in for the bar.
+      await page.addStyleTag({ content: ".rail-scroll { padding-inline-end: 30px; }" });
+      await page.evaluate(() => (document.querySelector(".main") as HTMLElement).style.setProperty("--pd-sidebar-w", "0px"));
+      const fit = await page.evaluate(() => {
+        const rail = document.querySelector(".rail-scroll")!;
+        const edge = rail.getBoundingClientRect().left + rail.clientWidth;
+        const buttons = [...document.querySelectorAll(".rail-vp-cluster .rail-vp-btn")].filter((b) => b.checkVisibility());
+        const edge2 = edge - parseFloat(getComputedStyle(rail).paddingInlineEnd);
+        return { scrollbar: edge - edge2, buttons: buttons.length,
+          outside: buttons.filter((b) => b.getBoundingClientRect().right > edge2 + 0.5).length,
+          narrowest: Math.min(...buttons.map((b) => b.getBoundingClientRect().width)) };
+      });
+      expect(fit.scrollbar).toBe(30);
+      expect(fit).toMatchObject({ buttons: 8, outside: 0 });
+      expect(fit.narrowest).toBeGreaterThanOrEqual(24);
+    } finally {
+      await context.close();
+    }
+  });
 });

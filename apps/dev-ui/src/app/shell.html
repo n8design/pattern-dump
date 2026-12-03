@@ -1,107 +1,109 @@
 <div class="app">
   <div class="main">
     <div class="sidebar">
-      <div class="rail-brand">
-        <span class="rail-brand-title">Pattern Dump</span>
-      </div>
-      <section class="rail-group rail-group-preview" aria-labelledby="rail-group-preview">
-        <h2 class="rail-group-label" id="rail-group-preview">Preview</h2>
-        <details class="theme-picker">
-          <summary class="theme-picker-summary">
-            <span class="disclosure-caret" aria-hidden="true"><!--pd-icon:chevron--></span>
-            <span class="theme-picker-swatch" aria-hidden="true"></span>
-            <span class="theme-picker-current-name"></span>
-          </summary>
-          <ul class="theme-picker-list" role="radiogroup" aria-label="Component theme"></ul>
-          <p class="theme-picker-readout" aria-live="polite"></p>
-        </details>
-        <details class="a11y-picker">
-          <summary class="a11y-picker-summary" aria-label="Accessibility">
-            <span class="disclosure-caret" aria-hidden="true"><!--pd-icon:chevron--></span>
-            <span class="a11y-icon" aria-hidden="true"><!--pd-icon:a11y--></span>
-            <span class="a11y-label">
-              <span class="a11y-label-full" aria-hidden="true">Accessibility</span>
-              <span class="a11y-label-short" aria-hidden="true">A11y</span>
-            </span>
-          </summary>
-          <div class="a11y-cvd-panel">
-            <div role="radiogroup" aria-label="Deficiency type" class="cvd-type-group">
-              <button class="cvd-type-btn" role="radio" data-cvd-type="none"
-                      aria-checked="true"  tabindex="0" >None</button>
-              <button class="cvd-type-btn" role="radio" data-cvd-type="protanopia"
-                      aria-checked="false" tabindex="-1">Protanopia</button>
-              <button class="cvd-type-btn" role="radio" data-cvd-type="deuteranopia"
-                      aria-checked="false" tabindex="-1">Deuteranopia</button>
-              <button class="cvd-type-btn" role="radio" data-cvd-type="tritanopia"
-                      aria-checked="false" tabindex="-1">Tritanopia</button>
-              <button class="cvd-type-btn" role="radio" data-cvd-type="achromatopsia"
-                      aria-checked="false" tabindex="-1">Achromatopsia</button>
+      <div class="rail-scroll">
+        <div class="rail-brand">
+          <span class="rail-brand-title">Pattern Dump</span>
+        </div>
+        <section class="rail-group rail-group-preview" aria-labelledby="rail-group-preview">
+          <h2 class="rail-group-label" id="rail-group-preview">Preview</h2>
+          <details class="theme-picker">
+            <summary class="theme-picker-summary">
+              <span class="disclosure-caret" aria-hidden="true"><!--pd-icon:chevron--></span>
+              <span class="theme-picker-swatch" aria-hidden="true"></span>
+              <span class="theme-picker-current-name"></span>
+            </summary>
+            <ul class="theme-picker-list" role="radiogroup" aria-label="Component theme"></ul>
+            <p class="theme-picker-readout" aria-live="polite"></p>
+          </details>
+          <details class="a11y-picker">
+            <summary class="a11y-picker-summary" aria-label="Accessibility">
+              <span class="disclosure-caret" aria-hidden="true"><!--pd-icon:chevron--></span>
+              <span class="a11y-icon" aria-hidden="true"><!--pd-icon:a11y--></span>
+              <span class="a11y-label">
+                <span class="a11y-label-full" aria-hidden="true">Accessibility</span>
+                <span class="a11y-label-short" aria-hidden="true">A11y</span>
+              </span>
+            </summary>
+            <div class="a11y-cvd-panel">
+              <div role="radiogroup" aria-label="Deficiency type" class="cvd-type-group">
+                <button class="cvd-type-btn" role="radio" data-cvd-type="none"
+                        aria-checked="true"  tabindex="0" >None</button>
+                <button class="cvd-type-btn" role="radio" data-cvd-type="protanopia"
+                        aria-checked="false" tabindex="-1">Protanopia</button>
+                <button class="cvd-type-btn" role="radio" data-cvd-type="deuteranopia"
+                        aria-checked="false" tabindex="-1">Deuteranopia</button>
+                <button class="cvd-type-btn" role="radio" data-cvd-type="tritanopia"
+                        aria-checked="false" tabindex="-1">Tritanopia</button>
+                <button class="cvd-type-btn" role="radio" data-cvd-type="achromatopsia"
+                        aria-checked="false" tabindex="-1">Achromatopsia</button>
+              </div>
+              <label class="cvd-severity-label">
+                <span>Severity</span>
+                <input type="range" class="cvd-severity-slider"
+                       min="0" max="1" step="0.01" value="1"
+                       aria-label="Severity" aria-valuetext="100%" disabled>
+                <output class="cvd-severity-value" aria-hidden="true">100%</output>
+              </label>
             </div>
-            <label class="cvd-severity-label">
-              <span>Severity</span>
-              <input type="range" class="cvd-severity-slider"
-                     min="0" max="1" step="0.01" value="1"
-                     aria-label="Severity" aria-valuetext="100%" disabled>
-              <output class="cvd-severity-value" aria-hidden="true">100%</output>
-            </label>
+          </details>
+          <div class="rail-vp-cluster" role="group" aria-label="Viewport">
+            <output class="vp-readout">(no size)</output>
+            <div role="radiogroup" aria-label="Viewport size">
+              <button class="rail-vp-btn" data-vp="fit"
+                      role="radio" aria-checked="true"  tabindex="0"
+                      aria-label="Fit"><!--pd-icon:vp-fit-fill--></button>
+              <button class="rail-vp-btn" data-vp="content"
+                      role="radio" aria-checked="false" tabindex="-1"
+                      aria-label="Fit content"><!--pd-icon:vp-content--></button>
+              <button class="rail-vp-btn" data-vp="mobile"
+                      role="radio" aria-checked="false" tabindex="-1"
+                      aria-label="Mobile"><!--pd-icon:vp-mobile--></button>
+              <button class="rail-vp-btn" data-vp="tablet"
+                      role="radio" aria-checked="false" tabindex="-1"
+                      aria-label="Tablet"><!--pd-icon:vp-tablet--></button>
+              <button class="rail-vp-btn" data-vp="desktop"
+                      role="radio" aria-checked="false" tabindex="-1"
+                      aria-label="Desktop"><!--pd-icon:vp-desktop--></button>
+            </div>
+            <button class="rail-vp-btn vp-disco-btn"
+                    aria-pressed="false"
+                    aria-label="Disco mode"
+                    data-label-off="Start disco"
+                    data-label-on="Stop disco"><!--pd-icon:vp-disco--></button>
+            <button class="rail-vp-btn layout-toggle-btn"
+                    aria-pressed="false"
+                    aria-label="Full height"
+                    data-label-off="Full height"
+                    data-label-on="Content height"
+                    hidden><!--pd-icon:vp-height--></button>
+            <button class="rail-vp-btn fullpage-btn"
+                    aria-haspopup="dialog"
+                    aria-label="Full-page preview"><!--pd-icon:vp-fullpage--></button>
+            <span class="vp-mode-label" aria-hidden="true"></span>
           </div>
-        </details>
-        <div class="rail-vp-cluster" role="group" aria-label="Viewport">
-          <output class="vp-readout">(no size)</output>
-          <div role="radiogroup" aria-label="Viewport size">
-            <button class="rail-vp-btn" data-vp="fit"
-                    role="radio" aria-checked="true"  tabindex="0"
-                    aria-label="Fit"><!--pd-icon:vp-fit-fill--></button>
-            <button class="rail-vp-btn" data-vp="content"
-                    role="radio" aria-checked="false" tabindex="-1"
-                    aria-label="Fit content"><!--pd-icon:vp-content--></button>
-            <button class="rail-vp-btn" data-vp="mobile"
-                    role="radio" aria-checked="false" tabindex="-1"
-                    aria-label="Mobile"><!--pd-icon:vp-mobile--></button>
-            <button class="rail-vp-btn" data-vp="tablet"
-                    role="radio" aria-checked="false" tabindex="-1"
-                    aria-label="Tablet"><!--pd-icon:vp-tablet--></button>
-            <button class="rail-vp-btn" data-vp="desktop"
-                    role="radio" aria-checked="false" tabindex="-1"
-                    aria-label="Desktop"><!--pd-icon:vp-desktop--></button>
+        </section>
+        <nav class="rail-group rail-group-navigation" aria-labelledby="rail-group-navigation">
+          <h2 class="rail-group-label" id="rail-group-navigation">Navigation</h2>
+          <div class="sidebar-search">
+            <input type="search" placeholder="Search components…" aria-label="Search components">
           </div>
-          <button class="rail-vp-btn vp-disco-btn"
-                  aria-pressed="false"
-                  aria-label="Disco mode"
-                  data-label-off="Start disco"
-                  data-label-on="Stop disco"><!--pd-icon:vp-disco--></button>
-          <button class="rail-vp-btn layout-toggle-btn"
-                  aria-pressed="false"
-                  aria-label="Full height"
-                  data-label-off="Full height"
-                  data-label-on="Content height"
-                  hidden><!--pd-icon:vp-height--></button>
-          <button class="rail-vp-btn fullpage-btn"
-                  aria-haspopup="dialog"
-                  aria-label="Full-page preview"><!--pd-icon:vp-fullpage--></button>
-          <span class="vp-mode-label" aria-hidden="true"></span>
-        </div>
-      </section>
-      <nav class="rail-group rail-group-navigation" aria-labelledby="rail-group-navigation">
-        <h2 class="rail-group-label" id="rail-group-navigation">Navigation</h2>
-        <div class="sidebar-search">
-          <input type="search" placeholder="Search components…" aria-label="Search components">
-        </div>
-        <details class="filter-picker">
-          <summary class="filter-picker-summary">
-            <span class="disclosure-caret" aria-hidden="true"><!--pd-icon:chevron--></span>
-            <span class="filter-picker-label">Filter<span class="filter-picker-state"></span></span>
-          </summary>
-          <fieldset class="sidebar-filters">
-            <legend class="sidebar-filters-label">Filter</legend>
-            <label class="sidebar-filter"><input type="checkbox" class="show-internals-check"> Show private</label>
-            <label class="sidebar-filter"><input type="checkbox" class="show-deprecated-check" checked> Show deprecated</label>
-            <label class="sidebar-filter"><input type="checkbox" class="show-removed-check"> Show removed</label>
-            <label class="sidebar-filter show-packages-label" hidden><input type="checkbox" class="show-packages-check" checked> Show packages</label>
-          </fieldset>
-        </details>
-        <ul class="sidebar-tree" role="list"></ul>
-      </nav>
+          <details class="filter-picker">
+            <summary class="filter-picker-summary">
+              <span class="disclosure-caret" aria-hidden="true"><!--pd-icon:chevron--></span>
+              <span class="filter-picker-label">Filter<span class="filter-picker-state"></span></span>
+            </summary>
+            <fieldset class="sidebar-filters">
+              <legend class="sidebar-filters-label">Filter</legend>
+              <label class="sidebar-filter"><input type="checkbox" class="show-internals-check"> Show private</label>
+              <label class="sidebar-filter"><input type="checkbox" class="show-deprecated-check" checked> Show deprecated</label>
+              <label class="sidebar-filter"><input type="checkbox" class="show-removed-check"> Show removed</label>
+              <label class="sidebar-filter show-packages-label" hidden><input type="checkbox" class="show-packages-check" checked> Show packages</label>
+            </fieldset>
+          </details>
+          <ul class="sidebar-tree" role="list"></ul>
+        </nav>
+      </div>
       <div class="rail-foot">
         <section class="rail-group rail-group-interface" aria-labelledby="rail-group-interface">
           <h2 class="rail-group-label" id="rail-group-interface">Interface</h2>

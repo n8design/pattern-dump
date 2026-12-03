@@ -19,6 +19,13 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-03: The Nav Rail scrolls above its foot
+
+- `_pd/main.css`, `_pd/main.js`: the rail's title, Preview and Navigation sit in one scroll container above the foot
+  (`.rail-scroll`, in the shell markup), and the tree keeps a 12em minimum, so nothing draws over the Interface row
+  at large text with the pickers open; a route change scrolls only the tree; the viewport buttons narrow to 24px when
+  a classic scrollbar takes width.
+
 ## 2026-12-02: The workbench's 1.0 styling, Colours, and theme chips by colour scheme
 
 - `_pd/main.css`, `_pd/main.js`: the Nav Rail's Filter disclosure, search field and 24px targets; the Inspector's
