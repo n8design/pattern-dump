@@ -67,3 +67,18 @@ export async function openFilters(page: Page): Promise<void> {
   if (!(await details.evaluate(d => (d as HTMLDetailsElement).open))) await page.click(".filter-picker-summary");
 }
 
+/** The foot row's layout: how many lines its items take (by vertical centre), whether each stays inside the row,
+ *  whether any two overlap, and the smallest segment height (the 24px target). Used by rail-review.spec.ts and text-size.spec.ts. */
+export const footRow = (page: Page) => page.evaluate(() => {
+  const g = document.querySelector(".rail-group-interface")!.getBoundingClientRect();
+  const items = [".rail-group-interface .rail-group-label", ".rail-toggle-cluster", ".rail-scheme-options"]
+    .map(s => document.querySelector(s)!.getBoundingClientRect());
+  const centres = items.map(r => r.top + r.height / 2);
+  const lines = centres.filter((c, i) => centres.slice(0, i).every(d => Math.abs(c - d) > 6)).length;
+  return {
+    lines,
+    inside: items.every(r => r.left >= g.left - 0.5 && r.right <= g.right + 0.5),
+    overlap: items.some((a, i) => items.some((b, j) => i < j && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5)),
+    minTarget: Math.round(Math.min(...[...document.querySelectorAll(".rail-scheme-option")].map(o => o.getBoundingClientRect().height))),
+  };
+});

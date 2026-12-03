@@ -64,19 +64,25 @@ async function token(page: Page, name: string): Promise<string> {
 /** The focus ring of the focused control (a hidden radio's is on its label): style, colour against --pd-focus, offset in
  *  px against --pd-focus-offset, and the clipping ancestors (overflow) that cut any side of it. */
 async function focusRing(page: Page): Promise<{ what: string; style: string; color: string; want: string; offset: number;
-  wantOffset: number; clips: string[] } | null> {
+  wantOffset: number; width: number; wantWidth: number; shadow: string; clips: string[] } | null> {
   return page.evaluate(() => {
     let el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body || el.tagName === "IFRAME") return null;
     if (el.matches(".theme-radio, .rail-scheme-radio")) el = el.nextElementSibling as HTMLElement;
     const cs = getComputedStyle(el);
     const probe = document.createElement("span");
-    probe.style.cssText = "color: var(--pd-focus); inline-size: var(--pd-focus-offset); position: absolute";
+    probe.style.cssText = "color: var(--pd-focus); inline-size: var(--pd-focus-offset); block-size: var(--pd-focus-width); position: absolute";
     el.parentElement!.appendChild(probe);
     const want = getComputedStyle(probe).color;
     const wantOffset = probe.getBoundingClientRect().width;
+    const wantWidth = probe.getBoundingClientRect().height;
     probe.remove();
-    const grow = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth);
+    // The ring reaches past the hairline by the glow (--pd-focus-room is its full reach).
+    const room = document.createElement("span");
+    room.style.cssText = "inline-size: var(--pd-focus-room); position: absolute";
+    el.parentElement!.appendChild(room);
+    const grow = room.getBoundingClientRect().width;
+    room.remove();
     const r = el.getBoundingClientRect();
     const ring = { l: r.left - grow, t: r.top - grow, r: r.right + grow, b: r.bottom + grow };
     const clips: string[] = [];
@@ -90,7 +96,7 @@ async function focusRing(page: Page): Promise<{ what: string; style: string; col
       if (cut) clips.push(a.className || a.tagName);
     }
     return { what: String(el.className || el.tagName), style: cs.outlineStyle, color: cs.outlineColor, want,
-      offset: parseFloat(cs.outlineOffset), wantOffset, clips };
+      offset: parseFloat(cs.outlineOffset), wantOffset, width: parseFloat(cs.outlineWidth), wantWidth, shadow: cs.boxShadow, clips };
   });
 }
 
@@ -205,6 +211,8 @@ for (const colorScheme of ["light", "dark"] as const) {
         expect(r.style, r.what).toBe("solid");
         expect(r.color, r.what).toBe(r.want);
         expect(r.offset, r.what).toBeCloseTo(r.wantOffset, 1);
+        expect(r.width, r.what).toBeCloseTo(r.wantWidth, 1);
+        expect(r.shadow, r.what).not.toBe("none"); // the glow
         expect(r.clips, r.what).toEqual([]);
       };
       await page.locator(".rail-brand").evaluate(el => (el as HTMLElement).focus?.());
@@ -226,9 +234,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       }
     });
 
-    // Stefan, 1.0: the ring stands a strip of the ground away from its control, so it stays visible where the
-    // control is selected (the selected mark is an ink edge) or ends in an ink fill (the severity slider).
-    test("a focused selected panel button and the CVD slider: the ring is offset and visible", async ({ page }) => {
+    // Stefan, 1.0 (option A): the hairline stands a strip of the ground away from its control and never touches an ink
+    // fill: --pd-focus against the ink is only 1.37 / 2.68:1, so its neighbour must be the ground. Pinned on a filled
+    // Interface button and the severity slider, so the ring can't move onto the control's edge.
+    test("a focused filled Interface button and the CVD slider: the hairline keeps the full offset", async ({ page }) => {
       await gotoComponent(page, "atoms/button");
       if (await page.locator(".panel-toggle-btn").getAttribute("aria-expanded") !== "true") await page.click(".panel-toggle-btn");
       await expect(page.locator(".panel-toggle-btn")).toHaveAttribute("aria-expanded", "true");
@@ -238,8 +247,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       const button = await focusRing(page);
       expect(button!.style).toBe("solid");
       expect(button!.color).toBe(button!.want);
-      expect(button!.offset).toBeGreaterThanOrEqual(button!.wantOffset - 0.5);
-      expect(button!.offset).toBeGreaterThan(0);
+      expect(button!.offset).toBeCloseTo(button!.wantOffset, 1);
+      expect(button!.width).toBeCloseTo(button!.wantWidth, 1);
       expect(button!.clips).toEqual([]);
 
       await page.click(".a11y-picker-summary");
@@ -250,8 +259,26 @@ for (const colorScheme of ["light", "dark"] as const) {
       const slider = await focusRing(page);
       expect(slider!.style).toBe("solid");
       expect(slider!.color).toBe(slider!.want);
-      expect(slider!.offset).toBeGreaterThan(0);
+      expect(slider!.offset).toBeCloseTo(slider!.wantOffset, 1);
+      expect(slider!.width).toBeCloseTo(slider!.wantWidth, 1);
       expect(slider!.clips).toEqual([]);
+    });
+
+    // The focus ring stays visibly different from the selected mark: on a focused selected theme chip both show, the
+    // mark's inset edge and the ring's hairline and glow outside it.
+    test("a focused selected theme chip keeps its selected mark and adds the focus ring", async ({ page }) => {
+      await gotoComponent(page, "atoms/button");
+      await page.click(".theme-picker-summary");
+      await page.focus(".theme-picker-summary");
+      await page.keyboard.press("Tab"); // onto the checked theme's radio
+      const r = await focusRing(page);
+      expect(r).not.toBeNull();
+      expect(r!.shadow).toContain("inset"); // the selected mark
+      // The mark, the ground strip and the glow: three layers, each "<colour> 0px 0px 0px <spread>".
+      expect((r!.shadow.match(/0px 0px 0px [\d.]+px/g) ?? []).length).toBeGreaterThanOrEqual(3);
+      expect(r!.style).toBe("solid");
+      expect(r!.color).toBe(r!.want);
+      expect(r!.offset).toBeCloseTo(r!.wantOffset, 1);
     });
   });
 }

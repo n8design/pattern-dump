@@ -50,6 +50,7 @@ edges. Decorative separators carry no gate: they stay as quiet as the light hair
 | `--pd-warning` | `oklch(72% 0.16 65)` | the same | 2.39 / 6.72 | marks only, never text |
 | `--pd-border-control` (new) | `oklch(64% 0.018 242.5)` | `oklch(51% 0.012 245)` | 3.12 / 3.02 | control edge |
 | `--pd-border-active` | `oklch(61% 0.018 242.5)` | `oklch(60% 0.012 245)` | 3.51 / 4.39 | focus, active, drag |
+| `--pd-focus` (new) | `oklch(47.4% 0.074 233)` (`#2a637f`) | `oklch(60.8% 0.1 227)` (`#318eb1`) | 6.12 / 4.65 | every focus ring |
 | `--pd-border-rest` | `#D4DAE0` | `oklch(31% 0.012 245)` | 1.31 / 1.32 | decorative |
 | `--pd-warm-sand` (`--pd-divider`) | `#E0CCC5` | `oklch(33.5% 0.025 40)` | 1.43 / 1.43 | decorative |
 | `--pd-ink-overlay` | ink at 80% | the same | white on it ≥ 5.15 | sits over a preview |
@@ -75,6 +76,7 @@ The light values of `--pd-border-control` and `--pd-border-active` were raised t
 | `--pd-border-rest`   | `#D4DAE0`                                      | 88.6 · 0.011 · 247.9 | Decorative hairline    | Existing cool ladder                                                                                                                                                                                                                                                                                   |
 | `--pd-border-control`| `#838E96`                                      | 64 · 0.018 · 242.5   | Control edge           | The ladder's hue at 3:1 on the surface (3.12:1), added in the dark pass                                                                                                                                                                                                                                |
 | `--pd-border-active` | `#7A858D`                                      | 61 · 0.018 · 242.5   | Focus, active, drag    | Was `#9AA5AE` (2.33:1); raised to 3.51:1 in the dark pass, firmer than the control edge                                                                                                                                                                                                                |
+| `--pd-focus`         | `#2a637f` / dark `#318eb1`                     | 47.4 · 0.074 · 233 / 60.8 · 0.1 · 227 | Every keyboard focus ring | Stefan, 1.0: a hairline (0.0625rem) at a 0.125rem offset with a soft glow of itself at 30% outside it. 6.12 / 4.65:1 on the surface, 3.96:1 dark on the dock's code block. Never touches an ink fill (1.37 / 2.68:1 against the ink): the offset leaves a strip of the ground. Meets 3:1, not the AAA focus-appearance area (accepted). |
 
 Cool = region boundaries + text. Never carries signal.
 
@@ -191,6 +193,24 @@ look like any workbench control: full ink, the `--pd-border-control` edge, no op
 - **In forced colours** box-shadow is dropped, so the mixin draws the edge as an inside outline in `canvastext`.
 
 ---
+
+## Font weights
+
+Every weight in the workbench is a token (Stefan, 1.0); no literal `font-weight` is left in its styles, and a unit test
+(`root-tokens.spec.ts`) keeps it so. Dark text reads heavier on a dark ground, so the steps above regular are a little
+lighter in dark:
+
+| Token | Light | Dark | Used for |
+| --- | --- | --- | --- |
+| `--pd-font-weight-regular` | 400 | 400 | body text, the reset of a bold label |
+| `--pd-font-weight-medium` | 500 | 450 | the tree's section heads, the ABC chips |
+| `--pd-font-weight-semibold` | 600 | 550 | headings and labels: the rail's group headings, the Inspector's section and sub-section headings, Audit's headline and tags |
+| `--pd-font-weight-bold` | 700 | 650 | the selected tab, the current folder link, the brand title, the variant label |
+
+The dark values apply under an explicit Dark choice (`:root[data-pd-scheme="dark"]`) and under a dark system unless
+Light is chosen (`@media (prefers-color-scheme: dark) { :root:not([data-pd-scheme="light"]) }`). **450, 550 and 650
+need a variable system font** (SF on macOS, Segoe UI Variable on Windows 11); elsewhere CSS font matching rounds them
+to the nearest face. Regular stays 400 in both schemes: lighter would thin the body text.
 
 ## Status / deferred
 

@@ -53,7 +53,6 @@ export interface Dom {
   themePickerReadout: HTMLElement;
   panelToggleBtn: HTMLButtonElement;
   railToggleClusterEl: HTMLElement;
-  railToggleLabelEl: HTMLElement;
   panelContent: HTMLElement;
   railStatus: HTMLElement;
   railStatusLabel: HTMLElement;
@@ -129,7 +128,6 @@ export function initDom(app: HTMLElement): void {
   dom.themePickerReadout     = app.querySelector(".theme-picker-readout") as HTMLElement;
   dom.panelToggleBtn         = app.querySelector(".panel-toggle-btn") as HTMLButtonElement;
   dom.railToggleClusterEl    = app.querySelector(".rail-toggle-cluster") as HTMLElement;
-  dom.railToggleLabelEl      = app.querySelector(".rail-toggle-label") as HTMLElement;
   dom.panelContent           = app.querySelector(".panel-content") as HTMLElement;
   dom.railStatus             = app.querySelector(".rail-status") as HTMLElement;
   dom.railStatusLabel        = dom.railStatus.querySelector(".rail-status-label") as HTMLElement;

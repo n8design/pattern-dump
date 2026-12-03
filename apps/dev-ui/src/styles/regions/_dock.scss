@@ -44,7 +44,7 @@
     background: none;
 
     &[aria-selected="true"] {
-      font-weight: bold;
+      font-weight: var(--pd-font-weight-bold);
     }
 
     // ---- Severity marker (Diagnostics tab) ----
@@ -172,7 +172,7 @@
 
   &[aria-selected="true"] {
     color: var(--pd-ink);
-    font-weight: bold;
+    font-weight: var(--pd-font-weight-bold);
   }
 }
 
@@ -350,14 +350,14 @@
   // The head marker + row dot already carry the severity colour; bolding the word labels it without
   // spending red/orange a third time.
   .diag-sev {
-    font-weight: 600;
+    font-weight: var(--pd-font-weight-semibold);
   }
 
   // Separator between the bold label and the message — a quiet divider: muted ink, normal weight,
   // so it reads as punctuation, not part of the label.
   .diag-sep {
     color: var(--pd-ink-muted);
-    font-weight: 400;
+    font-weight: var(--pd-font-weight-regular);
   }
 
   // Per-row severity dot — inline before the row text. Present ONLY in mixed groups; in a uniform

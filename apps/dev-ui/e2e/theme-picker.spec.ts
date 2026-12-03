@@ -139,7 +139,7 @@ test.describe("Nav Rail — theme picker", () => {
     const first = await ring(focused);
     expect(first.matches).toBe(true);
     expect(first.style).toBe("solid");
-    expect(first.width).toBeGreaterThanOrEqual(2);
+    expect(first.width).toBe(1); // the hairline, --pd-focus-width (0.0625rem at the default 16px; Stefan, 1.0)
 
     await page.keyboard.press("ArrowRight");
     const next = await ring(page.locator(`${radios}:focus`));

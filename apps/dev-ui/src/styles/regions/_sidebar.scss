@@ -192,7 +192,7 @@ summary.tree-folder {
   align-items: center;
   gap: 0.3em;
   padding: 0.2rem 0.5rem;
-  font-weight: bold;
+  font-weight: var(--pd-font-weight-bold);
   color: var(--pd-ink-muted); // caret + label: muted at all depths (overridden per-depth below)
   cursor: pointer;
 }
@@ -215,7 +215,7 @@ details[open] .disclosure-caret {
 // "All" link — always visible sibling of <details>; navigates to folder overview.
 .tree-show-all {
   font-size: 0.8em;
-  font-weight: normal;
+  font-weight: var(--pd-font-weight-regular);
   text-decoration: none;
   color: var(--pd-ink-muted);
   padding: 0.2rem 0.5rem;
@@ -229,7 +229,7 @@ details[open] .disclosure-caret {
 
   &[aria-current="page"] {
     color: var(--pd-ink); // no red for a position (Stefan, 1.0): the full ink and the weight against muted siblings
-    font-weight: bold;
+    font-weight: var(--pd-font-weight-bold);
   }
 }
 
@@ -269,11 +269,6 @@ details[open] .disclosure-caret {
   &:hover::before,
   &:focus-visible::before {
     background: var(--pd-ink);
-  }
-
-  &:focus-visible {
-    outline: var(--pd-focus-width) solid var(--pd-focus); // the one focus ring (_root.scss), never red
-    outline-offset: var(--pd-focus-offset);
   }
 
   &[aria-current="page"] {
@@ -326,7 +321,7 @@ details[open] .disclosure-caret {
 // stylelint-disable-next-line selector-max-specificity -- must beat the generic summary.tree-folder rules; see the type-hierarchy notes above
 .tree-folder-row[data-depth="0"] > .tree-details > summary.tree-folder {
   font-size: 0.6875rem;
-  font-weight: 500;
+  font-weight: var(--pd-font-weight-medium);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--pd-ink-muted);
@@ -356,7 +351,7 @@ details[open] .disclosure-caret {
 // stylelint-disable-next-line selector-max-specificity -- depth-1 rows must override the generic summary.tree-folder bold
 .tree-folder-row[data-depth="1"] > .tree-details > summary.tree-folder {
   font-size: 0.8125rem;
-  font-weight: 400;
+  font-weight: var(--pd-font-weight-regular);
   line-height: 1.9;
   color: var(--pd-ink-muted);
 }

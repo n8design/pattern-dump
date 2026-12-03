@@ -1,12 +1,13 @@
 // Stefan's rail review for 1.0 (visual, final):
 //   1. Source order is the visual order: the title; Preview (Theme, Accessibility, the viewport sizes); Navigation
 //      (search, Filter, the tree; the rail's one <nav>); at the foot the group "Interface" (the panel toggles, Colours),
-//      then Connected. Only "Interface" has a visible heading; Preview and Navigation are named by aria-label.
+//      then Connected. Each group has a visible heading that names it (Preview, Navigation, Interface), all three at
+//      the semibold weight token, the same size and colour.
 //   2. No red for selection or status: red is for errors only (Disco while on aside). Read off the painted styles.
 //   3. The colour-vision severity as a percentage beside the slider and in the Accessibility summary; the URL keeps 0-1.
 
 import { test, expect, type Page } from "@playwright/test";
-import { gotoComponent } from "./helpers.js";
+import { footRow, gotoComponent } from "./helpers.js";
 
 /** --pd-accent (the red) as the browser resolves it, in the rail's scheme. */
 const accent = (page: Page) => page.locator(".sidebar").evaluate(el => {
@@ -19,7 +20,7 @@ const accent = (page: Page) => page.locator(".sidebar").evaluate(el => {
 });
 
 test.describe("Nav Rail — the 1.0 review", () => {
-  test("the groups in source order; only Interface has a visible heading; one <nav>", async ({ page }) => {
+  test("the groups in source order, each named by its visible heading; one <nav>", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
     const order = await page.locator(".sidebar").evaluate(rail => {
       const keys: Array<[string, string]> = [
@@ -39,7 +40,18 @@ test.describe("Nav Rail — the 1.0 review", () => {
     await expect(page.getByRole("navigation")).toHaveCount(1);
     await expect(page.getByRole("navigation", { name: "Navigation" }).locator(".sidebar-tree")).toBeAttached();
     await expect(page.getByRole("region", { name: "Interface" })).toBeAttached();
-    await expect(page.locator(".sidebar .rail-group-label")).toHaveText(["Interface"]);
+    await expect(page.locator(".sidebar .rail-group-label")).toHaveText(["Preview", "Navigation", "Interface"]);
+    const looks = await page.locator(".sidebar .rail-group-label").evaluateAll(hs => hs.map(h => {
+      const cs = getComputedStyle(h);
+      const probe = document.createElement("span");
+      probe.style.fontWeight = "var(--pd-font-weight-semibold)";
+      h.appendChild(probe);
+      const want = getComputedStyle(probe).fontWeight;
+      probe.remove();
+      return { weight: cs.fontWeight, want, size: cs.fontSize, colour: cs.color };
+    }));
+    for (const l of looks) expect(l.weight).toBe(l.want);
+    expect(new Set(looks.map(l => `${l.size} ${l.colour}`)).size).toBe(1);
     await expect(page.locator("details.filter-picker")).not.toHaveAttribute("open");
 
     // The visual order follows: each group starts below the one before.
@@ -81,5 +93,44 @@ test.describe("Nav Rail — the 1.0 review", () => {
     await expect(page.locator(".cvd-severity-slider")).toHaveAttribute("aria-valuetext", "47%");
     await expect(page.locator(".a11y-signal")).toHaveText("Achrom. · 47%");
     expect(new URL(page.url()).searchParams.get("cvd")).toBe("achromatopsia:0.47");
+  });
+
+  // Stefan, 1.0: the Interface buttons are the filled icon when on and the outline icon when off, with a subtle halo
+  // behind the on state and no edge; aria-expanded keeps the state, the tooltip says what a press does.
+  test("Interface buttons: filled and halo when on, outline when off, no edge; the state in aria-expanded", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    const btn = page.locator(".dock-toggle-btn");
+    const look = () => btn.evaluate(el => {
+      const cs = getComputedStyle(el);
+      return { bg: cs.backgroundColor, border: cs.borderTopStyle, shadow: cs.boxShadow, fill: el.querySelector("svg path")?.getAttribute("d")?.length ?? 0 };
+    });
+    await expect(btn).toHaveAttribute("aria-expanded", "true");
+    await expect(btn).toHaveAttribute("title", "Hide source dock");
+    const on = await look();
+    expect(on.bg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(on.border).toBe("none");
+    expect(on.shadow).toBe("none");
+    await btn.click();
+    await expect(btn).toHaveAttribute("aria-expanded", "false");
+    await expect(btn).toHaveAttribute("title", "Show source dock");
+    const off = await look();
+    expect(off.bg).toBe("rgba(0, 0, 0, 0)");
+    expect(off.fill).not.toBe(on.fill); // the outline icon, not the filled one
+    await expect(page.locator(".rail-toggle-label")).toHaveCount(0);
+  });
+
+  // Stefan, 1.0: the visible "Interface" heading labels the whole row; "Colours" stays the segments' group name, out of
+  // sight. One line at the default rail width and 100% text. The rail's width is in rem, so the row scales with the
+  // text and stays one line at any text size with this font; it wraps when the text gets wider than the font alone,
+  // as with a reader's text spacing (WCAG 1.4.12: letter 0.12em, word 0.16em). Then cleanly: inside the row, no
+  // overlap, the 24px targets kept.
+  test("the foot: one line at the default rail width, a clean wrap under wider text spacing", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    await expect(page.getByRole("group", { name: "Colours" })).toBeAttached();
+    await expect(page.locator(".rail-scheme-label")).toHaveCSS("position", "absolute");
+    await expect(footRow(page)).resolves.toMatchObject({ lines: 1, inside: true, overlap: false, minTarget: 24 });
+    await page.addStyleTag({ content: "* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }" });
+    await expect.poll(async () => (await footRow(page)).lines).toBeGreaterThan(1);
+    await expect(footRow(page)).resolves.toMatchObject({ inside: true, overlap: false, minTarget: 24 });
   });
 });

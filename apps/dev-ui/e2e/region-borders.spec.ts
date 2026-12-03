@@ -247,11 +247,12 @@ test.describe("shell dividers", () => {
     expect(color).toBe(dividerColor);
   });
 
-  test("rail-toggle-cluster bottom border resolves to --pd-divider", async ({ page }) => {
+  // The rail review (Stefan, 1.0) put the panel toggles in the foot's one row; the divider is the foot's top edge.
+  test("the rail foot's top border resolves to --pd-divider", async ({ page }) => {
     await gotoShell(page);
     const dividerColor = await resolveToken(page, "--pd-divider");
     const color = await page.evaluate(
-      () => getComputedStyle(document.querySelector(".rail-toggle-cluster")!).borderBottomColor,
+      () => getComputedStyle(document.querySelector(".rail-foot")!).borderTopColor,
     );
     expect(color).toBe(dividerColor);
   });

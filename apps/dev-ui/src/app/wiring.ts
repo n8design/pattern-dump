@@ -45,6 +45,13 @@ export function applyRightPanelDom(open: boolean): void {
   else delete dom.mainEl.dataset.panelOpen;
   dom.panelToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
   dom.panelToggleBtn.innerHTML = svgIcon(open ? "panel-fill" : "panel");
+  toggleTooltip(dom.panelToggleBtn, open);
+}
+
+/** The Interface buttons' tooltip says what a press does ("Hide docs panel"); their name stays the panel's ("Docs
+ *  panel") and aria-expanded carries the state, so the state isn't read twice (Stefan, 1.0: no visible label). */
+function toggleTooltip(btn: HTMLElement, open: boolean): void {
+  btn.title = (open ? btn.dataset["labelOpen"] : btn.dataset["labelClosed"]) ?? "";
 }
 
 export function applyConsoleDockDom(open: boolean): void {
@@ -53,6 +60,7 @@ export function applyConsoleDockDom(open: boolean): void {
   else dom.mainEl.dataset.dockHidden = "";
   dom.dockToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
   dom.dockToggleBtn.innerHTML = svgIcon(open ? "dock-fill" : "dock");
+  toggleTooltip(dom.dockToggleBtn, open);
 }
 
 // ---- Mount ----
@@ -287,25 +295,6 @@ export function mount(): void {
     store.setLocal({ dockVisibility: { ...vis, consoleDockOpen: open } });
     applyConsoleDockDom(open);
   });
-
-  // Row-1 hover/focus label — shared slot, swaps text per button and state; AT-silent.
-  const showToggleLabel = (e: Event): void => {
-    const btn = (e.target as Element).closest<HTMLElement>(".rail-toggle");
-    if (!btn) return;
-    const open = btn.getAttribute("aria-expanded") === "true";
-    dom.railToggleLabelEl.textContent = open
-      ? (btn.dataset.labelOpen ?? "")
-      : (btn.dataset.labelClosed ?? "");
-  };
-  const clearToggleLabel = (e: FocusEvent): void => {
-    if (!e.relatedTarget || !dom.railToggleClusterEl.contains(e.relatedTarget as Node)) {
-      dom.railToggleLabelEl.textContent = "";
-    }
-  };
-  dom.railToggleClusterEl.addEventListener("pointerenter", showToggleLabel, true);
-  dom.railToggleClusterEl.addEventListener("pointerleave", () => { dom.railToggleLabelEl.textContent = ""; });
-  dom.railToggleClusterEl.addEventListener("focusin", showToggleLabel);
-  dom.railToggleClusterEl.addEventListener("focusout", clearToggleLabel);
 
   window.addEventListener("popstate", () => {
     void routeFromCurrentLocation();

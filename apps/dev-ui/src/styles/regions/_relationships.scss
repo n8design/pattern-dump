@@ -42,7 +42,7 @@
   margin: 0 0 0.3rem; // heading → its content — one value
   font-size: 1rem; // 16px
   line-height: normal;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   color: var(--pd-ink);
 }
 
@@ -52,7 +52,7 @@
 .rel-style-umbrella h4.rel-group-heading {
   margin-top: 0.5rem; // content → next sub-heading (also the gap between Style's two sub-groups)
   font-size: 0.875rem; // 14px
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   color: var(--pd-ink);
 }
 
@@ -62,7 +62,7 @@
 .rel-category-heading {
   display: block;
   font-size: 0.8125rem; // 13px — subordinate: smaller + lighter than the 16px/600 <h3> above it
-  font-weight: 400;
+  font-weight: var(--pd-font-weight-regular);
   color: var(--pd-ink-muted);
 }
 
@@ -190,6 +190,6 @@
 }
 
 .rel-chips > .rel-group-heading {
-  font-weight: 600; // the Style sub-heads' tier
+  font-weight: var(--pd-font-weight-semibold); // the Style sub-heads' tier
   color: var(--pd-ink);
 }

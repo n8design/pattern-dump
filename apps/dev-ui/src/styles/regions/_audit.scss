@@ -32,7 +32,7 @@
   margin: 0;
   line-height: normal;
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   color: var(--pd-ink);
 }
 
@@ -70,7 +70,7 @@
   padding-top: 0.5rem;
   border-top: thin solid var(--pd-border-rest);
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   line-height: normal;
   color: var(--pd-ink);
 }
@@ -78,7 +78,7 @@
 .audit-subh {
   margin: 0.25rem 0 0;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   line-height: normal;
   color: var(--pd-ink);
 }
@@ -93,7 +93,7 @@
   th {
     padding: 0 0.75rem 0.15rem 0;
     font-size: 0.75rem;
-    font-weight: normal;
+    font-weight: var(--pd-font-weight-regular);
     text-align: start;
     color: var(--pd-ink-muted);
   }
@@ -219,7 +219,7 @@
   border: thin solid var(--pd-border-rest);
   border-radius: 0.2rem;
   font-size: 0.68rem;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   letter-spacing: 0.02em;
   color: var(--pd-ink-muted);
 
@@ -239,7 +239,7 @@
 // Closed by default; the summary is a sub-section heading in look (0.875rem, 600, ink) so it reads as one.
 .audit-scope-summary {
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   color: var(--pd-ink);
   cursor: pointer;
 }
@@ -247,7 +247,7 @@
 .audit-scope-label {
   margin: 0.5rem 0 0.25rem;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   color: var(--pd-ink-muted);
 }
 
@@ -264,7 +264,7 @@
 
 .audit-scope-name {
   color: var(--pd-ink);
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
 }
 
 .audit-scope-code {
@@ -275,6 +275,6 @@
 .audit-scope-note {
   margin: 0.5rem 0 0;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--pd-font-weight-semibold);
   color: var(--pd-ink);
 }

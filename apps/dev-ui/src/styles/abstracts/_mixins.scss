@@ -34,7 +34,11 @@
 // size.
 @mixin selected-mark {
   border-color: currentcolor;
-  box-shadow: inset 0 0 0 calc(var(--pd-selected-edge) - 1px) currentcolor;
+
+  // The mark is the first layer of the control's shadow, the focus ring's layers (--pd-focus-extra, set only while
+  // focused) the second: whichever rule wins, a focused selected control shows both.
+  --pd-mark-shadow: inset 0 0 0 calc(var(--pd-selected-edge) - 1px) currentcolor;
+  box-shadow: var(--pd-mark-shadow), var(--pd-focus-extra);
 
   // Forced colours drop box-shadow and give every state's border the same colour: there the edge is an outline
   // inside the box. A hover or focus outline on the control still takes its place while it lasts.
@@ -42,4 +46,23 @@
     outline: var(--pd-selected-edge) solid canvastext;
     outline-offset: calc(-1 * var(--pd-selected-edge));
   }
+}
+
+// focus-ring: the workbench's one keyboard focus ring (Stefan, 1.0): a hairline of --pd-focus at --pd-focus-offset
+// from the control, and outside it a soft glow (--pd-focus-shadow) over a strip of the ground. Every focus ring
+// includes it, the base :focus-visible rule and a rule that draws a ring of its own. A control that also carries the
+// selected mark keeps both: the two mixins write the same shadow, the mark's layer (--pd-mark-shadow) and the focus
+// layers (--pd-focus-extra), so the order of the rules doesn't matter.
+@mixin focus-ring {
+  outline: var(--pd-focus-width) solid var(--pd-focus);
+  outline-offset: var(--pd-focus-offset);
+  --pd-focus-extra: var(--pd-focus-shadow);
+  box-shadow: var(--pd-mark-shadow), var(--pd-focus-extra);
+}
+
+// dark-font-weights: the weight tokens' dark values (base/_root.scss), a step lighter than light's.
+@mixin dark-font-weights {
+  --pd-font-weight-medium: 450;
+  --pd-font-weight-semibold: 550;
+  --pd-font-weight-bold: 650;
 }

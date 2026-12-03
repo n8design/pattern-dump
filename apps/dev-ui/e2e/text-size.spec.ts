@@ -10,7 +10,7 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { save } from "../../../test-support/save.js";
-import { gotoComponent } from "./helpers.js";
+import { footRow, gotoComponent } from "./helpers.js";
 
 const profiles: string[] = [];
 
@@ -116,6 +116,25 @@ test.describe("text size", () => {
       expect(m.left).toBeGreaterThanOrEqual(0);
       expect(m.right).toBeLessThanOrEqual(m.vw + 0.5);
       expect(m.pageScroll).toBeLessThanOrEqual(m.vw);
+    } finally {
+      await context.close();
+    }
+  });
+
+  // Stefan, 1.0: at 200% text the rail grows with the text (its width is in rem), so the foot row stays one line, at
+  // the default width and at the rail's narrowest; under a reader's text spacing (WCAG 1.4.12) it wraps cleanly, each
+  // segment still a 48px target.
+  test("at 32px text the foot row: one line, and a clean wrap under wider text spacing", async ({}, testInfo) => {
+    const { context, page } = await openWithTextSize(testInfo.project.use.baseURL!, 32, 2560);
+    try {
+      await gotoComponent(page, "atoms/button");
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
+      await expect(footRow(page)).resolves.toMatchObject({ lines: 1, inside: true, overlap: false, minTarget: 48 });
+      await page.evaluate(() => (document.querySelector(".main") as HTMLElement).style.setProperty("--pd-sidebar-w", "0px"));
+      await expect(footRow(page)).resolves.toMatchObject({ lines: 1, inside: true, overlap: false, minTarget: 48 });
+      await page.addStyleTag({ content: "* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }" });
+      await expect.poll(async () => (await footRow(page)).lines).toBeGreaterThan(1);
+      await expect(footRow(page)).resolves.toMatchObject({ inside: true, overlap: false, minTarget: 48 });
     } finally {
       await context.close();
     }

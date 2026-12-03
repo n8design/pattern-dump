@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { compile } from "sass";
 import { describe, expect, it } from "vitest";
@@ -61,3 +62,41 @@ describe("the frame's colour tokens", () => {
     }
   });
 });
+
+describe("the frame's font weights (Stefan, 1.0)", () => {
+  const WEIGHTS = { regular: ["400", "400"], medium: ["500", "450"], semibold: ["600", "550"], bold: ["700", "650"] };
+  /** The declarations of the first rule whose selector matches, inside an @media prelude when one is given. */
+  const block = (selector: RegExp, media?: RegExp): Map<string, string> => {
+    const scope = media ? css.slice(css.search(media)) : css;
+    const m = scope.match(new RegExp(selector.source + "\\s*\\{([^}]*)\\}"));
+    return new Map([...(m?.[1] ?? "").matchAll(/(--pd-font-weight-[a-z]+)\s*:\s*([^;]+);/g)].map((x) => [x[1]!, x[2]!.trim()]));
+  };
+
+  it("are tokens on :root, the light values", () => {
+    for (const [name, [light]] of Object.entries(WEIGHTS)) expect(tokens.get(`--pd-font-weight-${name}`), name).toBe(light);
+  });
+
+  it("resolve to the lighter dark values under both dark rules: an explicit Dark choice, and a dark system unless Light is chosen", () => {
+    const explicit = block(/:root\[data-pd-scheme=dark\]/);
+    const system = block(/:root:not\(\[data-pd-scheme=light\]\)/, /@media\s*\(prefers-color-scheme:\s*dark\)/);
+    for (const [name, [, dark]] of Object.entries(WEIGHTS)) {
+      if (name === "regular") continue; // 400 in both: lighter would thin the body text
+      expect(explicit.get(`--pd-font-weight-${name}`), `explicit ${name}`).toBe(dark);
+      expect(system.get(`--pd-font-weight-${name}`), `system ${name}`).toBe(dark);
+    }
+  });
+
+  it("leave no literal font-weight in the workbench's styles: every one is a token", () => {
+    const dir = fileURLToPath(new URL("./regions/", import.meta.url));
+    const literals: string[] = [];
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".scss"))) {
+      readFileSync(dir + file, "utf8").split("\n").forEach((line, i) => {
+        const code = line.replace(/\/\/.*$/, "");
+        const m = code.match(/font-weight\s*:\s*([^;]+);/);
+        if (m && !/^var\(--pd-font-weight-[a-z]+\)$/.test(m[1]!.trim())) literals.push(`${file}:${i + 1} ${m[1]!.trim()}`);
+      });
+    }
+    expect(literals).toEqual([]);
+  });
+});
+
