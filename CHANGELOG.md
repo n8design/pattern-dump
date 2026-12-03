@@ -22,6 +22,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   names each one; copy the file in. In the assets, `pd build` copies a link only when it stays in its asset folder.
 - **A symbol set (`requireAssets`) is looked up inside the asset folders only, by plain name segments.** A set loses
   scripts, event attributes and links to other files when a page inlines it, with a warning naming what went.
+- **A symbol set linked into an asset folder from outside it is no longer found.** List its folder in `assets.dir`
+  instead, such as `./node_modules/<package>/icons`. A pattern package's own `patternDump.assets` needs nothing.
 - **`pd audit`, the Audit tab and the MCP checks now open with what was checked.** For example
   `74 components checked: 20 static defects in 18 of them.` A script that matches the old headline must match the
   new one; the JSON keeps its shape.

@@ -34,6 +34,12 @@ beforeAll(async () => {
   })) await save(join(root, rel), body);
   await mkdir(join(root, "src/assets/images"), { recursive: true });
   await symlink(join(root, "outside/secret.svg"), join(root, "src/assets/images/linked.svg"));
+  // A package's set, installed as a `file:` dependency: its folder is outside the project, reached through node_modules.
+  await save(join(root, "icons-pkg/sprite/fluent.svg"), set("fluent"));
+  await mkdir(join(root, "site/node_modules/@acme"), { recursive: true });
+  await symlink(join(root, "icons-pkg"), join(root, "site/node_modules/@acme/icons"));
+  await mkdir(join(root, "site/assets"), { recursive: true });
+  await symlink(join(root, "site/node_modules/@acme/icons/sprite/fluent.svg"), join(root, "site/assets/fluent.svg"));
 });
 afterAll(async () => { if (root) await rm(root, { recursive: true, force: true }); });
 
@@ -54,6 +60,27 @@ describe("findSvgSets: what a set id can reach", () => {
     const r = await findSvgSets(ids, [join(root, "src/assets")]);
     expect(r.sets).toEqual([]);
     expect(r.missing).toEqual(ids);
+  });
+});
+
+describe("findSvgSets: a package's set", () => {
+  it("is found when its folder is named among the asset folders, through node_modules", async () => {
+    const r = await findSvgSets(["fluent"], [join(root, "site/node_modules/@acme/icons/sprite")]);
+    expect(r.missing).toEqual([]);
+    expect(r.sets.map(s => [s.file, s.svg])).toEqual([[join(root, "site/node_modules/@acme/icons/sprite/fluent.svg"), set("fluent")]]);
+  });
+
+  it("is missing when linked into an asset folder from outside it, and the link is named with what to do instead", async () => {
+    const said = vi.spyOn(console, "log").mockImplementation(() => {});
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const r = await findSvgSets(["fluent"], [join(root, "site/assets")]);
+      expect(r.missing).toEqual(["fluent"]);
+      expect([...said.mock.calls, ...warned.mock.calls].map(c => String(c.join(" "))).join("\n")).toContain(
+        "symbol set assets/fluent.svg is a link to ../icons-pkg/sprite/fluent.svg, outside its asset folder: Pattern Dump reads only "
+        + `files inside its asset folder, so it is left out; add the folder it leads into to assets.dir, such as `
+        + `"./node_modules/<package>/<folder>" for a package's files, or remove the link`);
+    } finally { said.mockRestore(); warned.mockRestore(); }
   });
 });
 

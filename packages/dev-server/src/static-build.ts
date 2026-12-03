@@ -15,7 +15,7 @@ import { constants as fsConstants } from "node:fs";
 import { statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createImageCache } from "@pattern-dump/build";
-import { linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
+import { ASSET_LINK_FIX, linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import { sameHostWorkbenchPath, type PatternDumpConfig, SKIPPABLE_CHECKS, type SkippableCheck } from "@pattern-dump/config";
 import {
   componentUrl, dataSourceUrl, normalizeBasePath, overviewUrl, PD_ROUTE_PREFIX, PD_ROUTES, previewUrl, renderedSourceUrl,
@@ -686,7 +686,7 @@ async function buildOnce(
         const filter = async (path: string): Promise<boolean> => {
           if (!notABarrier(path)) return false;
           const out = await linkLeaves(path, bounds);
-          if (out) refused.set(path, refusedLinkMessage(relative(root, path).split(sep).join("/"), out, root, "its asset folder"));
+          if (out) refused.set(path, refusedLinkMessage(relative(root, path).split(sep).join("/"), out, root, "its asset folder", ASSET_LINK_FIX));
           return out === null;
         };
         await cp(rootDir, join(wbStage, "assets", cfg.assetRootNames[i]), { recursive: true, dereference: true, filter });

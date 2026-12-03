@@ -67,12 +67,19 @@ export function linkLeavesSync(path: string, bounds: readonly string[]): Refused
  * `from` is the project's root, so the target is named relative to it and no message names a folder of the machine
  * beyond what the link itself says. `within` names the bounds: "the project", or for assets "its asset folder".
  */
-export function refusedLinkMessage(shown: string, link: RefusedLink, from: string, within = "the project"): string {
+export function refusedLinkMessage(shown: string, link: RefusedLink, from: string, within = "the project",
+  /** What to do instead. */
+  fix = "copy the file in, or remove the link"): string {
   const named = (t: string): string => relative(realOr(from), t).split(sep).join("/") || ".";
   const where = link.target === null ? "to nothing"
     : link.above ? `to ${named(link.target)}, a folder it is in itself` : `to ${named(link.target)}, outside ${within}`;
-  return `${shown} is a link ${where}: Pattern Dump reads only files inside ${within}, so it is left out; copy the file in, or remove the link`;
+  return `${shown} is a link ${where}: Pattern Dump reads only files inside ${within}, so it is left out; ${fix}`;
 }
+
+/** What to do instead of a link in an asset folder: name the other folder in the config. A package's folder can be
+ *  named in node_modules, and a pattern package can declare its own (`patternDump.assets`), which needs neither. */
+export const ASSET_LINK_FIX = `add the folder it leads into to assets.dir, such as "./node_modules/<package>/<folder>" `
+  + `for a package's files, or remove the link`;
 
 /**
  * Every file under `root` (and with `folders`, every folder), by the path it has under `root` (a link's own path, not its target's), sorted. A link,

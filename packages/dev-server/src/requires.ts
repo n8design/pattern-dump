@@ -13,7 +13,8 @@
 import type { PatternDirs } from "./pattern-dirs.js";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
+import { ASSET_LINK_FIX, linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import type { DiscoveryMap } from "@pattern-dump/contracts";
 import { parsePartialsFromHbs } from "./hbs-partials.js";
 import { designFiles } from "./storefront/design-files.js";
@@ -102,6 +103,14 @@ const SET_ID = /^[A-Za-z0-9_-][A-Za-z0-9._-]*(?:\/[A-Za-z0-9_-][A-Za-z0-9._-]*)*
 /** What was removed from a set, said once per file and text in the terminal. */
 const removedSaid = new Set<string>();
 
+/** A set's file that is a link out of its asset folder: named once, with the supported way (ASSET_LINK_FIX). */
+async function sayRefusedSet(root: string, candidate: string): Promise<void> {
+  const out = await linkLeaves(join(root, candidate), linkBounds(root));
+  if (!out) return;
+  const said = `symbol set ${refusedLinkMessage(`${basename(root)}/${candidate}`, out, dirname(root), "its asset folder", ASSET_LINK_FIX)}`;
+  if (!removedSaid.has(said)) { removedSaid.add(said); say("images", said, "warn"); }
+}
+
 /**
  * Each set `ids` names, in order: `<id>.svg`, then `images/<id>.svg`, in each asset folder in turn, the first that
  * has it winning (the project's folders come before packages', as for symbol images). Looked up as every asset is,
@@ -116,7 +125,7 @@ export async function findSvgSets(ids: readonly string[], assetRoots: readonly s
     for (const root of SET_ID.test(id) ? assetRoots : []) {
       for (const candidate of [`${id}.svg`, `images/${id}.svg`]) {
         const real = await containedFile(root, candidate);
-        if (real === null) continue;
+        if (real === null) { await sayRefusedSet(root, candidate); continue; }
         try { found = { id, svg: await readFile(real, "utf-8"), file: join(root, candidate) }; shown = `${basename(root)}/${candidate}`; break; } catch { /* try the next */ }
       }
       if (found) break;

@@ -150,7 +150,8 @@ describe("pd build's assets", () => {
       await expect(lstat(join(site, "assets", rel)), rel).rejects.toThrow();
       await expect(lstat(join(site, "assets", "assets", rel)), rel).rejects.toThrow();
     }
-    const within = "Pattern Dump reads only files inside its asset folder, so it is left out; copy the file in, or remove the link";
+    const within = "Pattern Dump reads only files inside its asset folder, so it is left out; add the folder it leads into to "
+      + `assets.dir, such as "./node_modules/<package>/<folder>" for a package's files, or remove the link`;
     expect(report.warnings.filter(w => w.startsWith("assets: ")).sort()).toEqual([
       `assets: src/assets/icons/self is a link to src/assets, a folder it is in itself: ${within}`,
       `assets: src/assets/in.txt is a link to shared/inside.txt, outside its asset folder: ${within}`,
