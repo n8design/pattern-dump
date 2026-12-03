@@ -48,7 +48,8 @@ const ABOUT_SITE_DESCRIPTION = "about.md: no description of its own, so its meta
 
 describe("pd build — seo: in the workbench and in the site", () => {
   it("the workbench build reads no seo:, so a wrong one there is neither an error nor a warning", async () => {
-    const root = await project({ "index.md": md(["title: Home", "description: The start.", ...WRONG_SEO]) });
+    // No site: only the component's .md, which the workbench reads, carries the wrong seo:.
+    const root = await project({});
     const report = await build(root, validateConfig(defineConfig(base), "test"));
     expect(report.components).toBeGreaterThan(0);
     expect([...report.warnings, ...report.notes].filter(s => /seo/i.test(s))).toEqual([]);
@@ -77,7 +78,7 @@ describe("pd build — a page on the site's description", () => {
     const root = await project(pages);
     await expect(build(root, withSite({ requireDescription: true })))
       .rejects.toThrow(`${ABOUT_SITE_DESCRIPTION} (site.requireDescription)`);
-    expect(existsSync(join(root, ".out", "site", "about", "index.html"))).toBe(false);
+    expect(existsSync(join(root, ".out", "site"))).toBe(false);
   }, 60_000);
 
   it("site.requireDescription is a boolean", () => {

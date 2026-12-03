@@ -6,11 +6,17 @@
   "type": "object",
   "properties": {
     "title": {
-      "type": "string",
+      "type": [
+        "string",
+        "number"
+      ],
       "description": "The page's title, for every reader: its heading, the nav, listings, link previews, and the <title> with the site's after it. Declared by the layout."
     },
     "description": {
-      "type": "string",
+      "type": [
+        "string",
+        "number"
+      ],
       "description": "What the page is about, for readers: the layout may show it as the lead, listings use it as the teaser, and it is the meta description unless seo.description overrides it. Search results show about 160 characters. Declared by the layout."
     },
     "seo": {
@@ -19,23 +25,29 @@
       "properties": {
         "title": {
           "type": "string",
-          "minLength": 1,
-          "description": "The whole <title>, as written, with no site name after it. og:title, JSON-LD and the social image keep title."
+          "description": "The whole <title>, as written, with no site name after it. og:title, JSON-LD and the social image keep title.",
+          "pattern": "\\S"
         },
         "description": {
           "type": "string",
-          "minLength": 1,
-          "description": "The meta description and og:description. Never shown on the page or in a listing. Search results show about 160 characters."
+          "description": "The meta description and og:description. Never shown on the page or in a listing. Search results show about 160 characters.",
+          "pattern": "\\S"
         }
       },
       "additionalProperties": false
     },
     "layout": {
-      "type": "string",
+      "type": [
+        "string",
+        "number"
+      ],
       "description": "The layout the page is rendered with, by name. Default: the childLayout of the nearest folder above, else page."
     },
     "childLayout": {
-      "type": "string",
+      "type": [
+        "string",
+        "number"
+      ],
       "description": "On a folder's index.md: the layout of the pages below it that name none."
     },
     "childDefaults": {
@@ -45,28 +57,47 @@
     "order": {
       "description": "Where the page stands in the nav: a number (a weight, lower first), or on a folder's index.md the names of its pages in order.",
       "anyOf": [
-        { "type": "number" },
-        { "type": "string" },
-        { "type": "array", "items": { "type": "string" } }
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        }
       ]
     },
     "nav": {
-      "type": "boolean",
+      "$ref": "#/definitions/flag",
       "description": "false leaves the page out of the nav, with no previous or next page."
     },
     "redirectFrom": {
       "description": "Old routes that forward to this page: each starts with / and ends with / or .html.",
       "anyOf": [
-        { "$ref": "#/definitions/oldRoute" },
-        { "type": "array", "items": { "$ref": "#/definitions/oldRoute" } }
+        {
+          "$ref": "#/definitions/oldRoute"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/oldRoute"
+          }
+        }
       ]
     },
     "index": {
-      "type": "boolean",
+      "$ref": "#/definitions/flag",
       "description": "false keeps the page out of search engines (noindex), the sitemap and llms.txt."
     },
     "sitemap": {
-      "type": "boolean",
+      "$ref": "#/definitions/flag",
       "description": "false keeps the page out of the sitemap and llms.txt; it stays indexed."
     },
     "image": {
@@ -75,7 +106,14 @@
     },
     "socialImage": {
       "description": "The variant of the site's social image component this page's preview image is rendered from, or false for none.",
-      "anyOf": [{ "type": "string" }, { "const": false }]
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "const": false
+        }
+      ]
     },
     "date": {
       "$ref": "#/definitions/day",
@@ -87,44 +125,91 @@
     },
     "tags": {
       "description": "The page's tags: lowercase letters, digits and hyphens.",
-      "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+      "anyOf": [
+        {
+          "$ref": "#/definitions/term"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/term"
+          }
+        }
+      ]
     },
     "categories": {
       "description": "The page's categories, by their keys in site.categories.",
-      "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+      "anyOf": [
+        {
+          "$ref": "#/definitions/term"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/term"
+          }
+        }
+      ]
     },
     "draft": {
-      "type": "boolean",
+      "$ref": "#/definitions/flag",
       "description": "true: shown in pd dev, left out of pd build."
     },
     "author": {
-      "type": "string",
+      "type": [
+        "string",
+        "number"
+      ],
       "description": "The page's author, by their key in site.authors."
     },
     "toc": {
-      "type": "boolean",
+      "$ref": "#/definitions/flag",
       "description": "true: the table of contents; false: none, whatever the layout says."
     },
     "sort": {
-      "enum": ["date", "order"],
+      "enum": [
+        "date",
+        "order"
+      ],
       "description": "On a folder's index.md: date lists its pages newest first, order (the default) in the folder's order."
     },
     "view": {
-      "type": "string",
+      "type": [
+        "string",
+        "number"
+      ],
       "description": "On a folder's index.md: the view its pages are listed in, by name."
     },
     "feed": {
       "description": "On a folder's index.md: false turns its feed off; settings indented under it change it.",
       "anyOf": [
-        { "type": "boolean" },
+        {
+          "$ref": "#/definitions/flag"
+        },
         {
           "type": "object",
           "properties": {
-            "limit": { "type": "integer", "minimum": 1, "description": "How many pages the feed holds." },
-            "path": { "$ref": "#/definitions/feedFile", "description": "The feed's file name, for a feed in one format." },
-            "atom": { "$ref": "#/definitions/feedFile", "description": "The Atom feed's file name, for a feed in both formats." },
-            "rss": { "$ref": "#/definitions/feedFile", "description": "The RSS feed's file name, for a feed in both formats." },
-            "content": { "const": "summary", "description": "What each entry holds: summary." }
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "How many pages the feed holds."
+            },
+            "path": {
+              "$ref": "#/definitions/feedFile",
+              "description": "The feed's file name, for a feed in one format."
+            },
+            "atom": {
+              "$ref": "#/definitions/feedFile",
+              "description": "The Atom feed's file name, for a feed in both formats."
+            },
+            "rss": {
+              "$ref": "#/definitions/feedFile",
+              "description": "The RSS feed's file name, for a feed in both formats."
+            },
+            "content": {
+              "const": "summary",
+              "description": "What each entry holds: summary."
+            }
           },
           "additionalProperties": false
         }
@@ -133,8 +218,37 @@
   },
   "additionalProperties": true,
   "definitions": {
-    "feedFile": { "type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*\\.xml$" },
-    "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-    "oldRoute": { "type": "string", "pattern": "^/([^?#\\s]+/)*([^?#\\s/]+\\.html)?$" }
+    "feedFile": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*\\.xml$"
+    },
+    "day": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "oldRoute": {
+      "type": "string",
+      "pattern": "^\\/(?:(?:(?!\\.\\.?\\/)[^/?#\\s]+\\/)+|(?:(?!\\.\\.?\\/)[^/?#\\s]+\\/)*[^/?#\\s]+\\.html)$"
+    },
+    "flag": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "enum": [
+            "true",
+            "false"
+          ]
+        }
+      ]
+    },
+    "term": {
+      "type": [
+        "string",
+        "number"
+      ],
+      "pattern": "^[a-z0-9-]+$"
+    }
   }
 }

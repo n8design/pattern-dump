@@ -10,7 +10,7 @@ import { CHILD_DEFAULTS, readFrontmatterStrict, type FrontmatterValue } from "..
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
 interface Schema {
-  type?: string; const?: unknown; enum?: unknown[]; pattern?: string; minLength?: number; minimum?: number; $ref?: string;
+  type?: string | string[]; const?: unknown; enum?: unknown[]; pattern?: string; minLength?: number; minimum?: number; $ref?: string;
   properties?: Record<string, Schema>; additionalProperties?: boolean; items?: Schema; anyOf?: Schema[];
   definitions?: Record<string, Schema>;
 }
@@ -22,7 +22,8 @@ function check(value: unknown, s: Schema, at: string): string[] {
   if (s.anyOf) return s.anyOf.some(o => check(value, o, at).length === 0) ? [] : [`${at}: matches none of its forms`];
   const out: string[] = [];
   const type = Array.isArray(value) ? "array" : value === null ? "null" : typeof value;
-  if (s.type === "integer" ? !Number.isInteger(value) : s.type !== undefined && s.type !== type) return [`${at}: is ${type}, not ${s.type}`];
+  const types = s.type === undefined ? undefined : Array.isArray(s.type) ? s.type : [s.type];
+  if (types && !types.some(t => t === "integer" ? Number.isInteger(value) : t === type)) return [`${at}: is ${type}, not ${types.join(" or ")}`];
   if ("const" in s && value !== s.const) out.push(`${at}: is not ${String(s.const)}`);
   if (s.enum && !s.enum.includes(value)) out.push(`${at}: is not one of ${s.enum.join(", ")}`);
   if (typeof value === "string" && s.pattern && !new RegExp(s.pattern).test(value)) out.push(`${at}: doesn't match ${s.pattern}`);
@@ -70,10 +71,18 @@ describe("the page front matter schema", () => {
     expect(problems).toEqual([]);
   });
 
+  it("takes what an editor's YAML types and the build reads as text: a number for a text, a quoted true or false", () => {
+    expect(check({ title: 1984, order: [2024, 2025], tags: [2026], categories: "news", author: 7, index: "false", draft: "true",
+      redirectFrom: ["/old/", "/a/b.html"], socialImage: false, feed: "false" }, schema, "p")).toEqual([]);
+  });
+
   it("refuses what the build refuses: an unknown seo key, an empty seo text, index as a word", () => {
     expect(check(frontmatterOf("---\ntitle: T\nseo:\n  descripton: X\n---\n"), schema, "p")).toEqual(["p.seo.descripton: is not a key here"]);
-    expect(check({ seo: { title: "" } }, schema, "p")).toEqual(["p.seo.title: is too short"]);
-    expect(check({ index: "no" }, schema, "p")).toEqual(["p.index: is string, not boolean"]);
+    expect(check({ seo: { title: "" } }, schema, "p")).toEqual([`p.seo.title: doesn't match \\S`]);
+    expect(check({ seo: { description: "   " } }, schema, "p")).toEqual([`p.seo.description: doesn't match \\S`]);
+    expect(check({ index: "no" }, schema, "p")).toEqual(["p.index: matches none of its forms"]);
+    expect(check({ tags: ["Design"] }, schema, "p")).toEqual(["p.tags: matches none of its forms"]);
+    for (const route of ["/", "//", "/../x/", "/old"]) expect(check({ redirectFrom: route }, schema, "p")).toEqual(["p.redirectFrom: matches none of its forms"]);
     expect(check({ date: "2026-12-3" }, schema, "p")).toEqual([`p.date: doesn't match ^\\d{4}-\\d{2}-\\d{2}$`]);
   });
 });
