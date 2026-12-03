@@ -12,6 +12,8 @@ import { readPages } from "../src/storefront/pages.js";
 import { assemblePage, type PageAssembly } from "../src/storefront/page.js";
 import { routeLabel, slugLabel } from "../src/label.js";
 import { folderTitle } from "../src/component-tree.js";
+import { sectionOf } from "../src/storefront/social-images.js";
+import type { PageModel } from "../src/storefront/pages.js";
 import { save } from "../../../test-support/save.js";
 
 describe("slugLabel and routeLabel", () => {
@@ -27,6 +29,16 @@ describe("slugLabel and routeLabel", () => {
 
   it("is the workbench tree's folder title too: one rule", () => {
     expect(folderTitle).toBe(slugLabel);
+  });
+
+  it("is a social image's section when the top-level folder's index.md has no title", () => {
+    const file = (path: string, values: Record<string, string>) => ({ path, frontmatter: { values, maps: {}, errors: [], lines: {} } });
+    const model = { files: new Map([
+      ["/design-tokens/", file("design-tokens/index.md", {})], ["/guides/", file("guides/index.md", { title: "The guides" })],
+    ]) } as unknown as Pick<PageModel, "files">;
+    expect(sectionOf("/design-tokens/quick-links/", model)).toBe("Design tokens");
+    expect(sectionOf("/guides/setup/", model)).toBe("The guides");
+    expect(sectionOf("/loose/page/", model)).toBeUndefined();
   });
 });
 

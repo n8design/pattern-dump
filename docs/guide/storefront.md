@@ -1847,7 +1847,7 @@ It is rendered in the layers a page of the site has, without a theme. Without `s
 |---|---|
 | `title` | The page's title |
 | `description` | The page's description, if any |
-| `section` | The title of the page's top-level folder (its `index.md`); none for a top-level page |
+| `section` | The title of the page's top-level folder (its `index.md`), else the folder's name as a label (`design-tokens` is "Design tokens"); none for a top-level page or a folder without an `index.md` |
 | `date` | The page's date, if any |
 | `dateText` | The page's date as the site writes it for readers (see [Dates as text](#dates-as-text)), if any |
 | `site` | `site.globals` |

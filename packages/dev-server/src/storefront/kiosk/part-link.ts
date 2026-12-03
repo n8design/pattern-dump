@@ -19,7 +19,8 @@ export interface PartLinkDeps {
 export function partLink(id: string, deps: PartLinkDeps): PartLink {
   const base = id.split("~")[0]!;
   const page = deps.curation.byId.get(base);
-  const title = deps.titleOf(base);
+  // A part with a page of its own is named as that page is (its label without a title: label.ts); else as the tree names it.
+  const title = page ? page.title : deps.titleOf(base);
   if (page) return { id, title, href: page.route, where: "page" };
   // The style guide's route is the component's: a variant is shown there under its base.
   if (deps.workbenchUrl !== undefined) return { id, title, href: `${deps.workbenchUrl}${base}`, where: "workbench" };
