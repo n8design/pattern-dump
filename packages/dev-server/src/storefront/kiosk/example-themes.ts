@@ -19,6 +19,8 @@ export interface ExampleThemesInput {
   layoutSource: string;
   roots: readonly ThemeRoot[];
   order: readonly string[];
+  /** The project's root (discoverThemeFiles). */
+  projectRoot?: string;
   /** The themes the server has compiled: a name not among them is never offered. */
   known: readonly string[];
   defaultTheme: string | undefined;
@@ -28,7 +30,7 @@ export interface ExampleThemesInput {
 
 export async function exampleThemes(input: ExampleThemesInput): Promise<ExampleThemes | undefined> {
   const sourceOf = new Map(input.roots.map(r => [r.dir, r.source ?? ""]));
-  const files = (await discoverThemeFiles(input.roots.map(r => r.dir), input.order)).filter(f => input.known.includes(f.name));
+  const files = (await discoverThemeFiles(input.roots.map(r => r.dir), input.order, input.projectRoot)).filter(f => input.known.includes(f.name));
   const own = files.filter(f => sourceOf.get(f.dir) === input.source);
   const names = (own.length ? own : files.filter(f => sourceOf.get(f.dir) !== input.layoutSource)).map(f => f.name);
   if (!names.length) return undefined;

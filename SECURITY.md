@@ -31,3 +31,8 @@ names of a project or a package, such as a page someone sends you or a package's
   `site.mounts`.
 - The Chromium step that renders social images loading anything it shouldn't: another host, or a file outside the
   project.
+
+A symbolic link is content too. Pattern Dump reads a link in the pages, patterns, styles, themes or assets only when
+it leads to a file inside the project, or inside the pattern package it is in; a link that leads anywhere else is
+left out and named. Pattern packages themselves are found through `node_modules` as Node finds them, so a `file:`
+dependency or a package kept in the project as a submodule loads from wherever its folder is.

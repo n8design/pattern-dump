@@ -16,6 +16,8 @@ type Site = NonNullable<ResolvedConfig["storefront"]>;
 /** The cache key and the reading of the site's pages for `today`, with the skin's layouts by name (tag and category
  *  pages are generated through them, terms.ts). */
 export async function sitePagesRead(sf: Site, o: {
+  /** The project's root (links.ts). */
+  project: string;
   live: boolean; today: string; discoveryMap?: DiscoveryMap; scheduled?: "show";
   /** The component pages' sources (site.kiosk): given for pd build only, which writes them. */
   kiosk?: { patternDirs: PatternDirs; tree: () => Promise<ComponentTree> };
@@ -26,7 +28,7 @@ export async function sitePagesRead(sf: Site, o: {
   const pages = (): ReturnType<typeof readPages> => readPages(sf.pagesDir, {
       workbenchPath: sameHostWorkbenchPath(sf), drafts: o.live ? "show" : "leave-out", scheduled: o.live || o.scheduled === "show" ? "show" : "leave-out",
       today: o.today, categories: sf.categories, tags: sf.tags, authors: sf.authors, tagPages: sf.tagPages, categoryPages: sf.categoryPages, sources: sf.pages,
-      ...(layouts ? { layouts: new Set(layouts) } : {}),
+      project: o.project, ...(layouts ? { layouts: new Set(layouts) } : {}),
     });
   return {
     key: JSON.stringify([o.today, layouts ?? null]),

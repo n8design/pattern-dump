@@ -7,7 +7,8 @@ import autoprefixer from "autoprefixer";
 import { build as esbuildBuild } from "esbuild";
 import { existsSync, realpathSync } from "node:fs";
 import { readdir } from "node:fs/promises";
-import { basename, dirname, join, extname, resolve, sep } from "node:path";
+import { basename, dirname, join, extname, relative, resolve, sep } from "node:path";
+import { linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import { fileURLToPath } from "node:url";
 import type { Dirent } from "node:fs";
 
@@ -38,9 +39,14 @@ export function sassPackageOptions(entryFile: string): Pick<sass.Options<"sync">
   return options;
 }
 
-/** Recursively collect the non-partial stylesheets under `dir`: `.scss`, and plain `.css`, which Sass compiles too. */
-export async function collectScssFiles(dir: string): Promise<string[]> {
+/** Recursively collect the non-partial stylesheets under `dir`: `.scss`, and plain `.css`, which Sass compiles too.
+ *  A link that leads out of `dir` and out of `opts.projectRoot` is left out and named to `opts.refused` (links.ts). */
+export async function collectScssFiles(dir: string, opts: {
+  projectRoot?: string | undefined; refused?: ((message: string) => void) | undefined;
+} = {}): Promise<string[]> {
   const files: string[] = [];
+  const bounds = linkBounds(dir, opts.projectRoot);
+  const named = opts.projectRoot ?? dir;
   async function walk(current: string) {
     let entries: Dirent[];
     try {
@@ -48,6 +54,10 @@ export async function collectScssFiles(dir: string): Promise<string[]> {
     } catch { return; }
     for (const entry of entries) {
       const full = join(current, entry.name);
+      if (entry.isSymbolicLink() && isStylesheet(entry.name)) {
+        const out = await linkLeaves(full, bounds);
+        if (out) { opts.refused?.(refusedLinkMessage(relative(named, full).split(sep).join("/"), out, named)); continue; }
+      }
       if (entry.isDirectory()) {
         await walk(full);
       } else if (isStylesheet(entry.name)) {
@@ -124,11 +134,13 @@ export async function createSassDependencyTracker(
   /** Further source files to track, listed rather than found: a style root that compiles only
    *  declared entries contributes those, not every non-partial file under it. */
   files: string[] = [],
+  /** collectScssFiles's options for every dir. */
+  walk: Parameters<typeof collectScssFiles>[1] = {},
 ): Promise<SassDependencyTracker> {
   // The ordered list of non-partial SCSS source files (order preserved for deterministic CSS output).
   const sourceFiles: string[] = [];
   for (const dir of dirs) {
-    sourceFiles.push(...(await collectScssFiles(dir)));
+    sourceFiles.push(...(await collectScssFiles(dir, walk)));
   }
   sourceFiles.push(...files.map(f => resolve(f)));
 

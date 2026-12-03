@@ -23,6 +23,7 @@ import { collectScssFiles, sassPackageOptions } from "@pattern-dump/build";
 import { collapseComponentId, stripOrderPrefixes } from "@pattern-dump/discovery";
 import { addAtRuleProperty, addRuleProperties, emptyPropertyFacts, type PropertyFacts } from "./css-tokens.js";
 import { verboseTiming } from "./timing.js";
+import { say } from "@pattern-dump/config/console";
 
 // ---- Serialising top-level CSS nodes into buckets ----
 
@@ -439,8 +440,19 @@ export async function patchClassOwnerIndex(
 
 /** One SCSS tree for buildAllStyleData: its folder, optionally the only entries to compile, and its
  *  documentBase (paths whose rules always go into the base layer). */
+/** Stylesheet links already named: the style data is built again and again, the sentence is said once. */
+const refusedSaid = new Set<string>();
+/** collectScssFiles's `refused`: says each link out of the project once per process, in the terminal. */
+export function sayRefusedStylesheet(message: string): void {
+  if (refusedSaid.has(message)) return;
+  refusedSaid.add(message);
+  say("sass", message, "warn");
+}
+
 export interface StyleDataRoot {
   dir: string;
+  /** The project's root: a stylesheet link under `dir` is compiled only when it leads inside `dir` or this (links.ts). */
+  projectRoot?: string;
   entries?: string[];
   base?: readonly string[];
   /** The pattern package's name; absent for the project. */
@@ -513,7 +525,7 @@ export async function buildAllStyleData(
     entryFiles = [...styleRoot.entries];
   } else {
     // Discovered entries have no inherent order: sort them for determinism.
-    try { entryFiles = (await collectScssFiles(stylesDir)).sort(); } catch { entryFiles = []; }
+    try { entryFiles = (await collectScssFiles(stylesDir, { projectRoot: styleRoot.projectRoot, refused: sayRefusedStylesheet })).sort(); } catch { entryFiles = []; }
   }
 
   for (const entryFile of entryFiles) {

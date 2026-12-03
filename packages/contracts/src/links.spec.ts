@@ -1,0 +1,85 @@
+// links.ts: the one rule for a link met while walking the project. Followed when it resolves inside the walked folder
+// or the project; refused when it leads anywhere else, or nowhere. Colocated in src/, as dev-protocol.spec.ts explains.
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { save } from "../../../test-support/save.js";
+import { isInside, linkBounds, linkLeaves, linkLeavesSync, refusedLinkMessage } from "./links";
+
+let tmp = "", project = "", walked = "", pkg = "";
+beforeAll(async () => {
+  tmp = await realpath(await mkdtemp(join(tmpdir(), "pd-links-")));
+  project = join(tmp, "site");
+  walked = join(project, "pages");
+  pkg = join(tmp, "ds");
+  await mkdir(walked, { recursive: true });
+  await mkdir(join(project, "shared"), { recursive: true });
+  await mkdir(join(pkg, "patterns"), { recursive: true });
+  await save(join(walked, "plain.md"), "plain");
+  await save(join(project, "shared", "notes.md"), "inside the project");
+  await save(join(tmp, "secret.txt"), "outside");
+  await save(join(pkg, "patterns", "a.hbs"), "in the package");
+  await symlink(join(walked, "plain.md"), join(walked, "alias.md"));
+  await symlink(join(project, "shared", "notes.md"), join(walked, "notes.md"));
+  await symlink(join(tmp, "secret.txt"), join(walked, "secret.md"));
+  await symlink(tmp, join(walked, "up"));
+  await symlink(join(tmp, "gone.md"), join(walked, "gone.md"));
+  await symlink(join(pkg, "patterns", "a.hbs"), join(pkg, "patterns", "b.hbs"));
+  // A package's folder reached through a link in the project (a `file:` dependency).
+  await mkdir(join(project, "node_modules"), { recursive: true });
+  await symlink(pkg, join(project, "node_modules", "ds"));
+});
+afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: true }); });
+
+describe("linkLeaves", () => {
+  const bounds = () => linkBounds(walked, project);
+
+  it("lets a file through that is no link, and a link inside the walked folder or the project", async () => {
+    for (const name of ["plain.md", "alias.md", "notes.md"]) expect(await linkLeaves(join(walked, name), bounds()), name).toBeNull();
+  });
+
+  it("refuses a link out of the project, to a folder above it, and to nothing", async () => {
+    expect(await linkLeaves(join(walked, "secret.md"), bounds())).toEqual({ path: join(walked, "secret.md"), target: join(tmp, "secret.txt") });
+    expect(await linkLeaves(join(walked, "up"), bounds())).toEqual({ path: join(walked, "up"), target: tmp });
+    expect(await linkLeaves(join(walked, "gone.md"), bounds())).toEqual({ path: join(walked, "gone.md"), target: null });
+  });
+
+  it("answers the same synchronously", () => {
+    for (const name of ["plain.md", "alias.md", "notes.md"]) expect(linkLeavesSync(join(walked, name), bounds()), name).toBeNull();
+    expect(linkLeavesSync(join(walked, "secret.md"), bounds())?.target).toBe(join(tmp, "secret.txt"));
+    expect(linkLeavesSync(join(walked, "gone.md"), bounds())?.target).toBeNull();
+    expect(linkLeavesSync(join(walked, "missing.md"), bounds())).toBeNull();
+  });
+
+  it("without a project, holds a link to the walked folder alone", async () => {
+    expect(await linkLeaves(join(walked, "alias.md"), linkBounds(walked))).toBeNull();
+    expect((await linkLeaves(join(walked, "notes.md"), linkBounds(walked)))?.target).toBe(join(project, "shared", "notes.md"));
+  });
+
+  it("follows a link inside a package walked through node_modules, outside the project", async () => {
+    const walkedPkg = join(project, "node_modules", "ds", "patterns");
+    expect(await linkLeaves(join(walkedPkg, "b.hbs"), linkBounds(walkedPkg, project))).toBeNull();
+    expect(await linkLeaves(join(walkedPkg, "b.hbs"), linkBounds(join(pkg, "patterns"), project))).toBeNull();
+  });
+});
+
+describe("refusedLinkMessage", () => {
+  it("names the target from the project's root, or says the link leads nowhere", () => {
+    expect(refusedLinkMessage("pages/secret.md", { path: "", target: join(tmp, "secret.txt") }, project)).toBe(
+      "pages/secret.md is a link to ../secret.txt, outside the project: Pattern Dump reads only files inside the project, "
+      + "so it is left out; copy the file in, or remove the link");
+    expect(refusedLinkMessage("pages/gone.md", { path: "", target: null }, project)).toBe(
+      "pages/gone.md is a link to nothing: Pattern Dump reads only files inside the project, so it is left out; copy the file in, or remove the link");
+  });
+});
+
+describe("isInside", () => {
+  it("is true for the root and below it, false for its parent and for a sibling sharing its name as a prefix", () => {
+    expect(isInside("/a/assets", "/a/assets")).toBe(true);
+    expect(isInside("/a/assets/..x", "/a/assets")).toBe(true);
+    expect(isInside("/a", "/a/assets")).toBe(false);
+    expect(isInside("/a/assets-other/x", "/a/assets")).toBe(false);
+  });
+});

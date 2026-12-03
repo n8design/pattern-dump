@@ -26,6 +26,7 @@
 
 import { readdir, readFile, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
+import { linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import { PD_ROUTES, type StorefrontNavItem, type StorefrontPage, type StorefrontPagesResponse } from "@pattern-dump/contracts";
 import { frontmatterBody, opensFrontmatter, readFrontmatterStrict, type FrontmatterReading } from "../frontmatter.js";
 import type { SitePageSource } from "../server-config.js";
@@ -157,17 +158,21 @@ const NAME = URL_NAME;
 
 /** Every page file under `dir`, relative to `root` with forward slashes; the images beside them go to `images`.
  *  Names that cannot be part of a URL, and files that are neither, go to `problems`; a folder with such a name is
- *  not read. */
-async function markdownFiles(dir: string, root: string, problems: string[], images: string[]): Promise<string[]> {
+ *  not read. A link that leads out of the project (`bounds`, links.ts) is a problem and is not read. */
+async function markdownFiles(dir: string, root: string, problems: string[], images: string[], bounds: readonly string[], project: string): Promise<string[]> {
   const out: string[] = [];
   const entries = (await readdir(dir, { withFileTypes: true }).catch(() => [])).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
   for (const e of entries) {
     if (e.name.startsWith(".")) continue;
     const p = join(dir, e.name);
     const rel = relative(root, p).split(sep).join("/");
+    if (e.isSymbolicLink()) {
+      const refused = await linkLeaves(p, bounds);
+      if (refused) { problems.push(refusedLinkMessage(rel, refused, project)); continue; }
+    }
     if (e.isDirectory()) {
       if (!NAME.test(e.name)) { problems.push(`${rel}/: a folder name is part of the URL, so it is lowercase letters, digits and hyphens only`); continue; }
-      out.push(...await markdownFiles(p, root, problems, images));
+      out.push(...await markdownFiles(p, root, problems, images, bounds, project));
     } else if (isImageName(e.name)) {
       if (!isValidImageName(e.name)) {
         const suggested = suggestImageName(e.name);
@@ -228,6 +233,9 @@ export async function readPages(pagesDir: string, opts: {
   layouts?: ReadonlySet<string> | undefined;
   /** site.pages: markdown files outside the pages folder, each a page at its route. */
   sources?: readonly SitePageSource[] | undefined;
+  /** The project's root: a link in the pages folder is read only when it leads inside it (links.ts). Default: the
+   *  pages folder itself. */
+  project?: string | undefined;
 } = {}): Promise<PageModel> {
   const problems: string[] = [];
   // Fresh per reading: the generated pages set the terms' routes on them.
@@ -242,7 +250,8 @@ export async function readPages(pagesDir: string, opts: {
   }
   const bodies = new Map<string, string>();
   const images: string[] = [];
-  for (const path of (await markdownFiles(pagesDir, pagesDir, problems, images)).sort()) {
+  const project = opts.project ?? pagesDir;
+  for (const path of (await markdownFiles(pagesDir, pagesDir, problems, images, linkBounds(pagesDir, project), project)).sort()) {
     const route = routeFor(path);
     const other = files.get(route);
     if (other) { problems.push(`${other.path} and ${path} are both the page at ${route}`); continue; }

@@ -3,13 +3,10 @@
 // file for it. A request the check refuses is answered like any missing file.
 
 import { realpath, stat } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { resolve } from "node:path";
+import { isInside } from "@pattern-dump/contracts/links";
 
-/** Whether `path` is `root` itself or lies inside it (both absolute and resolved). */
-export function isInside(path: string, root: string): boolean {
-  const rel = relative(root, path);
-  return rel === "" || (!rel.startsWith(`..${sep}`) && rel !== ".." && !isAbsolute(rel));
-}
+export { isInside };
 
 /**
  * The file `rest` names inside `root`, or null: when `rest` holds a NUL or a backslash (never part of a URL
