@@ -20,7 +20,8 @@ import { store } from "../core/store.js";
 // the tiles of a gallery (made later than this runs) and the full-page frame.
 export function applyCvd(): void {
   const { type, severity } = store.url.cvd;
-  if (type === "none" || !dom.cvdFeMatrix) {
+  // Severity 0 changes no colour: no filter at all, rather than an identity matrix on every preview (#210).
+  if (type === "none" || severity <= 0 || !dom.cvdFeMatrix) {
     delete document.documentElement.dataset.cvd;
     return;
   }
