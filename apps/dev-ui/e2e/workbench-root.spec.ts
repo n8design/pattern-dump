@@ -139,6 +139,49 @@ test.describe("a late variant preview", () => {
     await expect(page.locator('.sidebar-tree a[href="/atoms"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).not.toHaveAttribute("aria-current", "page");
   });
+
+  // A variant picked while the preview of the component being opened is on its way: the preview is the picked one's,
+  // and the rest of the view is still this component's (#264 review, second round). From another component, and
+  // from a folder, whose dock, Inspector and tree highlight must all move to the component.
+  for (const from of ["/atoms/badge", "/atoms"]) {
+    test(`a variant picked while the preview loads, coming from ${from}: the component's whole view, the picked variant's preview`, async ({ page }) => {
+      await page.goto(from);
+      if (from === "/atoms") await showsAtomsOverview(page);
+      else await expect(page.locator(".preview-caption")).toHaveText("atoms/badge");
+      let release!: () => void;
+      const held = new Promise<void>(r => { release = r; });
+      let asked!: () => void;
+      const previewAsked = new Promise<void>(r => { asked = r; });
+      await page.route(url => /\/preview\/atoms\/button\b/.test(new URL(url).pathname) && new URL(url).search.includes("secondary"), async route => {
+        asked();
+        await held;
+        await route.continue();
+      });
+      // Opened by the shell's own routing, as Back or a link to a variant does.
+      await page.evaluate(() => {
+        history.pushState({}, "", "/atoms/button#secondary");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+      await previewAsked;
+      await page.locator(".variant-select").selectOption("");
+      release();
+      await page.waitForFunction(() => performance.getEntriesByType("resource")
+        .some(e => e.name.includes("/preview/atoms/button") && e.name.includes("secondary") && (e as PerformanceResourceTiming).responseEnd > 0));
+      await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(() => requestAnimationFrame(r)))));
+
+      await expect(page.frameLocator("#preview-frame").locator("button")).toHaveText("Action");
+      await expect(page.locator(".preview-caption")).toHaveText("atoms/button");
+      await expect(page.locator(".dock")).not.toHaveAttribute("data-mode", "overview");
+      await expect(page.locator("#dock-panel-hbs .source-body")).toContainText("df-button");
+      await expect(page.locator(".panel")).toContainText("A clickable element that triggers an action.");
+      await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).toHaveAttribute("aria-current", "page");
+      await expect(page.locator(`.sidebar-tree a[href="${from}"]`)).not.toHaveAttribute("aria-current", "page");
+      // The data is the default's, the variant shown, not the one the detail was asked with.
+      await page.locator("#dock-facet-data").click();
+      await expect(page.locator("#dock-panel-data .source-body")).toContainText("Action");
+      await expect(page.locator("#dock-panel-data .source-body")).not.toContainText("Cancel");
+    });
+  }
 });
 
 test.describe("the root without shell.start", () => {
