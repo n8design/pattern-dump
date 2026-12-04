@@ -87,7 +87,8 @@ describe("legacy shim — getId/getLastId map to the deterministic scope", () =>
     const contents = (html: string) => attr(html, "id").filter(id => id.endsWith("-content"));
     expect(contents(a.html)).toEqual(["1-content", "2-content"]);
     expect(contents(b.html)).toEqual(contents(a.html));
-    // Every id on the page is its own: the two ids built from it differ.
-    expect(new Set(attr(a.html, "id").filter(id => id.endsWith("-content"))).size).toBe(2);
+    // Every id on the page is its own: none built from the number is also one minted for a for/id pair.
+    const ids = attr(a.html, "id");
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

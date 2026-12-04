@@ -14,7 +14,9 @@ const kinds = [...union.matchAll(/\|\s*"([A-Z0-9_]+)"/g)].map(m => m[1]!);
 
 const sources = execFileSync("git", ["ls-files", "packages/*/src/**/*.ts", "packages/*/src/*.ts"], { cwd: repo, encoding: "utf8" })
   .split("\n").filter(f => f && !f.startsWith("packages/contracts/") && !f.endsWith(".spec.ts"))
-  .map(f => readFileSync(join(repo, f), "utf8")).join("\n");
+  .map(f => readFileSync(join(repo, f), "utf8")).join("\n")
+  // A mention in a comment produces nothing.
+  .replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
 describe("DiagnosticKind", () => {
   it("is read from the contract", () => {
@@ -23,6 +25,7 @@ describe("DiagnosticKind", () => {
   });
 
   it("has a producer for every kind", () => {
-    expect(kinds.filter(k => !sources.includes(`"${k}"`))).toEqual([]);
+    // A producer writes `kind: "K"`; a reader's `d.kind === "K"` produces nothing.
+    expect(kinds.filter(k => !new RegExp(`\\bkind:\\s*"${k}"`).test(sources))).toEqual([]);
   });
 });

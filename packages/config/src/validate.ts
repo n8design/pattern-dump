@@ -519,7 +519,7 @@ export class ConfigError extends Error {
 
 /** Checks across keys, run once every key has the right type. */
 /** The host names pd dev answers to of its own: the MCP host must be none of them, nor the site's. */
-const RESERVED_HOSTS = ["localhost", "127.0.0.1", "pd.localhost", "::1", "[::1]"];
+const RESERVED_HOSTS = ["localhost", "127.0.0.1", "pd.localhost"]; // and the IPv6 loopback: the host rule refuses it
 /** The IPv6 loopback, as a host name or in brackets: refused before the host-name rule, which neither form passes. */
 const IPV6_LOOPBACK = ["::1", "[::1]"];
 

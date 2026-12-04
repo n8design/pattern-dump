@@ -182,8 +182,10 @@ const asNumber = (v: unknown): number | null => {
 const compare = (a: unknown, b: unknown): number => {
   const x = asNumber(a), y = asNumber(b);
   if (x !== null && y !== null) return x - y;
+  // Equal is "neither below nor above, and both <= and >= hold", as JavaScript's own <= and >= answer it: null against
+  // 0, or two Dates of the same time, are equal there and not by ==.
   const p = a as number, q = b as number;
-  return p < q ? -1 : p > q ? 1 : p == q ? 0 : NaN;
+  return p < q ? -1 : p > q ? 1 : p <= q && p >= q ? 0 : NaN;
 };
 
 /** Register core + legacy + project helpers on a Handlebars env.

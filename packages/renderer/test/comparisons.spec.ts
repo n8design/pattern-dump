@@ -15,7 +15,7 @@ let n = 0;
 const templates = new Map<string, string>();
 const yesNo = (cond: string) => `{{#if ${cond}}}yes{{else}}no{{/if}}`;
 const ifCond = (a: string, op: string, b: string) => `{{#ifCond ${a} "${op}" ${b}}}yes{{else}}no{{/ifCond}}`;
-const DATA = { nine: 9, ten: 10, nineText: "9", tenText: "10", apple: "apple", banana: "banana", t: true, f: false };
+const DATA = { nine: 9, ten: 10, zero: 0, one: 1, nil: null, empty: "", zeroText: "0", nineText: "9", tenText: "10", apple: "apple", banana: "banana", t: true, f: false };
 
 /** Register a template; its answer comes from `answer`. */
 const as = (src: string): string => { const id = `atoms/c${n++}`; templates.set(id, src); return id; };
@@ -41,6 +41,11 @@ for (const [op, expected] of Object.entries({ "==": "yes", "===": "yes", "!=": "
   CASES.push([`ifCond ${op} with the same value`, as(ifCond("nine", op, "nine")), expected]);
 }
 CASES.push(["ifCond == compares as written: 9 and \"9\" differ", as(ifCond("nine", "==", "nineText")), "no"]);
+// Other values compare as JavaScript's own <, >, <= and >= do, as before 1.0.
+CASES.push(["null against 0, as JavaScript compares it", as(`${yesNo("(gte nil zero)")} ${yesNo("(lte nil zero)")} ${yesNo("(lt nil zero)")} ${ifCond("nil", ">=", "zero")}`), "yes yes no yes"]);
+CASES.push(["true against 1, as JavaScript compares it", as(`${yesNo("(gte t one)")} ${yesNo("(lte t one)")} ${yesNo("(gt t one)")}`), "yes yes no"]);
+CASES.push(["a number against a numeric string, as numbers", as(`${yesNo("(lt nine tenText)")} ${yesNo("(gte nineText nine)")}`), "yes yes"]);
+CASES.push(["\"\" against \"0\": two strings, \"\" first", as(`${yesNo("(lt empty zeroText)")} ${yesNo("(gte empty zeroText)")}`), "yes no"]);
 CASES.push(["ifCond && and ||", as(`${ifCond("t", "&&", "f")} ${ifCond("t", "||", "f")}`), "no yes"]);
 const UNKNOWN = as(ifCond("nine", "=>", "ten"));
 

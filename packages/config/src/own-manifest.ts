@@ -80,7 +80,7 @@ const shown = (v: unknown): string => JSON.stringify(v);
 export function withOwnManifest(raw: unknown, manifest: unknown, where: { config: string; manifest: string }): unknown {
   if (!isObject(raw) || manifest === undefined) return raw;
   // Checked as an installed package's is (#242): a known field with the wrong type stops here, an unknown one is said.
-  const checked = manifestProblems(manifest, where.manifest, { partial: true });
+  const checked = manifestProblems(manifest, "the project's own manifest", { partial: true });
   if (checked.errors.length) throw new ConfigError(`${where.manifest}: its "patternDump" field has problems\n${checked.errors.map(e => `  - ${e}`).join("\n")}`);
   for (const w of checked.warnings) say("pd", w, "warn");
   if (!isObject(manifest)) return raw;
