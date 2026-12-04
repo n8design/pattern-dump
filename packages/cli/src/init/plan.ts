@@ -166,8 +166,8 @@ const SITE_PUBLISH_README = {
     + "workflow installs with `npm ci`, so the style guide and `pattern-dump` must come from the npm registry.\n",
   root: "\n## Publish it\n\nThe style guide is a folder next to this one, so the repository's root builds and publishes both: the\n"
     + "website from this project's `npm run build`, the style guide's workbench into it at `site.workbenchUrl`.\n"
-    + "The [getting started guide](https://github.com/n8design/pattern-dump/blob/main/docs/guide/getting-started.md#a-content-only-website)\n"
-    + "has the root `package.json` and workflow.\n",
+    + "[A site on a style guide](https://pattern-dump.design/guide/a-site-on-a-style-guide/) has the root `package.json` and\n"
+    + "workflow.\n",
 };
 
 function planSite(templates: Templates, answers: InitAnswers, site: SiteAnswers, existing: ExistingProject, packageName: string): InitPlan {

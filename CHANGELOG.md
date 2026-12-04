@@ -15,6 +15,12 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Upgrading from 0.10.1
 
+- **`site.collections` is gone.** A skin that lists folders under `site.properties.collections` in
+  `partials/document`'s schema gets a problem; declare a query (`x-pd-query`) on the layouts that show the list.
+- **`pattern-dump`'s types declare `defineConfig` and the config types only.** A project that imported
+  `validateConfig`, `ConfigError` or another internal name as a type must drop it.
+- **`pd graph`, `pd describe` and `pd affected` read the site as `pd build` does, drafts and scheduled pages out.**
+  So `pd graph --json` is the build's `api/graph.json`. `pd dev`'s graph still shows them.
 - **`{{getLastNumericId}}` counts the ids a render has minted: 1, 2, 3.** It answered `0` for almost every id, so the
   ids hTWOo builds from it repeated; they differ now, and the markup changes with them.
 - **An operator `ifCond` doesn't know is an error that names it.** It rendered the else branch without a word.
@@ -155,6 +161,7 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Changed
 
+- **A project made by `pd init` links to pattern-dump.design, not to the repository's guide.**
 - **A failed command prints its message alone, in every command.** Set `PD_DEBUG=1` to see the stack as well; it is
   listed under Environment in `pd help`.
 - **A page without a title is labelled from its name, not its route: `quick-links.md` is "Quick links".** Every

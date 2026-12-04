@@ -1,6 +1,7 @@
-// The MCP server's tools: read-only questions about the project, each answered from the project graph with the same
-// JSON as the command line (graph/answers.ts). A tool reads its project through an McpSource: pd dev's caches in pd dev,
-// the same server's in pd mcp. Nothing here writes a file or starts an audit.
+// The MCP server's tools: read-only questions about the project, each answered from the project graph in the shape the
+// command line gives (graph/answers.ts). A tool reads its project through an McpSource: pd dev's caches in pd dev, the
+// same server's in pd mcp, so it reads the site as pd dev shows it, drafts and scheduled pages in, where pd graph,
+// pd describe and pd affected read it as pd build does (#233). Nothing here writes a file or starts an audit.
 
 import { graphPathOf } from "../display-path.js";
 import { isAbsolute, resolve } from "node:path";

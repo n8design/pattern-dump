@@ -13,7 +13,8 @@ import { validateConfig } from "@pattern-dump/config";
 import type { GraphEdge, GraphNode } from "@pattern-dump/contracts";
 import type { ProjectGraphRead } from "../src/graph/project.js";
 import { readProjectGraph } from "../src/graph/project.js";
-import { graphJson } from "../src/graph/build.js";
+import { graphJson, type ProjectGraph } from "../src/graph/build.js";
+import { layoutPagesOf } from "../src/graph/queries.js";
 import { affectedOf, blastRadiusOf, contractOf, describeOf, ownershipOf, UnknownIdError, usageOf } from "../src/graph/answers.js";
 import testBenchConfig from "../../../test-bench/pattern-dump.config.js";
 import siteBenchConfig from "../../../storefront-bench/pattern-dump.config.js";
@@ -189,5 +190,23 @@ describe("a page's paths in the graph (#239)", () => {
     // As pd affected names a file it is given (readProjectGraph's display), one outside the project too.
     expect(affectedOf(read.graph, { files: [read.display(join(tmp, "core", "CHANGELOG.md"))] }))
       .toMatchObject({ pages: ["/changelog/core/"], unknown: [] });
+  });
+});
+
+describe("a value a reader doesn't know (#234)", () => {
+  /** storefront-bench's graph with one page of a generated kind a later version may add (component pages). */
+  const withFutureValue = (g: ProjectGraph): ProjectGraph => {
+    const page = { id: "page:/components/badge/", kind: "page", route: "/components/badge/", generated: "component" } as unknown as GraphNode;
+    const edge = { kind: "renders", from: page.id, to: "component:layouts/doc", source: "generated" } as GraphEdge;
+    const add = (m: ReadonlyMap<string, readonly GraphEdge[]>, key: string) => new Map([...m, [key, [...(m.get(key) ?? []), edge]]]);
+    return { nodes: new Map([...g.nodes, [page.id, page]]), out: add(g.out, edge.from), in: add(g.in, edge.to) };
+  };
+
+  it("is left out of a layout's pages, and every answer still comes", async () => {
+    const g = withFutureValue(sb.graph);
+    expect(layoutPagesOf(g, "layouts/doc").map(p => p.route)).toEqual(layoutPagesOf(sb.graph, "layouts/doc").map(p => p.route));
+    expect(() => usageOf(g, "layouts/doc")).not.toThrow();
+    await expect(describeOf(g, "layouts/doc", sb.discoveryMap)).resolves.toBeDefined();
+    expect(() => affectedOf(g, { ids: ["layouts/doc"] })).not.toThrow();
   });
 });

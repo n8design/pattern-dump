@@ -144,8 +144,8 @@ export interface PatternDumpConfig {
    */
   dataDir?: string;
   /**
-   * Path to project Handlebars helpers — a directory of helper modules or a single module file,
-   * relative to the project root (the single resolution base). Each module is either a registrar
+   * Helpers for the project's template engine (Handlebars in 1.0): a directory of helper modules or a single module
+   * file, relative to the project root (the single resolution base). Each module is either a registrar
    * (`module.exports = (Handlebars) => {…}`, the PatternLab/hTWOo shape) or a map of named functions.
    * Loaded once at startup; the renderer invokes them per render. Absent → core helpers only.
    */

@@ -34,6 +34,15 @@ import WebSocket from "ws";
 import { publishedValues } from "./published-values.mjs";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
+/** What `import … from "pattern-dump"` offers, by name, sorted: the public API of 1.0 (PUBLIC-API, #231). */
+const PUBLISHED_NAMES = [
+  "AssetsConfig", "FeedPath", "ImageSettings", "PackageReference", "PatternDumpConfig", "PatternDumpConfigInput",
+  "ShellBrandConfig", "ShellConfig", "SiteAuthor", "SiteCategory", "SiteChecks", "SiteConfig", "SiteDates",
+  "SiteFeeds", "SiteKiosk", "SiteKioskSection", "SiteMount", "SiteNavEntry", "SiteOrganization", "SitePage",
+  "SiteTag", "SiteTermPages", "SkippableCheck", "StylesConfig", "SwatchSlots", "SymbolsConfig", "ThemeSwitch",
+  "ThemesConfig", "defineConfig",
+];
+
 const { values } = parseArgs({ options: { keep: { type: "boolean" }, project: { type: "string" } } });
 
 const failures = [];
@@ -72,11 +81,22 @@ check(existsSync(pd), "pd is installed in the project");
 
 // The types offer as values only what the runtime exports: a name that type-checks must also import.
 try {
-  const { declared, runtime } = await publishedValues(project);
+  const { declared, runtime, names } = await publishedValues(project);
   check(JSON.stringify(declared) === JSON.stringify(runtime), "the types declare as values exactly what pattern-dump exports",
     `declared: ${declared.join(", ")}; runtime: ${runtime.join(", ")}`);
+  // Every name the package declares is one 1.0 promises: defineConfig and the config types, never the config package's
+  // own functions and constants (#231). A name added here is a deliberate change to the public API.
+  check(JSON.stringify(names) === JSON.stringify(PUBLISHED_NAMES), "pattern-dump declares exactly the names 1.0 promises",
+    `declared: ${names.join(", ")}`);
 } catch (e) {
-  check(false, "the types declare as values exactly what pattern-dump exports", String(e).slice(0, 500));
+  check(false, "the types declare as values exactly what pattern-dump exports, and only the names 1.0 promises", String(e).slice(0, 500));
+}
+// What `helpers` means, as 1.0 words it (#245), in the declaration a project's editor shows.
+try {
+  const configTypes = await readFile(join(project, "node_modules/pattern-dump/dist/types/config/index.d.ts"), "utf8");
+  check(configTypes.includes("Helpers for the project's template engine (Handlebars in 1.0)"), "the helpers key is described as 1.0 words it");
+} catch (e) {
+  check(false, "the helpers key is described as 1.0 words it", String(e).slice(0, 500));
 }
 
 // sharp, as the project installed it: the exact version Pattern Dump pins, with a binary for this platform. An
