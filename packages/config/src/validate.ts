@@ -146,6 +146,15 @@ function checkObject(value: Record<string, unknown>, shape: Shape, required: rea
   }
 }
 
+/** Each key of `value` that isn't one of `known`: a problem, with the nearest known name. */
+function unknownKeys(value: Record<string, unknown>, known: string[], at: string, problems: string[]): void {
+  for (const key of Object.keys(value)) {
+    if (known.includes(key)) continue;
+    const near = suggest(key, known);
+    problems.push(`unknown key "${at}${key}"${near ? `: did you mean "${at}${near}"?` : ""}`);
+  }
+}
+
 function checkValue(value: unknown, rule: Rule, at: string, problems: string[]): void {
   const fail = (expected: string) => problems.push(`"${at}" must be ${expected}`);
   if (rule === "string") { if (typeof value !== "string") fail("a string"); return; }
@@ -166,13 +175,16 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
       typeof p === "string" || (isObject(p) && typeof p.name === "string"
         && (p.exclude === undefined || isStrings(p.exclude))
         && (p.styles === undefined || typeof p.styles === "boolean")));
-    if (!ok) fail(`a list of package names or { name, exclude, styles } objects`);
+    if (!ok) { fail(`a list of package names or { name, exclude, styles } objects`); return; }
+    // A key an object doesn't have, such as `excludes`, did nothing; named now, with the nearest (#243).
+    (value as unknown[]).forEach((p, i) => { if (isObject(p)) unknownKeys(p, ["name", "exclude", "styles"], `${at}[${i}].`, problems); });
     return;
   }
   if (rule === "logo") {
     const ok = typeof value === "string" ||
       (isObject(value) && typeof value.light === "string" && typeof value.dark === "string");
-    if (!ok) fail(`a path or { light, dark }`);
+    if (!ok) { fail(`a path or { light, dark }`); return; }
+    if (isObject(value)) unknownKeys(value, ["light", "dark"], `${at}.`, problems); // #243
     return;
   }
   if (rule === "workbench-url") {
@@ -386,6 +398,12 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
     return;
   }
   if (rule === "host") {
+    // The IPv6 loopback, written either way, is the workbench's as localhost is: said as such, not as a bad name.
+    if (typeof value === "string" && IPV6_LOOPBACK.includes(value.toLowerCase())) {
+      const own = at === "mcp.host" ? ["the MCP server", "mcp.localhost"] : ["the site", "live.localhost"];
+      problems.push(`"${at}": "${value}" is the workbench's: give ${own[0]} a name of its own, such as "${own[1]}"`);
+      return;
+    }
     // Compared with the request's Host header, so a bare name: no scheme, port or path.
     if (typeof value !== "string" || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/i.test(value)) {
       fail(`a host name with no scheme, port or path, such as "live.localhost"`);
@@ -501,16 +519,25 @@ export class ConfigError extends Error {
 
 /** Checks across keys, run once every key has the right type. */
 /** The host names pd dev answers to of its own: the MCP host must be none of them, nor the site's. */
-const RESERVED_HOSTS = ["localhost", "127.0.0.1", "pd.localhost"];
+const RESERVED_HOSTS = ["localhost", "127.0.0.1", "pd.localhost"]; // and the IPv6 loopback: the host rule refuses it
+/** The IPv6 loopback, as a host name or in brackets: refused before the host-name rule, which neither form passes. */
+const IPV6_LOOPBACK = ["::1", "[::1]"];
 
 function checkRelations(raw: Record<string, unknown>, problems: string[]): void {
   const sf = raw.site;
   // The MCP host: a name of its own, so its requests are told apart from the workbench's and the site's.
   const mcpHost = isObject(raw.mcp) && typeof raw.mcp.host === "string" ? raw.mcp.host.toLowerCase() : undefined;
+  const siteHost = isObject(sf) && typeof sf.host === "string" ? sf.host.toLowerCase() : isObject(sf) ? "live.localhost" : undefined;
   if (mcpHost !== undefined) {
-    const siteHost = isObject(sf) && typeof sf.host === "string" ? sf.host.toLowerCase() : isObject(sf) ? "live.localhost" : undefined;
     if (RESERVED_HOSTS.includes(mcpHost)) problems.push(`"mcp.host": "${mcpHost}" is the workbench's: give the MCP server a name of its own, such as "mcp.localhost"`);
     else if (mcpHost === siteHost) problems.push(`"mcp.host": "${mcpHost}" is the site's host as well: give the MCP server a name of its own, such as "mcp.localhost"`);
+  }
+  // The site's own host: never the workbench's names, nor the MCP server's, set or by default (#243). Checked
+  // whether or not mcp is configured: the default MCP host is mcp.localhost.
+  if (isObject(sf) && typeof sf.host === "string") {
+    const mcp = mcpHost ?? "mcp.localhost";
+    if (RESERVED_HOSTS.includes(siteHost!)) problems.push(`"site.host": "${siteHost}" is the workbench's: give the site a name of its own, such as "live.localhost"`);
+    else if (siteHost === mcp && mcpHost === undefined) problems.push(`"site.host": "${siteHost}" is the MCP server's: give the site a name of its own, such as "live.localhost"`);
   }
   if (!isObject(sf)) return;
   // site.workbenchUrl reaches templates as site.workbenchUrl: a global of that name would be silently replaced.

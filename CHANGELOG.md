@@ -15,6 +15,18 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Upgrading from 0.10.1
 
+- **`{{getLastNumericId}}` counts the ids a render has minted: 1, 2, 3.** It answered `0` for almost every id, so the
+  ids hTWOo builds from it repeated; they differ now, and the markup changes with them.
+- **An operator `ifCond` doesn't know is an error that names it.** It rendered the else branch without a word.
+- **The comparison helpers and `ifCond`'s comparisons take two numeric strings as numbers.** `(lt "9" "10")` is true
+  now; two other strings still compare as strings.
+- **A pattern package's `patternDump` field of the wrong type stops `pd` with the package and the field named.** A
+  field Pattern Dump doesn't know is a warning with the nearest name, never an error.
+- **The config refuses an unknown key in a `packages` object or the logo object, and a reserved `site.host`.** Each
+  unknown key is named with the nearest. Reserved are the workbench's names and the MCP server's `mcp.localhost`:
+  - `localhost`, `pd.localhost`
+  - `127.0.0.1`, `::1`, `[::1]`
+- **`DiagnosticKind` no longer lists `CASCADE_WARNING` and `HIGHLIGHT_FALLBACK`.** Nothing produced them.
 - **`site.feeds.author.uri` is now `site.feeds.author.url`, as everywhere else in the config.** The old name fails
   with the new one named. Atom feeds still write it in their `<uri>` element.
 - **`pd build --out` is relative to the folder you run it in, as `pd export --out` is.** `pd build --root x --out y`

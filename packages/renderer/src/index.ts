@@ -169,12 +169,32 @@ function registerImageHelper(env: ReturnType<typeof Handlebars.create>, images: 
   });
 }
 
+/** A number, when `v` is one or a string that is only a number ("10", " 2.5 "); else null. */
+const asNumber = (v: unknown): number | null => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v !== "string" || v.trim() === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+/** Ordering for the comparison helpers and ifCond (#241): as numbers when both sides are numbers or numeric strings
+ *  ("9" < "10"), else as JavaScript compares them. Negative, 0 or positive; NaN (incomparable) when neither holds. */
+const compare = (a: unknown, b: unknown): number => {
+  const x = asNumber(a), y = asNumber(b);
+  if (x !== null && y !== null) return x - y;
+  // Equal is "neither below nor above, and both <= and >= hold", as JavaScript's own <= and >= answer it: null against
+  // 0, or two Dates of the same time, are equal there and not by ==.
+  const p = a as number, q = b as number;
+  return p < q ? -1 : p > q ? 1 : p <= q && p >= q ? 0 : NaN;
+};
+
 /** Register core + legacy + project helpers on a Handlebars env.
- *  mintId and getLastId are closures owned by the render call so they see the live currentBase. */
+ *  mintId, getLastId and getLastNumber are closures owned by the render call so they see the live currentBase. */
 function registerHelpers(
   env: ReturnType<typeof Handlebars.create>,
   mintId: (name: string) => string,
   getLastId: () => string,
+  getLastNumber: () => number,
   projectHelpers?: Record<string, (...args: unknown[]) => unknown>,
   helperRegistrars?: Array<(handlebars: unknown) => void>
 ): void {
@@ -183,11 +203,10 @@ function registerHelpers(
   // Legacy shim (@deprecated — hTWOo migration, same API, now deterministic + scoped)
   env.registerHelper("getId", (name: string) => mintId(name));
   env.registerHelper("getLastId", () => getLastId());
-  env.registerHelper("getLastNumericId", () => {
-    const id = getLastId();
-    const m = id.match(/(\d+)$/);
-    return m ? m[1] : "0";
-  });
+  // The number of the last id minted in this render, counting from 1 (0 before any), as text (#240). hTWOo builds ids
+  // from it (`id="{{getLastNumericId}}-content"`): each getId gives the next number, so they differ, and the same
+  // render gives the same numbers every time.
+  env.registerHelper("getLastNumericId", () => String(getLastNumber()));
 
   // Core generic helpers. Handlebars hands a helper its options object last, so a call an argument short would read
   // that object as the argument (`[object Object]`, a silent false): each counts what it was given. `and` and `or`
@@ -205,10 +224,10 @@ function registerHelpers(
   };
   helper("eq",  2, (a, b) => a === b);
   helper("ne",  2, (a, b) => a !== b);
-  helper("lt",  2, (a, b) => (a as number) < (b as number));
-  helper("gt",  2, (a, b) => (a as number) > (b as number));
-  helper("lte", 2, (a, b) => (a as number) <= (b as number));
-  helper("gte", 2, (a, b) => (a as number) >= (b as number));
+  helper("lt",  2, (a, b) => compare(a, b) < 0);
+  helper("gt",  2, (a, b) => compare(a, b) > 0);
+  helper("lte", 2, (a, b) => compare(a, b) <= 0);
+  helper("gte", 2, (a, b) => compare(a, b) >= 0);
   helper("and", 2, (a, b) => Boolean(a) && Boolean(b), true);
   helper("or",  2, (a, b) => Boolean(a) || Boolean(b), true);
   helper("not", 1, a => !a);
@@ -219,16 +238,18 @@ function registerHelpers(
     a: unknown, op: string, b: unknown,
     options: { fn(ctx: unknown): string; inverse(ctx: unknown): string }
   ) {
-    let result = false;
+    let result: boolean;
     switch (op) {
       case "==": case "===": result = a === b; break;
       case "!=": case "!==": result = a !== b; break;
-      case "<":  result = (a as number) < (b as number); break;
-      case ">":  result = (a as number) > (b as number); break;
-      case "<=": result = (a as number) <= (b as number); break;
-      case ">=": result = (a as number) >= (b as number); break;
+      case "<":  result = compare(a, b) < 0; break;
+      case ">":  result = compare(a, b) > 0; break;
+      case "<=": result = compare(a, b) <= 0; break;
+      case ">=": result = compare(a, b) >= 0; break;
       case "&&": result = Boolean(a) && Boolean(b); break;
       case "||": result = Boolean(a) || Boolean(b); break;
+      // A typo (`=>`) used to render the else branch without a word (#241).
+      default: throw new Error(`ifCond: unknown operator "${String(op)}": use ==, ===, !=, !==, <, >, <=, >=, && or ||`);
     }
     return result ? options.fn(this) : options.inverse(this);
   });
@@ -418,6 +439,8 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     // idCache: base:name → id string. One cache per render; memoises deterministic derivations.
     const idCache = new Map<string, string>();
     let lastMintedId = "";
+    /** How many ids this render has minted: getLastNumericId's number. */
+    let minted = 0;
 
     const mintId = (name: string): string => {
       const key = `${currentBase}:${String(name)}`;
@@ -426,6 +449,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
       }
       const id = idCache.get(key)!;
       lastMintedId = id;
+      minted++;
       return id;
     };
 
@@ -440,7 +464,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
       const opts = args[args.length - 1] as { name: string; loc?: { start?: { line: number; column: number } } };
       throw new MissingHelperError(opts.name, opts.loc?.start?.line, opts.loc?.start?.column);
     });
-    registerHelpers(env, mintId, () => lastMintedId, options.helpers, options.helperRegistrars);
+    registerHelpers(env, mintId, () => lastMintedId, () => minted, options.helpers, options.helperRegistrars);
     registerImageHelper(env, options.images);
 
     // A template with {{pd-image}} is compiled from its AST with each call's image slot resolved against its

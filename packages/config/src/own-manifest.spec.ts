@@ -32,6 +32,12 @@ describe("withOwnManifest — the config takes the folders its own package manif
       themes: { default: "light" } }, where)).toEqual(config);
   });
 
+  it("refuses a field of the wrong type, once named, and takes a part the config completes (#242)", () => {
+    expect(() => withOwnManifest({ outDir: "./dist" }, { styles: 5 }, where)).toThrow(
+      `${where.manifest}: its "patternDump" field has problems\n  - the project's own manifest: "patternDump.styles" must be an object, such as { "dir": "styles" }, not 5`);
+    expect(() => withOwnManifest({ outDir: "./dist", themes: { dir: "./themes" } }, { themes: { default: "light" } }, where)).not.toThrow();
+  });
+
   it("refuses a different value in both, naming every field and both files", () => {
     expect(() => withOwnManifest({ outDir: "./dist", patternsDir: "./src/patterns", styles: { dir: "./styles" }, documentBase: ["base", "site"] },
       { patterns: "patterns", styles: { dir: "styles", documentBase: ["base"] } }, where)).toThrow(
