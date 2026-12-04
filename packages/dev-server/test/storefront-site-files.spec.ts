@@ -131,4 +131,10 @@ describe("sitemap: false: out of the sitemap and llms.txt", () => {
     expect(text).toContain("[Legal](https://example.test/legal/)");
     expect(text).not.toMatch(/\/search\/|\/hidden\/|\/legal\/terms\//);
   });
+
+  it("keeps the section of a folder whose index.md is left out: its title as plain text, its other pages (#217)", async () => {
+    const { text } = llmsTxt(await model(), { title: "Site", siteUrl: "https://example.test/" });
+    expect(text).toContain("## Thanks\n\n- [More](https://example.test/thanks/more/)");
+    expect(text).not.toContain("(https://example.test/thanks/)");
+  });
 });
