@@ -221,7 +221,6 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
-- A Docs image with a dark variant follows the workbench's Colours choice, not only the system's setting.
 - The starter's stylesheets pass the repository's Stylelint rules; `pd init` copies them into every new project.
 - **A config file that doesn't parse is named, with the reason.** A TypeScript config that can't find
   `pattern-dump` says to run `npm install`.

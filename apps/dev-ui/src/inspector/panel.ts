@@ -12,7 +12,6 @@ import { dom } from "../core/dom.js";
 import { session } from "../core/session.js";
 import { routeHref } from "../core/runtime.js";
 import { store } from "../core/store.js";
-import { pointDarkSources } from "../core/scheme-media.js";
 import { renderAuditFacet } from "./audit.js";
 
 export async function renderPanel(): Promise<void> {
@@ -31,8 +30,6 @@ export async function renderPanel(): Promise<void> {
     dom.panelContent.innerHTML = session.current.doc
       ? session.current.doc
       : '<p class="doc-empty">No Documentation found</p>';
-    // An image with a dark variant follows the Colours choice, not the system's setting (#225).
-    pointDarkSources(dom.panelContent);
     return;
   }
   if (store.local.panelTab === "relationships") {
