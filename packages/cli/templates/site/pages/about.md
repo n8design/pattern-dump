@@ -11,5 +11,5 @@ order: 1
   is published (`site.workbenchUrl`).
 
 A page can name another of the style guide's layouts with `layout:`, and place its components with a `pattern` fence
-or a `pd-` tag, as the [site guide](https://pattern-dump.design/guide/add-a-site/)
+or a `pd-` tag, as [Add a page to your site](https://pattern-dump.design/guide/add-a-site/)
 describes.

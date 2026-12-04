@@ -12,7 +12,10 @@ const cli = fileURLToPath(new URL("../", import.meta.url));
 const PROMISED = [
   "https://pattern-dump.design/guide/add-a-site/",
   "https://pattern-dump.design/guide/a-site-on-a-style-guide/",
+  "https://pattern-dump.design/reference/frontmatter/",
   "https://pattern-dump.design/reference/markdown/#placed-components",
+  // "The `patternDump` field": the docs site's heading id keeps a code span's text without its backticks.
+  "https://pattern-dump.design/reference/pattern-packages/#the-patterndump-field",
 ];
 
 function files(dir: string): string[] {

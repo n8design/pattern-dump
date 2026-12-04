@@ -44,7 +44,7 @@ and changed per page under the query's name (`related:`, with `limit: 5` indente
 
 A page that doesn't exist shows a built-in 404 page; write `pages/404.md` to change it. A page that moved
 can forward from its old address (`redirectFrom: [/old/]`), and `index: false` keeps a page out of search
-engines. All of it is in the [site guide](https://pattern-dump.design/guide/add-a-site/).
+engines. All of it is in the [frontmatter reference](https://pattern-dump.design/reference/frontmatter/).
 
 ### Build it
 
