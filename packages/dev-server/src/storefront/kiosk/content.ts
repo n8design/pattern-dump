@@ -86,17 +86,24 @@ const SOURCE_PATH = /^(?:@[\w.-]+\/\S+|\.{1,2}\/\S*|[\w.-]+(?:\/[\w.-]+)+\.(?:s?
 function withoutSourcePaths(text: string): string {
   const words: string[] = [];
   for (const word of text.split(" ")) {
-    const [, bare, end] = /^(.*?)([.,;:!?)]*)$/.exec(word)!;
+    // A path in brackets or quotes is a path too (#177): `(./x.scss)`, `"@scope/pkg/x"`.
+    const [, , bare, end] = /^([(["'“‘]*)(.*?)([)\]"'”’.,;:!?]*)$/.exec(word)!;
     if (bare!.includes("://") || !SOURCE_PATH.test(bare!)) words.push(word);
-    // The path goes; a sentence's end after it stays, on the word before.
-    else if (end && words.length) words[words.length - 1] += end;
+    // The path goes, with what wraps it; a sentence's end after it stays, on the word before.
+    else {
+      const stop = end!.replace(/[)\]"'”’]/g, "");
+      if (stop && words.length) words[words.length - 1] += stop;
+    }
   }
   return words.join(" ");
 }
 
-/** A paragraph's lines as plain text, its source paths taken off; empty when nothing is left. */
+/** A paragraph's lines as plain text, its source paths taken off; empty when nothing is left. A backslash at the very
+ *  end of a line with another line after it is a hard break (CommonMark), not text; at the paragraph's last line, or
+ *  before trailing spaces, it is text (#177). An escaped backslash, `\\`, stays. */
 const paragraphText = (lines: readonly string[]): string =>
-  withoutSourcePaths(plainInline(lines.join(" ")).replace(/\s+/g, " ").trim()).trim();
+  withoutSourcePaths(plainInline(lines.map((l, i) => (i < lines.length - 1 ? l.replace(/(?<!\\)((?:\\\\)*)\\$/, "$1") : l)).join(" "))
+    .replace(/\s+/g, " ").trim()).trim();
 
 /**
  * The first sentence of a lead, as plain text: the overview's description of a component without one (decision 19).
@@ -128,8 +135,7 @@ export function firstSentence(markdown: string): string | null {
       if (paragraph.length) { text = paragraphText(paragraph); paragraph = []; }
       continue;
     }
-    // A backslash that ends a line is a hard break, not text (an escaped backslash, `\\`, stays one).
-    paragraph.push(line.replace(/^\s*(?:>\s?)+/, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").replace(/(?<!\\)((?:\\\\)*)\\\s*$/, "$1"));
+    paragraph.push(line.replace(/^\s*(?:>\s?)+/, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ""));
   }
   if (!text && paragraph.length) text = paragraphText(paragraph);
   if (!text) return null;
