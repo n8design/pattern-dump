@@ -4,6 +4,8 @@
 // so height:auto and fit-content do not content-size them (CONTRIBUTING.md, "The preview is an honest page"). Instead each preview
 // document posts its measurements, and this listener applies them:
 //   pd-height  -> --vp-h on the sending iframe      (skipped for full-page layouts; see below)
+//   Both size reports name the document that sent them (`doc`); one from a frame's document before is
+//   dropped (frame-document.ts, #265).
 //   pd-width   -> --vp-w on a frame that fits its content (see content-width.ts), and refreshes the
 //                 width readout
 //   pd-fp      -> full-page dialog: "exit" closes it, "active" reveals its chrome
@@ -17,6 +19,7 @@ import { dom } from "../core/dom.js";
 import { showFullpageChrome } from "./fullpage.js";
 import { acceptContentHeightMessage } from "./content-height.js";
 import { acceptContentWidth } from "./content-width.js";
+import { fromShownDocument } from "./frame-document.js";
 import { syncFrameGround } from "./frame-ground.js";
 import { updateReadout } from "./viewport.js";
 
@@ -29,7 +32,7 @@ export function listenForPreviewMessages(): void {
   // Bounds for content mode are enforced by CSS max-width/max-height on .vp-content
   // (see _stage.scss) — the CSS clamp is live on every paint so it handles stage resizes.
   window.addEventListener("message", (e: MessageEvent<unknown>) => {
-    const data = e.data as { type?: string; height?: number; width?: number; at?: number; scroll?: number; action?: string } | null;
+    const data = e.data as { type?: string; height?: number; width?: number; at?: number; scroll?: number; action?: string; doc?: unknown } | null;
     if (!data) return;
     if (data.type === "pd-height") {
       // Which frame sent it, which frames content-fit their height, and what stops a centered preview
@@ -45,7 +48,8 @@ export function listenForPreviewMessages(): void {
       const scroll = typeof data.scroll === "number" ? data.scroll : at;
       document.querySelectorAll("iframe").forEach((f) => {
         const frame = f as HTMLIFrameElement;
-        if (frame.contentWindow !== e.source) return;
+        // From the frame's window, and from the document it was last asked to show, not the one before (#265).
+        if (frame.contentWindow !== e.source || !fromShownDocument(frame, data.doc)) return;
         if (acceptContentWidth(frame, width, at, scroll) && frame === dom.iframe) {
           requestAnimationFrame(updateReadout);
         }

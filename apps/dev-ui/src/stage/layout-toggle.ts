@@ -16,6 +16,7 @@ import { dom } from "../core/dom.js";
 import { session } from "../core/session.js";
 import { store } from "../core/store.js";
 import { svgIcon } from "../icons/index.js";
+import { showDocument } from "./frame-document.js";
 import { applyViewport } from "./viewport.js";
 
 /** The mode the stage shows: the URL's override, or the pattern's stored mode. */
@@ -90,8 +91,8 @@ function reloadStage(): void {
       if (f.srcdoc) f.srcdoc = f.srcdoc; else if (f.src) f.src = f.src;
     }
   } else if (dom.iframe.srcdoc) {
-    // eslint-disable-next-line no-self-assign -- re-setting srcdoc reloads the same document (see above)
-    dom.iframe.srcdoc = dom.iframe.srcdoc;
+    // Writing srcdoc again reloads the same document (see above), as a new one: the one before may still report (#265).
+    showDocument(dom.iframe, dom.iframe.srcdoc);
   }
 }
 

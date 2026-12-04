@@ -9,6 +9,7 @@
 // Full-page previews never content-fit height at all: the frame fills the stage by CSS.
 
 import { createHeightFitter } from "@pattern-dump/contracts";
+import { fromShownDocument } from "./frame-document.js";
 import { setVpProp } from "./preview-sizing.js";
 
 export { isCircularGrowth } from "@pattern-dump/contracts";
@@ -32,10 +33,11 @@ export function acceptContentHeight(frame: HTMLIFrameElement, height: number): b
   return fitter.accept(frame, height);
 }
 
-/** Apply a pd-height message to whichever of `frames` sent it. Ignores anything else. */
+/** Apply a pd-height message to whichever of `frames` sent it, when it is from the document that frame was last asked
+ *  to show (#265). Ignores anything else. */
 export function acceptContentHeightMessage(event: MessageEvent<unknown>, frames: Iterable<HTMLIFrameElement>): void {
   const match = fitter.fromMessage(event, frames);
-  if (match) fitter.accept(match.frame, match.height);
+  if (match && fromShownDocument(match.frame, (event.data as { doc?: unknown }).doc)) fitter.accept(match.frame, match.height);
 }
 
 /** Forget a frame's height history: its document was replaced or restyled, so growth starts over. */
