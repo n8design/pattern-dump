@@ -6,7 +6,7 @@
 
 import type { ShellBrandConfig } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
-import { brandDarkMedia } from "./scheme.js";
+import { pointDarkSources } from "../core/scheme-media.js";
 
 
 export function renderBrand(brand?: ShellBrandConfig | null): void {
@@ -22,13 +22,15 @@ export function renderBrand(brand?: ShellBrandConfig | null): void {
   } else if (brand?.logo && typeof brand.logo === "object") {
     const picture = document.createElement("picture");
     const source = document.createElement("source");
-    source.media = brandDarkMedia(); // the Colours choice already applied (rail/scheme.ts), not only the system
+    source.media = "(prefers-color-scheme: dark)";
     source.srcset = brand.logo.dark;
     const img = document.createElement("img");
     img.src = brand.logo.light;
     img.alt = brand.logoAlt ?? "";
     picture.appendChild(source);
     picture.appendChild(img);
+    // Pointed at the Colours choice already applied (rail/scheme.ts), not only the system's, and kept with it.
+    pointDarkSources(picture);
     inner = picture;
   } else {
     const span = document.createElement("span");

@@ -6,20 +6,9 @@
 // told here: the brand logo's dark <source> (a media query) and, in _root.scss, the code blocks' own color-scheme.
 
 import { dom } from "../core/dom.js";
+import { pointDarkSources, repointDarkSources } from "../core/scheme-media.js";
 import { fromJSON, STORAGE_KEY, store, type ColorSchemeChoice } from "../core/store.js";
 
-/** The media for a <picture> logo's dark source under the choice in effect now (data-pd-scheme on the root, absent
- *  for Auto): brand.ts creates the logo before the store is read, so it starts in the right scheme. */
-export function brandDarkMedia(): string {
-  const set = document.documentElement.dataset["pdScheme"];
-  return DARK_MEDIA[set === "light" || set === "dark" ? set : "auto"];
-}
-
-const DARK_MEDIA: Record<ColorSchemeChoice, string> = {
-  auto:  "(prefers-color-scheme: dark)",
-  light: "not all",
-  dark:  "all",
-};
 
 const systemDark = (): MediaQueryList => window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -38,8 +27,10 @@ export function applyColorScheme(choice: ColorSchemeChoice): void {
   if (choice === "auto") delete root.dataset["pdScheme"];
   else root.dataset["pdScheme"] = choice;
   for (const radio of dom.schemeRadios) radio.checked = radio.value === choice;
-  // A <picture> logo's dark source is chosen by its media query, which reads the system: point it at the choice.
-  dom.railBrandEl.querySelectorAll("source").forEach(source => { source.media = DARK_MEDIA[choice]; });
+  // A <picture>'s dark source is chosen by its media query, which reads the system: the logo's and the Docs' images
+  // are pointed at the choice (core/scheme-media.ts, #225).
+  pointDarkSources(dom.railBrandEl);
+  repointDarkSources(choice);
 }
 
 /** Before the first fetch: the stored choice, read straight from localStorage, so the frame never paints in the
