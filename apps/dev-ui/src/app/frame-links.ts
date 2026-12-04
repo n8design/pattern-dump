@@ -87,7 +87,7 @@ export function wireFrameLinks(): void {
     // back, and open what the frame went to in the top window when it can be read.
     const target = address ? workbenchRoute(address) : null;
     if (target) { void followWorkbenchRoute(target); return; }
-    if (session.current) void navigate(session.current.id, session.currentVariant ?? undefined);
+    if (session.current) void navigate(session.current.id, session.currentVariant ?? undefined, { refresh: true });
     if (address) window.location.assign(address);
   });
 }

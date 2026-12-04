@@ -25,7 +25,7 @@ import { extractHighlightedPre } from "../core/html-util.js";
 import { reconcilePdLinks } from "../core/pd-links.js";
 import { protocolMismatch } from "../core/protocol.js";
 import { session } from "../core/session.js";
-import { routeFromPathname, runtime } from "../core/runtime.js";
+import { runtime } from "../core/runtime.js";
 import { store } from "../core/store.js";
 import { runRenderedA11yScan } from "../dock/a11y-scan.js";
 import { refreshDiagnostics } from "../dock/diagnostics.js";
@@ -34,7 +34,8 @@ import { refreshAudit } from "../inspector/audit.js";
 import { renderPanel } from "../inspector/panel.js";
 import { extractFolderPaths } from "../rail/tree-util.js";
 import { filterTree, mountSidebar, restoreNavOpenState, setActiveTreeItem, syncPackageControl } from "../rail/tree.js";
-import { navigate, navigateOverview } from "./navigation.js";
+import { navigate } from "./navigation.js";
+import { routeFromCurrentLocation } from "./router.js";
 import { resetContentHeight } from "../stage/content-height.js";
 import { remeasureAll } from "../stage/content-width.js";
 import { showDocument } from "../stage/frame-document.js";
@@ -150,7 +151,7 @@ export function connectHmr(): void {
       // to no one: the hello's generation is newer than the tree's. Load what the change could have changed.
       if (behindHeard(session.treeGeneration)) {
         void refreshTree();
-        if (session.current) void navigate(session.current.id, session.currentVariant ?? undefined);
+        if (session.current) void navigate(session.current.id, session.currentVariant ?? undefined, { refresh: true });
       }
       const mismatch = protocolMismatch(msg.protocol);
       if (mismatch) {
@@ -314,10 +315,9 @@ async function refreshTree(): Promise<void> {
       if (session.searchQuery) filterTree(session.searchQuery);
 
       // A folder page shows its index.md and a gallery in tree order — both may have changed.
-      if (!dom.categoryOverview.hidden && !session.current) {
-        // The root ("") is the style guide's overview: its folders and their index.md texts may have changed too.
-        void navigateOverview(routeFromPathname(window.location.pathname).slice(1));
-      }
+      // The route is resolved again against the new tree: an unknown route may name a folder or a component now, and
+      // a folder may be gone (#190). The root ("") is the style guide's overview, whose folders may have changed too.
+      if (!dom.categoryOverview.hidden && !session.current) void routeFromCurrentLocation();
 
       // Re-render the relationships facet: usedBy edges may have changed when a
       // component was added or removed. Re-fetch to get the fresh registry, then paint.

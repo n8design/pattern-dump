@@ -154,6 +154,7 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
 
 export async function swapVariant(componentId: string, variant: string | null): Promise<void> {
   if (!session.current || session.current.id !== componentId) return;
+  claimView(); // a navigation still on its way (to a folder, say) is older than this one
   session.currentVariant = variant;
   session.renderedHtmlCache = null;
   session.rawRenderedHtml = null;
@@ -186,15 +187,34 @@ export async function swapVariant(componentId: string, variant: string | null): 
     .catch(() => { /* ignore — stale detail is better than a crash */ });
 }
 
+// ---- Which view the Stage is going to: a late response never overwrites a newer one (#189) ----
+
+let viewSeq = 0;
+/**
+ * A navigation the Stage is going to show. The answer stays true until a later navigation starts; a response that
+ * arrives after that is dropped, so the Stage never shows a view the URL no longer names. A refresh of what is shown
+ * (a reload, a frame that left its document) takes no claim of its own: it never cancels a navigation the user
+ * started, and is dropped by one.
+ */
+function claimView(refresh = false): () => boolean {
+  const mine = refresh ? viewSeq : ++viewSeq;
+  return () => mine === viewSeq;
+}
+
 // ---- Navigate: single component ----
 
-export async function navigate(componentId: string, variant?: string): Promise<void> {
+/** `refresh`: show the component again as it is now, without claiming the Stage (claimView). */
+export async function navigate(componentId: string, variant?: string, o: { refresh?: boolean } = {}): Promise<void> {
+  const current = claimView(o.refresh);
   try {
     const res = await fetch(componentUrl(componentId, variant));
+    if (!current()) return;
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const detail = await res.json() as ComponentDetail;
+    if (!current()) return;
     await applyComponent(detail, variant, generationOf(res));
   } catch (e) {
+    if (!current()) return;
     console.error("[pd] Navigate error:", e);
     showStageMessage(`Could not load “${componentId}”: ${e instanceof Error ? e.message : String(e)}`);
   }
@@ -208,9 +228,12 @@ export async function navigate(componentId: string, variant?: string): Promise<v
  * when it has nothing either is the route unknown.
  */
 export async function navigateUnknown(path: string, variant?: string): Promise<void> {
+  const current = claimView();
   const res = await fetch(componentUrl(path, variant)).catch(() => null);
+  if (!current()) return;
   if (res?.ok) {
-    await applyComponent(await res.json() as ComponentDetail, variant, generationOf(res));
+    const detail = await res.json() as ComponentDetail;
+    if (current()) await applyComponent(detail, variant, generationOf(res));
     return;
   }
   showStageMessage(`No component or folder “${path}”.`, closestPaths(path));
@@ -305,14 +328,18 @@ export function showStageMessage(message: string, suggestions: string[] = []): v
 // ---- Navigate: folder overview ----
 
 export async function navigateOverview(folderPath: string): Promise<void> {
+  const current = claimView();
   try {
     const res = await fetch(overviewUrl(folderPath));
+    if (!current()) return;
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const overview = await res.json() as FolderOverview;
+    if (!current()) return;
     showFolderArea(folderPath);
     renderOverview(overview);
     await renderPanel();
   } catch (e) {
+    if (!current()) return;
     console.error("[pd] Overview error:", e);
     const what = folderPath ? `“${folderPath}”` : "the style guide’s overview";
     showStageMessage(`Could not load ${what}: ${e instanceof Error ? e.message : String(e)}`);
@@ -322,11 +349,15 @@ export async function navigateOverview(folderPath: string): Promise<void> {
 // ---- Navigate: variants gallery ----
 
 export async function navigateVariants(componentId: string): Promise<void> {
+  const current = claimView();
   try {
     if (!session.current || session.current.id !== componentId) {
       const res = await fetch(componentUrl(componentId));
+      if (!current()) return;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      session.current = await res.json() as ComponentDetail;
+      const detail = await res.json() as ComponentDetail;
+      if (!current()) return;
+      session.current = detail;
     }
     session.currentVariant = null;
     session.renderedHtmlCache = null;

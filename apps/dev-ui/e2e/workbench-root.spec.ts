@@ -32,6 +32,35 @@ test.describe("folder routes", () => {
   });
 });
 
+test.describe("a late response", () => {
+  test("the root's overview answering after a folder was chosen never replaces the folder (#189)", async ({ page }) => {
+    // The root's overview is held until the atoms overview has shown, as when the heavier request answers last.
+    let release!: () => void;
+    const held = new Promise<void>(r => { release = r; });
+    let asked!: () => void;
+    const rootAsked = new Promise<void>(r => { asked = r; });
+    await page.route(url => new URL(url).pathname === "/api/overview/", async route => {
+      asked();
+      await held;
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await rootAsked;
+    await page.locator('.sidebar-tree a[href="/atoms"]').click();
+    await expect(page).toHaveURL(/\/atoms$/);
+    await showsAtomsOverview(page);
+
+    const answered = page.waitForResponse(r => new URL(r.url()).pathname === "/api/overview/");
+    release();
+    await answered;
+    // Past the response: nothing of the root's overview arrives on the Stage.
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await expect(page).toHaveURL(/\/atoms$/);
+    await showsAtomsOverview(page);
+    await expect(page.locator("#category-overview .overview-doc")).not.toContainText("The fixtures the workbench end-to-end tests run against.");
+  });
+});
+
 test.describe("the root without shell.start", () => {
   test("shows the introduction, then the top folders with their text and a link to their overview", async ({ page }) => {
     await page.goto("/");
