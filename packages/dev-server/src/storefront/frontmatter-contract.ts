@@ -243,19 +243,22 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   const { values, errors, lines } = page.frontmatter;
   const problems: PageProblem[] = errors.map(e => ({ file: page.path, line: e.line, message: e.message }));
   // A defaulted value that is wrong on its own is the index.md's problem, reported there once (its childDefaults check,
-  // below); a page reports one only where it conflicts with the page's own keys (#216). Found by checking the
-  // defaulted values alone, with the same arguments, and comparing the messages.
-  let alone: Set<string> | undefined;
+  // below); a page reports one only where it conflicts with the page's own keys, or with a value another folder gave
+  // (#216). Found by checking, per index.md, only the values it gave, with the same arguments, and comparing messages:
+  // that is what its own childDefaults check sees.
+  const alone = new Map<string, Set<string>>();
   const wrongAlone = (key: string, message: string): boolean => {
-    if (!alone) {
-      const found = new Set<string>();
-      const defaulted = <T>(o: Readonly<Record<string, T>>): Record<string, T> =>
-        Object.fromEntries(Object.entries(o).filter(([k]) => originOf(page, k)));
-      checkBuildKeys(defaulted(values), page.path, (k, m) => { found.add(`${k}\n${m}`); }, { categories, tags, authors }, () => {},
-        imageBase(page), social, defaulted(page.frontmatter.maps), k => { const o = originOf(page, k); return o ? defaultsNote(o) : ""; });
-      alone = found;
+    const from = originOf(page, key)!.from;
+    let found = alone.get(from);
+    if (!found) {
+      const seen = new Set<string>();
+      const given = <T>(o: Readonly<Record<string, T>>): Record<string, T> =>
+        Object.fromEntries(Object.entries(o).filter(([k]) => originOf(page, k)?.from === from));
+      checkBuildKeys(given(values), page.path, (k, m) => { seen.add(`${k}\n${m}`); }, { categories, tags, authors }, () => {},
+        imageBase(page), social, given(page.frontmatter.maps), k => { const o = originOf(page, k); return o ? defaultsNote(o) : ""; });
+      alone.set(from, found = seen);
     }
-    return alone.has(`${key}\n${message}`);
+    return found.has(`${key}\n${message}`);
   };
   // A value a folder set (folder-defaults.ts) is named with the index.md and line it came from, in place of a line.
   const at = (key: string, message: string): void => {

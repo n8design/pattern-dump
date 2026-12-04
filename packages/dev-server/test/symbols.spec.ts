@@ -70,11 +70,16 @@ describe("prepareSymbol", () => {
     const s = ok(prepareSymbol("a", "f", svg(`<g data-node="a"><rect fill="none"/></g>`,
       `viewBox="0 0 100 50" width="100" height="50" version="1.1" data-kind="flowchart" data-enlarge="never" aria-label="kept?" class="x"`)));
     expect(s.inner).toBe(`<g data-kind="flowchart" data-enlarge="never"><g data-node="a"><rect fill="none"></rect></g></g>`);
-    expect(s.warning).toBe("removed aria-label, class on the root <svg> (a data-* attribute is kept)");
-    // A value is written escaped, as a presentation attribute's is.
-    expect(ok(prepareSymbol("b", "f", svg(`<rect/>`, `viewBox="0 0 10 10" data-x='a"b&amp;c'`))).inner).toBe(`<g data-x="a&quot;b&amp;c"><rect></rect></g>`);
-    // Only what the symbol stands in for: no warning.
+    expect(s.warning).toBe("removed aria-label, class on the root <svg>");
+    // A value is written escaped in full, `<` too, which the standalone file (XML) refuses in an attribute.
+    expect(ok(prepareSymbol("b", "f", svg(`<rect/>`, `viewBox="0 0 10 10" data-x='a"b&amp;c &lt; d'`))).inner)
+      .toBe(`<g data-x="a&quot;b&amp;c &lt; d"><rect></rect></g>`);
+    // A data-* name with a colon would name a namespace in XML: dropped, and said.
+    expect(ok(prepareSymbol("d", "f", svg(`<rect/>`, `viewBox="0 0 10 10" data-a:b="x"`))).warning).toBe("removed data-a:b on the root <svg>");
+    // What the symbol stands in for, what a page gives it, and what drawing tools write: no warning.
     expect(ok(prepareSymbol("c", "f", FLOW)).warning).toBeUndefined();
+    expect(ok(prepareSymbol("e", "f", svg(`<rect/>`, `viewBox="0 0 10 10" id="Layer_1" role="img" aria-hidden="true" focusable="false" `
+      + `xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" inkscape:version="1.3" sodipodi:docname="e.svg"`))).warning).toBeUndefined();
   });
 
   it("takes a viewBox of four numbers only, and writes it escaped", () => {

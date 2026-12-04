@@ -244,5 +244,9 @@ describe("the documentation model in a .md", () => {
     expect(firstSentence("Paths use a backslash \\")).toBe("Paths use a backslash \\");
     expect(firstSentence("Paths use a backslash \\ \nhere.")).toBe("Paths use a backslash \\ here.");
     expect(firstSentence("Breaks here\\\nthen goes on.")).toBe("Breaks here then goes on.");
+    // CRLF line endings: the same hard break (#267 review).
+    expect(firstSentence("**Main Component**\\\r\n@n8d/htwoo-core/components/base\r\n")).toBe("Main Component");
+    // A closer whose opener is on a word before stays (#267 review).
+    expect(firstSentence("Wraps the base (from ./base.scss).")).toBe("Wraps the base (from).");
   });
 });

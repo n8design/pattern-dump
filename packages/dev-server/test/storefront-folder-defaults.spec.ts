@@ -173,6 +173,21 @@ describe("folder defaults: checks", () => {
     }
   });
 
+  it("two defaults from different folders that don't go together are the page's problem, as no index.md sees both", async () => {
+    const root = await project({
+      "pages/index.md": fm(["title: Home"]),
+      "pages/legal/index.md": fm(["title: Legal", "childDefaults:", "  index: false"]),
+      "pages/legal/sub/index.md": fm(["title: Sub", "childDefaults:", "  sitemap: true"]),
+      "pages/legal/sub/x.md": fm(["title: X"]),
+    });
+    const model = await readPages(join(root, "pages"));
+    expect((await assembled(root, model, "/legal/")).problems).toEqual([]);
+    expect((await assembled(root, model, "/legal/sub/")).problems.filter(p => p.includes("sitemap"))).toEqual([]);
+    const page = (await assembled(root, model, "/legal/sub/x/")).problems;
+    expect(page).toHaveLength(1);
+    expect(page[0]).toMatch(/^legal\/sub\/x\.md \(from the childDefaults of legal\/sub\/index\.md, line 4\): sitemap: true .*doesn't go with index: false/);
+  });
+
   it("a default the page's layout doesn't declare is a problem on that page, naming where it came from", async () => {
     const root = await project({
       "pages/index.md": fm(["title: Home"]),

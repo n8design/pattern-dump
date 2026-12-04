@@ -318,12 +318,14 @@ export function prepareSymbol(stem: string, file: string, raw: string): SymbolEn
   // The root's own presentation attributes (a `fill` every shape inherits) and its data-* attributes (what a page script
   // reads of the drawing, #180) stay, on a group around its content. What the symbol itself takes the place of (its
   // namespaces, size and viewBox) goes without a word; anything else on the root is named in the warning.
-  const rootAttrs = Object.entries(root.attributes).filter(([n]) => PRESENTATION.has(n) || n === "style" || /^data-[\w.:-]+$/i.test(n));
+  // A data-* name without a colon: in the standalone SVG file, which is XML, a colon names a namespace.
+  const rootAttrs = Object.entries(root.attributes).filter(([n]) => PRESENTATION.has(n) || n === "style" || /^data-[\w.-]+$/i.test(n));
   const dropped = Object.keys(root.attributes).filter(n => !rootAttrs.some(([k]) => k === n) && !ROOT_REPLACED.test(n));
-  if (dropped.length) removed.push(`${dropped.join(", ")} on the root <svg> (a data-* attribute is kept)`);
+  if (dropped.length) removed.push(`${dropped.join(", ")} on the root <svg>`);
   const content = root.innerHTML.trim();
   const inner = rootAttrs.length
-    ? `<g ${rootAttrs.map(([n, v]) => `${n}="${v.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`).join(" ")}>${content}</g>`
+    // Values come decoded from the parser: escaped again in full, `<` too, which XML refuses in an attribute.
+    ? `<g ${rootAttrs.map(([n, v]) => `${n}="${attr(v)}"`).join(" ")}>${content}</g>`
     : content;
   const tokens = [...new Set([...inner.matchAll(/var\(\s*(--color-[A-Za-z0-9_-]+)\s*\)/g)].map(m => m[1]!))];
   return {
@@ -336,8 +338,10 @@ export function prepareSymbol(stem: string, file: string, raw: string): SymbolEn
   };
 }
 
-/** Root <svg> attributes the symbol stands in for: dropped without a warning. */
-const ROOT_REPLACED = /^(xmlns(:.*)?|viewbox|width|height|version|baseprofile|x|y|xml:space|preserveaspectratio|enable-background)$/i;
+/** Root <svg> attributes dropped without a warning: what the symbol stands in for (namespaces, size, viewBox), what a
+ *  page gives it itself (its own id, role and hiding), and what drawing tools write for themselves (Illustrator's
+ *  id="Layer_1", Inkscape's sodipodi: and inkscape: attributes). */
+const ROOT_REPLACED = /^(xmlns(:.*)?|viewbox|width|height|version|baseprofile|x|y|xml:space|preserveaspectratio|enable-background|id|role|aria-hidden|focusable|sodipodi:.*|inkscape:.*)$/i;
 
 /** A symbol as it goes into a page's sprite. */
 export function symbolElement(s: SymbolSource): string {

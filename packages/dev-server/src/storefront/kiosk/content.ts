@@ -47,7 +47,7 @@ export interface DocParts {
 export function docParts(body: string): DocParts {
   const parts: DocPart[] = [{ heading: "", markdown: "" }];
   let fence: string | null = null;
-  for (const line of body.split("\n")) {
+  for (const line of body.split(/\r?\n/)) {
     const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
     if (f) fence = fence === null ? f[1]![0]! : fence === f[1]![0] ? null : fence;
     const h = fence === null ? /^##\s+(.+?)\s*#*\s*$/.exec(line) : null;
@@ -87,12 +87,18 @@ function withoutSourcePaths(text: string): string {
   const words: string[] = [];
   for (const word of text.split(" ")) {
     // A path in brackets or quotes is a path too (#177): `(./x.scss)`, `"@scope/pkg/x"`.
-    const [, , bare, end] = /^([(["'“‘]*)(.*?)([)\]"'”’.,;:!?]*)$/.exec(word)!;
+    const [, open, bare, end] = /^([(["'“‘]*)(.*?)([)\]"'”’.,;:!?]*)$/.exec(word)!;
     if (bare!.includes("://") || !SOURCE_PATH.test(bare!)) words.push(word);
-    // The path goes, with what wraps it; a sentence's end after it stays, on the word before.
+    // The path goes, with what wraps it on this word; a closer whose opener is on a word before stays, as does a
+    // sentence's end, on the word before: "(from ./x.scss)." is "(from).".
     else {
-      const stop = end!.replace(/[)\]"'”’]/g, "");
-      if (stop && words.length) words[words.length - 1] += stop;
+      let wraps = open!.length;
+      let rest = "";
+      for (const c of end!) {
+        if (wraps > 0 && /[)\]"'”’]/.test(c)) wraps--;
+        else rest += c;
+      }
+      if (rest && words.length) words[words.length - 1] += rest;
     }
   }
   return words.join(" ");
@@ -112,7 +118,8 @@ const paragraphText = (lines: readonly string[]): string =>
  * paths taken off (hTWOo's `**Main Component**\` over a package path).
  */
 export function firstSentence(markdown: string): string | null {
-  const lines = markdown.split("\n");
+  // A file saved with CRLF keeps no \r on a line: a hard break's backslash must end the line it is on.
+  const lines = markdown.split(/\r?\n/);
   let fence: string | null = null;
   let paragraph: string[] = [];
   let text = "";
