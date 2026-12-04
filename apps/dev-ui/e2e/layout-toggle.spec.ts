@@ -46,7 +46,7 @@ async function expectContentHeight(page: Page): Promise<void> {
         frameReady: f.contentDocument?.readyState ?? null,
         frameBodyH: f.contentDocument?.body?.scrollHeight ?? null,
       };
-    });
+    }).catch(err => ({ evaluateFailed: String(err) }));
     throw new Error(`${e instanceof Error ? e.message : String(e)}\nStage at the timeout (#265): ${JSON.stringify(stage)}`, { cause: e });
   }
 }

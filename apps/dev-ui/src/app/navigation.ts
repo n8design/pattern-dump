@@ -35,7 +35,9 @@ import { buildVariantsGallery, renderOverview } from "./galleries.js";
 // the single source of truth: iframe src and rendered-HTML tab both derive from
 // the current route + variant, not from local state.
 
-export async function applyComponent(detail: ComponentDetail, variant?: string, generation: string | null = null): Promise<void> {
+export async function applyComponent(detail: ComponentDetail, variant?: string, generation: string | null = null,
+  /** The navigation's claim (claimView): false once a later navigation, or a variant picked meanwhile, took the Stage. */
+  claimed: () => boolean = () => true): Promise<void> {
   session.current = detail;
   session.currentVariant = variant ?? null;
   session.renderedHtmlCache = null;
@@ -85,7 +87,10 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
   // this was not yet the current component) is fetched again, preview included (core/generation.ts).
   claim("detail", detail.id, generation);
   const key = `${detail.id}~${(variant && isKnownVariant) ? variant : ""}`;
-  const wanted = (): boolean => session.current?.id === detail.id;
+  // Still this view: the claim holds, and the component and the variant shown are the ones this load is for (a
+  // variant picked while a preview loaded is newer, #264 review).
+  const shownVariant = variant && isKnownVariant ? variant : null;
+  const wanted = (): boolean => claimed() && session.current?.id === detail.id && session.currentVariant === shownVariant;
   // The detail's document is built with the default theme. With another theme in effect, the preview is fetched with
   // it baked in, as a variant's is, so the frame never first paints the default and then switches.
   const theme = store.local.theme || undefined;
@@ -102,7 +107,7 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
     if (behindHeard(generation)) {
       // The default variant's document: not wanted once another variant is picked meanwhile (swapVariant).
       void loadDocument("preview", key, previewUrl(detail.id, undefined, store.local.theme || undefined),
-        doc => { showDocument(dom.iframe, doc); }, () => wanted() && session.currentVariant === null);
+        doc => { showDocument(dom.iframe, doc); }, wanted);
       void fetchDetail(detail.id).then(d => { if (d) { session.current = d; void renderPanel(); } }).catch(() => {});
     }
   }
@@ -224,7 +229,7 @@ export async function navigate(componentId: string, variant?: string, o: { refre
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const detail = await res.json() as ComponentDetail;
     if (!current()) return;
-    await applyComponent(detail, variant, generationOf(res));
+    await applyComponent(detail, variant, generationOf(res), current);
   } catch (e) {
     if (!current()) return;
     console.error("[pd] Navigate error:", e);
@@ -245,7 +250,7 @@ export async function navigateUnknown(path: string, variant?: string): Promise<v
   if (!current()) return;
   if (res?.ok) {
     const detail = await res.json() as ComponentDetail;
-    if (current()) await applyComponent(detail, variant, generationOf(res));
+    if (current()) await applyComponent(detail, variant, generationOf(res), current);
     return;
   }
   showStageMessage(`No component or folder “${path}”.`, closestPaths(path));

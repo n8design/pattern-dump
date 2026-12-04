@@ -62,6 +62,30 @@ test.describe("a late response", () => {
 });
 
 test.describe("a late variant preview", () => {
+  test("a variant preview answering after another variant was picked never replaces it (#264 review)", async ({ page }) => {
+    let release!: () => void;
+    const held = new Promise<void>(r => { release = r; });
+    let asked!: () => void;
+    const previewAsked = new Promise<void>(r => { asked = r; });
+    await page.route(url => /\/preview\/atoms\/button\b/.test(new URL(url).pathname) && new URL(url).search.includes("secondary"), async route => {
+      asked();
+      await held;
+      await route.continue();
+    });
+    await page.goto("/atoms/button#secondary", { waitUntil: "domcontentloaded" });
+    await previewAsked;
+    // The default, picked while the secondary preview is on its way: the newer choice.
+    await page.locator(".variant-select").selectOption("");
+    const frameButton = page.frameLocator("#preview-frame").locator("button");
+    await expect(frameButton).toHaveText("Action");
+    release();
+    await page.waitForFunction(() => performance.getEntriesByType("resource")
+      .some(e => e.name.includes("/preview/atoms/button") && e.name.includes("secondary") && (e as PerformanceResourceTiming).responseEnd > 0));
+    await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(() => requestAnimationFrame(r)))));
+    await expect(frameButton).toHaveText("Action");
+    await expect(page.locator(".variant-select")).toHaveValue("");
+  });
+
   test("a hashchange after a popstate to another path doesn't cancel that navigation (#264 review)", async ({ page }) => {
     // The HTML spec lets a traversal that changes the path and the fragment fire popstate, then hashchange; Chromium
     // fires no hashchange then, so the order is made here with the page's own handlers: popstate routes to chip,
