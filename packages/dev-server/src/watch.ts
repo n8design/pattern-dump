@@ -839,6 +839,11 @@ function standStyleErrors(compileErrors: Array<{ file: string; message: string }
   retainStyleErrors();
 }
 
+// The stylesheets that already failed when pd dev started: said once, and kept like any later failure, so a reloaded
+// page says why the component has no CSS of its own (#174).
+standStyleErrors([...tracker.startErrors]);
+for (const { file, message } of tracker.startErrors) say("sass", `error: ${shown(file)}: ${message.split("\n")[0]}`, "error");
+
 function retainStyleErrors(): void {
   standing.retain("styles", [...state.styleErrors].map(([file, first]) => (
     { type: "error", scope: "build", message: `SCSS ${basename(file)}: ${first}` }
@@ -1468,6 +1473,13 @@ on("unlink", async (filePath) => {
 
 // Component directory removed — covers the case where the entire component folder is deleted.
 on("unlinkDir", async (dirPath) => {
+  // A folder moved away may send no unlink for its files: a failing stylesheet that is gone leaves the standing
+  // errors here (#173). Checked on disk, not by path: the event may name the folder above the one that held it.
+  const gone = [...state.styleErrors.keys()].filter(file => !existsSync(file));
+  if (gone.length > 0) {
+    for (const file of gone) state.styleErrors.delete(file);
+    retainStyleErrors();
+  }
   if (await handlePages(dirPath, "unlinkDir")) return;
   const patternRoot = patternRootOf(dirPath);
   if (patternRoot && dirPath !== patternRoot) {
