@@ -11,6 +11,7 @@
 .search-row { display: flex; flex-wrap: wrap; gap: tokens.$space-sm; }
 
 .search-input { flex: 1 1 20ch; min-inline-size: 0; padding: tokens.$space-sm; border: 1px solid var(--color-border, #6b7280); border-radius: tokens.$radius; font: inherit; }
+
 .search-button,
 .search-more,
 .search-section { padding: tokens.$space-sm tokens.$space-md; border: 1px solid var(--color-border, #6b7280); border-radius: tokens.$radius; font: inherit; }

@@ -2,8 +2,10 @@
 
 .listing-card-title { margin: 0; font-size: 1.125rem; }
 .listing-card-date { margin: tokens.$space-xs 0 0; color: var(--color-text-muted, #4b5563); }
+
 .listing-card-teaser {
   margin: tokens.$space-xs 0 0;
+
   // The teaser is never shortened in the data: three lines at most here.
   display: -webkit-box;
   -webkit-box-orient: vertical;

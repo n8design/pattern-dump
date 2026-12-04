@@ -22,7 +22,8 @@
     "build": "esbuild src/index.ts --bundle --platform=node --format=esm --packages=external --external:@pattern-dump/* --outfile=dist/index.js",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "lint:css": "stylelint 'templates/**/*.scss'"
   },
   "devDependencies": {
     "@pattern-dump/contracts": "*",
