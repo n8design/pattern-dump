@@ -70,6 +70,10 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   config declares `julie: { name: "Julie Turner" }` and the page says `author: julie`.
 - **The starter's tag and category partials use classes of their own.** `term-title` and `term-description` replace
   `page-title` and `page-description` there; only new projects get them.
+- **A symbol image's root `data-*` attributes now reach the page**, on a group around the drawing, as its
+  presentation attributes do. Anything else its root `<svg>` loses is named in the warning.
+- **A `childDefaults` value that is wrong on its own is reported once, on the folder's `index.md`.** Its pages no
+  longer repeat it; a page reports a defaulted value only where it conflicts with its own keys.
 
 ### Added
 
@@ -221,6 +225,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- A component's kiosk description no longer shows a source path in brackets or quotes, and keeps a backslash that
+  ends a paragraph.
 - **A config file that doesn't parse is named, with the reason.** A TypeScript config that can't find
   `pattern-dump` says to run `npm install`.
 - **A package without a `patternDump` field points to the pattern packages page of the docs.**
