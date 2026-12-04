@@ -62,6 +62,34 @@ test.describe("a late response", () => {
 });
 
 test.describe("a late variant preview", () => {
+  test("a hashchange after a popstate to another path doesn't cancel that navigation (#264 review)", async ({ page }) => {
+    // The HTML spec lets a traversal that changes the path and the fragment fire popstate, then hashchange; Chromium
+    // fires no hashchange then, so the order is made here with the page's own handlers: popstate routes to chip,
+    // and while chip's detail is on its way a hashchange asks for a variant of the component still shown.
+    await page.goto("/atoms/button");
+    await expect(page.locator(".preview-caption")).toHaveText("atoms/button");
+    let release!: () => void;
+    const held = new Promise<void>(r => { release = r; });
+    let asked!: () => void;
+    const chipAsked = new Promise<void>(r => { asked = r; });
+    await page.route(url => new URL(url).pathname === "/api/component/atoms/chip", async route => {
+      asked();
+      await held;
+      await route.continue();
+    });
+    await page.evaluate(() => {
+      history.pushState({}, "", "/atoms/chip#secondary");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await chipAsked;
+    await page.evaluate(() => {
+      window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL: location.origin + "/atoms/button", newURL: location.href }));
+    });
+    release();
+    await expect(page.locator(".preview-caption")).toHaveText("atoms/chip");
+    await expect(page).toHaveURL(/\/atoms\/chip/);
+  });
+
   test("a variant preview answering after a folder was chosen leaves the folder's dock and tree alone (#264 review)", async ({ page }) => {
     let release!: () => void;
     const held = new Promise<void>(r => { release = r; });
