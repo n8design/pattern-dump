@@ -66,6 +66,17 @@ describe("prepareSymbol", () => {
     expect(JSON.stringify(styled)).not.toMatch(/onerror|alert/);
   });
 
+  it("keeps the root's data-* attributes on the group around its content, and names what else the root loses (#180)", () => {
+    const s = ok(prepareSymbol("a", "f", svg(`<g data-node="a"><rect fill="none"/></g>`,
+      `viewBox="0 0 100 50" width="100" height="50" version="1.1" data-kind="flowchart" data-enlarge="never" aria-label="kept?" class="x"`)));
+    expect(s.inner).toBe(`<g data-kind="flowchart" data-enlarge="never"><g data-node="a"><rect fill="none"></rect></g></g>`);
+    expect(s.warning).toBe("removed aria-label, class on the root <svg> (a data-* attribute is kept)");
+    // A value is written escaped, as a presentation attribute's is.
+    expect(ok(prepareSymbol("b", "f", svg(`<rect/>`, `viewBox="0 0 10 10" data-x='a"b&amp;c'`))).inner).toBe(`<g data-x="a&quot;b&amp;c"><rect></rect></g>`);
+    // Only what the symbol stands in for: no warning.
+    expect(ok(prepareSymbol("c", "f", FLOW)).warning).toBeUndefined();
+  });
+
   it("takes a viewBox of four numbers only, and writes it escaped", () => {
     for (const vb of ["0 0 10 10", "0,0,10,10", "-1 -1.5 2e1 .5", " 0 0  10 10 ", "+0 +0 +10 +10", "0-960 960 960", "0 , 0 , 10 , 10"]) {
       expect(ok(prepareSymbol("a", "f", svg(`<rect fill="none"/>`, `width="10" height="10" viewBox="${vb}"`))).viewBox, vb).toBe(vb.trim());
