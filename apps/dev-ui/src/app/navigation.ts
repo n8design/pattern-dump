@@ -17,7 +17,7 @@ import { componentUrl, overviewUrl, previewUrl } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { behindHeard, claim, fetchDetail, generationOf, loadDocument } from "../core/generation.js";
 import { extractHighlightedPre } from "../core/html-util.js";
-import { routeHref } from "../core/runtime.js";
+import { routeFromPathname, routeHref } from "../core/runtime.js";
 import { session } from "../core/session.js";
 import { store } from "../core/store.js";
 import { runRenderedA11yScan } from "../dock/a11y-scan.js";
@@ -93,6 +93,8 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
   if ((variant && isKnownVariant) || otherTheme) {
     await loadDocument("preview", key, previewUrl(detail.id, variant && isKnownVariant ? variant : undefined, theme),
       doc => { showDocument(dom.iframe, doc, crossfade()); }, wanted);
+    // Another view was chosen while the preview loaded (a folder, another component): the rest is its to set (#189).
+    if (!wanted()) return;
   } else {
     claim("preview", key, generation);
     const _html = detail.document ?? "";
@@ -154,6 +156,9 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
 
 export async function swapVariant(componentId: string, variant: string | null): Promise<void> {
   if (!session.current || session.current.id !== componentId) return;
+  // Only while the URL still names this component: a hashchange that follows a popstate to another path is that
+  // navigation's, and must not cancel it (#264 review).
+  if (routeOf() !== componentId) return;
   claimView(); // a navigation still on its way (to a folder, say) is older than this one
   session.currentVariant = variant;
   session.renderedHtmlCache = null;
@@ -190,22 +195,29 @@ export async function swapVariant(componentId: string, variant: string | null): 
 // ---- Which view the Stage is going to: a late response never overwrites a newer one (#189) ----
 
 let viewSeq = 0;
+/** The route the URL names now, as a tree path ("atoms/button"). */
+const routeOf = (): string => routeFromPathname(window.location.pathname).slice(1);
 /**
  * A navigation the Stage is going to show. The answer stays true until a later navigation starts; a response that
  * arrives after that is dropped, so the Stage never shows a view the URL no longer names. A refresh of what is shown
  * (a reload, a frame that left its document) takes no claim of its own: it never cancels a navigation the user
- * started, and is dropped by one.
+ * started, a later one drops it, and so does one still on its way (stillShown).
  */
 function claimView(refresh = false): () => boolean {
   const mine = refresh ? viewSeq : ++viewSeq;
   return () => mine === viewSeq;
 }
 
+/** A refresh applies only while it still refreshes what is shown, and what the URL names: a navigation the user
+ *  started before it, still on its way, has already moved the URL. */
+const stillShown = (componentId: string): boolean => session.current?.id === componentId && routeOf() === componentId;
+
 // ---- Navigate: single component ----
 
 /** `refresh`: show the component again as it is now, without claiming the Stage (claimView). */
 export async function navigate(componentId: string, variant?: string, o: { refresh?: boolean } = {}): Promise<void> {
-  const current = claimView(o.refresh);
+  const claimed = claimView(o.refresh);
+  const current = o.refresh ? () => claimed() && stillShown(componentId) : claimed;
   try {
     const res = await fetch(componentUrl(componentId, variant));
     if (!current()) return;

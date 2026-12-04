@@ -50,14 +50,42 @@ test.describe("a late response", () => {
     await expect(page).toHaveURL(/\/atoms$/);
     await showsAtomsOverview(page);
 
-    const answered = page.waitForResponse(r => new URL(r.url()).pathname === "/api/overview/");
     release();
-    await answered;
-    // Past the response: nothing of the root's overview arrives on the Stage.
-    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // Past the response: the page has its body (the resource entry ends then), and the tasks after it have run.
+    await page.waitForFunction(() => performance.getEntriesByType("resource")
+      .some(e => new URL(e.name).pathname === "/api/overview/" && (e as PerformanceResourceTiming).responseEnd > 0));
+    await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(() => requestAnimationFrame(r)))));
     await expect(page).toHaveURL(/\/atoms$/);
     await showsAtomsOverview(page);
     await expect(page.locator("#category-overview .overview-doc")).not.toContainText("The fixtures the workbench end-to-end tests run against.");
+  });
+});
+
+test.describe("a late variant preview", () => {
+  test("a variant preview answering after a folder was chosen leaves the folder's dock and tree alone (#264 review)", async ({ page }) => {
+    let release!: () => void;
+    const held = new Promise<void>(r => { release = r; });
+    let asked!: () => void;
+    const previewAsked = new Promise<void>(r => { asked = r; });
+    // The variant's preview is its own request (a default document comes with the detail).
+    await page.route(url => /\/preview\/atoms\/button\b/.test(new URL(url).pathname) && new URL(url).search.includes("secondary"), async route => {
+      asked();
+      await held;
+      await route.continue();
+    });
+    await page.goto("/atoms/button#secondary", { waitUntil: "domcontentloaded" });
+    await previewAsked;
+    await page.locator('.sidebar-tree a[href="/atoms"]').click();
+    await showsAtomsOverview(page);
+
+    release();
+    // The page has its body (the resource entry ends when the body has arrived), and the tasks after it have run.
+    await page.waitForFunction(() => performance.getEntriesByType("resource")
+      .some(e => e.name.includes("/preview/atoms/button") && e.name.includes("secondary") && (e as PerformanceResourceTiming).responseEnd > 0));
+    await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(() => requestAnimationFrame(r)))));
+    await expect(page.locator(".dock")).toHaveAttribute("data-mode", "overview");
+    await expect(page.locator('.sidebar-tree a[href="/atoms"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).not.toHaveAttribute("aria-current", "page");
   });
 });
 
