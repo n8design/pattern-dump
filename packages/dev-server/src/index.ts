@@ -46,7 +46,7 @@ const SILENT_RELOADER: HotReloader = {
 };
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
-import { join, sep } from "node:path";
+import { basename, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 // HTTP/HTML leaf helpers. Kept in their own module because `escapeHtml` is shared by the Markdown
 // renderer, the preview-document composer and the shell builder — a shared leaf, so extracting any
@@ -346,6 +346,8 @@ export async function startDevServer(
     linkedStyleRoots.flatMap(r => r.entries ?? []),
     { projectRoot: cwd, refused: sayRefusedStylesheet },
   );
+  // A stylesheet that fails now is said in every mode, pd build's too; pd dev also keeps it on the Console (watch.ts).
+  for (const { file, message } of tracker.startErrors) say("sass", `error: ${basename(file)}: ${message.split("\n")[0]}`, "error");
   say("sass", "SCSS compiled (dependency tracker ready)");
 
   // All mutable server state in one object, shared by reference with the route handlers and the

@@ -48,7 +48,7 @@ package `@acme-web/styleguide`, titled `acme-web`. The question shows it as the 
 prints the name it wrote.
 
 A website adds pages written in markdown, a small skin and a GitHub Pages workflow; see
-[storefront.md](storefront.md#quick-start). With search, Pagefind is a devDependency and `pd build` writes the
+[Site](storefront.md#quick-start). With search, Pagefind is a devDependency and `pd build` writes the
 site's index. With the system theme, the default theme is `system` (`color-scheme: light dark`): the pages and the
 examples on them follow the viewer's light or dark setting, with or without JavaScript.
 

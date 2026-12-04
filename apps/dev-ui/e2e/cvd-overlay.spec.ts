@@ -43,6 +43,15 @@ test("(b) type=none: no filter on the iframe element", async ({ page }) => {
   expect(f).not.toMatch(/url\(["']?#cvd/);
 });
 
+test("(b) severity 0: no filter either, though a type is chosen (#210)", async ({ page }) => {
+  await gotoComponent(page, "atoms/button", "?cvd=protanopia:0");
+  expect(await iframeFilter(page)).not.toMatch(/url\(["']?#cvd/);
+  expect(await page.evaluate(() => document.documentElement.dataset.cvd)).toBeUndefined();
+  // A severity above 0 sets it, so the check above isn't vacuous.
+  await gotoComponent(page, "atoms/button", "?cvd=protanopia:0.5");
+  expect(await iframeFilter(page)).toMatch(/url\(["']?#cvd/);
+});
+
 // ── (a) contamination guard ───────────────────────────────────────────────────
 
 test("(a) contamination guard: child getComputedStyle byte-identical filter-on vs filter-off", async ({ page }) => {

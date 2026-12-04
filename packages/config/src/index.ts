@@ -4,6 +4,7 @@ import type { ShellBrandConfig, SwatchSlots, ThemeSwitch } from "@pattern-dump/c
 export type { ShellBrandConfig, SwatchSlots, ThemeSwitch };
 export { ConfigError, configProblems, KIOSK_SLUG, sameHostWorkbenchPath, storefrontBasePath, suggest, validateConfig, withSourceDefaults } from "./validate.js";
 export { withOwnManifest } from "./own-manifest.js";
+export { manifestProblems } from "./manifest.js";
 
 export interface AssetsConfig {
   /** Where assets live. Only 'central' (the default: one assets dir, served at /assets/) is supported

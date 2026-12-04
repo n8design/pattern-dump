@@ -71,7 +71,7 @@ describe("named ids — determinism and uniqueness", () => {
 
 // Legacy shim: hTWOo's templates use getId / getLastId / getLastNumericId (69 usages, 20 files).
 // The shim preserves that API but resolves deterministically + scoped (no module globals).
-describe.skip("legacy shim — getId/getLastId map to the deterministic scope", () => {
+describe("legacy shim — getId/getLastId map to the deterministic scope", () => {
   it("getLastId returns the id minted by the preceding getId, deterministically", async () => {
     const a = await render({ component: "molecules/field-legacy" }); // uses getId/getLastId
     const b = await render({ component: "molecules/field-legacy" });
@@ -79,5 +79,16 @@ describe.skip("legacy shim — getId/getLastId map to the deterministic scope", 
     const forVal = attr(a.html, "for")[0];
     const idVals = attr(a.html, "id");
     expect(idVals).toContain(forVal); // for/id still match through the shim
+  });
+
+  it("getLastNumericId counts the ids minted in this render, 1, 2, …, the same on every render (#240)", async () => {
+    const a = await render({ component: "molecules/field-legacy" });
+    const b = await render({ component: "molecules/field-legacy" });
+    const contents = (html: string) => attr(html, "id").filter(id => id.endsWith("-content"));
+    expect(contents(a.html)).toEqual(["1-content", "2-content"]);
+    expect(contents(b.html)).toEqual(contents(a.html));
+    // Every id on the page is its own: none built from the number is also one minted for a for/id pair.
+    const ids = attr(a.html, "id");
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

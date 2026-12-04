@@ -21,6 +21,18 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   `validateConfig`, `ConfigError` or another internal name as a type must drop it.
 - **`pd graph`, `pd describe` and `pd affected` read the site as `pd build` does, drafts and scheduled pages out.**
   So `pd graph --json` is the build's `api/graph.json`. `pd dev`'s graph still shows them.
+- **`{{getLastNumericId}}` counts the ids a render has minted: 1, 2, 3.** It answered `0` for almost every id, so the
+  ids hTWOo builds from it repeated; they differ now, and the markup changes with them.
+- **An operator `ifCond` doesn't know is an error that names it.** It rendered the else branch without a word.
+- **The comparison helpers and `ifCond`'s comparisons take two numeric strings as numbers.** `(lt "9" "10")` is true
+  now; two other strings still compare as strings.
+- **A pattern package's `patternDump` field of the wrong type stops `pd` with the package and the field named.** A
+  field Pattern Dump doesn't know is a warning with the nearest name, never an error.
+- **The config refuses an unknown key in a `packages` object or the logo object, and a reserved `site.host`.** Each
+  unknown key is named with the nearest. Reserved are the workbench's names and the MCP server's `mcp.localhost`:
+  - `localhost`, `pd.localhost`
+  - `127.0.0.1`, `::1`, `[::1]`
+- **`DiagnosticKind` no longer lists `CASCADE_WARNING` and `HIGHLIGHT_FALLBACK`.** Nothing produced them.
 - **`site.feeds.author.uri` is now `site.feeds.author.url`, as everywhere else in the config.** The old name fails
   with the new one named. Atom feeds still write it in their `<uri>` element.
 - **`pd build --out` is relative to the folder you run it in, as `pd export --out` is.** `pd build --root x --out y`
@@ -64,6 +76,10 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   config declares `julie: { name: "Julie Turner" }` and the page says `author: julie`.
 - **The starter's tag and category partials use classes of their own.** `term-title` and `term-description` replace
   `page-title` and `page-description` there; only new projects get them.
+- **A symbol image's root `data-*` attributes now reach the page**, on a group around the drawing, as its
+  presentation attributes do. Anything else its root `<svg>` loses is named in the warning.
+- **A `childDefaults` value that is wrong on its own is reported once, on the folder's `index.md`.** Its pages no
+  longer repeat it; a page reports a defaulted value only where it conflicts with its own keys.
 
 ### Added
 
@@ -216,6 +232,12 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- A stylesheet that fails to compile when `pd dev` starts is shown on every page as an error until it compiles, and
+  `pd build` names it too. A failing stylesheet's error goes when its folder is removed.
+- Colour-vision severity 0 sets no filter on the previews.
+- The starter's stylesheets pass the repository's Stylelint rules; `pd init` copies them into every new project.
+- A component's kiosk description no longer shows a source path in brackets or quotes, and keeps a backslash that
+  ends a paragraph.
 - **A config file that doesn't parse is named, with the reason.** A TypeScript config that can't find
   `pattern-dump` says to run `npm install`.
 - **A package without a `patternDump` field points to the pattern packages page of the docs.**

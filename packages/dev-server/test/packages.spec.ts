@@ -1,7 +1,7 @@
 // Pattern package resolution, on throwaway node_modules trees. A package is used from its real folder:
 // a `file:` dependency or a workspace is a link in node_modules, an installed copy is not.
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -67,6 +67,25 @@ describe("loadPatternPackages", () => {
     root = await mkdtemp(join(tmpdir(), "pd-packages-"));
     await pkg(root, "plain", {});
     expect(() => loadPatternPackages(["plain"], root)).toThrow('"plain" has no "patternDump" field');
+  });
+
+  it("checks the manifest: a wrong type stops, an unknown field is said with the nearest name, a valid one is silent (#242)", async () => {
+    root = await mkdtemp(join(tmpdir(), "pd-packages-"));
+    await pkg(root, "@acme/typed", { patternDump: { patterns: "patterns", styles: 5 } });
+    expect(() => loadPatternPackages(["@acme/typed"], root)).toThrow(
+      `pattern package "@acme/typed": "patternDump.styles" must be an object, such as { "dir": "styles" }, not 5`);
+    await pkg(root, "@acme/typo", { patternDump: { pattern: "patterns" } });
+    await pkg(root, "@acme/valid", { patternDump: { patterns: "patterns" } });
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, "warn").mockImplementation((...a: unknown[]) => { lines.push(a.join(" ")); });
+    const logSpy = vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { lines.push(a.join(" ")); });
+    try {
+      expect(loadPatternPackages(["@acme/typo"], root).map(p => p.name)).toEqual(["@acme/typo"]);
+      expect(lines.join("\n")).toContain(`pattern package "@acme/typo": "patternDump.pattern" is not a field Pattern Dump reads, so it is ignored: did you mean "patternDump.patterns"?`);
+      lines.length = 0;
+      loadPatternPackages(["@acme/valid"], root);
+      expect(lines).toEqual([]);
+    } finally { spy.mockRestore(); logSpy.mockRestore(); }
   });
 
   it("finds a package hoisted above the project root", async () => {
