@@ -11,7 +11,7 @@ import { createRenderer } from "@pattern-dump/renderer";
 import { buildCompositionRegistry } from "../src/composition.js";
 import { readPages } from "../src/storefront/pages.js";
 import { assemblePage } from "../src/storefront/page.js";
-import { checkPageDeclaration, FILLED, outsideShape, PAGE_SHAPE, pageValue } from "../src/storefront/derived.js";
+import { checkPageDeclaration, FILLED, pageValue } from "../src/storefront/derived.js";
 import { save } from "../../../test-support/save.js";
 import type { DatedPage, GitDates } from "../src/storefront/git-dates.js";
 
@@ -54,24 +54,6 @@ describe("pageValue", () => {
   it("carries only the declared sub-keys, with their derived values", () => {
     expect(pageValue(["prev"], { prev: { route: "/a/", title: "A" }, next: { route: "/b/", title: "B" } }))
       .toEqual({ prev: { route: "/a/", title: "A" } });
-  });
-});
-
-describe("outsideShape", () => {
-  it("names every key outside the shape, at any depth", () => {
-    expect(outsideShape({ prev: { route: "/", title: "T", extra: 1 }, foo: 1 }, PAGE_SHAPE, "page")).toEqual(["page.prev.extra", "page.foo"]);
-    expect(outsideShape({ headings: [{ level: 2, text: "A", anchor: "a" }, { level: 2, x: 1 }] }, PAGE_SHAPE, "page")).toEqual(["page.headings[1].x"]);
-    expect(outsideShape({ prev: { title: { deeper: 1 } } }, PAGE_SHAPE, "page")).toEqual(["page.prev.title.deeper"]);
-  });
-
-  it("checks a listing's entries field by field: tags are a list of values", () => {
-    const entry = { route: "/a/", title: "A", description: "D", date: "2026-11-02", image: null, tags: ["css"], draft: false };
-    expect(outsideShape({ children: [entry], date: "2026-11-02", tags: ["css"] }, PAGE_SHAPE, "page")).toEqual([]);
-    expect(outsideShape({ children: [{ ...entry, author: "X" }] }, PAGE_SHAPE, "page")).toEqual(["page.children[0].author"]);
-  });
-
-  it("accepts what is inside it", () => {
-    expect(outsideShape({ prev: { title: "T" }, breadcrumbs: [{ route: "/", title: "Home" }], created: "2026-01-01" }, PAGE_SHAPE, "page")).toEqual([]);
   });
 });
 

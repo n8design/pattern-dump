@@ -77,7 +77,7 @@ Every link, stylesheet, script and data file inside the build then points under 
 build made for one base path does not work under another. Rebuild when the address changes.
 
 A project with a site whose workbench is on the site's own host (`site.workbenchUrl` a
-path such as `/workbench/`, [storefront.md](storefront.md#building)) must build the workbench for that
+path such as `/workbench/`, [Site](storefront.md#building)) must build the workbench for that
 path; another base path is an error. When the site itself is at its host's root, the build's note about
 copying the workbench's `robots.txt` rule then doesn't appear: the site's own `robots.txt` carries it. With
 the site under a path, the note still appears, since that `robots.txt` isn't at the host's root.
@@ -235,7 +235,7 @@ workbench snapshot is written exactly as it would be without one. Deploy each fo
 ```
 
 The site is served at `site.url`: the root of its host, or a path under it, which the second line
-names ([storefront.md](storefront.md#publishing-under-a-path)). Unlike a component that fails to render in the
+names ([Site](storefront.md#publishing-under-a-path)). Unlike a component that fails to render in the
 workbench, a problem on a site page fails the build, and then neither folder is written: each is replaced
 only once every check has passed, so a build that stops leaves both as they were.
 

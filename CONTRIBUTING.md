@@ -32,6 +32,7 @@ npm run lint:css --workspace @pattern-dump/dev-ui    # Stylelint for the shell
 npm run lint:css --workspace storefront-bench        # … for the storefront bench's skin
 npm run lint:css --workspace @pattern-dump/skin-experimental   # … for the experimental skin
 npm run lint:css --workspace package-bench           # … for the package bench's packages
+npm run lint:css --workspace @pattern-dump/cli       # … for the starter pd init copies
 npm run affected       # build, test, lint and typecheck only what changed
 npm run graph          # the Nx project graph
 npm run dev:check      # is a running dev server older than the build on disk?
@@ -47,7 +48,8 @@ All of these must pass:
 
 1. `npm run build`
 2. `npm run lint:css` in each of `@pattern-dump/dev-ui`, `storefront-bench`,
-   `@pattern-dump/skin-experimental` and `package-bench`: a Stylelint error blocks; a warning is advisory
+   `@pattern-dump/skin-experimental`, `package-bench` and `@pattern-dump/cli` (the starter): a Stylelint error
+   blocks; a warning is advisory
 3. `npm run lint`
 4. `npm run typecheck`
 5. `npm test`

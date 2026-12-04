@@ -225,6 +225,7 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- The starter's stylesheets pass the repository's Stylelint rules; `pd init` copies them into every new project.
 - A component's kiosk description no longer shows a source path in brackets or quotes, and keeps a backslash that
   ends a paragraph.
 - **A config file that doesn't parse is named, with the reason.** A TypeScript config that can't find
