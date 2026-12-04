@@ -159,7 +159,7 @@ describe("nav: checked like the other true/false keys", () => {
     expect(page.problems).toEqual(["credits.md:3: nav must be true or false"]);
   });
 
-  it("in childDefaults too, named with the index.md and its line", async () => {
+  it("in childDefaults too, named with the index.md and its line, once (#216)", async () => {
     const root = await project({
       "pages/index.md": fm(["title: Home"]),
       "pages/legal/index.md": fm(["title: Legal", "childDefaults:", "  nav: no"]),
@@ -167,8 +167,8 @@ describe("nav: checked like the other true/false keys", () => {
     });
     const model = await readPages(join(root, "pages"));
     expect((await assembled(root, model, "/legal/")).problems).toEqual(["legal/index.md:4: childDefaults.nav must be true or false"]);
-    expect((await assembled(root, model, "/legal/terms/")).problems)
-      .toEqual([expect.stringMatching(/^legal\/terms\.md \(from the childDefaults of legal\/index\.md, line 4\).*nav must be true or false/)]);
+    // Wrong on its own, so the index.md's problem only: not again on each page that takes it.
+    expect((await assembled(root, model, "/legal/terms/")).problems).toEqual([]);
   });
 });
 

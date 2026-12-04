@@ -233,4 +233,20 @@ describe("the documentation model in a .md", () => {
     }
     expect(firstSentence("Ends in this\\\\\nnext.")).toBe("Ends in this\\ next.");
   });
+
+  it("takes a path in brackets or quotes off too, and keeps a backslash that ends a paragraph (#177)", () => {
+    expect(firstSentence("Styles for the button (./button.scss).")).toBe("Styles for the button.");
+    expect(firstSentence("Imported from \"@n8d/htwoo-core/components/button\", as is.")).toBe("Imported from, as is.");
+    expect(firstSentence("See [atoms/button.scss] for the rest.")).toBe("See for the rest.");
+    // Brackets around words stay.
+    expect(firstSentence("A button (the primary one).")).toBe("A button (the primary one).");
+    // At a paragraph's end, or before trailing spaces, a backslash is text; before the next line, a hard break.
+    expect(firstSentence("Paths use a backslash \\")).toBe("Paths use a backslash \\");
+    expect(firstSentence("Paths use a backslash \\ \nhere.")).toBe("Paths use a backslash \\ here.");
+    expect(firstSentence("Breaks here\\\nthen goes on.")).toBe("Breaks here then goes on.");
+    // CRLF line endings: the same hard break (#267 review).
+    expect(firstSentence("**Main Component**\\\r\n@n8d/htwoo-core/components/base\r\n")).toBe("Main Component");
+    // A closer whose opener is on a word before stays (#267 review).
+    expect(firstSentence("Wraps the base (from ./base.scss).")).toBe("Wraps the base (from).");
+  });
 });
