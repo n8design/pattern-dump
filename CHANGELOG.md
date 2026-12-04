@@ -225,6 +225,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- The workbench never shows a view the address no longer names: a slow response for an earlier click is dropped. After
+  a change to the patterns, an address that names a new component or folder opens it.
 - A stylesheet that fails to compile when `pd dev` starts is shown on every page as an error until it compiles, and
   `pd build` names it too. A failing stylesheet's error goes when its folder is removed.
 - Colour-vision severity 0 sets no filter on the previews.
