@@ -5,6 +5,8 @@
 // otherwise read different folders. The manifest's paths are relative to the package's root, which is the project's.
 
 import { ConfigError } from "./validate.js";
+import { manifestProblems } from "./manifest.js";
+import { say } from "./console.js";
 
 /** Where a config value comes from in the manifest, and where it goes in the config. */
 interface Field {
@@ -76,7 +78,12 @@ const shown = (v: unknown): string => JSON.stringify(v);
  * to another value, throws a ConfigError listing every such field. The raw config is never changed.
  */
 export function withOwnManifest(raw: unknown, manifest: unknown, where: { config: string; manifest: string }): unknown {
-  if (!isObject(raw) || !isObject(manifest)) return raw;
+  if (!isObject(raw) || manifest === undefined) return raw;
+  // Checked as an installed package's is (#242): a known field with the wrong type stops here, an unknown one is said.
+  const checked = manifestProblems(manifest, where.manifest, { partial: true });
+  if (checked.errors.length) throw new ConfigError(`${where.manifest}: its "patternDump" field has problems\n${checked.errors.map(e => `  - ${e}`).join("\n")}`);
+  for (const w of checked.warnings) say("pd", w, "warn");
+  if (!isObject(manifest)) return raw;
   const config = structuredClone(raw);
   const conflicts: string[] = [];
   for (const f of FIELDS) {

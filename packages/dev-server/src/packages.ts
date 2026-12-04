@@ -15,7 +15,7 @@
 
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
-import type { PackageReference } from "@pattern-dump/config";
+import { manifestProblems, type PackageReference } from "@pattern-dump/config";
 import type { PackageManifest } from "@pattern-dump/contracts";
 import { say } from "@pattern-dump/config/console";
 
@@ -108,6 +108,10 @@ export function loadPatternPackages(references: PackageReference[] | undefined, 
         "patterns, styles and themes are. See https://pattern-dump.design/reference/pattern-packages/ for the field.",
       );
     }
+    // A known field with the wrong type stops here, naming the package and the field; an unknown one is said (#242).
+    const checked = manifestProblems(pkg.patternDump, `pattern package "${name}"`);
+    if (checked.errors.length) throw new Error(checked.errors.join("\n"));
+    for (const w of checked.warnings) say("pd", w, "warn");
     checkHelpers(name, dir, pkg.patternDump.helpers);
     seen.add(name);
     out.push({
