@@ -88,11 +88,15 @@ try {
   // own functions and constants (#231). A name added here is a deliberate change to the public API.
   check(JSON.stringify(names) === JSON.stringify(PUBLISHED_NAMES), "pattern-dump declares exactly the names 1.0 promises",
     `declared: ${names.join(", ")}`);
-  // What `helpers` means, as 1.0 words it (#245), in the declaration a project's editor shows.
+} catch (e) {
+  check(false, "the types declare as values exactly what pattern-dump exports, and only the names 1.0 promises", String(e).slice(0, 500));
+}
+// What `helpers` means, as 1.0 words it (#245), in the declaration a project's editor shows.
+try {
   const configTypes = await readFile(join(project, "node_modules/pattern-dump/dist/types/config/index.d.ts"), "utf8");
   check(configTypes.includes("Helpers for the project's template engine (Handlebars in 1.0)"), "the helpers key is described as 1.0 words it");
 } catch (e) {
-  check(false, "the types declare as values exactly what pattern-dump exports", String(e).slice(0, 500));
+  check(false, "the helpers key is described as 1.0 words it", String(e).slice(0, 500));
 }
 
 // sharp, as the project installed it: the exact version Pattern Dump pins, with a binary for this platform. An

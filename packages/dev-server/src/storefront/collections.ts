@@ -1,9 +1,6 @@
 // Collections: a pages folder is a collection, and its entries are what a listing shows of its pages. A folder's
-// index.md lists them as `page.children` (derived.ts); any page shows them as `site.collections.<name>` when the
-// skin lists the name (the folder's path, "articles" or "blog/news") in partials/document's schema, as it lists
-// navigations.
-//
-// A listed name the pages folder has no folder for is an empty list and a note, or an error when the skin requires it.
+// index.md lists them as `page.children` (derived.ts), and a query lists them on any page (query.ts). The
+// site.collections of before 1.0 is gone: collectionsRemoved names the query to declare instead.
 //
 // An entry has Pattern Dump's fixed shape: route, title, description (the page's, else its first paragraph),
 // date, image, tags, draft; and its date and updated as text for readers (dateText, updatedText: date-text.ts). Its date is the page's `date`, else the day git first saw it (`page.created`), else

@@ -94,11 +94,14 @@ export function layoutPagesOf(graph: ProjectGraph, id: string): LayoutPageUse[] 
     .sort((a, b) => cmp(a.path, b.path));
   // A generated page of a kind this version doesn't know is left out: a value may be added to `generated` without
   // raising the graph's version, and a reader ignores one it doesn't know (graph.ts, #234).
-  const KNOWN = new Set<string>(["tag", "tags", "category", "categories"]);
-  const generated = uses.filter(u => u.page.generated !== undefined && KNOWN.has(u.page.generated))
+  // Typed against the contract, so a value added there fails to compile until it is mapped here.
+  const KIND_OF = { tag: "tag", tags: "tag", category: "category", categories: "category" } as const satisfies
+    Record<NonNullable<PageNode["generated"]>, "tag" | "category">;
+  const known = (g: string | undefined): g is keyof typeof KIND_OF => g !== undefined && Object.hasOwn(KIND_OF, g);
+  const generated = uses.filter(u => known(u.page.generated))
     .map(({ page }) => ({
       route: page.route, source: "generated",
-      generated: { kind: page.generated === "tags" || page.generated === "tag" ? "tag" : "category", ...(page.term !== undefined ? { term: page.term } : {}) },
+      generated: { kind: KIND_OF[page.generated as keyof typeof KIND_OF], ...(page.term !== undefined ? { term: page.term } : {}) },
     }) satisfies LayoutPageUse)
     .sort((a, b) => cmp(a.route, b.route));
   return [...files, ...generated];
