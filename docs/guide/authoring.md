@@ -167,7 +167,7 @@ and the HTML in full.
 
 ### Documentation for component pages
 
-A component page (`site.kiosk`, see [storefront.md](storefront.md#component-pages)) shows the hand-written part of
+A component page (`site.kiosk`, see [Site](storefront.md#component-pages)) shows the hand-written part of
 the component's `.md`: the lead paragraph says what the component is, and up to five sections under fixed headings say
 how to use it. Everything else on the page (the variants, the anatomy, the classes, the data, what it is built from)
 comes from the code, so the `.md` never repeats it.
@@ -351,7 +351,7 @@ components by name alone, such as `atoms/_badge.scss` next to both `00-atoms/bad
   (`STYLE_BORROWED`), one per owner. A design system can borrow on purpose; when two components merely use
   the same class name for different things, rename one. `pd build` counts the borrowed stylesheets in its
   summary, and a website page that renders a borrower warns (see
-  [storefront.md](storefront.md#a-pages-stylesheets)).
+  [Site](storefront.md#a-pages-stylesheets)).
 
 Theme values belong in themes, see [themes.md](themes.md).
 

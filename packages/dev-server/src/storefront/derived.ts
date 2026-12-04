@@ -4,10 +4,6 @@
 // that declares `page` in its schema, with sub-properties, gets exactly the sub-keys it declares, each
 // present and null where nothing is derived; a layout that does not declare `page` gets none. A declared
 // sub-key Pattern Dump does not fill is a problem that names the ones it does.
-//
-// The same shape bounds the sample data (sample-data.ts): the renderer merges a layout's sample data
-// beneath a page's values key by key, so a sample key outside this shape, at any depth, would show on
-// every page using the layout.
 
 import type { StorefrontNavItem, StorefrontPagesResponse } from "@pattern-dump/contracts";
 import type { Entry } from "./collections.js";
@@ -73,46 +69,18 @@ export interface ComponentNavGroup {
 /** A tag or category with a generated page, as its page and its index get it. */
 export interface TermPage { key: string; label: string; description: string | null; route: string; count: number }
 
-/** A value with no keys of its own; an object with exactly these fields; a list of one shape. */
-export type Shape = "value" | { fields: Record<string, Shape> } | { items: Shape } | { map: Shape };
+/** A value with no keys of its own; an object with exactly these fields; a list of one shape. What a listing's entry
+ *  holds (ENTRY, whose field names cards.ts reads as ENTRY_FIELDS). */
+type Shape = "value" | { fields: Record<string, Shape> } | { items: Shape };
 
-const LINK: Shape = { fields: { route: "value", title: "value" } };
 /** A tag or a category (categories.ts). */
-export const TERM: Shape = { fields: { key: "value", label: "value", description: "value", route: "value" } };
-export const CATEGORY: Shape = TERM;
-const TERM_PAGE: Shape = { fields: { key: "value", label: "value", description: "value", route: "value", count: "value" } };
+const TERM: Shape = { fields: { key: "value", label: "value", description: "value", route: "value" } };
+const CATEGORY: Shape = TERM;
 /** An entry of a listing (collections.ts). */
 export const ENTRY: Shape = {
   fields: {
     route: "value", title: "value", description: "value", date: "value", dateText: "value", updated: "value", updatedText: "value", image: "value", tags: { items: TERM },
     categories: { items: CATEGORY }, draft: "value", scheduled: "value",
-  },
-};
-
-/** The shape of `page`, field by field. */
-export const PAGE_SHAPE: { fields: Record<keyof DerivedPage, Shape> } = {
-  fields: {
-    headings: { items: { fields: { level: "value", text: "value", anchor: "value" } } },
-    section: LINK,
-    breadcrumbs: { items: LINK },
-    prev: LINK,
-    next: LINK,
-    created: "value",
-    createdText: "value",
-    updated: "value",
-    updatedText: "value",
-    children: { items: ENTRY },
-    date: "value",
-    dateText: "value",
-    tags: { items: TERM },
-    categories: { items: CATEGORY },
-    term: TERM_PAGE,
-    terms: { items: TERM_PAGE },
-    listing: "value",
-    regions: { map: "value" },
-    components: { items: { fields: { title: "value", route: "value", components: { items: { fields: { title: "value", route: "value", status: "value", current: "value" } } } } } },
-    themes: { items: { fields: { name: "value", swatch: { items: "value" }, default: "value" } } },
-    author: { fields: { key: "value", name: "value", url: "value" } },
   },
 };
 
@@ -207,19 +175,4 @@ export function pageValue(declared: readonly string[], derived: Partial<DerivedP
   const out: Record<string, unknown> = {};
   for (const key of declared) out[key] = Object.hasOwn(derived, key) ? derived[key as keyof DerivedPage] ?? null : null;
   return out;
-}
-
-/** Every key path in `value` outside `shape`, at any depth (`page.prev.extra`, `page.headings[0].x`). */
-export function outsideShape(value: unknown, shape: Shape, path: string): string[] {
-  if (Array.isArray(value)) {
-    // A list where a list is declared holds items of its shape; anywhere else its items hold plain values.
-    const item = typeof shape === "object" && "items" in shape ? shape.items : "value";
-    return value.flatMap((v, i) => outsideShape(v, item, `${path}[${i}]`));
-  }
-  if (!isObject(value)) return [];
-  // Any key, each value of one shape (page.regions: the layout's own region names).
-  if (typeof shape === "object" && "map" in shape) return Object.entries(value).flatMap(([key, v]) => outsideShape(v, shape.map, `${path}.${key}`));
-  const fields = typeof shape === "object" && "fields" in shape ? shape.fields : {};
-  return Object.entries(value).flatMap(([key, v]) =>
-    Object.hasOwn(fields, key) ? outsideShape(v, fields[key]!, `${path}.${key}`) : [`${path}.${key}`]);
 }

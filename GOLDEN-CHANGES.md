@@ -22,8 +22,11 @@ the base doesn't count for a later pull request: each change is recorded by the 
 ## 2026-12-04: The workbench's late views
 
 - `_pd/main.js`: a navigation response that arrives after a later navigation started is dropped, and so is a late
-  variant preview (#189); a tree change resolves the route again (#190); severity 0 sets no colour-vision filter
-  (#210).
+  variant preview (#189); a tree change resolves the route again (#190).
+
+## 2026-12-04: No colour-vision filter at severity 0
+
+- `_pd/main.js`: severity 0 sets no colour-vision filter on the previews, where it set an identity matrix (#210).
 
 ## 2026-12-03: One name, one type in the graph
 

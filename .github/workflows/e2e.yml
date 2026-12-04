@@ -57,6 +57,7 @@ jobs:
           npm run lint:css --workspace storefront-bench
           npm run lint:css --workspace @pattern-dump/skin-experimental
           npm run lint:css --workspace package-bench
+          npm run lint:css --workspace @pattern-dump/cli
 
       - name: Lint JS/TS
         run: npm run lint
