@@ -143,14 +143,14 @@ export function privateComponentIds(nodes: readonly TreeNode[], inPrivate = fals
 
 export type DiagnosticSeverity = "error" | "warning" | "info";
 
+// Every kind here has a producer (diagnostic-kinds.spec.ts): a kind nothing produces would freeze a name with no
+// meaning. Adding one later is additive (#247).
 export type DiagnosticKind =
   | "RENDER_ERROR"       // template compile / render failure
   | "UNFILLED_REQUIRED"  // M2 schema guard — required key absent in merged data
   | "SHAPE_MISMATCH"     // M2 schema guard — merged data fails the schema shape
   | "HTML_INVALID"       // fragment-scoped HTML content-model violation (M4.9 finalise)
-  | "CASCADE_WARNING"    // array merge / null-clearing (producer = later milestone)
-  | "A11Y"               // axe-core node-mode finding (producer = later milestone)
-  | "HIGHLIGHT_FALLBACK" // M4.1 fence/Shiki degradation note
+  | "A11Y"               // an axe-core finding in the rendered preview (@pattern-dump/a11y)
   | "HANDLE_COLLISION"   // M6: component quarantined — handle held by incumbent; rename to resolve
   | "DATA_INVALID"       // a component or variant .json that does not parse; its data was not used
   | "SCHEMA_INVALID"     // a schema misuses a schema extension (x-pd-card, x-pd-component, x-pd-content, contentMediaType),
