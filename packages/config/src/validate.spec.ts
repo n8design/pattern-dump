@@ -23,6 +23,35 @@ const valid = {
 
 const siteProblems = (sf: Record<string, unknown>) => configProblems({ ...valid, site: sf });
 
+describe("inputs refused before 1.0, so they never need to become warnings later (#243)", () => {
+  it("names a key a packages object doesn't have, with the nearest", () => {
+    expect(configProblems({ ...valid, packages: [{ name: "@acme/ui", excludes: ["**/_*"] }] }))
+      .toEqual([`unknown key "packages[0].excludes": did you mean "packages[0].exclude"?`]);
+    expect(configProblems({ ...valid, packages: ["@acme/a", { name: "@acme/ui", exclude: ["x"], styles: false }] })).toEqual([]);
+  });
+
+  it("names a key the logo object doesn't have", () => {
+    expect(configProblems({ ...valid, shell: { brand: { logo: { light: "/l.svg", dark: "/d.svg", darkk: "/x.svg" } } } }))
+      .toEqual([`unknown key "shell.brand.logo.darkk": did you mean "shell.brand.logo.dark"?`]);
+    expect(configProblems({ ...valid, shell: { brand: { logo: { light: "/l.svg", dark: "/d.svg" } } } })).toEqual([]);
+  });
+
+  it("refuses a site host that is the workbench's or the MCP server's, with no mcp key", () => {
+    const base = { pagesDir: "./pages", outDir: "./www" };
+    for (const host of ["localhost", "pd.localhost", "127.0.0.1"]) {
+      expect(siteProblems({ ...base, host }), host).toEqual([`"site.host": "${host}" is the workbench's: give the site a name of its own, such as "live.localhost"`]);
+    }
+    expect(siteProblems({ ...base, host: "mcp.localhost" })).toEqual([`"site.host": "mcp.localhost" is the MCP server's: give the site a name of its own, such as "live.localhost"`]);
+    for (const host of ["::1", "[::1]"]) {
+      expect(siteProblems({ ...base, host }), host).toEqual([`"site.host": "${host}" is the workbench's: give the site a name of its own, such as "live.localhost"`]);
+      expect(configProblems({ ...valid, mcp: { host } }), host).toEqual([`"mcp.host": "${host}" is the workbench's: give the MCP server a name of its own, such as "mcp.localhost"`]);
+    }
+    expect(siteProblems({ ...base, host: "docs.localhost" })).toEqual([]);
+    // With an mcp host of its own, mcp.localhost is free for the site.
+    expect(configProblems({ ...valid, mcp: { host: "agent.localhost" }, site: { ...base, host: "mcp.localhost" } })).toEqual([]);
+  });
+});
+
 describe("configProblems", () => {
   it("accepts every documented option", () => {
     expect(configProblems(valid)).toEqual([]);
@@ -573,7 +602,8 @@ describe("configProblems — storefront", () => {
 
   it("takes a bare host name for the storefront host, and nothing else", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    for (const ok of ["live.localhost", "docs.localhost", "localhost", "my-site.example.com"]) {
+    // localhost is the workbench's: refused below (#243).
+    for (const ok of ["live.localhost", "docs.localhost", "my-site.example.com"]) {
       expect(siteProblems({ ...base, host: ok }), ok).toEqual([]);
     }
     const message = `"site.host" must be a host name with no scheme, port or path, such as "live.localhost"`;
