@@ -242,9 +242,24 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   socialComponent?: string, authors: Readonly<Record<string, SiteAuthor>> = {}): Promise<CheckedPage> {
   const { values, errors, lines } = page.frontmatter;
   const problems: PageProblem[] = errors.map(e => ({ file: page.path, line: e.line, message: e.message }));
+  // A defaulted value that is wrong on its own is the index.md's problem, reported there once (its childDefaults check,
+  // below); a page reports one only where it conflicts with the page's own keys (#216). Found by checking the
+  // defaulted values alone, with the same arguments, and comparing the messages.
+  let alone: Set<string> | undefined;
+  const wrongAlone = (key: string, message: string): boolean => {
+    if (!alone) {
+      const found = new Set<string>();
+      const defaulted = <T>(o: Readonly<Record<string, T>>): Record<string, T> =>
+        Object.fromEntries(Object.entries(o).filter(([k]) => originOf(page, k)));
+      checkBuildKeys(defaulted(values), page.path, (k, m) => { found.add(`${k}\n${m}`); }, { categories, tags, authors }, () => {},
+        imageBase(page), social, defaulted(page.frontmatter.maps), k => { const o = originOf(page, k); return o ? defaultsNote(o) : ""; });
+      alone = found;
+    }
+    return alone.has(`${key}\n${message}`);
+  };
   // A value a folder set (folder-defaults.ts) is named with the index.md and line it came from, in place of a line.
   const at = (key: string, message: string): void => {
-    if (originOf(page, key)) { problems.push({ file: placeOf(page, key), message }); return; }
+    if (originOf(page, key)) { if (!wrongAlone(key, message)) problems.push({ file: placeOf(page, key), message }); return; }
     problems.push({ file: page.path, ...(lines[key] !== undefined ? { line: lines[key] } : {}), message });
   };
   const notes: string[] = [];

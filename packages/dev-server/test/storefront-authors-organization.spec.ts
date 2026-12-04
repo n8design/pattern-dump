@@ -128,11 +128,14 @@ describe("site.authors and author:", () => {
     expect(list.problems).toEqual([`posts/one.md:4: author names one author, by their key in site.authors, not a list`]);
   });
 
-  it("takes an author from a folder's childDefaults; one that isn't declared names the index.md and its line", async () => {
+  it("takes an author from a folder's childDefaults; one that isn't declared is the index.md's problem, at its line (#216)", async () => {
     const p = await assemble("/posts/three/", site({ "posts/index.md": md(["title: Posts", "childDefaults:", "  author: derek"]) }));
     expect(p.problems).toEqual([]);
     expect(p.node("Article")?.["author"]).toEqual({ "@type": "Person", name: "Derek Cash-Peterson" });
-    const typo = await assemble("/posts/three/", site({ "posts/index.md": md(["title: Posts", "childDefaults:", "  author: drek"]) }));
-    expect(typo.problems).toContain(`posts/three.md (from the childDefaults of posts/index.md, line 4): author "drek" is not an author: did you mean "derek"?`);
+    const typoSite = site({ "posts/index.md": md(["title: Posts", "childDefaults:", "  author: drek"]) });
+    expect((await assemble("/posts/", typoSite)).problems)
+      .toContain(`posts/index.md:4: childDefaults.author "drek" is not an author: did you mean "derek"?`);
+    // Not again on each page that takes it.
+    expect((await assemble("/posts/three/", typoSite)).problems.filter(m => m.includes("drek"))).toEqual([]);
   });
 });

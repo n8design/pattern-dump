@@ -156,6 +156,23 @@ describe("folder defaults: checks", () => {
       `legal/terms.md:3: sitemap: true (from the childDefaults of legal/index.md, line 4) doesn't go with index: false, ${advice}`]);
   });
 
+  it("a defaulted build key wrong on its own is the index.md's problem, once, never again on each page (#216)", async () => {
+    const root = await project({
+      "pages/index.md": fm(["title: Home"]),
+      "pages/legal/index.md": fm(["title: Legal", "childDefaults:", "  index: maybe"]),
+      "pages/legal/a.md": fm(["title: A"]),
+      "pages/legal/b.md": fm(["title: B"]),
+      "pages/legal/c.md": fm(["title: C"]),
+    });
+    const model = await readPages(join(root, "pages"));
+    const index = (await assembled(root, model, "/legal/")).problems;
+    expect(index).toHaveLength(1);
+    expect(index[0]).toMatch(/^legal\/index\.md:4: childDefaults\.index/);
+    for (const route of ["/legal/a/", "/legal/b/", "/legal/c/"]) {
+      expect((await assembled(root, model, route)).problems, route).toEqual([]);
+    }
+  });
+
   it("a default the page's layout doesn't declare is a problem on that page, naming where it came from", async () => {
     const root = await project({
       "pages/index.md": fm(["title: Home"]),
