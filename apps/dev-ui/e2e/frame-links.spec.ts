@@ -34,8 +34,31 @@ test("a preview's link to a pattern selects it, once, scrolled to the top", asyn
 
 test("a preview's link that leaves the workbench opens in the top window", async ({ page }) => {
   await gotoComponentReady(page, "atoms/linker");
+  // On a timeout the test says what happened around the click (#264 CI: twice the top window stayed): the Stage
+  // frame's srcdoc writes and loads, and each click in its documents, whether the shell's listener prevented it.
+  await page.evaluate(() => {
+    const log: string[] = [];
+    (window as unknown as { __frameLog: string[] }).__frameLog = log;
+    const t = () => performance.now().toFixed(0);
+    const f = document.getElementById("preview-frame") as HTMLIFrameElement;
+    const watch = (doc: Document | null, why: string) => {
+      if (!doc) return;
+      log.push(`${t()} ${why}: ${doc.location.href} body=${doc.body?.dataset["componentId"] ?? "-"}`);
+      doc.addEventListener("click", e => { queueMicrotask(() => log.push(`${t()} click in ${doc.location.href}, prevented=${e.defaultPrevented}, connected=${doc.defaultView !== null}`)); });
+    };
+    watch(f.contentDocument, "ready");
+    new MutationObserver(() => log.push(`${t()} srcdoc written`)).observe(f, { attributes: true, attributeFilter: ["srcdoc"] });
+    f.addEventListener("load", () => { let doc: Document | null = null; try { doc = f.contentDocument; } catch { /* another origin */ } watch(doc, "load"); });
+  });
   await page.frameLocator("#preview-frame").getByRole("link", { name: "Out of the workbench" }).click();
-  await expect(page).toHaveURL(/\/robots\.txt$/);
+  try {
+    await expect(page).toHaveURL(/\/robots\.txt$/);
+  } catch (e) {
+    // Read from the shell as it is now: in the failure seen in CI it is still /atoms/linker, the log's page.
+    const log = await page.evaluate(() => (window as unknown as { __frameLog?: string[] }).__frameLog ?? ["(no log: another document)"])
+      .catch(() => ["(no log: the page was leaving)"]);
+    throw new Error(`${e instanceof Error ? e.message : String(e)}\nAround the click (#264): ${JSON.stringify(log)}`, { cause: e });
+  }
 });
 
 test("a frame that navigates anyway: the shell selects the pattern and puts the preview back", async ({ page }) => {
