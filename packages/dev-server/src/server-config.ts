@@ -206,7 +206,7 @@ export interface FeedConfig {
   readonly site: boolean;
   /** The site feed's file name, or one per format for a feed in both. */
   readonly path: FeedPath | undefined;
-  readonly author: { readonly name: string; readonly uri?: string } | undefined;
+  readonly author: { readonly name: string; readonly url?: string } | undefined;
 }
 
 function feedConfig(feeds: boolean | SiteFeeds | undefined): FeedConfig | undefined {

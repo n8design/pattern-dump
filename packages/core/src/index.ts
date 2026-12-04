@@ -114,8 +114,9 @@ export async function checkSitePages(root: string): Promise<string[]> {
 
 /**
  * `pd build` — write a static snapshot of the workbench (see dev-server/src/static-build.ts) and print
- * where it went. `out` resolves against the root and defaults to config.build.outDir, then outDir,
- * then "dist"; `base` defaults to config.build.basePath, then "/".
+ * where it went. `out` comes from the CLI resolved against the current folder (#232); a relative `out` from another
+ * caller resolves against the root. It defaults to config.build.outDir, then outDir, then "dist", each relative to the
+ * root; `base` defaults to config.build.basePath, then "/".
  */
 export async function runBuild(
   root: string,
@@ -365,14 +366,14 @@ export async function runDescribe(root: string, configPath: string | undefined, 
 /** `pd affected <id|file>...`: everything the change reaches. A target that names a file (from `cwd`) is a changed
  *  file; anything else a component id. */
 export async function runAffected(root: string, configPath: string | undefined, targets: readonly string[], json: boolean, cwd: string): Promise<string> {
-  const { graph, pagesPrefix, display } = await readProjectGraph(await loadConfig(root, configPath), root);
+  const { graph, display } = await readProjectGraph(await loadConfig(root, configPath), root);
   const files: string[] = [];
   const ids: string[] = [];
   for (const t of targets) {
     const abs = resolve(cwd, t);
     if (existsSync(abs)) files.push(display(abs)); else ids.push(t);
   }
-  const a = affectedOf(graph, { ids, files }, pagesPrefix);
+  const a = affectedOf(graph, { ids, files });
   if (json) return JSON.stringify(a, null, 2);
   return [
     `Changed: ${a.changed.join(", ") || "nothing the graph knows"}${a.unknown.length ? ` (not in the graph: ${a.unknown.join(", ")})` : ""}`,

@@ -160,7 +160,7 @@ export async function currentGraph(ctx: RouteContext, taken?: DiscoveryResult): 
   const pages = cfg.storefront ? await readStorefrontPages(ctx, cfg.storefront, discovery.discoveryMap) : null;
   return state.graph.get([generation, discovery, style, composition, pages], async () => {
     const inputs = await gatherGraphInputs({
-      discovery, composition, style, pages,
+      discovery, composition, style, pages, pagesDir: cfg.storefront?.pagesDir, root: cfg.cwd,
       assetsCss: cfg.assetsCss, assetRoots: cfg.assetRoots, assetRootNames: cfg.assetRootNames,
       display: createDisplayPath(cfg.cwd, cfg.packages),
       // The themes as compiled at boot and on each save (watch.ts): a theme save moves the watch generation.
@@ -186,7 +186,6 @@ export function mcpHandlerFor(ctx: RouteContext): McpHandler {
   if (handler) return handler;
   const { cfg, state } = ctx;
   const display = createDisplayPath(cfg.cwd, cfg.packages);
-  const pagesPrefix = cfg.storefront ? `${relative(cfg.cwd, cfg.storefront.pagesDir).split("\\").join("/")}/` : undefined;
   handler = createMcpHandler(() => {
     let taken: Promise<DiscoveryResult> | undefined;
     const discovery = (): Promise<DiscoveryResult> => (taken ??= currentDiscovery(state, cfg.patternRoots));
@@ -198,10 +197,9 @@ export function mcpHandlerFor(ctx: RouteContext): McpHandler {
         const slices = await state.audit.peek();
         if (slices) return { graph: assembleGraph([...slices.values()].map(s => s.audit)), from: "workbench" as const };
         const saved = await readDiagnosticsArtifact(cfg.cwd);
-        return saved ? { graph: saved.graph, from: "last audit" as const } : null;
+        return saved ? { graph: saved.graph, from: "last-audit" as const } : null;
       },
       root: cfg.cwd, display,
-      ...(pagesPrefix ? { pagesPrefix } : {}),
     };
   }, ctx.version);
   mcpHandlers.set(ctx, handler);

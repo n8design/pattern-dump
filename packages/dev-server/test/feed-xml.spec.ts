@@ -38,7 +38,7 @@ const FEED: Feed = {
   subtitle: "What we write about",
   home: "https://example.test/articles/",
   updated: "2026-11-20",
-  author: { name: "The bench", uri: "https://example.test/about/" },
+  author: { name: "The bench", url: "https://example.test/about/" },
   language: "en-GB",
   entries: [
     { id: "https://example.test/articles/old-name/", title: "Harbour", url: "https://example.test/articles/harbour/",

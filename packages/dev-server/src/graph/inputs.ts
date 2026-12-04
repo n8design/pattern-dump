@@ -26,6 +26,7 @@ import { propertyFacts, type PropertyFacts } from "../css-tokens.js";
 import { discoverThemeFiles } from "../themes.js";
 import type { GraphInputs, GraphPageInput } from "./build.js";
 import { verboseTiming } from "../timing.js";
+import { graphPathOf } from "../display-path.js";
 
 export interface GraphSources {
   discovery: DiscoveryResult;
@@ -33,6 +34,10 @@ export interface GraphSources {
   style: AllStyleData;
   /** The site's page model, or null for a project without a site. */
   pages: PageModel | null;
+  /** The site's pages folder: a folder's index.md (`via`) is named from it. */
+  pagesDir?: string | undefined;
+  /** The project's root: a page file outside it and every package is named relative to it (graphPathOf). */
+  root?: string | undefined;
   /** The project's `assets.css` entries, and the asset folders they are looked up in (and their names). */
   assetsCss: readonly string[];
   assetRoots: readonly string[];
@@ -134,8 +139,10 @@ function bodiesOf(model: PageModel): Promise<Map<string, string | null>> {
   return bodies;
 }
 
-/** The site's pages for the graph: each with its layout and what it places. A page that can't be read places nothing. */
-async function graphPages(model: PageModel, discoveryMap: DiscoveryMap, handleMap: HandleMap): Promise<GraphPageInput[]> {
+/** The site's pages for the graph: each with its layout and what it places (a page that can't be read places nothing),
+ *  its file and its layout's index.md named from the project's root (`display`), as every path in the graph is; a page
+ *  of site.pages by the file it is read from (#239). */
+async function graphPages(model: PageModel, discoveryMap: DiscoveryMap, handleMap: HandleMap, display: (absPath: string) => string, pagesDir: string | undefined): Promise<GraphPageInput[]> {
   const layouts = await layoutIndex(discoveryMap);
   const files = designFiles(discoveryMap);
   // What a page's lists take from its layout, read once per layout: whether it shows a listing, its default view, its
@@ -222,9 +229,10 @@ async function graphPages(model: PageModel, discoveryMap: DiscoveryMap, handleMa
       if (layoutCard) places = [...places, { id: layoutCard, how: "card" }];
       places = [...places, ...await queryPlaces(queries, f.frontmatter)];
     }
+    const via = p.layoutFrom === undefined ? undefined : pagesDir !== undefined ? display(join(pagesDir, ...p.layoutFrom.split("/"))) : p.layoutFrom;
     out.push({
-      route: p.route, file: f.path,
-      ...(layoutId ? { layout: { id: layoutId, source, ...(p.layoutFrom !== undefined ? { via: p.layoutFrom } : {}) } } : {}),
+      route: p.route, file: display(f.file),
+      ...(layoutId ? { layout: { id: layoutId, source, ...(via !== undefined ? { via } : {}) } } : {}),
       places,
     });
   }
@@ -254,7 +262,8 @@ export async function gatherGraphInputs(s: GraphSources): Promise<GraphInputs> {
   if (verboseTiming) console.timeEnd("[audit:timing] graph inputs: templates and requires");
   const layouts = await layoutIndex(discoveryMap);
   if (verboseTiming) console.time("[audit:timing] graph inputs: pages");
-  const pages = s.pages ? await graphPages(s.pages, discoveryMap, handleMap) : [];
+  const pageName = s.root !== undefined ? graphPathOf(s.display, s.root) : s.display;
+  const pages = s.pages ? await graphPages(s.pages, discoveryMap, handleMap, pageName, s.pagesDir) : [];
   if (verboseTiming) console.timeEnd("[audit:timing] graph inputs: pages");
   return {
     discovery: s.discovery,

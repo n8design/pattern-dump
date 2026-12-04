@@ -198,7 +198,7 @@ export function propertiesOf(graph: ProjectGraph, id: string): ComponentProperty
         byName.set(name, p = { name, own: [], context: [], declaredBy });
       }
       const fallback = e.fallback !== undefined ? { fallback: e.fallback } : {};
-      if (e.context) p.context.push({ class: cls, selector: e.selector, within: e.within ?? [], ...fallback });
+      if (e.inContext) p.context.push({ class: cls, selector: e.selector, within: e.within ?? [], ...fallback });
       else p.own.push({ class: cls, selector: e.selector, ...fallback });
     }
   }

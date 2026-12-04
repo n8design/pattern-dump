@@ -104,12 +104,12 @@ describe("the project graph of a style guide with a pattern package (test-bench)
 
 describe("the project graph of a site (storefront-bench)", () => {
   it("has a node for every page, generated ones too", () => {
-    expect(siteBench.nodes).toContainEqual({ id: "page:/about/", kind: "page", route: "/about/", file: "about.md" });
+    expect(siteBench.nodes).toContainEqual({ id: "page:/about/", kind: "page", route: "/about/", file: "pages/about.md" });
     expect(siteBench.nodes).toContainEqual(expect.objectContaining({ id: "page:/categories/", generated: "categories" }));
   });
 
   it("names how each page got its layout", () => {
-    has(siteBench, { kind: "renders", from: "page:/articles/harbour/", to: "component:layouts/article", source: "folder", via: "articles/index.md" });
+    has(siteBench, { kind: "renders", from: "page:/articles/harbour/", to: "component:layouts/article", source: "folder", via: "pages/articles/index.md" });
     has(siteBench, { kind: "renders", from: "page:/categories/", to: "component:layouts/categories", source: "generated" });
     expect(siteBench.nodes.find(n => n.id === "component:layouts/article")).toMatchObject({ role: "layout" });
     expect(siteBench.nodes.find(n => n.id === "component:views/compact")).toMatchObject({ role: "view" });

@@ -209,9 +209,9 @@ export async function describeOf(graph: ProjectGraph, id: string, discoveryMap: 
  * files, root-relative as the graph names them (a package's as `<name>/<path>`), each mapped to what it is: a
  * template, schema or docs to its component, a stylesheet to its component (or, for one no component is named after,
  * to the components whose templates write a class it defines), a shared Sass module to the components that load it, a
- * page file to its page (`pagesPrefix`: the pages folder, root-relative). What the graph doesn't know is `unknown`.
+ * page file to its page (a page's file is root-relative too, #239). What the graph doesn't know is `unknown`.
  */
-export function affectedOf(graph: ProjectGraph, ask: { ids?: readonly string[]; files?: readonly string[] }, pagesPrefix?: string): AffectedAnswer {
+export function affectedOf(graph: ProjectGraph, ask: { ids?: readonly string[]; files?: readonly string[] }): AffectedAnswer {
   const changed = new Set<string>();
   const unknown: string[] = [];
   const components = new Set<string>();
@@ -231,7 +231,7 @@ export function affectedOf(graph: ProjectGraph, ask: { ids?: readonly string[]; 
     if (n.kind === "component") for (const f of [n.file, n.schema, n.docs]) if (f) note(f, n.id);
     if (n.kind === "variant") note(n.file, n.id);
     if (n.kind === "stylesheet" && n.source !== "inline" && n.source !== "external") note(n.file, n.id);
-    if (n.kind === "page" && n.file !== undefined && pagesPrefix !== undefined) note(`${pagesPrefix}${n.file}`, n.id);
+    if (n.kind === "page" && n.file !== undefined) note(n.file, n.id);
   }
   for (const file of ask.files ?? []) {
     const nodes = byFile.get(file) ?? moduleOf(graph, file);

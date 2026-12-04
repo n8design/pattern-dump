@@ -54,7 +54,7 @@ test.describe("a template pattern as a layout", () => {
     const detail = await (await p.request.get(`${WORKBENCH}/api/component/templates/case-study`)).json() as {
       relationships: { pages?: { route: string; path?: string; source: string }[] }; diagnostics: { kind: string }[];
     };
-    expect(detail.relationships.pages).toEqual([{ route: "/zz-case/", path: "zz-case.md", source: "own" }]);
+    expect(detail.relationships.pages).toEqual([{ route: "/zz-case/", path: "pages/zz-case.md", source: "own" }]);
     expect(detail.diagnostics.filter(d => d.kind === "SCHEMA_INVALID")).toEqual([]);
   });
 });

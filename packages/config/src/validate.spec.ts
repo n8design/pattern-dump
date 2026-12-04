@@ -247,7 +247,7 @@ describe("configProblems — storefront", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     const author = { name: "The team" };
     for (const ok of [false, { author }, { format: "rss" }, { format: "both", author, path: { atom: "feed.xml", rss: "index.xml" } },
-      { format: "rss", path: "index.xml" }, { author: { name: "T", uri: "https://example.com/about/" }, limit: 50, collections: ["articles"], site: false, content: "summary" }]) {
+      { format: "rss", path: "index.xml" }, { author: { name: "T", url: "https://example.com/about/" }, limit: 50, collections: ["articles"], site: false, content: "summary" }]) {
       expect(siteProblems({ ...base, feeds: ok }), JSON.stringify(ok)).toEqual([]);
     }
     const needsAuthor = `"site.feeds.author.name": an Atom feed needs an author: set site.feeds.author to { name: "<who writes the site>" }, or format: "rss"`;
@@ -259,7 +259,9 @@ describe("configProblems — storefront", () => {
     expect(siteProblems({ ...base, feeds: { author, format: "json" } })).toEqual([`"site.feeds.format" must be "atom" or "rss" or "both"`]);
     expect(siteProblems({ ...base, feeds: { authr: author } })).toEqual([`unknown key "site.feeds.authr": did you mean "site.feeds.author"?`]);
     expect(siteProblems({ ...base, feeds: "atom" })).toEqual([`"site.feeds" must be true, false, or an object of the feeds' settings, such as { author: { name: "The team" } }`]);
-    expect(siteProblems({ ...base, feeds: { author: { name: "T", uri: "/about/" } } })).toEqual([`"site.feeds.author.uri" must be an absolute http(s) URL, such as "https://example.com/about/"`]);
+    expect(siteProblems({ ...base, feeds: { author: { name: "T", url: "/about/" } } })).toEqual([`"site.feeds.author.url" must be an absolute http(s) URL, such as "https://example.com/about/"`]);
+    // The name before 1.0, uri, is refused with the one it has now (#236).
+    expect(siteProblems({ ...base, feeds: { author: { name: "T", uri: "https://example.com/about/" } } })).toEqual([`unknown key "site.feeds.author.uri": did you mean "site.feeds.author.url"?`]);
   });
 
   it("takes a feed's path: a file name for one format, { atom, rss } for both, never another root file's", () => {

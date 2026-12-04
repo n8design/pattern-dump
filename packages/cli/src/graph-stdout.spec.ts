@@ -55,8 +55,8 @@ describe.skipIf(process.platform === "win32")("pd graph, pd describe and pd affe
   it("pd affected takes files from the current folder and ids, and prints what they reach", async () => {
     const { code, stdout } = await runPiped(["affected", "src/styles/00-base/_tokens.scss", "molecules/field", "--json"]);
     expect(code).toBe(0);
-    const { graph, pagesPrefix } = await read();
-    expect(JSON.parse(stdout)).toEqual(affectedOf(graph, { ids: ["molecules/field"], files: ["src/styles/00-base/_tokens.scss"] }, pagesPrefix));
+    const { graph } = await read();
+    expect(JSON.parse(stdout)).toEqual(affectedOf(graph, { ids: ["molecules/field"], files: ["src/styles/00-base/_tokens.scss"] }));
   }, 120_000);
 
   it("without --json, a summary", async () => {

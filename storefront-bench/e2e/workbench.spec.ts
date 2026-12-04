@@ -50,13 +50,13 @@ test.describe("the skin in the workbench", () => {
     const pages = page.locator(".rel-panel .rel-group-heading", { hasText: /^Pages$/ });
     await expect(pages).toBeVisible();
     await expect(pages.locator("xpath=following-sibling::ul[1]").locator(".rel-item")).toHaveText([
-      "articles/harbour.md (childLayout of articles/index.md)",
+      "pages/articles/harbour.md (childLayout of pages/articles/index.md)",
     ]);
     await page.goto(`${WORKBENCH}/layouts/doc`);
     await page.waitForSelector("#preview-frame[srcdoc]");
     await page.click("button[data-tab='relationships']");
     await expect(page.locator(".rel-panel .rel-group-heading", { hasText: /^Pages$/ }).locator("xpath=following-sibling::ul[1]").locator(".rel-item"))
-      .toHaveText(["about.md (its own layout)", "articles/plain.md (its own layout)", "guides/setup.md (its own layout)"]);
+      .toHaveText(["pages/about.md (its own layout)", "pages/articles/plain.md (its own layout)", "pages/guides/setup.md (its own layout)"]);
   });
 
   // A generated tag or category page has no file: listed by route, with what generated it.

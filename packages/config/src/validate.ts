@@ -431,7 +431,7 @@ export const KIOSK_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** site.feeds as an object. */
 const FEEDS: Shape = {
   format: { values: ["atom", "rss", "both"] }, content: { values: ["summary"], unsupported: ["full"] }, limit: "count",
-  collections: "strings", site: "boolean", path: "feed-path", author: { keys: { name: "string", uri: "string" }, required: ["name"] },
+  collections: "strings", site: "boolean", path: "feed-path", author: { keys: { name: "string", url: "string" }, required: ["name"] },
 };
 
 /** A category's or tag's key, and each old key of one: a URL segment (each gets a page of its own). */
@@ -600,10 +600,10 @@ function checkFeeds(feeds: unknown, problems: string[]): void {
   if (format !== "rss" && (author === undefined || typeof author.name !== "string" || !author.name.trim())) {
     problems.push(`"site.feeds.author.name": an Atom feed needs an author: set site.feeds.author to { name: "<who writes the site>" }, or format: "rss"`);
   }
-  if (author && typeof author.uri === "string") {
+  if (author && typeof author.url === "string") {
     let ok: boolean;
-    try { ok = /^https?:$/.test(new URL(author.uri).protocol); } catch { ok = false; }
-    if (!ok) problems.push(`"site.feeds.author.uri" must be an absolute http(s) URL, such as "https://example.com/about/"`);
+    try { ok = /^https?:$/.test(new URL(author.url).protocol); } catch { ok = false; }
+    if (!ok) problems.push(`"site.feeds.author.url" must be an absolute http(s) URL, such as "https://example.com/about/"`);
   }
   const path = o.path;
   if (typeof path === "string" && format === "both") {

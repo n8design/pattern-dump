@@ -81,7 +81,7 @@ describe("each tool answers what the command line answers", () => {
 
   it("affected, with files relative to the root", async () => {
     const args = { ids: ["molecules/field"], files: ["src/styles/00-base/_tokens.scss"] };
-    expect((await call(client, "affected", args)).answer).toEqual(affectedOf(read.graph, args, read.pagesPrefix));
+    expect((await call(client, "affected", args)).answer).toEqual(affectedOf(read.graph, args));
   });
 
   it("components, with roles, origins, variants and the private ones", async () => {
@@ -114,6 +114,12 @@ describe("checks reads results that exist, and never runs an audit", () => {
         expect(one.from).toBe("workbench");
         expect(one.findings.length).toBeGreaterThan(0);
       } finally { await c.close(); await s.close(); }
+      // A later pd dev that hasn't audited answers from the results the earlier one saved (#237: one word, no space).
+      const s2 = await startDevServer(defineConfig({ sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist", styles: { strategy: "parallel", dir: "./src/styles" } }), dir, { port: 0, wsPort: 0 });
+      const c2 = await httpClient(s2.port);
+      try {
+        expect((await call(c2, "checks", { id: "atoms/plain" })).answer).toMatchObject({ from: "last-audit" });
+      } finally { await c2.close(); await s2.close(); }
     } finally { await rm(dir, { recursive: true, force: true }); }
   }, 60_000);
 });

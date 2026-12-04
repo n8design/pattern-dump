@@ -49,7 +49,7 @@ The command line wins.
 
 | Command line | Config | Default | What it does |
 |---|---|---|---|
-| `--out <dir>` | `build.outDir` | `outDir`, then `dist` | Output folder, relative to the project root. **Replaced as a whole once the build has passed every check**; a build that stops leaves it as it was. |
+| `--out <dir>` | `build.outDir` | `outDir`, then `dist` | Output folder: `--out` relative to the current folder, the config's keys to the project root. **Replaced as a whole once the build has passed every check**; a build that stops leaves it as it was. |
 | `--base <path>` | `build.basePath` | `/` | Where the site will be hosted: `/` at a domain root, or a subpath such as `/docs/htwoo/` |
 | `--no-audit` / `--audit` | `build.audit` | `true` | Include the corpus audit |
 | `--check-workers <n>` | (none) | cores less one, at most 8 | Threads that check the site's pages for accessibility |

@@ -12,6 +12,7 @@ message naming the new one, so nothing changes silently. Rename them, and the pr
 | Config types | `StorefrontConfig` | `SiteConfig` |
 | Config types | `StorefrontChecks`, `StorefrontTermPages`, `StorefrontTag`, `StorefrontCategory`, `StorefrontNavEntry` | `SiteChecks`, `SiteTermPages`, `SiteTag`, `SiteCategory`, `SiteNavEntry` |
 | Config types | `PatternDumpConfig["storefront"]` | `PatternDumpConfig["site"]`, with its globals as `site.globals` |
+| Config | `site.feeds.author.uri` | `site.feeds.author.url` |
 | `pd init` | `--storefront` | `--with-site` |
 | `pd init` | `--no-storefront` | `--without-site` |
 | `pd init` | `--site <package>` | `--styleguide <package>` |

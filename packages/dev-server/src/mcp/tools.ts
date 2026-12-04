@@ -2,6 +2,7 @@
 // JSON as the command line (graph/answers.ts). A tool reads its project through an McpSource: pd dev's caches in pd dev,
 // the same server's in pd mcp. Nothing here writes a file or starts an audit.
 
+import { graphPathOf } from "../display-path.js";
 import { isAbsolute, resolve } from "node:path";
 import {
   COMPONENT_ROLES, GRAPH_VERSION, buildAuditRollup, privateComponentIds,
@@ -17,11 +18,9 @@ export interface McpSource {
   discoveryMap(): Promise<DiscoveryMap>;
   tree(): Promise<ComponentTree>;
   /** The latest audit results, with where they come from, or null when there are none. Never starts an audit. */
-  audit(): Promise<{ graph: DiagnosticsGraph; from: "workbench" | "last audit" } | null>;
+  audit(): Promise<{ graph: DiagnosticsGraph; from: "workbench" | "last-audit" } | null>;
   /** The project's root: a file a tool is given is resolved against it. */
   root: string;
-  /** The pages folder, root-relative with a trailing slash, when there is a site. */
-  pagesPrefix?: string;
   /** How the graph names a file (display-path.ts). */
   display(absPath: string): string;
 }
@@ -158,9 +157,9 @@ export async function callTool(name: string, args: Record<string, unknown>, sour
       unknownKeys(["ids", "files"]);
       const ids = stringsArg(args, "ids");
       // A file is the project's (root-relative, or absolute inside it), named as the graph names files.
-      const files = stringsArg(args, "files").map(f => source.display(isAbsolute(f) ? f : resolve(source.root, f)));
+      const files = stringsArg(args, "files").map(f => graphPathOf(source.display, source.root)(isAbsolute(f) ? f : resolve(source.root, f)));
       if (!ids.length && !files.length) throw new McpParamsError(`give "ids", "files", or both`);
-      return affectedOf(await source.graph(), { ids, files }, source.pagesPrefix);
+      return affectedOf(await source.graph(), { ids, files });
     }
     case "checks": {
       unknownKeys(["id"]);

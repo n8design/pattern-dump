@@ -132,10 +132,11 @@ export function parseCommand(argv: string[], cwd: string): Command {
       if (workers !== undefined && !/^[1-9]\d*$/.test(workers)) {
         return { kind: "error", message: `--check-workers takes a whole number of 1 or more (got "${workers}")` };
       }
-      // --out resolves against the ROOT (like every config path), so it is passed through as given.
+      // --out resolves against the current folder, as in pd export (#232); the config's build.outDir and outDir
+      // stay relative to the root.
       return {
         kind: "build", ...base(values, cwd),
-        ...(values.out !== undefined ? { out: values.out } : {}),
+        ...(values.out !== undefined ? { out: resolve(cwd, values.out) } : {}),
         ...(values.base !== undefined ? { base: values.base } : {}),
         ...(audit !== undefined ? { audit } : {}),
         ...(values.browser ? { browser: true } : {}),
@@ -156,8 +157,8 @@ export function parseCommand(argv: string[], cwd: string): Command {
       options: { ...rootAndConfig, out: { type: "string" } },
     });
     if (values.help) return { kind: "help", topic: cmd };
-    // --out is passed through unresolved: runExport resolves and validates it against the root.
-    return { kind: "export", ...base(values, cwd), ...(values.out !== undefined ? { out: values.out } : {}) };
+    // --out resolves against the current folder, as in pd build; runExport checks it is outside the root.
+    return { kind: "export", ...base(values, cwd), ...(values.out !== undefined ? { out: resolve(cwd, values.out) } : {}) };
   } catch (e) {
     return { kind: "error", message: e instanceof Error ? e.message : String(e) };
   }
@@ -294,7 +295,8 @@ export const USAGE = `Usage: pd <command> [options]
   build    Write a static snapshot of the workbench: plain files for any static host
     --root <path>      Build a specific project root
     --config <path>    Use a config file outside the root
-    --out <dir>        Output folder, relative to the root (default: build.outDir, outDir, or dist)
+    --out <dir>        Output folder, relative to the current folder (default: build.outDir, outDir, or
+                       dist, each relative to the root)
     --base <path>      Where it will be hosted: / or a subpath such as /docs/ (default: build.basePath,
                        then /)
     --browser          Also check the site's pages in Chromium: contrast and the accessibility
@@ -315,7 +317,7 @@ export const USAGE = `Usage: pd <command> [options]
 
   export   Write the subject's flattened families back out in corrected form
     --root <path>      Export a specific project root (read-only)
-    --out <dir>        Durable output sink (must be outside --root)
+    --out <dir>        Durable output sink, relative to the current folder (must be outside --root)
     --config <path>    Use a config file outside the root
 
   graph    Print the project graph: components, stylesheets, classes and pages, and how they connect

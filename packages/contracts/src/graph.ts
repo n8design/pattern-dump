@@ -89,7 +89,8 @@ export interface PageNode {
   id: `page:${string}`;
   kind: "page";
   route: string;
-  /** Its file, relative to the pages folder; absent for a page Pattern Dump generated. */
+  /** Its file, relative to the project's root like every path here (a page of site.pages: the file it is read from);
+   *  absent for a page Pattern Dump generated. */
   file?: string;
   generated?: "tag" | "tags" | "category" | "categories";
   /** A generated tag's or category's page: the term's key. */
@@ -132,7 +133,7 @@ export interface BorrowsEdge extends EdgeBase { kind: "borrows" }
 /** A component's stylesheet loads a shared module (`@use`, `@forward`, from its entry file). From the component. */
 export interface ImportsEdge extends EdgeBase { kind: "imports" }
 /** A page renders with a layout: its own `layout:`, a folder's `childLayout` (`via`: that index.md, relative to the
- *  pages folder), the default, or as a generated page. */
+ *  project's root), the default, or as a generated page. */
 export interface RendersEdge extends EdgeBase { kind: "renders"; source: typeof RENDERS_SOURCES[number]; via?: string }
 /** A page places a component: a `pd-` tag (a child tag too), a `pattern` fence, its listing's view, or the view's card. */
 export interface PlacesEdge extends EdgeBase { kind: "places"; how: typeof PLACES_HOW[number] }
@@ -142,19 +143,21 @@ export interface RequiresEdge extends EdgeBase { kind: "requires"; key: "require
 /**
  * A rule reads a custom property (`var(--x)`, one in a fallback too), from the class it styles: the class of the
  * selector's rightmost compound that has one (`.card > div` styles inside `.card`). From the stylesheet for a rule
- * with no class (`:root`, `body`). `context`: the rule styles the class only inside another one (`.tile .card`), and
+ * with no class (`:root`, `body`). `inContext`: the rule styles the class only inside another one (`.tile .card`), and
  * `within` names the classes before it; a class can have both an own use and uses in context of one property. The
  * first selector that reads it. Read from the compiled CSS, so a var() a mixin or a Sass variable writes counts.
  * `fallback`: the default every read of it gives there (`var(--x, 30rem)`: `30rem`), the literal text, not computed;
  * absent when one read has none, and `selector` is then the first rule that reads it without one.
  */
 export interface UsesPropertyEdge extends EdgeBase {
-  kind: "uses-property"; selector: string; context: boolean; within?: string[]; fallback?: string;
+  kind: "uses-property"; selector: string; inContext: boolean; within?: string[]; fallback?: string;
 }
 /** A stylesheet or theme declares a custom property (`--x: ...` in any rule, or `@property --x`; a template's own
  *  `style` attribute, with the selector `[style]`), with the first selector that does and the at-rule it sits in (as css-tokens.ts reads it: none, `@media (prefers-color-scheme:
  *  dark)`, `@supports`, or another). */
 export interface DeclaresEdge extends EdgeBase { kind: "declares"; selector: string; context: "plain" | "media-dark" | "supports" | "other" }
+// `inContext` (uses-property, a boolean) and `context` (declares, the at-rule) are two names on purpose: one name with
+// two types in one JSON would make a reader that switches on it get both (#238).
 
 export type GraphEdge =
   | IncludesEdge | VariantOfEdge | StyledByEdge | DefinesEdge | MentionsEdge | BorrowsEdge | ImportsEdge

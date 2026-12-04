@@ -20,8 +20,8 @@ import { routeFor, type PageModel } from "./pages.js";
 import { claimsOf, collisionOf, describeClaim } from "./site-output.js";
 import { escapeXml } from "./xml.js";
 
-/** A feed's author (Atom's person construct: a name, and a page about them). */
-export interface FeedPerson { name: string; uri?: string | undefined }
+/** A feed's author: `url` as everywhere else in the config; Atom writes it in its `<uri>` element. */
+export interface FeedPerson { name: string; url?: string | undefined }
 
 export interface FeedEntry {
   /** The entry's id: an absolute URL that never changes (the page's oldest route). */
@@ -102,7 +102,7 @@ export function atomXml(feed: Feed, self: string): string {
     `  ${t("title", feed.title, a("type", "text"))}`,
     ...(feed.subtitle ? [`  ${t("subtitle", feed.subtitle, a("type", "text"))}`] : []),
     `  ${t("updated", atomDate(feed.updated))}`,
-    ...(feed.author ? [`  <author>${t("name", feed.author.name)}${feed.author.uri ? t("uri", feed.author.uri) : ""}</author>`] : []),
+    ...(feed.author ? [`  <author>${t("name", feed.author.name)}${feed.author.url ? t("uri", feed.author.url) : ""}</author>`] : []),
     `  <link${a("rel", "alternate")}${a("type", "text/html")}${a("href", feed.home)}/>`,
     `  <link${a("rel", "self")}${a("type", FEED_TYPES.atom)}${a("href", self)}/>`,
     `  ${t("generator", "Pattern Dump")}`,

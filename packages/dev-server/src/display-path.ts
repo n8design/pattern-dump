@@ -67,3 +67,15 @@ export function createDisplayPath(root: string, packages: readonly Pick<Resolved
     return absPath;
   };
 }
+
+/**
+ * How the project graph names a file (`file`, `via`, and what `pd affected` and the MCP's `affected` match against):
+ * as `display` does, and a file outside the project and every package (a page of site.pages such as
+ * `../core/CHANGELOG.md`) relative to the root with `/`, never as an absolute path: the graph is published (#239).
+ */
+export function graphPathOf(display: (absPath: string) => string, root: string): (absPath: string) => string {
+  return absPath => {
+    const shown = display(absPath);
+    return isAbsolute(shown) ? relative(root, absPath).split(sep).join("/") : shown;
+  };
+}

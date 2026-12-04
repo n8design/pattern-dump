@@ -459,7 +459,7 @@ export interface SiteFeeds {
   /** The site feed's file name, at the site's root: such as "index.xml" for a feed that is there already. */
   path?: FeedPath;
   /** Who writes the site. An Atom feed needs a name; RSS gives it as each item's dc:creator. */
-  author?: { name: string; uri?: string };
+  author?: { name: string; url?: string };
 }
 
 /** site.checks: what pd build checks the site's classes and custom properties against. */
