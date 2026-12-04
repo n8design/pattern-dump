@@ -1746,7 +1746,8 @@ check out with `fetch-depth: 0`). A layout that shows `page.created` still fails
 **`llms.txt`** ([llmstxt.org](https://llmstxt.org/)) gives a language model the site in one file: the site's title
 (`site.globals.title`, else the home page's) and the home page's description as a quote, then a `## Pages` section
 with the top-level pages and one section per collection (every folder with an `index.md`, nested ones too, headed by
-its title, led by it and listing that folder's own pages), in the order of the pages folder. Each page is a line `- [title](url): teaser`, its description else its first paragraph. It lists
+its title, led by it and listing that folder's own pages), in the order of the pages folder. A folder whose `index.md`
+is left out keeps its section: the heading is its title as plain text, and only the pages left in are listed. Each page is a line `- [title](url): teaser`, its description else its first paragraph. It lists
 the same pages as the sitemap (no draft, no scheduled page, none with `index: false` or `sitemap: false`); tag and category pages are left
 out, since their pages are listed. URLs are absolute with `site.url`, else paths from the site's root. `pd
 build` writes it to the site's root (under a path, at `<path>llms.txt`); `pd dev` has none. On unless the site has

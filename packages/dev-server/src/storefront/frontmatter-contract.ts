@@ -242,9 +242,27 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   socialComponent?: string, authors: Readonly<Record<string, SiteAuthor>> = {}): Promise<CheckedPage> {
   const { values, errors, lines } = page.frontmatter;
   const problems: PageProblem[] = errors.map(e => ({ file: page.path, line: e.line, message: e.message }));
+  // A defaulted value that is wrong on its own is the index.md's problem, reported there once (its childDefaults check,
+  // below); a page reports one only where it conflicts with the page's own keys, or with a value another folder gave
+  // (#216). Found by checking, per index.md, only the values it gave, with the same arguments, and comparing messages:
+  // that is what its own childDefaults check sees.
+  const alone = new Map<string, Set<string>>();
+  const wrongAlone = (key: string, message: string): boolean => {
+    const from = originOf(page, key)!.from;
+    let found = alone.get(from);
+    if (!found) {
+      const seen = new Set<string>();
+      const given = <T>(o: Readonly<Record<string, T>>): Record<string, T> =>
+        Object.fromEntries(Object.entries(o).filter(([k]) => originOf(page, k)?.from === from));
+      checkBuildKeys(given(values), page.path, (k, m) => { seen.add(`${k}\n${m}`); }, { categories, tags, authors }, () => {},
+        imageBase(page), social, given(page.frontmatter.maps), k => { const o = originOf(page, k); return o ? defaultsNote(o) : ""; });
+      alone.set(from, found = seen);
+    }
+    return found.has(`${key}\n${message}`);
+  };
   // A value a folder set (folder-defaults.ts) is named with the index.md and line it came from, in place of a line.
   const at = (key: string, message: string): void => {
-    if (originOf(page, key)) { problems.push({ file: placeOf(page, key), message }); return; }
+    if (originOf(page, key)) { if (!wrongAlone(key, message)) problems.push({ file: placeOf(page, key), message }); return; }
     problems.push({ file: page.path, ...(lines[key] !== undefined ? { line: lines[key] } : {}), message });
   };
   const notes: string[] = [];
