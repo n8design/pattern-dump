@@ -19,6 +19,12 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-04: The workbench's late views
+
+- `_pd/main.js`: a navigation response that arrives after a later navigation started is dropped, and so is a late
+  variant preview (#189); a tree change resolves the route again (#190); severity 0 sets no colour-vision filter
+  (#210).
+
 ## 2026-12-03: One name, one type in the graph
 
 - `api/graph.json`: a `uses-property` edge's boolean `context` is now `inContext` (#238), and a page's `file` and a
