@@ -47,7 +47,7 @@ without one (in CI, or with input piped in) it takes every default without askin
 | `--name <name>` | Package name. Default: the folder name; a generic one (`styleguide`, `site`, `docs` and the like) is scoped by its parent folder, `@<parent>/<folder>` |
 | `--brand <title>` | Title shown in the Nav Rail; with `--styleguide`, the site's title. Default: the name, or the parent folder's name for a scoped one |
 | `--no-examples` | Structure, config and themes only, without starter components |
-| `--with-site` | Also a website: two pages, a small skin, a component of its own and a GitHub Pages workflow ([storefront.md](storefront.md#quick-start)). Default: no |
+| `--with-site` | Also a website: two pages, a small skin, a component of its own and a GitHub Pages workflow ([Site](storefront.md#quick-start)). Default: no |
 | `--search` / `--no-search` | With a website: Pagefind as a devDependency, pinned, so `pd build` writes the search index. Default: yes |
 | `--system-theme` / `--no-system-theme` | With a website: the default theme `system`, which follows the viewer's light or dark setting, and the skin's pages with it. Default: yes |
 | `--styleguide <package or folder>` | A content-only website on an existing style guide instead of a design system ([getting-started.md](getting-started.md#a-content-only-website)) |
@@ -185,7 +185,7 @@ Writes a static snapshot of the workbench: plain files for any static host.
 |---|---|
 | `--out <dir>` | Output folder, relative to the current folder. Default (relative to the root): `build.outDir`, `outDir`, then `dist`. Replaced as a whole once every check has passed; a build that stops leaves it as it was |
 | `--base <path>` | Where it will be hosted: `/` or a subpath such as `/docs/`. Default: `build.basePath`, then `/` (a project made with `pd init --with-site` sets `/workbench/`) |
-| `--browser` | Also check the site's pages in Chromium: contrast and the other accessibility rules that need a rendered page, and each image's variant against its box ([storefront.md](storefront.md#checks-in-a-browser-pd-build---browser)). Needs the project's own Playwright |
+| `--browser` | Also check the site's pages in Chromium: contrast and the other accessibility rules that need a rendered page, and each image's variant against its box ([Site](storefront.md#checks-in-a-browser-pd-build---browser)). Needs the project's own Playwright |
 | `--no-audit` / `--audit` | Leave the corpus audit out (it is not run, and there is no Audit tab), or force it in. Default: `build.audit` |
 | `--check-workers <n>` | Threads that check the site's pages for accessibility. Default: the cores less one, at most 8, within a quarter of the memory; `1` checks them in one thread. The findings are the same with any number |
 | `--skip-checks=a11y,html` | Leave checks out, for a quick local build: `a11y`, the accessibility of the site's pages; `html`, the components' markup against HTML's content model. The build's last line says what was not checked. Default: `build.skipChecks`, else every check runs; `--skip-checks=` runs every check |
@@ -200,7 +200,7 @@ Renders the site's social images into the project, to be committed: `social/` be
 `social/<route>/card.<hash>.png`. A build on a host without Chromium then uses them. It writes every social image the
 site needs, scheduled pages included and drafts never, removes the ones no page uses any more, and writes nothing when
 one has a problem. Needs `site.socialImages` and the project's own Playwright
-([storefront.md](storefront.md#social-images)).
+([Site](storefront.md#social-images)).
 
 | Option | Description |
 |---|---|
