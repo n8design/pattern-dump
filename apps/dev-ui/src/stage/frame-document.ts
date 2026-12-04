@@ -14,6 +14,8 @@
 export type Transition = (update: () => void) => void;
 
 const asked = new WeakMap<object, number>();
+/** The document each frame was last asked to show: still to be written while a crossfade waits. */
+const askedDoc = new WeakMap<object, string>();
 let asks = 0;
 
 /** The View Transition crossfade, when the browser has it and motion is ok; null otherwise. It fades from the old
@@ -50,10 +52,19 @@ export function fromShownDocument(frame: object, doc: unknown): boolean {
 export function showDocument(frame: DocumentFrame, doc: string, transition: Transition | null = null): void {
   const ask = ++asks;
   asked.set(frame, ask);
+  askedDoc.set(frame, doc);
   const write = (): void => {
     if (asked.get(frame) !== ask) return;
     frame.setAttribute?.("data-pd-doc", String(ask));
     frame.srcdoc = doc;
   };
   if (transition) transition(write); else write();
+}
+
+/**
+ * Load `frame`'s document again, as a new one: the one last asked of it, which a crossfade may not have written yet,
+ * not its srcdoc as it stands (#275 review). A frame `showDocument` has never written reloads what it holds.
+ */
+export function showAgain(frame: DocumentFrame): void {
+  showDocument(frame, askedDoc.get(frame) ?? frame.srcdoc);
 }

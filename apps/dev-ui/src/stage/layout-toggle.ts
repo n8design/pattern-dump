@@ -16,7 +16,7 @@ import { dom } from "../core/dom.js";
 import { session } from "../core/session.js";
 import { store } from "../core/store.js";
 import { svgIcon } from "../icons/index.js";
-import { showDocument } from "./frame-document.js";
+import { showAgain } from "./frame-document.js";
 import { applyViewport } from "./viewport.js";
 
 /** The mode the stage shows: the URL's override, or the pattern's stored mode. */
@@ -91,8 +91,9 @@ function reloadStage(): void {
       if (f.srcdoc) f.srcdoc = f.srcdoc; else if (f.src) f.src = f.src;
     }
   } else if (dom.iframe.srcdoc) {
-    // Writing srcdoc again reloads the same document (see above), as a new one: the one before may still report (#265).
-    showDocument(dom.iframe, dom.iframe.srcdoc);
+    // The document last asked for, as a new one: the one before may still report (#265), and a crossfade's write may
+    // still be to come, its document not yet the frame's srcdoc (#275 review).
+    showAgain(dom.iframe);
   }
 }
 

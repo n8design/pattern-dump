@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { crossfade, fromShownDocument, showDocument, type Transition } from "./frame-document.js";
+import { crossfade, fromShownDocument, showAgain, showDocument, type Transition } from "./frame-document.js";
 
 /** A transition whose updates run only when `run()` is called, as a browser runs them after the next frame. */
 function lateTransition(): { transition: Transition; run: () => void } {
@@ -134,5 +134,24 @@ describe("fromShownDocument (#265)", () => {
   it("a frame it never wrote takes any report", () => {
     expect(fromShownDocument(frame(), null)).toBe(true);
     expect(fromShownDocument(frame(), "3")).toBe(true);
+  });
+});
+
+describe("showAgain (#275 review)", () => {
+  it("reloads the document last asked for, not the one still shown while a crossfade's write is to come", () => {
+    const frame = { srcdoc: "" };
+    showDocument(frame, "shown");
+    const late = lateTransition();
+    showDocument(frame, "next", late.transition);
+    showAgain(frame);
+    expect(frame.srcdoc).toBe("next");
+    late.run();
+    expect(frame.srcdoc).toBe("next");
+  });
+
+  it("a frame it never wrote reloads what it holds", () => {
+    const frame = { srcdoc: "held" };
+    showAgain(frame);
+    expect(frame.srcdoc).toBe("held");
   });
 });
