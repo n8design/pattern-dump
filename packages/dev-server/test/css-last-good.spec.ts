@@ -2,7 +2,7 @@
 // drops the style data, so the reload's request builds it again from disk: an entry that fails to compile is built
 // from its last good compile, and the page that connects is told the stylesheet is broken until it compiles. Two
 // layouts: a stylesheet per component, and one entry bundle for every component.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -148,5 +148,33 @@ describe("a reload after a stylesheet fails to compile", () => {
     await b.step(() => save(b.at(rel), `.new { color: blue; }\n`), [["add", rel]]);
     expect(scssErrors(await standing(b))).toEqual([]);
     expect(await reload(b, "atoms/chip")).toContain("color: green");
+  }, 60_000);
+});
+
+// The test-only hook that runs in place of a handler: here it drops a file's unlink, as chokidar may when the folder
+// is moved away whole.
+const hooks = globalThis as { __testOnly_handler?: (event: string, path: string) => Promise<void> | undefined };
+afterEach(() => { delete hooks.__testOnly_handler; });
+
+describe("the stylesheets that fail, kept for every page that connects", () => {
+  it("a stylesheet broken when pd dev starts is one of them from the start, until it compiles (#174)", async () => {
+    const rel = "src/styles/atoms/btn.scss";
+    const b = await bench("broken-at-start", [btnFiles[0], [rel, `.btn { color: ; }\n`]], parallel);
+    expect(scssErrors(await standing(b))).toEqual([
+      JSON.stringify({ type: "error", scope: "build", message: "SCSS btn.scss: Expected expression." }),
+    ]);
+    await b.step(() => save(b.at(rel), `.btn { color: blue; }\n`), [["change", rel]]);
+    expect(await reload(b, "atoms/btn")).toContain("color: blue");
+    expect(scssErrors(await standing(b))).toEqual([]);
+  }, 60_000);
+
+  it("a failing stylesheet whose folder is removed with no event for the file itself leaves them (#173)", async () => {
+    const rel = "src/styles/atoms/btn.scss";
+    const b = await bench("folder-gone", btnFiles, parallel);
+    await b.step(() => save(b.at(rel), `.btn { color: ; }\n`), [["change", rel]]);
+    expect(scssErrors(await standing(b))).toHaveLength(1);
+    hooks.__testOnly_handler = (event, path) => (event === "unlink" && path.endsWith("btn.scss") ? Promise.resolve() : undefined);
+    await b.step(() => b.remove("src/styles/atoms"), [["unlinkDir", "src/styles/atoms"]]);
+    expect(scssErrors(await standing(b))).toEqual([]);
   }, 60_000);
 });

@@ -111,6 +111,9 @@ export async function compileSassFile(filePath: string): Promise<string> {
 export interface SassDependencyTracker {
   /** The current combined CSS from all tracked files (same order as initial compilation). */
   readonly css: string;
+  /** The stylesheets that failed in the start compile, passed up as `update` passes its failures, not printed: the
+   *  caller says them and keeps them until each compiles (#174). */
+  readonly startErrors: ReadonlyArray<{ file: string; message: string }>;
   /**
    * Recompile CSS for a changed path and return updated combined CSS + which files
    * were actually recompiled. Only files that depend on the changed partial are
@@ -172,13 +175,14 @@ export async function createSassDependencyTracker(
   }
 
   // Initial compilation.
+  const startErrors: Array<{ file: string; message: string }> = [];
   for (const file of sourceFiles) {
     try {
       const { css, deps } = await compileSassFileWithDeps(file);
       perFileCss.set(file, css);
       addDeps(file, deps);
     } catch (e) {
-      console.warn(`[sass] SCSS compile error in ${file}:`, e);
+      startErrors.push({ file, message: e instanceof Error ? e.message : String(e) });
       perFileCss.set(file, "");
     }
   }
@@ -198,6 +202,7 @@ export async function createSassDependencyTracker(
     get css() {
       return combineCss();
     },
+    startErrors,
 
     async update(changedFile: string) {
       const abs = resolve(changedFile);
