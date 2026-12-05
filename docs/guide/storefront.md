@@ -2041,7 +2041,8 @@ seo:
   (`site.globals.description`, when the skin's `partials/document` declares it). A page on the site's description
   is named in a warning in `pd build` and a note in `pd dev`, since every such page then shares it: a page in the
   pages folder that search engines see (not one with `index: false`; generated tag and category pages are not
-  named). A component page never has the site's: see [Meta descriptions of component pages](#meta-descriptions-of-component-pages). With `site.requireDescription: true`, such a page stops `pd build` instead; `pd dev` still notes it.
+  named). With `site.requireDescription: true`, such a page stops `pd build` instead; `pd dev` still notes it. A
+  component page never has the site's: see [Meta descriptions of component pages](#meta-descriptions-of-component-pages).
 - **Everything else keeps `title` and `description`:** `og:title`, the JSON-LD, the social image, a listing's
   teaser and what the layout shows. A page may have only `seo.description`: no lead on the page, no teaser, but a
   meta description.

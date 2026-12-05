@@ -1016,8 +1016,10 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       if (text !== undefined && text.length > DESCRIPTION_LENGTH) say(longDescription(id, key, text));
     }
     if (meta?.from === "generated" && componentPage.meta.template) {
-      const text = `${id}: no description and no lead paragraph in its .md, so the meta description of its page ${route} is `
-        + `made up from site.kiosk ("${meta.text}"): give its .md a description, or a lead`;
+      const hasMd = a.discoveryMap.get(id)?.mdPath !== undefined;
+      const text = `${id}: ${hasMd ? "its .md has no description, seo.description or lead paragraph" : "it has no .md"}, so the meta `
+        + `description of its page ${route} is made up from site.kiosk ("${meta.text}"): `
+        + `${hasMd ? "give it a description or a lead" : "give it a .md with a description or a lead"}`;
       if (a.requireDescription && !a.live) return fail([`${text} (site.requireDescription)`]);
       say(text);
     }

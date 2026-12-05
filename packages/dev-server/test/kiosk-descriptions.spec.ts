@@ -69,8 +69,9 @@ async function built(kiosk: Partial<SiteKiosk>, site: Partial<SiteConfig> = {}, 
 
 const FOUR = [{ title: "Basics", folders: ["atoms"] }, { title: "Patterns", folders: ["molecules"] }, { title: "Layouts", folders: ["templates"] },
   { title: "Panels", folders: ["organisms"] }];
-const TEMPLATE_WARNING = (id: string, route: string, text: string) => `warning: ${id}: no description and no lead paragraph in its .md, so the meta `
-  + `description of its page ${route} is made up from site.kiosk ("${text}"): give its .md a description, or a lead`;
+const TEMPLATE_WARNING = (id: string, route: string, text: string, hasMd: boolean) => `warning: ${id}: `
+  + `${hasMd ? "its .md has no description, seo.description or lead paragraph" : "it has no .md"}, so the meta description of its page ${route} `
+  + `is made up from site.kiosk ("${text}"): ${hasMd ? "give it a description or a lead" : "give it a .md with a description or a lead"}`;
 
 describe("the overview's meta description", () => {
   it("with sections of folders: the product, the count and the first three sections, then the suffix", async () => {
@@ -81,6 +82,12 @@ describe("the overview's meta description", () => {
 
   it("with no sections: the first three components A to Z, the site's title for the product, a full stop without a suffix", async () => {
     const b = await built({});
+    await b.report;
+    expect(await b.meta("components")).toBe("Browse 7 Bench components, including Badge, Button and Card.");
+  }, 90_000);
+
+  it("with sections that hold none of the pages: the first three components, as with none", async () => {
+    const b = await built({ sections: [{ title: "Elsewhere", folders: ["nothing"] }] });
     await b.report;
     expect(await b.meta("components")).toBe("Browse 7 Bench components, including Badge, Button and Card.");
   }, 90_000);
@@ -107,10 +114,10 @@ describe("a component page's meta description", () => {
     // The warnings: each page left to the template, once; a description too long for search results.
     const kioskWarnings = report.notes.filter(s => s.startsWith("warning: ") && /made up from site\.kiosk|characters: search results/.test(s)).sort();
     expect(kioskWarnings).toEqual([
-      TEMPLATE_WARNING("molecules/card", "/components/card/", `Card, one of 7 Acme components in Patterns: ${SUFFIX}`),
+      TEMPLATE_WARNING("molecules/card", "/components/card/", `Card, one of 7 Acme components in Patterns: ${SUFFIX}`, false),
       `warning: molecules/note: description is ${LONG.length} characters: search results show about 160, so the rest may be cut there`,
-      TEMPLATE_WARNING("organisms/panel", "/components/panel/", `Panel, one of 7 Acme components in Panels: ${SUFFIX}`),
-      TEMPLATE_WARNING("templates/shell", "/components/shell/", `Shell, one of 7 Acme components in Layouts: ${SUFFIX}`),
+      TEMPLATE_WARNING("organisms/panel", "/components/panel/", `Panel, one of 7 Acme components in Panels: ${SUFFIX}`, true),
+      TEMPLATE_WARNING("templates/shell", "/components/shell/", `Shell, one of 7 Acme components in Layouts: ${SUFFIX}`, false),
     ].sort());
   }, 90_000);
 
@@ -120,8 +127,10 @@ describe("a component page's meta description", () => {
       "src/patterns/layouts/component/component.schema.json": json({ type: "object", required: ["title"],
         properties: { title: { type: "string" }, description: { type: "string" } } }),
       "src/patterns/atoms/badge/badge.md": md(["title: Badge", "kiosk: true"], `${lead}\n`),
+      // seo.description alone, longer than search results show: the meta description, never cut, a warning.
+      "src/patterns/organisms/panel/panel.md": md(["title: Panel", "kiosk: true", "seo:", `  description: ${LONG}`]),
     });
-    await b.report;
+    const report = await b.report;
     const sentence = lead.slice(0, lead.indexOf(".") + 1);
     expect(sentence.length).toBeGreaterThan(160);
     const meta = await b.meta("components/badge");
@@ -129,6 +138,18 @@ describe("a component page's meta description", () => {
     expect(meta).toMatch(/…$/);
     expect(sentence.startsWith(meta!.slice(0, -1))).toBe(true);
     expect(await b.meta("components/button")).toBe("Starts an action.");
+    // Nothing of its own: the template, not the layout's nothing and not the site's.
+    expect(await b.meta("components/card")).toBe("Card, one of 7 Bench components.");
+    expect(await b.meta("components/panel")).toBe(LONG);
+    const panel = report.notes.filter(s => s.includes("organisms/panel"));
+    expect(panel).toEqual([`warning: organisms/panel: seo.description is ${LONG.length} characters: search results show about 160, so the rest may be cut there`]);
+  }, 90_000);
+
+  it("says nothing and stops nothing when the site isn't indexed (site.index: false)", async () => {
+    const b = await built({}, { index: false, requireDescription: true });
+    const report = await b.report;
+    expect(report.notes.filter(s => /made up from site\.kiosk|characters: search results/.test(s))).toEqual([]);
+    expect(await b.meta("components/card")).toBe("Card, one of 7 Bench components.");
   }, 90_000);
 
   it("leaves the default group out: the overview names configured sections only, a page in no section names none", async () => {
@@ -146,7 +167,7 @@ describe("a component page's meta description", () => {
 
   it("with site.requireDescription, a page left to the template stops the build, naming it", async () => {
     const b = await built({ sections: FOUR, product: "Acme" }, { requireDescription: true });
-    await expect(b.report).rejects.toThrow(/(molecules\/card|organisms\/panel|templates\/shell): no description and no lead paragraph in its \.md/);
+    await expect(b.report).rejects.toThrow(/(molecules\/card|organisms\/panel|templates\/shell): (its \.md has no description|it has no \.md)/);
     await expect(b.report).rejects.toThrow("(site.requireDescription)");
     expect(existsSync(join(b.root, ".out", "site", "components"))).toBe(false);
   }, 90_000);

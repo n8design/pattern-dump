@@ -280,8 +280,9 @@ export interface SiteConfig {
   index?: boolean;
   /**
    * `true`: a page search engines see that has no description of its own (`description` or `seo.description`), so
-   * that its meta description is the site's (`globals.description`), stops `pd build`, naming the page. Default:
-   * `false`, where each such page is a warning in pd build. pd dev notes it either way.
+   * that its meta description is the site's (`globals.description`), stops `pd build`, naming the page; so does a
+   * component page (site.kiosk) whose meta description Pattern Dump made up from a template. Default: `false`, where
+   * each such page is a warning in pd build. pd dev notes it either way.
    */
   requireDescription?: boolean;
   /** The image a page shows in link previews when it names none of its own: a raster image in the assets
