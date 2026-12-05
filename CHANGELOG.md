@@ -232,6 +232,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- The workbench never shows a view the address no longer names: a slow response for an earlier click is dropped. After
+  a change to the patterns, an address that names a new component or folder opens it.
 - A preview's height in the workbench is the component's own: a height reported late by the component shown before
   no longer sizes the next one.
 - A stylesheet that fails to compile when `pd dev` starts is shown on every page as an error until it compiles, and

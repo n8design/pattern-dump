@@ -97,6 +97,11 @@ the base doesn't count for a later pull request: each change is recorded by the 
   measurement script reads the frame's data-pd-doc when it starts and sends it as `doc` with each pd-height and
   pd-width; null outside the Stage.
 
+## 2026-12-04: The workbench's late views
+
+- `_pd/main.js`: a navigation response that arrives after a later navigation started is dropped, and so is a late
+  variant preview (#189); a tree change resolves the route again (#190).
+
 ## 2026-12-04: No colour-vision filter at severity 0
 
 - `_pd/main.js`: severity 0 sets no colour-vision filter on the previews, where it set an identity matrix (#210).

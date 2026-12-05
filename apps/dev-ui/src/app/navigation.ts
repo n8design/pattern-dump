@@ -17,7 +17,7 @@ import { componentUrl, overviewUrl, previewUrl } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { behindHeard, claim, fetchDetail, generationOf, loadDocument } from "../core/generation.js";
 import { extractHighlightedPre } from "../core/html-util.js";
-import { routeHref } from "../core/runtime.js";
+import { routeFromPathname, routeHref } from "../core/runtime.js";
 import { session } from "../core/session.js";
 import { store } from "../core/store.js";
 import { runRenderedA11yScan } from "../dock/a11y-scan.js";
@@ -35,7 +35,9 @@ import { buildVariantsGallery, renderOverview } from "./galleries.js";
 // the single source of truth: iframe src and rendered-HTML tab both derive from
 // the current route + variant, not from local state.
 
-export async function applyComponent(detail: ComponentDetail, variant?: string, generation: string | null = null): Promise<void> {
+export async function applyComponent(detail: ComponentDetail, variant?: string, generation: string | null = null,
+  /** The navigation's claim (claimView): false once a later navigation, or a variant picked meanwhile, took the Stage. */
+  claimed: Claim = Object.assign(() => true, { view: () => true })): Promise<void> {
   session.current = detail;
   session.currentVariant = variant ?? null;
   session.renderedHtmlCache = null;
@@ -85,7 +87,13 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
   // this was not yet the current component) is fetched again, preview included (core/generation.ts).
   claim("detail", detail.id, generation);
   const key = `${detail.id}~${(variant && isKnownVariant) ? variant : ""}`;
-  const wanted = (): boolean => session.current?.id === detail.id;
+  // Still this preview: the claim holds, and the component and the variant shown are the ones this load is for (a
+  // variant picked while a preview loaded is newer, #264 review).
+  const shownVariant = variant && isKnownVariant ? variant : null;
+  const wanted = (): boolean => claimed() && session.current?.id === detail.id && session.currentVariant === shownVariant;
+  // Still this component's view: no navigation since, though a variant of it may have been picked. The dock, the
+  // Inspector and the tree are the component's, whichever variant the Stage shows (#264 review).
+  const ours = (): boolean => claimed.view() && session.current?.id === detail.id;
   // The detail's document is built with the default theme. With another theme in effect, the preview is fetched with
   // it baked in, as a variant's is, so the frame never first paints the default and then switches.
   const theme = store.local.theme || undefined;
@@ -93,6 +101,8 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
   if ((variant && isKnownVariant) || otherTheme) {
     await loadDocument("preview", key, previewUrl(detail.id, variant && isKnownVariant ? variant : undefined, theme),
       doc => { showDocument(dom.iframe, doc, crossfade()); }, wanted);
+    // Another view was chosen while the preview loaded (a folder, another component): the rest is its to set (#189).
+    if (!ours()) return;
   } else {
     claim("preview", key, generation);
     const _html = detail.document ?? "";
@@ -100,7 +110,7 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
     if (behindHeard(generation)) {
       // The default variant's document: not wanted once another variant is picked meanwhile (swapVariant).
       void loadDocument("preview", key, previewUrl(detail.id, undefined, store.local.theme || undefined),
-        doc => { showDocument(dom.iframe, doc); }, () => wanted() && session.currentVariant === null);
+        doc => { showDocument(dom.iframe, doc); }, wanted);
       void fetchDetail(detail.id).then(d => { if (d) { session.current = d; void renderPanel(); } }).catch(() => {});
     }
   }
@@ -118,11 +128,14 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
 
   const hasData = detail.source.json !== undefined;
   dom.dockFacetDataBtn.hidden = !hasData;
-  if (hasData) {
+  // A variant picked while the preview loaded: the detail's data is the variant it was asked with, so the data stays
+  // as the pick left it, fetched for its own variant when shown (swapVariant).
+  const dataOurs = session.currentVariant === shownVariant;
+  if (dataOurs && hasData) {
     session.dataCache = detail.source.jsonHighlighted ?? null;
     session.dataRaw   = detail.source.json ?? null;
     dom.dataBody.innerHTML = session.dataCache ? extractHighlightedPre(session.dataCache) : "";
-  } else {
+  } else if (dataOurs) {
     session.dataCache = null;
     session.dataRaw   = null;
     dom.dataBody.innerHTML = "";
@@ -154,6 +167,12 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
 
 export async function swapVariant(componentId: string, variant: string | null): Promise<void> {
   if (!session.current || session.current.id !== componentId) return;
+  // Only while the URL still names this component: a hashchange that follows a popstate to another path is that
+  // navigation's, and must not cancel it (#264 review).
+  if (routeOf() !== componentId) return;
+  // A navigation still on its way (to a folder, say) is older than this one. The component's own, still applying, keeps
+  // its view: only its preview is this pick's now.
+  claimView(false, true);
   session.currentVariant = variant;
   session.renderedHtmlCache = null;
   session.rawRenderedHtml = null;
@@ -186,15 +205,50 @@ export async function swapVariant(componentId: string, variant: string | null): 
     .catch(() => { /* ignore — stale detail is better than a crash */ });
 }
 
+// ---- Which view the Stage is going to: a late response never overwrites a newer one (#189) ----
+
+let viewSeq = 0;
+/** Bumped by navigations only: a variant picked on the component shown leaves its view standing (Claim.view). */
+let pageSeq = 0;
+/** The route the URL names now, as a tree path ("atoms/button"). */
+const routeOf = (): string => routeFromPathname(window.location.pathname).slice(1);
+/**
+ * A navigation the Stage is going to show. The answer stays true until a later navigation starts; a response that
+ * arrives after that is dropped, so the Stage never shows a view the URL no longer names. A refresh of what is shown
+ * (a reload, a frame that left its document) takes no claim of its own: it never cancels a navigation the user
+ * started, a later one drops it, and so does one still on its way (stillShown).
+ */
+function claimView(refresh = false, variantPick = false): Claim {
+  const mine = refresh ? viewSeq : ++viewSeq;
+  const minePage = refresh || variantPick ? pageSeq : ++pageSeq;
+  return Object.assign(() => mine === viewSeq, { view: () => minePage === pageSeq });
+}
+
+/** A navigation's claim: true while no later navigation or variant pick has started. `view`: true while no later
+ *  navigation has started, a variant picked on the component meanwhile included. */
+export type Claim = (() => boolean) & { view: () => boolean };
+
+/** A refresh applies only while it still refreshes what is shown, and what the URL names: a navigation the user
+ *  started before it, still on its way, has already moved the URL. */
+const stillShown = (componentId: string): boolean => session.current?.id === componentId && routeOf() === componentId;
+
 // ---- Navigate: single component ----
 
-export async function navigate(componentId: string, variant?: string): Promise<void> {
+/** `refresh`: show the component again as it is now, without claiming the Stage (claimView). */
+export async function navigate(componentId: string, variant?: string, o: { refresh?: boolean } = {}): Promise<void> {
+  const claimed = claimView(o.refresh);
+  const current: Claim = o.refresh
+    ? Object.assign(() => claimed() && stillShown(componentId), { view: () => claimed.view() && stillShown(componentId) })
+    : claimed;
   try {
     const res = await fetch(componentUrl(componentId, variant));
+    if (!current()) return;
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const detail = await res.json() as ComponentDetail;
-    await applyComponent(detail, variant, generationOf(res));
+    if (!current()) return;
+    await applyComponent(detail, variant, generationOf(res), current);
   } catch (e) {
+    if (!current()) return;
     console.error("[pd] Navigate error:", e);
     showStageMessage(`Could not load “${componentId}”: ${e instanceof Error ? e.message : String(e)}`);
   }
@@ -208,9 +262,12 @@ export async function navigate(componentId: string, variant?: string): Promise<v
  * when it has nothing either is the route unknown.
  */
 export async function navigateUnknown(path: string, variant?: string): Promise<void> {
+  const current = claimView();
   const res = await fetch(componentUrl(path, variant)).catch(() => null);
+  if (!current()) return;
   if (res?.ok) {
-    await applyComponent(await res.json() as ComponentDetail, variant, generationOf(res));
+    const detail = await res.json() as ComponentDetail;
+    if (current()) await applyComponent(detail, variant, generationOf(res), current);
     return;
   }
   showStageMessage(`No component or folder “${path}”.`, closestPaths(path));
@@ -305,14 +362,18 @@ export function showStageMessage(message: string, suggestions: string[] = []): v
 // ---- Navigate: folder overview ----
 
 export async function navigateOverview(folderPath: string): Promise<void> {
+  const current = claimView();
   try {
     const res = await fetch(overviewUrl(folderPath));
+    if (!current()) return;
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const overview = await res.json() as FolderOverview;
+    if (!current()) return;
     showFolderArea(folderPath);
     renderOverview(overview);
     await renderPanel();
   } catch (e) {
+    if (!current()) return;
     console.error("[pd] Overview error:", e);
     const what = folderPath ? `“${folderPath}”` : "the style guide’s overview";
     showStageMessage(`Could not load ${what}: ${e instanceof Error ? e.message : String(e)}`);
@@ -322,11 +383,15 @@ export async function navigateOverview(folderPath: string): Promise<void> {
 // ---- Navigate: variants gallery ----
 
 export async function navigateVariants(componentId: string): Promise<void> {
+  const current = claimView();
   try {
     if (!session.current || session.current.id !== componentId) {
       const res = await fetch(componentUrl(componentId));
+      if (!current()) return;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      session.current = await res.json() as ComponentDetail;
+      const detail = await res.json() as ComponentDetail;
+      if (!current()) return;
+      session.current = detail;
     }
     session.currentVariant = null;
     session.renderedHtmlCache = null;
