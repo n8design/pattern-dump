@@ -53,8 +53,9 @@ describe("the tokens and their values", () => {
     expect(valuesOf(withFile.answer, "--color-border")).toEqual([
       "light/light: #111111", "dark/dark: #eeeeee", "system/light: #111111", "system/dark: #eeeeee",
     ]);
+    // The system theme overrides it only inside the dark media query: its light value stays the base layer's.
     expect(valuesOf(withFile.answer, "--color-surface")).toEqual([
-      "light/light: #ffffff", "dark/dark: #000000", "system/light: #ffffff", "system/dark: #000000",
+      "light/light: #ffffff", "dark/dark: #000000", "system/light: #ffffff", "system/dark: #111111",
     ]);
     expect(valuesOf(withFile.answer, "--space-l")[0]).toBe("light/light: calc(1rem * 2)");
   });
@@ -106,6 +107,10 @@ describe("with a DTCG file", () => {
     expect(token(withFile.answer, "--space-m")).toMatchObject({ path: "spacing.medium", type: "dimension", description: "The default gap." });
     expect(token(withFile.answer, "--brand-only")).toMatchObject({ path: "brand.only", type: null, deprecated: true });
     expect(token(withFile.answer, "--space-l")).toMatchObject({ path: null, type: null, description: null, deprecated: false });
+  });
+
+  it("takes a $value that is the CSS's fallback (outside @supports) as agreeing: no mismatch for color.accent", () => {
+    expect(withFile.audit.findings.filter(f => f.token === "--color-accent")).toEqual([]);
   });
 
   it("finds each of the three exactly once: undescribed, a $value the CSS disagrees with, an entry nothing declares", () => {

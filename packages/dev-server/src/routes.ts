@@ -786,8 +786,12 @@ async function routeRequest(
         // The style couplings beside the findings, from the graph as it is now (never cached with the findings: a
         // stylesheet save re-audits nothing, so they can't live in the slices).
         const style = auditStyleOf(await currentGraph(ctx, discovery), auditedComponentIds(discovery), ctx.cfg.allowProperties);
-        const tokens = (await currentTokens(ctx, discovery)).audit;
-        json(res, 200, { ...graph, generatedAt: ctx.now().toISOString(), _liveReaudits: state.liveReauditCount, style, tokens } satisfies AuditResponse);
+        // The tokens beside them never fail the audit: on an error the response has none, and the terminal says why.
+        const tokens = await currentTokens(ctx, discovery).then(t => t.audit, (e: unknown) => {
+          say("audit", `the design tokens couldn't be read: ${e instanceof Error ? e.message : String(e)}`, "warn");
+          return undefined;
+        });
+        json(res, 200, { ...graph, generatedAt: ctx.now().toISOString(), _liveReaudits: state.liveReauditCount, style, ...(tokens ? { tokens } : {}) } satisfies AuditResponse);
       } catch (e) {
         json(res, 500, { error: e instanceof Error ? e.message : String(e) } satisfies ApiError);
       }

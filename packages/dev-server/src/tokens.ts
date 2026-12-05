@@ -154,7 +154,11 @@ type DtcgRead = { entries: DtcgEntry[] } | { problem: string } | { missing: true
 
 async function readDtcgFile(file: string): Promise<DtcgRead> {
   let text: string;
-  try { text = await readFile(file, "utf8"); } catch { return { missing: true }; }
+  try { text = await readFile(file, "utf8"); } catch (e) {
+    // Only a file that isn't there is missing: one that can't be read (a folder, no permission) says why.
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return { missing: true };
+    return { problem: e instanceof Error ? e.message : String(e) };
+  }
   try { return { entries: readDtcg(text) }; } catch (e) { return { problem: e instanceof Error ? e.message : String(e) }; }
 }
 
@@ -289,7 +293,10 @@ export async function projectTokens(src: TokenSources): Promise<ProjectTokens> {
       }
       if (e.value === undefined) continue;
       const row = token.values.find(v => v.theme === (themes.length ? defaultTheme : null) && v.value !== null);
-      if (row && comparable(row.value!) !== comparable(e.value)) {
+      // The DTCG value agrees when it is the value a current browser uses or one the CSS writes (its fallback outside
+      // @supports, say).
+      const agrees = [row?.value, ...token.declared.map(d => d.value)].some(v => v !== null && v !== undefined && comparable(v) === comparable(e.value!));
+      if (row && !agrees) {
         finding("TOKEN_VALUE_MISMATCH", e.property,
           `${e.path} in ${fileName} gives ${e.value}, but the CSS gives ${row.value}${row.theme ? ` in the theme "${row.theme}"` : ""}: the CSS wins`, e.path);
       }

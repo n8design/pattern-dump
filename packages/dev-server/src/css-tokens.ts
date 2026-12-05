@@ -83,7 +83,10 @@ export const rootScope = ROOT;
  * comes later, or has a selector that wins), and each layer's own declarations combine as described at the top.
  */
 export function resolveLayers(layers: readonly ScopedDeclaration[][]): BaseTokens {
-  const raw = new Map<string, { plain?: string; dark?: string; supports?: string }>();
+  // Each layer's light and dark value per name, as written: @supports over plain, a dark media query's for dark (a
+  // light-dark() value is both). A later layer replaces what it declares: both, or only dark when it declares a name
+  // only inside @media (prefers-color-scheme: dark), so a System theme's dark override keeps the base's light value.
+  const raw = new Map<string, { light?: string; dark?: string }>();
   for (const layer of layers) {
     const own = new Map<string, { plain?: string; dark?: string; supports?: string }>();
     for (const d of layer) {
@@ -94,25 +97,29 @@ export function resolveLayers(layers: readonly ScopedDeclaration[][]): BaseToken
       else entry.plain = d.value;
       own.set(d.prop, entry);
     }
-    for (const [name, entry] of own) raw.set(name, entry);
+    for (const [name, e] of own) {
+      const chosen = e.supports ?? e.plain;
+      const before = raw.get(name) ?? {};
+      if (chosen === undefined) { raw.set(name, { ...before, dark: e.dark! }); continue; }
+      const dark = lightDark(chosen) === null && e.supports === undefined && e.dark !== undefined ? e.dark : chosen;
+      raw.set(name, { light: chosen, dark });
+    }
   }
   // Each name's light and dark value before var() is followed.
   const split = new Map<string, TokenValue>();
   const unresolved = new Map<string, string>();
   for (const [name, e] of raw) {
-    const chosen = e.supports ?? e.plain;
-    if (chosen === undefined) {
+    if (e.light === undefined) {
       // Only a dark value: there is nothing for light.
       unresolved.set(name, "it is declared only inside @media (prefers-color-scheme: dark)");
       continue;
     }
-    const ld = lightDark(chosen);
-    if (ld === "invalid") { unresolved.set(name, `light-dark() needs two values: ${chosen}`); continue; }
-    if (ld) { split.set(name, ld); continue; }
-    const darkRaw = e.supports === undefined && e.dark !== undefined ? e.dark : chosen;
+    const ld = lightDark(e.light);
+    if (ld === "invalid") { unresolved.set(name, `light-dark() needs two values: ${e.light}`); continue; }
+    const darkRaw = e.dark ?? e.light;
     const darkLd = lightDark(darkRaw);
     if (darkLd === "invalid") { unresolved.set(name, `light-dark() needs two values: ${darkRaw}`); continue; }
-    split.set(name, { light: chosen, dark: darkLd ? darkLd.dark : darkRaw });
+    split.set(name, { light: ld ? ld.light : e.light, dark: darkLd ? darkLd.dark : darkRaw });
   }
   const tokens = new Map<string, TokenValue>();
   for (const name of split.keys()) {

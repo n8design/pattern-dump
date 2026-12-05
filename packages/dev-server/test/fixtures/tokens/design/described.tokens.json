@@ -4,7 +4,7 @@
     "surface": { "$description": "Page and card backgrounds.", "$value": "#FFFFFF" },
     "text": { "$description": "Body text.", "$deprecated": "Use the theme's ink colour." },
     "border": { "$description": "Borders of controls.", "$value": "#123456" },
-    "accent": { "$description": "Links and the focus ring." },
+    "accent": { "$description": "Links and the focus ring.", "$value": "hsl(210 50% 40%)" },
     "ghost": { "$description": "A token whose value can't be resolved." },
     "missing": { "$description": "Nothing declares this one." }
   },
