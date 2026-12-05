@@ -106,7 +106,8 @@ the package folder, and every field is optional:
     "styles": {
       "dir": "scss",
       "entry": "main.scss",                      // compile only this bundle
-      "documentBase": ["base"]                   // shared base layer, relative to dir
+      "documentBase": ["base"],                  // shared base layer, relative to dir
+      "tokens": "scss/design.tokens.json"        // the DTCG file; this is the default
     },
     "themes": { "dir": "themes", "default": "light", "switch": "attribute" },
     "scripts": "scripts",                        // behaviour script sources (<id>.ts)
@@ -128,7 +129,7 @@ Make sure the folders named in `patternDump` are included in the package's `file
 to use describes its folders once, in `patternDump`. (`pd init` writes the field into a `package.json` it
 creates, naming the folders of the config it writes.) Its `pattern-dump.config.ts` takes every folder it doesn't
 name from there: `patterns` (as `patternsDir`), `data`, `helpers`, `assets` (as `assets.dir`), `styles` (with
-`entry` and `documentBase`), `themes`, `scripts` (as `scriptsDir`), `globalScripts` and `exclude`. Its config then
+`entry`, `documentBase` and `tokens`), `themes`, `scripts` (as `scriptsDir`), `globalScripts` and `exclude`. Its config then
 holds only what is about the workbench, such as `outDir` and `build`:
 
 ```ts

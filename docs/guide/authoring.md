@@ -395,6 +395,61 @@ the style attribute sets <declarations>, which isn't a custom property: in a tem
 custom properties". A value a Handlebars expression writes keeps its property's name (`width: {{w}}px` warns), and an
 attribute an expression writes whole (`style="{{styles}}"`) is left alone.
 
+### Design tokens
+
+A design token is a custom property that the base layer or a theme declares on `:root` or `html`, whatever its
+name; a theme's own selector, `[data-theme="<name>"]`, counts too. Pattern Dump reads each token's value from the
+compiled CSS in every theme, the way a current browser does: `light-dark()` and a `prefers-color-scheme: dark`
+media query give the dark value, a declaration inside `@supports` wins over its fallback, a theme's declaration wins
+over the base layer's, and `var()` is followed. A value it can't resolve, such as a `var()` to a name nothing
+declares, is reported with the reason, never guessed. CSS stays the source of every value.
+
+What CSS can't say, when to use a token, goes in a DTCG file (the Design Tokens Community Group format) beside the
+styles: `design.tokens.json` in `styles.dir`, or the file `styles.tokens` names. A token's path joined with `-` is
+its custom property, so `color.border` describes `--color-border`; `$extensions["design.pattern-dump"].property`
+names another. Pattern Dump reads `$description`, `$type` (a group's applies to its tokens), `$deprecated` and,
+when there is one, `$value`:
+
+```json
+{
+  "color": {
+    "$type": "color",
+    "border": {
+      "$description": "Borders of controls: 3:1 against the surface."
+    }
+  },
+  "spacing": {
+    "medium": {
+      "$description": "The default gap.",
+      "$extensions": {
+        "design.pattern-dump": {
+          "property": "--space-m"
+        }
+      }
+    }
+  }
+}
+```
+
+The workbench lists every token under **Tokens** in the Nav Rail: a table per group with its value in each theme,
+a swatch or sample beside the value, the description and the components that read it. The MCP tool `tokens` answers
+the same, with filters, and `/api/tokens` is the same JSON (`api/tokens.json` in a build). A pattern package's
+tokens are listed with the package named.
+
+`pd audit` and the Audit tab list the project's own tokens' findings beside the defects, as warnings that are never
+in the defect count. A package's findings are its own audit's.
+
+`TOKEN_UNDESCRIBED`
+: A token the DTCG file doesn't describe. Without a DTCG file there is one note instead, not a finding per token:
+  `<n> tokens have no description; describe them in <file>`.
+
+`TOKEN_VALUE_MISMATCH`
+: An entry whose `$value` differs from the CSS value in the default theme. The CSS wins.
+
+`TOKEN_UNDECLARED`
+: An entry that no token matches: the file describes a custom property that no base layer or theme declares on
+  `:root`.
+
 ### What a preview contains
 
 Every preview is a complete HTML document built by the server, in this order:
