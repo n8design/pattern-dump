@@ -20,7 +20,8 @@ import { privateComponentIds, type ComponentStatus, type ComponentTree, type Dis
 import { KIOSK_SLUG, suggest } from "@pattern-dump/config";
 import { stripOrderPrefixes } from "@pattern-dump/discovery";
 import { readFolderFile, type PatternDirs } from "../../pattern-dirs.js";
-import { frontmatterBody, frontmatterString, readFrontmatter, type FrontmatterValue } from "../../frontmatter.js";
+import { frontmatterBody, frontmatterString, readFrontmatter, readFrontmatterStrict, type FrontmatterValue } from "../../frontmatter.js";
+import { readSeo, type SeoOverrides } from "../seo.js";
 import { docParts, firstSentence } from "./content.js";
 import { statusOf } from "../../component-meta.js";
 import type { KioskConfig } from "../../server-config.js";
@@ -43,6 +44,10 @@ export interface CuratedComponent {
   section: string;
   /** `description:` from its .md, else its lead's first sentence (decision 19): the overview's and the page's. */
   description: string | null;
+  /** `description:` from its .md alone, as written: what its meta description is, unless `seo:` overrides it. */
+  authored: string | null;
+  /** `seo:` from its .md (seo.ts), for search engines only; undefined without one. */
+  seo?: SeoOverrides;
   /** `deprecated-use:` from its .md. */
   deprecatedUse: string | null;
 }
@@ -176,9 +181,19 @@ export async function curate(input: CurateInput): Promise<Curation> {
     if (config.sections.length > 0 && !configured.length && named === undefined) unsectioned.push(id);
     const section = configured[0] ?? named ?? DEFAULT_SECTION;
     if (!configured.length && named !== undefined) ownSections.add(named);
+    // seo: as a page's (frontmatter-contract.ts): only the site reads it, so a wrong one stops pd build, never the workbench.
+    const maps = readFrontmatterStrict(text).maps;
+    let seo: SeoOverrides | undefined;
+    if (fm["seo"] !== undefined || maps["seo"] !== undefined) {
+      const r = readSeo(maps["seo"]);
+      problems.push(...r.problems.map(p => `${id}: ${p.message}`));
+      seo = r.value;
+    }
+    const authored = frontmatterString(fm, "description") ?? null;
     byId.set(id, {
       id, title: frontmatterString(fm, "title") ?? slugLabel(id.split("/").pop()!), status: statusOf(fm), slug, route: `${path}${slug}/`, section,
-      description: frontmatterString(fm, "description") ?? firstSentence(docParts(frontmatterBody(text)).lead), deprecatedUse: frontmatterString(fm, "deprecated-use") ?? null,
+      description: authored ?? firstSentence(docParts(frontmatterBody(text)).lead), authored, ...(seo ? { seo } : {}),
+      deprecatedUse: frontmatterString(fm, "deprecated-use") ?? null,
     });
   }
 

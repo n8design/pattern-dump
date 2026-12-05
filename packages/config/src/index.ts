@@ -424,6 +424,12 @@ export interface SiteKiosk {
   components?: string[];
   /** A slug per component id, for a component whose `.md` can't carry `slug:` (a pattern package's). */
   slugs?: Record<string, string>;
+  /** The design system's name in the generated meta descriptions: the overview's ("Browse 42 {product} components,
+   *  including …") and a component page's without a description or lead of its own. Default: site.globals.title. */
+  product?: string;
+  /** What follows those generated descriptions after a colon, as written: what the components are, such as "pure
+   *  HTML and CSS components for SharePoint." Default: none, and the description ends with a full stop. */
+  descriptionSuffix?: string;
 }
 
 /** One group of site.kiosk.sections. */

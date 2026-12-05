@@ -1356,6 +1356,35 @@ the folder, and a component's own `kiosk: false` opts it out. A private componen
 : A slug per component id, for a component whose `.md` can't carry `slug:`. A slug is one URL segment of lower-case
   letters, digits and dashes.
 
+`site.kiosk.product`
+: The design system's name in the meta descriptions Pattern Dump writes for the component pages. Default:
+  `site.globals.title`.
+
+`site.kiosk.descriptionSuffix`
+: What follows those descriptions after a colon, as written, such as `"pure HTML and CSS components for
+  SharePoint."`. Left out, they end with a full stop.
+
+### Meta descriptions of component pages
+
+A component page's meta description and `og:description` come from its component's `.md`, whatever its layout
+declares: `seo.description`, then `description`, then the first sentence of its lead (cut at a word to 160
+characters). With none of them, Pattern Dump writes one from a template, and `pd build` names the page in a warning,
+or stops on it with `site.requireDescription: true`:
+
+```
+Card, one of 42 Acme components in Patterns: pure HTML and CSS components for SharePoint.
+```
+
+The overview's is always the template: no file can give it one. It names the first three sections (never the
+"Components" group of the pages in none), or the first three components when "Components" is the only group:
+
+```
+Browse 42 Acme components, including Basics, Patterns and Layouts: pure HTML and CSS components for SharePoint.
+```
+
+`seo:` in a component's `.md` is read as a page's is, and only by the site: a wrong key stops `pd build`, naming the
+component. A component page never gets the site's description.
+
 ### What a component page shows
 
 Every page has one structure, so a skin arranges it and never rewrites it. The component's name is the only `h1`: its
@@ -2011,8 +2040,8 @@ seo:
 - **Meta description and `og:description`:** `seo.description`, then `description`, then the site's
   (`site.globals.description`, when the skin's `partials/document` declares it). A page on the site's description
   is named in a warning in `pd build` and a note in `pd dev`, since every such page then shares it: a page in the
-  pages folder that search engines see (not one with `index: false`; generated tag, category and component pages are
-  not named). With `site.requireDescription: true`, such a page stops `pd build` instead; `pd dev` still notes it.
+  pages folder that search engines see (not one with `index: false`; generated tag and category pages are not
+  named). A component page never has the site's: see [Meta descriptions of component pages](#meta-descriptions-of-component-pages). With `site.requireDescription: true`, such a page stops `pd build` instead; `pd dev` still notes it.
 - **Everything else keeps `title` and `description`:** `og:title`, the JSON-LD, the social image, a listing's
   teaser and what the layout shows. A page may have only `seo.description`: no lead on the page, no teaser, but a
   meta description.
