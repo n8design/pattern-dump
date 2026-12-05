@@ -14,7 +14,7 @@ import type { DiscoveryMap } from "@pattern-dump/contracts";
 import type { SiteNavEntry } from "@pattern-dump/config";
 import { checkJsonKeys, readSchema, type PropertySchema } from "./declared-values.js";
 import { checkNavigations, NAVIGATIONS_KEY } from "./navigations.js";
-import { checkCollections, COLLECTIONS_KEY } from "./collections.js";
+import { collectionsRemoved, COLLECTIONS_KEY } from "./collections.js";
 import { CATEGORIES_KEY, checkSiteCategories } from "./categories.js";
 import { designFiles } from "./design-files.js";
 
@@ -32,8 +32,6 @@ export interface CheckedSite {
   navigations: Record<string, SiteNavEntry[]>;
   /** The navigation names partials/document lists: the skin's, whatever problems the config has. */
   listed: string[];
-  /** The collection names partials/document lists (collections.ts): folders' paths, filled per page. */
-  collections: string[];
   /** partials/document lists site.categories (categories.ts): every declared category, filled for every page. */
   categories: boolean;
   problems: string[];
@@ -41,14 +39,12 @@ export interface CheckedSite {
   notes?: string[];
 }
 
-const none = (problems: string[] = [], collections: string[] = [], categories = false): CheckedSite =>
-  ({ values: {}, navigations: {}, listed: [], collections, categories, problems });
+const none = (problems: string[] = [], categories = false): CheckedSite =>
+  ({ values: {}, navigations: {}, listed: [], categories, problems });
 
-/** `pagePaths`: every page's path in the pages folder ("guides/setup.md"), which a navigation's `page` names.
- *  `folders`: every folder's path ("articles"), which a collection's name is; `leftOut`: the drafts a build leaves out. */
+/** `pagePaths`: every page's path in the pages folder ("guides/setup.md"), which a navigation's `page` names. */
 export async function checkSite(
   site: Record<string, unknown> | undefined, discoveryMap: DiscoveryMap, pagePaths: ReadonlySet<string> = new Set(),
-  pages: { folders: ReadonlySet<string>; leftOut: readonly string[] } = { folders: new Set(), leftOut: [] },
 ): Promise<CheckedSite> {
   const problems: string[] = [];
   const entry = discoveryMap.get(SITE_SCHEMA_OWNER);
@@ -69,15 +65,14 @@ export async function checkSite(
     return none(problems);
   }
   const navDeclared = declared.properties?.[NAVIGATIONS_KEY];
-  // Even with no site.globals, a navigation the skin requires is missing, and a collection it lists is checked.
+  // Even with no site.globals, a navigation the skin requires is missing, and site.collections, gone, is named.
   const navs = checkNavigations(site?.[NAVIGATIONS_KEY], navDeclared, SITE_SCHEMA_OWNER, pagePaths);
-  const cols = checkCollections(declared.properties?.[COLLECTIONS_KEY] as Record<string, unknown> | undefined, SITE_SCHEMA_OWNER,
-    pages.folders, pages.leftOut, site);
+  const cols = collectionsRemoved(declared.properties?.[COLLECTIONS_KEY] as Record<string, unknown> | undefined, SITE_SCHEMA_OWNER, site);
   const cats = checkSiteCategories(declared.properties?.[CATEGORIES_KEY], SITE_SCHEMA_OWNER, site);
   if (site === undefined) {
     if (schema.required?.includes("site")) problems.push(`site.globals is required by ${SITE_SCHEMA_OWNER}`);
-    problems.push(...navs.problems, ...cols.problems, ...cats.problems);
-    return { ...none(problems, cols.listed, cats.listed), listed: navs.listed, notes: cols.notes };
+    problems.push(...navs.problems, ...cols, ...cats.problems);
+    return { ...none(problems, cats.listed), listed: navs.listed };
   }
 
   // The rest of site, at every depth, against the skin's schema; navigations and collections are checked above.
@@ -89,11 +84,11 @@ export async function checkSite(
     ...(declared.required ? { required: declared.required.filter(own) } : {}),
   };
   const checked = checkJsonKeys(restDeclared, rest, "site.globals", SITE_SCHEMA_OWNER);
-  problems.push(...checked.problems, ...navs.problems, ...cols.problems, ...cats.problems);
+  problems.push(...checked.problems, ...navs.problems, ...cols, ...cats.problems);
   if (declared.required?.includes(NAVIGATIONS_KEY) && !Object.hasOwn(site, NAVIGATIONS_KEY)) {
     problems.push(`site.globals.${NAVIGATIONS_KEY} is required by ${SITE_SCHEMA_OWNER}`);
   }
-  if (problems.length) return { ...none(problems, cols.listed, cats.listed), listed: navs.listed, notes: cols.notes };
-  return { values: checked.value as Record<string, unknown>, navigations: navs.navigations, listed: navs.listed, collections: cols.listed,
-    categories: cats.listed, problems, notes: cols.notes };
+  if (problems.length) return { ...none(problems, cats.listed), listed: navs.listed };
+  return { values: checked.value as Record<string, unknown>, navigations: navs.navigations, listed: navs.listed,
+    categories: cats.listed, problems };
 }

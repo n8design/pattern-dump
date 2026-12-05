@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { readPages } from "../src/storefront/pages.js";
-import { checkCollections, entriesOf } from "../src/storefront/collections.js";
+import { collectionsRemoved, entriesOf } from "../src/storefront/collections.js";
 import { firstParagraph, teaserOf, teaserStats } from "../src/storefront/teaser.js";
 import type { DatedPage, GitDates } from "../src/storefront/git-dates.js";
 import { save } from "../../../test-support/save.js";
@@ -284,40 +284,25 @@ describe("assemblePage: page.children, page.date, page.tags, and datePublished",
   });
 });
 
-describe("checkCollections: the names partials/document lists under site.collections", () => {
-  const folders = new Set(["articles", "blog/news"]);
+describe("collectionsRemoved: site.collections is gone in 1.0 (#235)", () => {
   const owner = "partials/document";
-
-  it("lists folders' paths, a nested one included, and required names", () => {
-    expect(checkCollections({ properties: { articles: {}, "blog/news": { description: "News" } } }, owner, folders, [], undefined))
-      .toEqual({ listed: ["articles", "blog/news"], problems: [], notes: [] });
-    expect(checkCollections({ required: ["articles"] }, owner, folders, [], undefined)).toEqual({ listed: ["articles"], problems: [], notes: [] });
-    expect(checkCollections(undefined, owner, folders, [], undefined)).toEqual({ listed: [], problems: [], notes: [] });
+  it("refuses a skin that still lists it, naming the query to declare", () => {
+    expect(collectionsRemoved({ properties: { articles: {} } }, owner, undefined)).toEqual([
+      `partials/document lists site.collections, which is gone in 1.0: remove it from the schema, and declare a query on the layouts `
+        + `that show the list instead (x-pd-query on a sub-key of page, such as page.latest with { "collections": ["articles"], "sort": "date", "limit": 3 })`,
+    ]);
   });
 
-  it("a name with no such folder is an empty list and a note suggesting the nearest; a required one is refused", () => {
-    expect(checkCollections({ properties: { article: {} } }, owner, folders, [], undefined)).toEqual({ listed: ["article"], problems: [], notes: [
-      `partials/document lists site.collections.article, but the pages folder has no folder "article" with an index.md, so it is an empty list: did you mean "articles"?`] });
-    expect(checkCollections({ properties: { article: {} }, required: ["article"] }, owner, folders, [], undefined).problems).toEqual([
-      `partials/document lists site.collections.article, but the pages folder has no folder "article" with an index.md, and partials/document requires it: did you mean "articles"?`]);
-  });
-
-  it("takes a folder a build leaves out as a draft: an empty list, with nothing to say", () => {
-    expect(checkCollections({ properties: { notes: {} }, required: ["notes"] }, owner, folders, ["notes/index.md", "notes/a.md"], undefined))
-      .toEqual({ listed: ["notes"], problems: [], notes: [] });
-  });
-
-  it("refuses a shape, for a name or for the whole, and a config that sets collections", () => {
-    expect(checkCollections({ properties: { articles: { type: "array" } } }, owner, folders, [], undefined).problems).toEqual([
-      `partials/document declares "type" for site.collections.articles: the shape of an entry is Pattern Dump's, so list the name only (a description at most)`]);
-    expect(checkCollections({ type: "array", properties: {} }, owner, folders, [], undefined).problems).toEqual([
-      `partials/document declares a shape for site.collections: the shape of an entry is Pattern Dump's, so list the folders' names under properties only`]);
-    expect(checkCollections({ properties: { articles: {} } }, owner, folders, [], { collections: { articles: [] } }).problems).toEqual([
-      `site.globals.collections is filled by Pattern Dump from the pages folders: list the names in partials/document's schema, and don't set it in the config`]);
+  it("refuses a config that sets it, and says nothing when neither does", () => {
+    expect(collectionsRemoved(undefined, owner, { collections: {} })).toEqual([
+      `site.globals.collections is gone in 1.0: remove it from the config, and declare a query on the layouts that show a list of pages `
+        + `(x-pd-query on a sub-key of page)`,
+    ]);
+    expect(collectionsRemoved(undefined, owner, { title: "S" })).toEqual([]);
   });
 });
 
-describe("assemblePage: site.collections", () => {
+describe("assemblePage: a skin that still lists site.collections", () => {
   async function assemble(route: string, files: Record<string, string>, base: unknown, site?: Record<string, unknown>) {
     const root = await pages({});
     const patterns = join(root, "patterns");
@@ -347,36 +332,20 @@ describe("assemblePage: site.collections", () => {
   };
   const base = { properties: { site: { properties: { title: { type: "string" }, collections: { properties: { articles: {} } } } } } };
 
-  it("every page gets each listed collection's entries, sorted as the folder's index.md says", async () => {
+  it("fails every page with the problem that names the query, and a template's site.collections is empty", async () => {
     const { page: p, site } = await assemble("/", files, base, { title: "S" });
-    expect(p.problems).toEqual([]);
-    expect((site?.["collections"] as Record<string, Array<{ route: string }>>)["articles"]!.map(e => e.route)).toEqual(["/articles/b/", "/articles/a/"]);
-    expect(p.html).toContain("<ol><li>B</li><li>A</li></ol>");
-  });
-
-  it("still works, with one warning: site.collections is deprecated in favour of a query", async () => {
-    const { page: p } = await assemble("/", files, base, { title: "S" });
-    expect(p.notes.filter(n => n.includes("deprecated"))).toEqual([
-      `warning: partials/document lists site.collections (articles), which is deprecated: declare a query on the layouts that show it instead `
-        + `(x-pd-query on a sub-key of page, such as page.latest with { "collections": ["articles"], "sort": "date", "limit": 3 })`,
+    expect(p.status).toBe(500);
+    expect(p.problems).toEqual([
+      `partials/document lists site.collections, which is gone in 1.0: remove it from the schema, and declare a query on the layouts `
+        + `that show the list instead (x-pd-query on a sub-key of page, such as page.latest with { "collections": ["articles"], "sort": "date", "limit": 3 })`,
     ]);
-    const { page: q } = await assemble("/", files, { properties: { site: { properties: { title: { type: "string" } } } } }, { title: "S" });
-    expect(q.notes.filter(n => n.includes("deprecated"))).toEqual([]);
-  });
-
-  it("a page gets no collections when the skin lists none", async () => {
-    const { site } = await assemble("/", files, { properties: { site: { properties: { title: { type: "string" } } } } }, { title: "S" });
     expect(Object.hasOwn(site ?? {}, "collections")).toBe(false);
   });
 
-  it("a listed name with no folder is an empty list and a note; a required one fails every page", async () => {
-    const listed = { properties: { posts: {} } };
-    const { page: p, site } = await assemble("/", files, { properties: { site: { properties: { collections: listed } } } });
-    expect(p.status).toBe(200);
-    expect(site?.["collections"]).toEqual({ posts: [] });
-    expect(p.notes).toContain(`partials/document lists site.collections.posts, but the pages folder has no folder "posts" with an index.md, so it is an empty list (its folders: "articles")`);
-    const { page: q } = await assemble("/", files, { properties: { site: { properties: { collections: { ...listed, required: ["posts"] } } } } });
-    expect(q.status).toBe(500);
-    expect(q.problems).toEqual([`partials/document lists site.collections.posts, but the pages folder has no folder "posts" with an index.md, and partials/document requires it (its folders: "articles")`]);
+  it("a skin that lists none renders as before", async () => {
+    const { page: p, site } = await assemble("/", files, { properties: { site: { properties: { title: { type: "string" } } } } }, { title: "S" });
+    expect(p.problems).toEqual([]);
+    expect(Object.hasOwn(site ?? {}, "collections")).toBe(false);
+    expect(p.html).toContain("<ol></ol>");
   });
 });

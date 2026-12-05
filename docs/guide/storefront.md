@@ -922,7 +922,7 @@ Each value reaches the card as the page's layout reads it (`since: 2024` is a nu
 integer), then it is checked against the card's type. A page that leaves a field out gives `null`, and a field
 the card requires gives the message above. A value is passed as the page writes it: a path isn't resolved against
 the page, as `image` is, so write it from the site's root (`/assets/images/acme.svg`). The cards of [views](#listing-views) and [queries](#queries) take
-fields of their own the same way; `site.collections` has no card, so its entries carry none.
+fields of their own the same way.
 
 A listed page whose layout doesn't declare such a field fails the listing page, once per page and field:
 `supporters/index.md: supporters/initech.md can't give "logo" to the listing's card (components/card): its layout
@@ -936,18 +936,9 @@ With `sort: date`, a page with no date at all (no `date` and no commit, such as 
 `pd build` and a note in `pd dev`, where it is listed last. From a shallow clone, a date git would give is
 refused by `pd build`, as for `page.created`.
 
-**On any page (deprecated).** Use a [query](#queries) instead: it lists pages on any page, with a limit and a
-view. `site.collections` keeps working for now, and a skin that lists it gets one warning per build.
-`partials/document`'s schema lists the collections the skin shows under
-`site.properties.collections.properties`, by the folder's path (`articles`, or `blog/news` for a nested folder,
-read as `site.collections.[blog/news]`), each with a description at most, as it lists navigations. Every page
-gets `site.collections.<name>`: the folder's entries, sorted as above. A listed name the site has no folder for is
-an empty list and a note naming the nearest folder; a name in `required` is a problem instead. The config can't
-set `site.collections`.
-
-```hbs
-{{#each site.collections.articles}}{{#if (lt @index 3)}}<a href="{{route}}">{{title}}</a>{{/if}}{{/each}}
-```
+**On any page.** Use a [query](#queries): it lists pages on any page, with a limit and a view. `site.collections`,
+deprecated since 0.5.0, is gone in 1.0: a skin that still lists it under `site.properties.collections` in
+`partials/document`'s schema gets a problem naming the query to declare.
 
 In `pd dev` an edit to what a listing shows of a page (its date, description, first paragraph, image, tags,
 categories or draft) reloads every open page, as a title edit does.
@@ -1178,7 +1169,7 @@ The starter (`pd init --with-site`) has plain `tag`, `tags`, `category` and `cat
 ### Scheduled pages
 
 A page whose `date` is after today stays out of `pd build`, as a draft does: no page, no entry in the nav, a
-listing or `site.collections`, no sitemap entry, none of its old routes, and a link to it from a published page is
+listing or query, no sitemap entry, none of its old routes, and a link to it from a published page is
 a broken link. It appears with the first build on or after its date. A folder whose `index.md` is scheduled holds
 its pages back with it, until the later of the dates. A draft is only a draft, whatever its date.
 
@@ -1197,7 +1188,7 @@ A static site is only as current as its last build: to publish on the day, build
 
 `draft: true` keeps a page out of the published site. `pd dev` shows it, listed with `draft: true` so the skin
 can mark it, and notes once that `pd build` leaves it out. `pd build` builds the site as if the file weren't
-there: no page, no entry in the nav, a listing or `site.collections`, no sitemap entry, none of its old routes,
+there: no page, no entry in the nav, a listing or query, no sitemap entry, none of its old routes,
 and a link to it from a published page is a broken link. A folder whose `index.md` is a draft takes the
 folder's pages with it. The build's report names what it left out:
 

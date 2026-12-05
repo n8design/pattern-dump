@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { crossfade, showDocument, type Transition } from "./frame-document.js";
+import { crossfade, fromShownDocument, showAgain, showDocument, type Transition } from "./frame-document.js";
 
 /** A transition whose updates run only when `run()` is called, as a browser runs them after the next frame. */
 function lateTransition(): { transition: Transition; run: () => void } {
@@ -98,5 +98,60 @@ describe("crossfade", () => {
     } finally {
       process.off("unhandledRejection", onUnhandled);
     }
+  });
+});
+
+describe("fromShownDocument (#265)", () => {
+  /** A frame that keeps its data-pd-doc, as an iframe does. */
+  const frame = () => {
+    const attrs: Record<string, string> = {};
+    return { srcdoc: "", attrs, setAttribute(name: string, value: string) { attrs[name] = value; } };
+  };
+
+  it("numbers each document written, before its srcdoc, and takes reports from that one only", () => {
+    const f = frame();
+    showDocument(f, "a");
+    const a = f.attrs["data-pd-doc"];
+    showDocument(f, "b");
+    const b = f.attrs["data-pd-doc"];
+    expect(a).not.toBe(b);
+    expect(fromShownDocument(f, b)).toBe(true);
+    expect(fromShownDocument(f, a)).toBe(false);
+    expect(fromShownDocument(f, null)).toBe(false);
+  });
+
+  it("once a newer document is asked for, not the shown one's reports either, though its write is still to come", () => {
+    const f = frame();
+    showDocument(f, "shown");
+    const shown = f.attrs["data-pd-doc"];
+    const late = lateTransition();
+    showDocument(f, "next", late.transition);
+    expect(fromShownDocument(f, shown)).toBe(false);
+    late.run();
+    expect(fromShownDocument(f, f.attrs["data-pd-doc"])).toBe(true);
+  });
+
+  it("a frame it never wrote takes any report", () => {
+    expect(fromShownDocument(frame(), null)).toBe(true);
+    expect(fromShownDocument(frame(), "3")).toBe(true);
+  });
+});
+
+describe("showAgain (#275 review)", () => {
+  it("reloads the document last asked for, not the one still shown while a crossfade's write is to come", () => {
+    const frame = { srcdoc: "" };
+    showDocument(frame, "shown");
+    const late = lateTransition();
+    showDocument(frame, "next", late.transition);
+    showAgain(frame);
+    expect(frame.srcdoc).toBe("next");
+    late.run();
+    expect(frame.srcdoc).toBe("next");
+  });
+
+  it("a frame it never wrote reloads what it holds", () => {
+    const frame = { srcdoc: "held" };
+    showAgain(frame);
+    expect(frame.srcdoc).toBe("held");
   });
 });

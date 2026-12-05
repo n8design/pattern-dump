@@ -4,11 +4,18 @@
 // shell had heard of (core/generation.ts). The update then ran last and put the older document back, and nothing
 // fetched it again (#171). So the newest document asked of a frame wins: a write of an older one, run late, is
 // dropped.
+//
+// Each document put in a frame here has a number, the frame's data-pd-doc while it is shown. Its measurement script
+// reads it when it starts and sends it with each report (pd-height, pd-width). The frame's window stays the same object
+// across srcdoc writes, so a report sent by the document before can arrive once the next is asked for or shown, and
+// only this number tells the two apart: a report counts only from the newest document asked of the frame (#265).
 
 /** Runs `update` as a View Transition's update: later, once the old pixels are captured. */
 export type Transition = (update: () => void) => void;
 
 const asked = new WeakMap<object, number>();
+/** The document each frame was last asked to show: still to be written while a crossfade waits. */
+const askedDoc = new WeakMap<object, string>();
 let asks = 0;
 
 /** The View Transition crossfade, when the browser has it and motion is ok; null otherwise. It fades from the old
@@ -26,13 +33,38 @@ export function crossfade(): Transition | null {
   };
 }
 
+/** A frame `showDocument` writes: its srcdoc, and data-pd-doc set before each write. */
+export interface DocumentFrame { srcdoc: string; setAttribute?(name: string, value: string): void }
+
+/**
+ * Whether a report naming document `doc` (the data-pd-doc it read) is from the newest document asked of `frame`.
+ * A frame `showDocument` has never written takes any report: nothing tells its documents apart.
+ */
+export function fromShownDocument(frame: object, doc: unknown): boolean {
+  const ask = asked.get(frame);
+  return ask === undefined || doc === String(ask);
+}
+
 /**
  * Put `doc` in `frame`: at once, or through `transition` (crossfade()) when given. Unless a newer document has
  * been asked of the same frame by the time the write runs: then the newer one stays.
  */
-export function showDocument(frame: { srcdoc: string }, doc: string, transition: Transition | null = null): void {
+export function showDocument(frame: DocumentFrame, doc: string, transition: Transition | null = null): void {
   const ask = ++asks;
   asked.set(frame, ask);
-  const write = (): void => { if (asked.get(frame) === ask) frame.srcdoc = doc; };
+  askedDoc.set(frame, doc);
+  const write = (): void => {
+    if (asked.get(frame) !== ask) return;
+    frame.setAttribute?.("data-pd-doc", String(ask));
+    frame.srcdoc = doc;
+  };
   if (transition) transition(write); else write();
+}
+
+/**
+ * Load `frame`'s document again, as a new one: the one last asked of it, which a crossfade may not have written yet,
+ * not its srcdoc as it stands (#275 review). A frame `showDocument` has never written reloads what it holds.
+ */
+export function showAgain(frame: DocumentFrame): void {
+  showDocument(frame, askedDoc.get(frame) ?? frame.srcdoc);
 }

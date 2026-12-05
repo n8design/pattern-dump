@@ -74,5 +74,5 @@ async function missingManifest(name: string, dir: string, given: string): Promis
       // A config that doesn't load: its folders are unknown, as without one.
     }
   }
-  return `${head}: add one naming its folders (see "A content-only website" in the getting started guide)`;
+  return `${head}: add one naming its folders (see https://pattern-dump.design/reference/pattern-packages/#the-patterndump-field)`;
 }

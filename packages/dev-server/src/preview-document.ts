@@ -102,11 +102,14 @@ export function buildPreviewDocument(
   //    the iframe to it and centre it. Nothing in the document is restyled to find out; see
   //    CONTENT_WIDTH_SCRIPT. `at` is the width it was measured at: the Stage trusts only a measurement
   //    taken at the full available width, which keeps wrapped text from narrowing the frame step by step.
+  //  - doc, on both: the frame's data-pd-doc when the script started, the number the Stage gave this document
+  //    (stage/frame-document.ts), so a report from the document the frame held before is told apart (#265).
+  //    null outside the Stage, where nothing sets it.
   const widthPost = layout === "centered"
-    ? `window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth},'*');`
+    ? `window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth,doc:_d},'*');`
     : "";
   const resizeScript = layout === "centered" || layout === "full"
-    ? `<script>(function(){${layout === "centered" ? CONTENT_WIDTH_SCRIPT : ""}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');${widthPost}},50);}).observe(document.body);})();</script>`
+    ? `<script>(function(){${layout === "centered" ? CONTENT_WIDTH_SCRIPT : ""}var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');${widthPost}},50);}).observe(document.body);})();</script>`
     : "";
 
   const baseTag = baseHref ? `<base href="${escapeAttr(baseHref)}">` : "";

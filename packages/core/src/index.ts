@@ -332,7 +332,8 @@ function assertOutsideRoot(outDir: string, root: string): void {
  * verbatim — it does not auto-repair drift. Same discipline as the flattening diagnostic (report,
  * don't fix) and the D1 thesis (read what the subject declares, don't impose).
  */
-/** `pd graph`: the project graph, as JSON (the same as /api/graph), or a summary of its nodes and edges by kind. */
+/** `pd graph`: the project graph, as JSON (the same as a build's api/graph.json), or a summary of its nodes and edges
+ *  by kind. */
 export async function runGraph(root: string, configPath: string | undefined, json: boolean): Promise<string> {
   const { graph } = await readProjectGraph(await loadConfig(root, configPath), root);
   const g = graphJson(graph);
@@ -376,7 +377,8 @@ export async function runAffected(root: string, configPath: string | undefined, 
   const a = affectedOf(graph, { ids, files });
   if (json) return JSON.stringify(a, null, 2);
   return [
-    `Changed: ${a.changed.join(", ") || "nothing the graph knows"}${a.unknown.length ? ` (not in the graph: ${a.unknown.join(", ")})` : ""}`,
+    `Changed: ${a.changed.join(", ") || "nothing the graph knows"}${a.unknown.length ? ` (not in the graph: ${a.unknown.join(", ")}; `
+      + `a draft or scheduled page is left out, as pd build leaves it out)` : ""}`,
     `  ${a.components.length} components: ${a.components.join(", ") || "none"}`,
     `  ${a.pages.length} pages: ${a.pages.join(", ") || "none"}`,
   ].join("\n");

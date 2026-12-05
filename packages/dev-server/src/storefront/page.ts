@@ -57,7 +57,7 @@ import { checkHeadMarkup, HEAD_PARTIAL } from "./head-partial.js";
 import { checkImages, type ImageFinding } from "./image-checks.js";
 import { checkLinks } from "./links.js";
 import { checkPageBasics } from "./page-basics.js";
-import { dateOf, entriesOf, resolveCollections, type Entry } from "./collections.js";
+import { dateOf, entriesOf, type Entry } from "./collections.js";
 import { cardOf, checkEntries, readCard, withExtras } from "./cards.js";
 import { DEFAULT_VIEW_KEY, resolveView } from "./views.js";
 import { termOf, type Category, type Term } from "./categories.js";
@@ -424,15 +424,12 @@ const markCurrent = (nav: readonly StorefrontNavItem[], route: string): unknown[
   return out;
 };
 
-/** The paths of a site's pages and its folders, for checkSite: the same for every page, so worked out once per model. */
-const sitePaths = new WeakMap<PageModel, { pages: Set<string>; folders: Set<string> }>();
-function pathsOf(model: PageModel): { pages: Set<string>; folders: Set<string> } {
+/** The paths of a site's pages, for checkSite: the same for every page, so worked out once per model. */
+const sitePaths = new WeakMap<PageModel, { pages: Set<string> }>();
+function pathsOf(model: PageModel): { pages: Set<string> } {
   let paths = sitePaths.get(model);
   if (!paths) {
-    paths = {
-      pages: new Set([...model.files.values()].map(f => f.path)),
-      folders: new Set([...model.folders.keys()].filter(r => r !== "/").map(r => r.slice(1, -1))),
-    };
+    paths = { pages: new Set([...model.files.values()].map(f => f.path)) };
     sitePaths.set(model, paths);
   }
   return paths;
@@ -567,7 +564,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     problems.push(`${page.path}${line !== undefined ? `:${line}` : ""}: the 404 page can't have redirectFrom: it is served for every address that has no page`);
   }
   const paths = pathsOf(model);
-  const site = await checkSite(a.site, a.discoveryMap, paths.pages, { folders: paths.folders, leftOut: model.drafts });
+  const site = await checkSite(a.site, a.discoveryMap, paths.pages);
   siteWide = site.problems;
   problems.push(...site.problems);
   // The social image component, like partials/document: a problem with it is every page's.
@@ -816,17 +813,6 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   if (declares("components")) listing.components = componentPage && model.components ? kioskNav(model.components, route) : null;
   // The examples' themes as data, for a skin that shows them in a pattern of its own: each `{ name, swatch, default }`.
   if (declares("themes")) listing.themes = offered ? offered.names.map(name => ({ name, swatch: [...(offered.swatches?.[name] ?? [])], default: name === offered.default })) : null;
-  // The collections the skin lists (site.collections), on every page.
-  const collections = site.collections.length ? await resolveCollections(site.collections, model, { dates: a.dates, mode, dateFormat }) : undefined;
-  if (collections) {
-    problems.push(...collections.problems);
-    notes.push(...collections.notes);
-    // Deprecated (0.5.0): it keeps working, and a query is the one way to list pages. The same text on every page, so
-    // a build says it once.
-    notes.push(`warning: ${SITE_SCHEMA_OWNER} lists site.collections (${site.collections.join(", ")}), which is deprecated: declare a query `
-      + `on the layouts that show it instead (x-pd-query on a sub-key of page, such as page.latest with `
-      + `{ "collections": ["${site.collections[0]}"], "sort": "date", "limit": 3 })`);
-  }
   notes.push(...site.notes ?? []);
   // The skin's head partial: the same for every page, so its problems are the whole site's.
   const hasHead = a.discoveryMap.has(HEAD_PARTIAL);
@@ -869,7 +855,6 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     ...withDeclaredAbsentAsNull(site.values, siteDeclared),
     ...(site.listed.length ? { navigations: resolveNavigations(site.navigations, site.listed, model, route,
       model.components ? { path: model.components.curation.path, routes: new Set(model.components.pages.keys()) } : undefined) } : {}),
-    ...(collections ? { collections: collections.collections } : {}),
     ...(site.categories ? { categories: model.categories.list } : {}),
     ...(a.siteWorkbenchUrl !== undefined ? { workbenchUrl: a.siteWorkbenchUrl } : {}),
   };
