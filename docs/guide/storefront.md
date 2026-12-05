@@ -322,7 +322,7 @@ lede: Three folders make a site.
 | `index` | `false` keeps the page out of search engines: `noindex`, and no sitemap entry |
 | `seo` | Overrides for search engines only, indented under it: `seo.title`, the whole `<title>` as written, and `seo.description`, the meta description and `og:description`. Nothing else changes. Not from `childDefaults`. See [Titles and descriptions for search engines](#titles-and-descriptions-for-search-engines) |
 | `sitemap` | `false` leaves the page out of the sitemap and `llms.txt` only: it stays indexed, with no `noindex`, and stays in site search and feeds. For a search page or a thank-you page. Can come from a folder's `childDefaults`. `sitemap: true` with `index: false` is a problem. See [Search engines and link previews](#search-engines-and-link-previews) |
-| `redirectFrom` | Old routes that forward to the page, one or a list: `redirectFrom: [/setup/, /start/]`. An old route can also be a file ending in `.html`. See [Redirects](#redirects) |
+| `redirectFrom` | Old routes that forward to the page, one or a list: `redirectFrom: [/setup/, /start/]`. An old route can also be a name without an extension (`/old-page`) or a file ending in `.html` or `.htm`. See [Redirects](#redirects) |
 | `date` | The page's date, a real calendar date written `YYYY-MM-DD`: what a listing sorts and shows, and its JSON-LD `datePublished`. Without it, the day git first saw the page. A date after today holds the page back from `pd build` until that day, see [Scheduled pages](#scheduled-pages). See [Collections](#collections) |
 | `updated` | The page's last real change, `YYYY-MM-DD`, set by its author: not before `date`. The only "last changed" date a reader or a search engine sees, see [Dates](#dates) |
 | `tags` | One tag or a list, each lowercase letters, digits and hyphens, none twice: `tags: [css, design-systems]`. When the config declares tags (`site.tags`), each is a declared one (or an old key of one). See [Tags](#tags) |
@@ -1945,21 +1945,23 @@ head's) must be root-relative (`/…`) or absolute: a relative one is a problem.
 
 When a page moves, list its old routes in `redirectFrom`. Each old route gets a page that forwards to the new
 one at once (`<meta http-equiv="refresh">`, which search engines take as a permanent redirect), names it as
-canonical, and is never indexed. This works on any static host, GitHub Pages included. An old route must
-start and end with `/`, and must not be a page, be claimed by two pages, or lie under `/preview/`, `/_pd/`,
+canonical, and is never indexed. This works on any static host, GitHub Pages included. An old route
+starts with `/` and ends with `/` or a name without an extension (`/old-page`, written as `old-page/index.html`,
+as a static host serves it). It must not be a page, be claimed by two pages, or lie under `/preview/`, `/_pd/`,
 `/assets/`, `/api/` or `/source/`, nor under the path of a workbench on the same host. No page may be there
 either: the workbench would take its place.
 
-An old address can also be a file, such as a page another tool published as `.html`:
+An old address can also be a file, such as a page another tool published as `.html` or `.htm`:
 
 ```yaml
 redirectFrom: /how-to/how-to-spfx-react.html
 ```
 
-`pd build` writes the forwarding page at that file's path, and `pd dev` answers it there. Only `.html` is
-accepted, with no query or fragment. The same checks apply, and the file must not be `/404.html` or a route's
-own `index.html` (list the route instead). It must not take the place of a mounted file either. A file beside a
-page's folder, such as `/about.html` next to `/about/`, is another file and is free.
+`pd build` writes the forwarding page at that file's path, and `pd dev` answers it there. Only `.html` and `.htm`
+are accepted, with no query or fragment: a static host serves any other file (`.pdf`, `.php`) by its extension,
+so only the host's own redirect rules can move it. The same checks apply, and the file must not be `/404.html` or
+a route's own `index.html` (list the route instead). It must not take the place of a mounted file either. A file
+beside a page's folder, such as `/about.html` next to `/about/`, is another file and is free.
 
 ### Authors and the organisation
 

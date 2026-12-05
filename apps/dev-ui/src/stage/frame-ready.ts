@@ -1,8 +1,9 @@
 // When a Stage frame's document is ready to use, said by the shell itself (#274): data-pd-ready on the frame, with the
 // number of the document (data-pd-doc, frame-document.ts) it is about. Set once that document has loaded, the shell
 // has attached its listeners to it (app/frame-links.ts), and its first height report has been applied
-// (content-height.ts). Removed when a new document is asked for, and again when it is written. Tests wait for it rather than infer readiness from the document's
-// content, which is there before the load, before the listener and before the frame has its height.
+// (content-height.ts). Removed when a new document is asked for, and again when it is written. Tests wait for it
+// rather than infer readiness from the document's content, which is there before the load, before the listener and
+// before the frame has its height.
 
 /** The number of the newest document asked of each frame: only that one can be ready. */
 const newest = new WeakMap<object, string>();
