@@ -377,6 +377,15 @@ describe("configProblems — storefront", () => {
     expect(kiosk({ path: "/c/", layout: "x" })).toEqual([`unknown key "site.kiosk.layout"`]);
   });
 
+  it("takes kiosk.product and kiosk.descriptionSuffix as texts, never empty", () => {
+    const kiosk = (k: Record<string, unknown>) => siteProblems({ pagesDir: "./pages", outDir: "./www", kiosk: { path: "/c/", ...k } });
+    expect(kiosk({ product: "hTWOo", descriptionSuffix: "pure HTML and CSS components." })).toEqual([]);
+    expect(kiosk({ product: 3 })).toEqual([`"site.kiosk.product" must be a string`]);
+    expect(kiosk({ descriptionSuffix: ["a"] })).toEqual([`"site.kiosk.descriptionSuffix" must be a string`]);
+    expect(kiosk({ product: " ", descriptionSuffix: "" })).toEqual([
+      `"site.kiosk.product" must be a text, not empty`, `"site.kiosk.descriptionSuffix" must be a text, not empty`]);
+  });
+
   it("refuses a mount at the workbench's path on the site's own host, or under it", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     const tail = `publish the mount at another route, or give the workbench another address`;

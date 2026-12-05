@@ -188,12 +188,19 @@ export function shadowedAssetRoots(assetRoots: readonly string[]): { root: strin
   return shadowed;
 }
 
+/** site.globals.title, when it is a text. */
+const globalTitle = (globals: Record<string, unknown> | undefined): string | undefined =>
+  typeof globals?.["title"] === "string" && globals["title"].trim() !== "" ? globals["title"].trim() : undefined;
+
 /** site.kiosk with its defaults. */
 export interface KioskConfig {
   readonly path: string;
   readonly sections: readonly { readonly title: string; readonly folders: readonly string[]; readonly components: readonly string[] }[];
   readonly components: readonly string[];
   readonly slugs: Readonly<Record<string, string>>;
+  /** site.kiosk.product, else site.globals.title; undefined when neither is set. */
+  readonly product: string | undefined;
+  readonly descriptionSuffix: string | undefined;
 }
 
 /** One of site.pages: `file` resolved against the root, `name` as the config writes it (for messages). */
@@ -364,6 +371,8 @@ export function resolveServerConfig(
       kiosk: config.site.kiosk ? {
         path: config.site.kiosk.path, sections: (config.site.kiosk.sections ?? []).map(s => ({ title: s.title, folders: s.folders ?? [], components: s.components ?? [] })),
         components: config.site.kiosk.components ?? [], slugs: config.site.kiosk.slugs ?? {},
+        product: config.site.kiosk.product?.trim() ?? globalTitle(config.site.globals),
+        descriptionSuffix: config.site.kiosk.descriptionSuffix?.trim(),
       } : undefined,
       checks: {
         classes: config.site.checks?.classes ?? "warning",
