@@ -76,6 +76,7 @@ both must be the same ([pattern-packages.md](pattern-packages.md#making-a-packag
 | `styles.dir` | string | The SCSS tree |
 | `styles.entry` | string or string[] | Compile only these files (relative to `styles.dir`). Without it, every `.scss` not starting with `_` is compiled. Name one design-system bundle here rather than several overlapping ones |
 | `styles.allowProperties` | string[] | Custom properties a component may read with no declaration in any stylesheet or theme: ones a script sets, or the site that uses the design system. Names, or a prefix ending in `*` (`"--dlg-*"`). Any other, read without a fallback, is a `PROPERTY_UNDECLARED` warning on the component and in `pd audit` ([authoring.md](authoring.md#custom-properties)) |
+| `styles.tokens` | string or `false` | The DTCG file that describes the design tokens, from the project's root. Default: `design.tokens.json` in `styles.dir`, when it exists. `false`: none ([authoring.md](authoring.md#design-tokens)) |
 
 ### documentBase
 

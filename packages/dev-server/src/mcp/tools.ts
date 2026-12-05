@@ -8,10 +8,11 @@ import { isAbsolute, resolve } from "node:path";
 import {
   COMPONENT_ROLES, GRAPH_VERSION, buildAuditRollup, privateComponentIds,
   type ChecksAnswer, type ComponentTree, type ComponentsAnswer, type ComponentNode, type DiagnosticsGraph, type DiscoveryMap,
-  type McpToolName,
+  type McpToolName, type TokensAnswer,
 } from "@pattern-dump/contracts";
 import type { ProjectGraph } from "../graph/build.js";
 import { affectedOf, blastRadiusOf, contractOf, ownershipOf, usageOf } from "../graph/answers.js";
+import { filterTokens } from "../tokens.js";
 
 /** What a tool reads: the project as the server holds it now. */
 export interface McpSource {
@@ -20,6 +21,8 @@ export interface McpSource {
   tree(): Promise<ComponentTree>;
   /** The latest audit results, with where they come from, or null when there are none. Never starts an audit. */
   audit(): Promise<{ graph: DiagnosticsGraph; from: "workbench" | "last-audit" } | null>;
+  /** The design tokens as they are now (tokens.ts), unfiltered. */
+  tokens(): Promise<TokensAnswer>;
   /** The project's root: a file a tool is given is resolved against it. */
   root: string;
   /** How the graph names a file (display-path.ts). */
@@ -96,6 +99,20 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     name: "checks", title: "Checks",
     description: "The latest audit results (markup, accessibility, schema): for one component its findings, or the project's summary. Reads results that exist; it never runs an audit.",
     inputSchema: { type: "object", additionalProperties: false, properties: { id: { ...ID, description: "One component; without it, the whole project" } } },
+    annotations: read,
+  },
+  {
+    name: "tokens", title: "Tokens",
+    description: "The design tokens: the custom properties the base layer and the themes declare on :root, each with its value in every theme (var() followed; one that can't be resolved says why), its DTCG path, type, description (when to use it) and deprecation from design.tokens.json, where it is declared, and the components that read it. Ask before choosing a colour, size or font.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        prefix: { type: "string", description: "Only tokens whose name starts with this (--color-), or whose DTCG path does (color.)" },
+        type: { type: "string", description: "Only tokens of this DTCG $type, such as color or dimension" },
+        theme: { type: "string", description: "Only this theme's values" },
+        undescribed: { type: "boolean", description: "Only tokens without a description" },
+      },
+    },
     annotations: read,
   },
 ];
@@ -185,6 +202,22 @@ export async function callTool(name: string, args: Record<string, unknown>, sour
       const findings = latest.graph.occurrences.filter(o => o.component === id)
         .map(({ engine, ruleId, severity, message }) => ({ engine, ruleId, severity, message }));
       return { version: GRAPH_VERSION, from: latest.from, id, ...(node ? { render: node.render } : {}), findings } satisfies ChecksAnswer;
+    }
+    case "tokens": {
+      unknownKeys(["prefix", "type", "theme", "undescribed"]);
+      const prefix = stringArg(args, "prefix", false);
+      const type = stringArg(args, "type", false);
+      const theme = stringArg(args, "theme", false);
+      const undescribed = args["undescribed"];
+      if (undescribed !== undefined && typeof undescribed !== "boolean") throw new McpParamsError(`"undescribed" must be true or false`);
+      const answer = await source.tokens();
+      if (theme !== undefined && !answer.themes.some(t => t.name === theme)) {
+        throw new McpParamsError(answer.themes.length ? `there is no theme "${theme}": the themes are ${answer.themes.map(t => t.name).join(", ")}` : `there is no theme "${theme}": the project has no themes`);
+      }
+      return filterTokens(answer, {
+        ...(prefix !== undefined ? { prefix } : {}), ...(type !== undefined ? { type } : {}), ...(theme !== undefined ? { theme } : {}),
+        ...(undescribed === true ? { undescribed } : {}),
+      }) satisfies TokensAnswer;
     }
     default:
       throw new McpParamsError(`there is no tool "${name}": the tools are ${MCP_TOOLS.map(t => t.name).join(", ")}`);

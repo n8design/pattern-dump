@@ -19,6 +19,15 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-05: Design tokens as data
+
+- `api/tokens.json`: new, the design tokens with their values per theme, where each is declared and who reads it
+  (the MCP tool `tokens`'s answer).
+- `_tokens/index.html`: new, the shell page of the workbench's Tokens view.
+- `api/audit.json`: the token section beside the findings (`tokens`): test-bench has no DTCG file, so one note
+  for its 11 undescribed tokens.
+- `_pd/main.js`, `_pd/main.css`: the rail's Tokens link, the Tokens view, and the token section of the Audit tab.
+
 ## 2026-12-05: The Stage says when its document is ready
 
 - `_pd/main.js`: the Stage frame carries data-pd-ready, the number of its document, once that document has loaded,

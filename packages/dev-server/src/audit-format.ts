@@ -7,7 +7,7 @@
 // contract (packages/core imports both), so index.ts re-exports them.
 
 import { AUDIT_JSON_VERSION, buildAuditRollup } from "@pattern-dump/contracts";
-import type { AuditJson, AuditRollup, AuditScope, AuditStyle, DiagnosticsGraph } from "@pattern-dump/contracts";
+import type { AuditJson, AuditRollup, AuditScope, AuditStyle, AuditTokens, DiagnosticsGraph } from "@pattern-dump/contracts";
 
 /** The `pd audit` output formats. The renderers below serialize the shared `AuditRollup`
  *  (now defined in `@pattern-dump/contracts`, so the workbench facet renders from the same builder). */
@@ -64,6 +64,21 @@ function undeclaredLines(style: AuditStyle, bullet: string, code: (s: string) =>
 const undeclaredTotal = (t: NonNullable<AuditRollup["undeclaredTotals"]>): string =>
   `${t.properties} ${t.properties === 1 ? "property" : "properties"} in ${t.components} ${t.components === 1 ? "component" : "components"}`;
 
+/** The token section's heading and its lines: the count and the file, then each finding and each note. Warnings beside
+ *  the findings, never in the defect count. */
+const TOKENS_HEADING = "Design tokens (TOKEN_UNDESCRIBED, TOKEN_VALUE_MISMATCH, TOKEN_UNDECLARED: warnings, not in the defect count)";
+function tokenSummary(t: AuditTokens): string {
+  const count = `${t.tokens} ${t.tokens === 1 ? "token" : "tokens"}`;
+  const findings = `${t.findings.length} ${t.findings.length === 1 ? "finding" : "findings"}`;
+  return t.file ? `${count}, described in ${t.file}: ${findings}.` : `${count}, no DTCG file: ${findings}.`;
+}
+function tokenLines(t: AuditTokens, bullet: string, code: (s: string) => string): string[] {
+  return [
+    ...t.findings.map(f => `${bullet}${code(f.code)} ${code(f.token)}: ${f.message}`),
+    ...t.notes.map(n => `${bullet}${n}`),
+  ];
+}
+
 /** Markdown renderer. The part above the scope is guarded by a same-graph→same-md regression test. */
 function renderAuditMarkdown(r: AuditRollup): string {
   const lines: string[] = [];
@@ -104,6 +119,15 @@ function renderAuditMarkdown(r: AuditRollup): string {
     lines.push(...undeclaredLines(r.style, "- ", s => `\`${s}\``));
     if (r.style.undeclared.length) lines.push("");
   }
+  if (r.tokens) {
+    lines.push(`## ${TOKENS_HEADING}`);
+    lines.push("");
+    lines.push(tokenSummary(r.tokens));
+    lines.push("");
+    const t = tokenLines(r.tokens, "- ", s => `\`${s}\``);
+    lines.push(...t);
+    if (t.length) lines.push("");
+  }
   lines.push(...scopeMarkdown(r.scope));
   lines.push("");
   return lines.join("\n");
@@ -143,6 +167,11 @@ function renderAuditText(r: AuditRollup): string {
     lines.push(...undeclaredLines(r.style, "  ", s => s));
     lines.push("");
   }
+  if (r.tokens) {
+    lines.push(`${TOKENS_HEADING}: ${tokenSummary(r.tokens)}`);
+    lines.push(...tokenLines(r.tokens, "  ", s => s));
+    lines.push("");
+  }
   lines.push(...scopeText(r.scope));
   lines.push("");
   return lines.join("\n");
@@ -155,7 +184,7 @@ function renderAuditJson(r: AuditRollup): string {
 }
 
 /** Serialize the audit report in the requested format. `md`/`text`/`json` all render one rollup. */
-export function formatAudit(graph: DiagnosticsGraph, format: AuditFormat = "md", opts: { subjectSha?: string; style?: AuditStyle } = {}): string {
+export function formatAudit(graph: DiagnosticsGraph, format: AuditFormat = "md", opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens } = {}): string {
   const rollup = buildAuditRollup(graph, opts);
   return format === "json" ? renderAuditJson(rollup)
     : format === "text" ? renderAuditText(rollup)

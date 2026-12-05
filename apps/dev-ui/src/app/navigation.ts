@@ -13,11 +13,13 @@
 // while swapVariant and navigateOverview null all four. init-order.spec.ts pins the consequence.
 
 import type { ComponentDetail, FolderOverview, TreeNode } from "@pattern-dump/contracts";
+import { fetchTokens, renderTokensView } from "../stage/tokens-view.js";
+import { WORKBENCH_ROUTES } from "@pattern-dump/contracts";
 import { componentUrl, overviewUrl, previewUrl } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { behindHeard, claim, fetchDetail, generationOf, loadDocument } from "../core/generation.js";
 import { extractHighlightedPre } from "../core/html-util.js";
-import { routeHref } from "../core/runtime.js";
+import { routeFromPathname, routeHref } from "../core/runtime.js";
 import { session } from "../core/session.js";
 import { store } from "../core/store.js";
 import { runRenderedA11yScan } from "../dock/a11y-scan.js";
@@ -317,6 +319,34 @@ export async function navigateOverview(folderPath: string): Promise<void> {
     const what = folderPath ? `“${folderPath}”` : "the style guide’s overview";
     showStageMessage(`Could not load ${what}: ${e instanceof Error ? e.message : String(e)}`);
   }
+}
+
+// ---- Navigate: the Tokens view ----
+
+export async function navigateTokens(): Promise<void> {
+  try {
+    const answer = await fetchTokens();
+    // A navigation while the tokens were read has moved on: the view isn't drawn over it.
+    if (`/${routeFromPathname(window.location.pathname).slice(1)}` !== WORKBENCH_ROUTES.tokens) return;
+    showFolderArea("");
+    renderTokensView(dom.categoryOverview, answer);
+    await renderPanel();
+  } catch (e) {
+    console.error("[pd] Tokens error:", e);
+    showStageMessage(`Could not load the tokens: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+/** Read the open Tokens view again after a save: one read at a time, and one more after it when saves came during it
+ *  (a save sends a message per changed component). */
+let refreshing: Promise<void> | null = null;
+let again = false;
+export function refreshTokens(): void {
+  if (refreshing) { again = true; return; }
+  refreshing = navigateTokens().finally(() => {
+    refreshing = null;
+    if (again) { again = false; refreshTokens(); }
+  });
 }
 
 // ---- Navigate: variants gallery ----

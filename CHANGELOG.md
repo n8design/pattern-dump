@@ -83,6 +83,11 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Added
 
+- **Design tokens are data: the workbench lists them, the MCP tool `tokens` answers them.** Each token's value per
+  theme comes from the CSS; a `design.tokens.json` beside the styles adds descriptions. See
+  [Design tokens](docs/guide/authoring.md#design-tokens).
+- **`pd audit` and the Audit tab warn about tokens without a description.** `TOKEN_VALUE_MISMATCH` and
+  `TOKEN_UNDECLARED` check the DTCG file against the CSS; none counts as a defect.
 - **`pd build` writes `_pd/output.json` into each output folder it builds.** It says the folder is Pattern Dump's
   and which version wrote it; nothing reads it yet.
 - **A theme without swatch colours shows the scheme it declares with `color-scheme`.** Light or dark shows "ABC" in

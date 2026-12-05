@@ -68,44 +68,93 @@ const ROOT = (selectors: string[]): boolean => selectors.some(s => s.trim() === 
 
 /** The colour tokens of the document base layer: every `--color-*` on `:root` / `html`, as a light and a dark value. */
 export function baseTokens(css: string): BaseTokens {
-  const raw = new Map<string, { plain?: string; dark?: string; supports?: string }>();
-  for (const d of scopedDeclarations(css, ROOT)) {
-    if (d.context === "other") continue;
-    const entry = raw.get(d.prop) ?? {};
-    if (d.context === "supports") entry.supports = d.value;
-    else if (d.context === "media-dark") entry.dark = d.value;
-    else entry.plain = d.value;
-    raw.set(d.prop, entry);
+  const { tokens, unresolved } = resolveLayers([scopedDeclarations(css, ROOT)]);
+  for (const name of tokens.keys()) if (!name.startsWith("--color-")) tokens.delete(name);
+  for (const name of unresolved.keys()) if (!name.startsWith("--color-")) unresolved.delete(name);
+  return { tokens, unresolved };
+}
+
+/** A selector list in the token scope: one of its selectors is exactly `:root` or `html`. */
+export const rootScope = ROOT;
+
+/**
+ * Every custom property of `layers` resolved to a light and a dark value, as `baseTokens` resolves them: a later
+ * layer that declares a name replaces the earlier layers' declarations of it (a theme over the base layer: its rule
+ * comes later, or has a selector that wins), and each layer's own declarations combine as described at the top.
+ */
+export function resolveLayers(layers: readonly ScopedDeclaration[][]): BaseTokens {
+  // Each layer's light and dark value per name, as written: @supports over plain, a dark media query's for dark (a
+  // light-dark() value is both). A later layer replaces what it declares: both, or only dark when it declares a name
+  // only inside @media (prefers-color-scheme: dark), so a System theme's dark override keeps the base's light value.
+  const raw = new Map<string, { light?: string; dark?: string }>();
+  for (const layer of layers) {
+    const own = new Map<string, { plain?: string; dark?: string; supports?: string }>();
+    for (const d of layer) {
+      if (d.context === "other") continue;
+      const entry = own.get(d.prop) ?? {};
+      if (d.context === "supports") entry.supports = d.value;
+      else if (d.context === "media-dark") entry.dark = d.value;
+      else entry.plain = d.value;
+      own.set(d.prop, entry);
+    }
+    for (const [name, e] of own) {
+      const chosen = e.supports ?? e.plain;
+      const before = raw.get(name) ?? {};
+      if (chosen === undefined) { raw.set(name, { ...before, dark: e.dark! }); continue; }
+      const dark = lightDark(chosen) === null && e.supports === undefined && e.dark !== undefined ? e.dark : chosen;
+      raw.set(name, { light: chosen, dark });
+    }
   }
   // Each name's light and dark value before var() is followed.
   const split = new Map<string, TokenValue>();
   const unresolved = new Map<string, string>();
   for (const [name, e] of raw) {
-    const chosen = e.supports ?? e.plain;
-    if (chosen === undefined) {
+    if (e.light === undefined) {
       // Only a dark value: there is nothing for light.
       unresolved.set(name, "it is declared only inside @media (prefers-color-scheme: dark)");
       continue;
     }
-    const ld = lightDark(chosen);
-    if (ld === "invalid") { unresolved.set(name, `light-dark() needs two values: ${chosen}`); continue; }
-    if (ld) { split.set(name, ld); continue; }
-    const darkRaw = e.supports === undefined && e.dark !== undefined ? e.dark : chosen;
+    const ld = lightDark(e.light);
+    if (ld === "invalid") { unresolved.set(name, `light-dark() needs two values: ${e.light}`); continue; }
+    const darkRaw = e.dark ?? e.light;
     const darkLd = lightDark(darkRaw);
     if (darkLd === "invalid") { unresolved.set(name, `light-dark() needs two values: ${darkRaw}`); continue; }
-    split.set(name, { light: chosen, dark: darkLd ? darkLd.dark : darkRaw });
+    split.set(name, { light: ld ? ld.light : e.light, dark: darkLd ? darkLd.dark : darkRaw });
   }
   const tokens = new Map<string, TokenValue>();
   for (const name of split.keys()) {
-    if (!name.startsWith("--color-")) continue;
     const light = follow(split, name, "light", []);
     const dark = follow(split, name, "dark", []);
     const problem = typeof light === "object" ? light.problem : typeof dark === "object" ? dark.problem : undefined;
     if (problem !== undefined) unresolved.set(name, problem);
     else tokens.set(name, { light: light as string, dark: dark as string });
   }
-  for (const name of unresolved.keys()) if (!name.startsWith("--color-")) unresolved.delete(name);
   return { tokens, unresolved };
+}
+
+/** Where a token is declared: the file and line it was written at (from the compile's source map), the rule's
+ *  selector and at-rule, and the value as compiled. */
+export interface TokenSite { prop: string; value: string; selector: string; context: DeclarationContext; file: string; line: number }
+
+/** Every custom property one top-level node of compiled CSS declares in a rule `inScope` accepts, each where it was
+ *  written (`originOf`: a declaration's file and line, null when the source map has none). */
+export function declarationSites(
+  node: postcss.ChildNode, inScope: (selectors: string[]) => boolean,
+  originOf: (decl: postcss.Declaration) => { file: string; line: number } | null,
+): TokenSite[] {
+  const out: TokenSite[] = [];
+  const visit = (rule: postcss.Rule): void => {
+    if (!inScope(rule.selectors)) return;
+    const context = contextOf(rule);
+    for (const decl of rule.nodes ?? []) {
+      if (decl.type !== "decl" || !PROPERTY_NAME.test(decl.prop)) continue;
+      const at = originOf(decl);
+      if (at) out.push({ prop: decl.prop, value: decl.value, selector: rule.selector, context, ...at });
+    }
+  };
+  if (node.type === "rule") visit(node);
+  else if (node.type === "atrule") node.walkRules(visit);
+  return out;
 }
 
 /** `light-dark(a, b)` as its two values; null for any other value; "invalid" when it hasn't two. */

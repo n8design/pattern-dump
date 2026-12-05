@@ -307,6 +307,18 @@ export function mount(): void {
     void swapVariant(session.current.id, newVariant);
   });
 
+  // The Tokens view's component links, the rail's Tokens link and the Audit tab's link to it: SPA navigation.
+  const tokenLinks = (e: Event): void => {
+    const a = (e.target as HTMLElement).closest("a.token-used-link, a.rail-tokens-link, a.audit-tokens-link") as HTMLAnchorElement | null;
+    if (!a) return;
+    e.preventDefault();
+    history.pushState({}, "", (a.getAttribute("href") ?? "/") + currentVpParam());
+    void routeFromCurrentLocation();
+  };
+  app.querySelector(".stage")?.addEventListener("click", tokenLinks);
+  app.querySelector(".rail-group-navigation")?.addEventListener("click", tokenLinks);
+  dom.panelContent.addEventListener("click", tokenLinks);
+
   // Gallery label links — intercept to use pushState + route.
   app.querySelector(".stage")?.addEventListener("click", (e) => {
     const link = (e.target as HTMLElement).closest("a.gallery-label-link") as HTMLAnchorElement | null;

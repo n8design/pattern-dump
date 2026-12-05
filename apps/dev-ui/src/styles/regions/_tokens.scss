@@ -1,0 +1,267 @@
+@use '../abstracts' as a;
+
+// The Tokens view (stage/tokens-view.ts): every design token in the Stage, a table per group, and the rail's link to
+// it. A swatch or sample always sits beside the value as text, never alone (colour is never the only channel). Below
+// 40em of view width (60em with more than four value columns) each row stacks, its cells labelled from data-label, so
+// 200% text never scrolls sideways.
+
+.rail-tokens-link {
+  display: block;
+  position: relative;
+  padding: 0.125rem 0.5rem 0.125rem 0.625rem;
+  font-size: 0.8125rem;
+  line-height: 1.846;
+  min-block-size: 1.5rem;
+
+  // Room for its focus ring inside the rail, which clips; it lines the link up with the tree's rows (_sidebar.scss).
+  margin-inline: var(--pd-focus-room);
+  margin-block-end: 0.25rem;
+  text-decoration: none;
+  color: var(--pd-ink);
+
+  // The tree's "you are here" pill, on hover and on the open view.
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -0.125rem;
+    inset-block: 0.375rem;
+    inline-size: 0.1875rem;
+    border-radius: 0.125rem;
+    background: transparent;
+  }
+
+  &:hover::before,
+  &[aria-current="page"]::before {
+    background: var(--pd-ink);
+  }
+
+  &[aria-current="page"] {
+    font-weight: var(--pd-font-weight-bold);
+  }
+
+  // Outside the tree, so the workbench's own focus ring, as every rail control has (dark-mode.spec.ts).
+  &:focus-visible {
+    @include a.focus-ring;
+  }
+}
+
+.tokens-view {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.5rem;
+  color: var(--pd-ink);
+  line-height: 1.5;
+}
+
+.tokens-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.tokens-intro,
+.tokens-status {
+  margin: 0;
+}
+
+.tokens-status:empty {
+  display: none;
+}
+
+.tokens-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.tokens-filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tokens-filter {
+  inline-size: min(20rem, 100%);
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0.0625rem solid var(--pd-border-control);
+  border-radius: 0.25rem;
+
+  &:focus-visible {
+    @include a.focus-ring;
+  }
+}
+
+.tokens-only-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.tokens-group-title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.tokens-table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.375rem 0.5rem;
+    text-align: start;
+    vertical-align: top;
+    border-block-end: 0.0625rem solid var(--pd-border-rest);
+    overflow-wrap: anywhere;
+  }
+
+  thead th {
+    font-weight: var(--pd-font-weight-semibold);
+    border-block-end-color: var(--pd-border-control);
+  }
+}
+
+.tokens-col-name {
+  inline-size: 24%;
+}
+
+.tokens-col-used {
+  inline-size: 14%;
+}
+
+.token-name {
+  font-weight: var(--pd-font-weight-regular);
+}
+
+.token-name-text,
+.token-value-text {
+  font-size: 0.8125rem;
+}
+
+.token-path,
+.token-where,
+.token-origin,
+.token-problem {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--pd-ink-muted);
+}
+
+.token-value-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  max-inline-size: 100%;
+}
+
+// A sample keeps its own colour in forced colours: the value beside it says it in text.
+.token-swatch {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  align-self: center;
+  background: var(--token-sample);
+  border: 0.0625rem solid var(--pd-border-control);
+  border-radius: 0.125rem;
+  forced-color-adjust: none;
+}
+
+.token-length {
+  flex: none;
+  align-self: center;
+  inline-size: min(var(--token-sample), 4rem);
+  min-inline-size: 0.0625rem;
+  block-size: 0.5rem;
+  background: var(--pd-ink-muted);
+  forced-color-adjust: none;
+}
+
+.token-font {
+  flex: none;
+  font-size: 1rem;
+}
+
+.token-none {
+  color: var(--pd-ink-muted);
+}
+
+.token-deprecated {
+  display: block;
+  font-weight: var(--pd-font-weight-semibold);
+}
+
+// No description: the warning glyph in --pd-warning marks it, the words stay in the normal ink (--pd-warning is too
+// light for text).
+.token-undescribed-glyph {
+  margin-inline-end: 0.375rem;
+  color: var(--pd-warning);
+}
+
+.token-used-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.token-used-link {
+  color: var(--pd-link);
+
+  &:hover {
+    color: var(--pd-link-hover);
+  }
+
+  &:focus-visible {
+    @include a.focus-ring;
+  }
+}
+
+// Narrow: one block per token, each cell under its label. Below 40em; below 60em with more than four value columns.
+@mixin stacked {
+  .tokens-table {
+    colgroup,
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+
+    tr {
+      padding-block: 0.5rem;
+      border-block-end: 0.0625rem solid var(--pd-border-rest);
+    }
+
+    th,
+    td {
+      padding: 0.125rem 0;
+      border: 0;
+    }
+
+    td::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: var(--pd-font-weight-semibold);
+    }
+  }
+}
+
+@container (inline-size < 40em) {
+  @include stacked;
+}
+
+@container (inline-size < 60em) {
+  .tokens-view[data-wide] {
+    @include stacked;
+  }
+}

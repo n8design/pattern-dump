@@ -7,7 +7,7 @@ import { relative, resolve, sep } from "node:path";
 import { DATE_OPTIONS, SKIPPABLE_CHECKS, type PatternDumpConfig, type PatternDumpConfigInput } from "./index.js";
 
 type Rule =
-  | "string" | "strings" | "string-or-strings" | "boolean"
+  | "string" | "strings" | "string-or-strings" | "boolean" | "tokens-file"
   | { values: readonly string[]; unsupported?: readonly string[] }
   | { keys: Shape; required?: readonly string[] }
   | "packages" | "logo" | "workbench-url" | "site-url" | "lang" | "asset-path" | "color-token" | "host" | "inset" | "plain-object" | "hbs-file"
@@ -29,6 +29,7 @@ const SHAPE: Shape = {
       dir: "string",
       entry: "string-or-strings",
       allowProperties: "strings",
+      tokens: "tokens-file",
     },
     required: ["dir"],
   },
@@ -159,6 +160,10 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
   const fail = (expected: string) => problems.push(`"${at}" must be ${expected}`);
   if (rule === "string") { if (typeof value !== "string") fail("a string"); return; }
   if (rule === "boolean") { if (typeof value !== "boolean") fail("true or false"); return; }
+  if (rule === "tokens-file") {
+    if (value !== false && (typeof value !== "string" || value === "")) fail(`a path to the DTCG file, such as "src/styles/design.tokens.json", or false for none`);
+    return;
+  }
   if (rule === "strings") { if (!isStrings(value)) fail("a list of strings"); return; }
   if (rule === "skip-checks") {
     if (!isStrings(value) || !(value as string[]).every(v => (SKIPPABLE_CHECKS as readonly string[]).includes(v))) {

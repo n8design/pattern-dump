@@ -21,7 +21,7 @@ import { SourceMapConsumer } from "source-map";
 import * as sass from "sass";
 import { collectScssFiles, sassPackageOptions } from "@pattern-dump/build";
 import { collapseComponentId, stripOrderPrefixes } from "@pattern-dump/discovery";
-import { addAtRuleProperty, addRuleProperties, emptyPropertyFacts, type PropertyFacts } from "./css-tokens.js";
+import { addAtRuleProperty, addRuleProperties, declarationSites, emptyPropertyFacts, rootScope, type PropertyFacts, type TokenSite } from "./css-tokens.js";
 import { verboseTiming } from "./timing.js";
 import { say } from "@pattern-dump/config/console";
 
@@ -218,6 +218,9 @@ export interface AllStyleData {
   /** Each entry file's own base-layer rules (absolute path → its rules joined), so a save that recompiles one
    *  entry can tell whether the base layer changed with it (watch.ts). */
   baseRulesByEntry: Map<string, string>;
+  /** Each custom property the base layer declares on `:root` / `html`, where it was written (tokens.ts), by style root
+   *  as `baseCssBySource` has them: once each, in the order the entries compiled them. */
+  baseTokenSites: Map<string, TokenSite[]>;
 }
 
 // ---- documentBase: paths whose rules always form the base layer ----
@@ -503,6 +506,7 @@ export async function buildAllStyleData(
   const outsideRules = new Map<string, Set<string>>();
   const baseRulesByEntry = new Map<string, string>();
   const stylesheets = new Map<string, StylesheetClasses>();
+  const tokenSitesByRoot: TokenSite[][] = [];
 
   for (const id of componentIds) styleUsesModules.set(id, []);
 
@@ -516,6 +520,8 @@ export async function buildAllStyleData(
   const reportOutside = (styleRoot.base?.length ?? 0) > 0;
   const baseCssBucket = new Set<string>();
   baseCssByRoot.push([]);
+  const tokenSites = new Map<string, TokenSite>();
+  tokenSitesByRoot.push([]);
   rootSources.push(styleRoot.source ?? "");
 
   let entryFiles: string[];
@@ -590,6 +596,16 @@ export async function buildAllStyleData(
         : resolve(dirname(entryFile), original.source);
     }
 
+    /** Where a declaration was written: its file and line, from the source map. */
+    function declOriginFor(decl: postcss.Declaration): { file: string; line: number } | null {
+      const pos = decl.source?.start;
+      if (!pos) return null;
+      const original = consumer.originalPositionFor({ line: pos.line, column: pos.column - 1 });
+      if (!original.source || original.line === null) return null;
+      const file = original.source.startsWith("file://") ? fileURLToPath(original.source) : resolve(dirname(entryFile), original.source);
+      return { file, line: original.line };
+    }
+
     // CSS bucketing: walk top-level nodes (rules + at-rules: @font-face, @keyframes, etc.)
     const entryBase = new Set<string>();
     root.each(node => {
@@ -601,6 +617,10 @@ export async function buildAllStyleData(
         ? "__base__"
         : resolveScssToComponent(originPath, stylesDir, componentIds) ?? "__base__";
       if (owner === "__base__") {
+        for (const site of declarationSites(node, rootScope, declOriginFor)) {
+          const key = JSON.stringify(site);
+          if (!tokenSites.has(key)) tokenSites.set(key, site);
+        }
         addLastOccurrence(baseCssBucket, nodeText);
         addLastOccurrence(entryBase, nodeText);
         if (reportOutside && !inBase(originPath)) {
@@ -637,6 +657,7 @@ export async function buildAllStyleData(
   }
 
   baseCssByRoot[baseCssByRoot.length - 1] = [...baseCssBucket];
+  tokenSitesByRoot[tokenSitesByRoot.length - 1] = [...tokenSites.values()];
   }
 
   for (const [k, v] of styleUsesModules) styleUsesModules.set(k, [...new Set(v)].sort());
@@ -669,6 +690,7 @@ export async function buildAllStyleData(
       .map(([source, rules]) => [source, joinCssChunks(rules)])),
     baseOutsideList: new Map([...outsideRules].map(([path, rules]) => [path, rules.size])),
     baseRulesByEntry,
+    baseTokenSites: new Map(tokenSitesByRoot.map((sites, i) => [rootSources[i]!, sites] as const).reverse()),
   };
 }
 

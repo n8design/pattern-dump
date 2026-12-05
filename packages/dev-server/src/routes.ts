@@ -26,7 +26,7 @@ import { readFile } from "node:fs/promises";
 import { exampleThemes } from "./storefront/kiosk/example-themes.js";
 import { PD_GENERATION_HEADER, PD_HOSTS, PD_PROTOCOL_HEADER, PD_PROTOCOL_VERSION, PD_ROUTE_PREFIX, PD_ROUTES, socialImageUrl, type DiscoveryMap, type DiscoveryResult, type ProjectGraphJson, type StorefrontPage, type TreeNode } from "@pattern-dump/contracts";
 import type {
-  ApiError, AuditResponse, ComponentDetailResponse, ComponentTree, DiagnosticsGraph, FolderOverview, ImageLookup,
+  ApiError, AuditResponse, ComponentDetailResponse, ComponentTree, DiagnosticsGraph, FolderOverview, ImageLookup, TokensAnswer,
   RuleTiers, ShellClientConfig, StorefrontPagesResponse, ThemeSummary, VersionInfo,
 } from "@pattern-dump/contracts";
 import { getCodeCSS, getShikiCSS, highlight, wrapWithCopyButton } from "@pattern-dump/renderer";
@@ -61,6 +61,7 @@ import { stampCss, stampHtml, type HashOf } from "./storefront/asset-stamps.js";
 import { layoutIndex } from "./storefront/layout-index.js";
 import { withBaseCss, withBaseHtml, withNoindex } from "./storefront/base-path.js";
 import { buildAllStyleData } from "./style-index.js";
+import { projectTokens, type ProjectTokens } from "./tokens.js";
 import {
   assembleGraph, auditInputs, auditWithHash, checkComponent, persistSlices, propertyUndeclaredDiagnostics, closedDialogDiagnostics, readDiagnosticsArtifact, refreshDiagnosticsGraph, styleBorrowedDiagnostics,
 } from "./diagnostics.js";
@@ -173,6 +174,19 @@ export async function currentGraph(ctx: RouteContext, taken?: DiscoveryResult): 
   });
 }
 
+/** The design tokens as they are now (tokens.ts): from the style build, the themes as compiled at boot and on each
+ *  save, the graph and the DTCG files. */
+export async function currentTokens(ctx: RouteContext, taken?: DiscoveryResult): Promise<ProjectTokens> {
+  const { cfg, state } = ctx;
+  const discovery = taken ?? await currentDiscovery(state, cfg.patternRoots);
+  const graph = await currentGraph(ctx, discovery);
+  const style = await state.style.get(() => buildAllStyleData(cfg.styleRoots, baseComponentIds(discovery), undefined, state.lastGoodStyles));
+  return projectTokens({
+    style, styleRoots: cfg.styleRoots, themes: await graphThemes(cfg, name => state.themeCss.get(name)), graph,
+    display: createDisplayPath(cfg.cwd, cfg.packages), defaultTheme: cfg.defaultTheme, themeSwitch: cfg.themeSwitch,
+  });
+}
+
 /** Per server, the MCP server's message handler (mcp/server.ts). */
 const mcpHandlers = new WeakMap<RouteContext, McpHandler>();
 
@@ -199,6 +213,7 @@ export function mcpHandlerFor(ctx: RouteContext): McpHandler {
         const saved = await readDiagnosticsArtifact(cfg.cwd);
         return saved ? { graph: saved.graph, from: "last-audit" as const } : null;
       },
+      tokens: async () => (await currentTokens(ctx, await discovery())).answer,
       root: cfg.cwd, display,
     };
   }, ctx.version);
@@ -714,6 +729,12 @@ async function routeRequest(
       return;
     }
 
+    // The design tokens (tokens.ts): what the MCP tool `tokens` answers without filters.
+    if (pathname === PD_ROUTES.tokens) {
+      json(res, 200, (await currentTokens(ctx)).answer satisfies TokensAnswer);
+      return;
+    }
+
     // Diagnostics graph — the whole-corpus static-defect sweep.
     // Reuses the exact per-component check unit; component nodes key on the discovery id. Persisted
     // + hash-delta: only components whose content hash changed are re-audited (§3/§4).
@@ -765,7 +786,12 @@ async function routeRequest(
         // The style couplings beside the findings, from the graph as it is now (never cached with the findings: a
         // stylesheet save re-audits nothing, so they can't live in the slices).
         const style = auditStyleOf(await currentGraph(ctx, discovery), auditedComponentIds(discovery), ctx.cfg.allowProperties);
-        json(res, 200, { ...graph, generatedAt: ctx.now().toISOString(), _liveReaudits: state.liveReauditCount, style } satisfies AuditResponse);
+        // The tokens beside them never fail the audit: on an error the response has none, and the terminal says why.
+        const tokens = await currentTokens(ctx, discovery).then(t => t.audit, (e: unknown) => {
+          say("audit", `the design tokens couldn't be read: ${e instanceof Error ? e.message : String(e)}`, "warn");
+          return undefined;
+        });
+        json(res, 200, { ...graph, generatedAt: ctx.now().toISOString(), _liveReaudits: state.liveReauditCount, style, ...(tokens ? { tokens } : {}) } satisfies AuditResponse);
       } catch (e) {
         json(res, 500, { error: e instanceof Error ? e.message : String(e) } satisfies ApiError);
       }

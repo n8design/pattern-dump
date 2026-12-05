@@ -1,0 +1,14 @@
+[data-theme="system"] {
+  color-scheme: light dark;
+}
+
+:root {
+  --brand-only: 2px;
+}
+
+// Only dark: the base layer's light value stays.
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    --color-surface: #111111;
+  }
+}

@@ -34,7 +34,8 @@ import { refreshAudit } from "../inspector/audit.js";
 import { renderPanel } from "../inspector/panel.js";
 import { extractFolderPaths } from "../rail/tree-util.js";
 import { filterTree, mountSidebar, restoreNavOpenState, setActiveTreeItem, syncPackageControl } from "../rail/tree.js";
-import { navigate, navigateOverview } from "./navigation.js";
+import { navigate, navigateOverview, refreshTokens } from "./navigation.js";
+import { WORKBENCH_ROUTES } from "@pattern-dump/contracts";
 import { resetContentHeight } from "../stage/content-height.js";
 import { remeasureAll } from "../stage/content-width.js";
 import { showDocument } from "../stage/frame-document.js";
@@ -80,6 +81,12 @@ export function connectHmr(): void {
       if (store.local.panelTab === "audit") refreshAudit(msg.generation);
     } else if (msg.type === "error" && store.local.panelTab === "audit") {
       refreshAudit();
+    }
+
+    // The Tokens view reads the stylesheets, the themes and the templates (who reads a token): any of them changed.
+    if ((msg.type === "content-swap" || msg.type === "css-link-swap" || msg.type === "tree-changed" || msg.type === "page-changed")
+      && `/${routeFromPathname(window.location.pathname).slice(1)}` === WORKBENCH_ROUTES.tokens) {
+      refreshTokens();
     }
 
     if (msg.type === "content-swap") {
@@ -314,7 +321,8 @@ async function refreshTree(): Promise<void> {
       if (session.searchQuery) filterTree(session.searchQuery);
 
       // A folder page shows its index.md and a gallery in tree order — both may have changed.
-      if (!dom.categoryOverview.hidden && !session.current) {
+      if (!dom.categoryOverview.hidden && !session.current
+        && `/${routeFromPathname(window.location.pathname).slice(1)}` !== WORKBENCH_ROUTES.tokens) {
         // The root ("") is the style guide's overview: its folders and their index.md texts may have changed too.
         void navigateOverview(routeFromPathname(window.location.pathname).slice(1));
       }

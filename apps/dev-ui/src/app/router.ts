@@ -15,7 +15,9 @@ import { store, parseUrlState } from "../core/store.js";
 import { applyCvd } from "../rail/a11y-control.js";
 import { applyViewport } from "../stage/viewport.js";
 import { documentTitle } from "../core/title.js";
-import { navigate, navigateOverview, navigateUnknown, navigateVariants, swapVariant } from "./navigation.js";
+import { navigate, navigateOverview, navigateTokens, navigateUnknown, navigateVariants, swapVariant } from "./navigation.js";
+import { WORKBENCH_ROUTES } from "@pattern-dump/contracts";
+import { dom } from "../core/dom.js";
 
 
 function findTreeNode(path: string): TreeNode | null {
@@ -68,6 +70,16 @@ export async function routeFromCurrentLocation(): Promise<void> {
     history.replaceState(history.state, "", routeHref(window.location.hash.slice(1)) + window.location.search);
     return routeFromCurrentLocation();
   }
+  // The Tokens view: the workbench's own route, never a component's (WORKBENCH_ROUTES).
+  const onTokens = `/${path}` === WORKBENCH_ROUTES.tokens;
+  if (onTokens) dom.tokensLink.setAttribute("aria-current", "page");
+  else dom.tokensLink.removeAttribute("aria-current");
+  if (onTokens) {
+    document.title = documentTitle(session.brandTitle, "Tokens");
+    await navigateTokens();
+    return;
+  }
+
   // Variant is now in the URL hash (#ghost), not ?v= query param.
   const variant = window.location.hash.slice(1) || undefined;
   // The tab names the component or folder the route shows (a component's gallery too), and only the workbench on

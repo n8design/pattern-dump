@@ -15,7 +15,8 @@
 .audit-loading,
 .audit-error,
 .audit-empty,
-.audit-undeclared-total {
+.audit-undeclared-total,
+.audit-tokens-total {
   margin: 0;
   font-size: 0.8rem; // the tab's row text, below the headings (it was the 1rem body size, a heading's size)
   color: var(--pd-ink-muted);
