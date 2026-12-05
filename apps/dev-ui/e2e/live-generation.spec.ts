@@ -72,7 +72,7 @@ test("a component opened while it changed is fetched again: its preview is the c
 test.describe("with View Transitions", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-  test("a component opened while it changed keeps the changed preview when the swap's transition writes last", async ({ page }) => {
+  test("a component opened while it changed keeps the changed preview when the swap's write comes last", async ({ page }) => {
     await page.addInitScript((fallbackMs: number) => {
       const start = document.startViewTransition.bind(document);
       const setTimer = window.setTimeout.bind(window);
@@ -120,7 +120,7 @@ test.describe("with View Transitions", () => {
     // The swap's write runs last, made by its held fallback. Its document is older than the one shown, so that stays.
     const ran = await page.evaluate(() => (window as unknown as { pdLetTransitionsGo: () => Promise<number> }).pdLetTransitionsGo());
     expect(ran).toBeGreaterThan(0);
-    // The fallback was held: unheld, it would have written the swap's document before the refetch, not after it.
+    // The fallback was held: unheld, it could have written the swap's document before the refetch, not after it.
     expect(await page.evaluate(() => (window as unknown as { pdHeldFallbacks?: number }).pdHeldFallbacks ?? 0)).toBeGreaterThan(0);
     expect(await srcdoc(page)).toContain("changed while opening");
     await page.unrouteAll({ behavior: "wait" });
