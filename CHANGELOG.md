@@ -232,6 +232,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- A preview in the workbench no longer waits on its crossfade: when the browser is slow to start the fade, the
+  preview shows without it.
 - A preview's height in the workbench is the component's own: a height reported late by the component shown before
   no longer sizes the next one.
 - A stylesheet that fails to compile when `pd dev` starts is shown on every page as an error until it compiles, and
