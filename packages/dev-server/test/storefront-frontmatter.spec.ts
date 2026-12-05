@@ -12,6 +12,7 @@ import { readFrontmatterStrict } from "../src/frontmatter.js";
 import { readPages, type PageFile } from "../src/storefront/pages.js";
 import { checkPageFrontmatter, layoutNames } from "../src/storefront/frontmatter-contract.js";
 import { save } from "../../../test-support/save.js";
+import { OLD_ROUTES_REFUSED, OLD_ROUTES_TAKEN, OTHER_FILES } from "./redirect-cases.js";
 import benchConfig from "../../../storefront-bench/pattern-dump.config.js";
 
 let tmp = "";
@@ -263,8 +264,7 @@ describe("checkPageFrontmatter — the build's own keys: redirectFrom, index, im
   });
 
   it("takes old addresses from other generators: any case, underscores, dots, escapes", async () => {
-    const olds = ["/2019/My_Post/", "/Downloads/Guide.html", "/my%20notes/", "/my notes/", "/v1.2/", "/Old.Page.html", "/caf%C3%A9/",
-      "/old-page", "/2019/My_Post", "/old.htm"];
+    const olds = OLD_ROUTES_TAKEN;
     const r = await check(`---\ntitle: T\nredirectFrom: [${olds.map(o => JSON.stringify(o)).join(", ")}]\n---\n`);
     expect(r.problems).toEqual([]);
     expect(r.build).toEqual({ redirectFrom: olds });
@@ -277,7 +277,7 @@ describe("checkPageFrontmatter — the build's own keys: redirectFrom, index, im
   });
 
   it("refuses an old address of another kind of file, which only the host's redirect rules can move", async () => {
-    for (const old of ["/Downloads/Guide.pdf", "/old/page.aspx", "/index.php", "/old/page.HTML", "/feed.xml"]) {
+    for (const old of OTHER_FILES) {
       const r = await check(`---\ntitle: T\nredirectFrom: "${old}"\n---\n`);
       expect(r.problems, old).toEqual([P(3, `redirectFrom: "${old}" is a file that isn't a page: a static host serves it by its `
         + `extension, so a page written there could not forward; forward it with the host's own redirect rules`)]);
@@ -286,9 +286,7 @@ describe("checkPageFrontmatter — the build's own keys: redirectFrom, index, im
   });
 
   it("refuses each one alone: dots, empty parts, schemes, backslashes, control characters, escaped separators", async () => {
-    for (const old of ["/x.htm#y", "/x.html?y", "/../x.html", "x.html", "/a/./x.html", "/.html", "/a/.", "/a/..",
-      "/a//b/", "//evil.example/x/", "/https:/x/", "/javascript:x/", "/a\\b/", "/a%2Fb/", "/a%2fb/", "/%2E%2E/x/",
-      "/a%2e/", "/a%5Cb/", "/a%00b/", "/a%0Ab/", "/a%zz/", "/a\tb/", "/a/../x.pdf", "/old-page."]) {
+    for (const old of OLD_ROUTES_REFUSED) {
       const r = await check(`---\ntitle: T\nredirectFrom: "${old}"\n---\n`);
       expect(r.problems, old).toEqual([P(3, `redirectFrom: "${old.replace("\\t", "\t")}" is not an old route: ${SHAPE}`)]);
       expect(r.build, old).toEqual({});
