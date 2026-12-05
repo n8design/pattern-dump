@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { showDocument } from "./frame-document.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CROSSFADE_WAIT_MS, crossfade, showDocument } from "./frame-document.js";
 import { frameLoaded, frameMeasured } from "./frame-ready.js";
 
 /** A frame that keeps its attributes, and whose document is whatever was last committed. */
@@ -84,5 +84,36 @@ describe("data-pd-ready (#274)", () => {
     expect(f.attrs["data-pd-ready"]).toBeUndefined();
     frameLoaded(asIframe(f), f.commit());
     expect(f.attrs["data-pd-ready"]).toBe(b);
+  });
+
+  describe("through a crossfade the browser never runs (#276 review)", () => {
+    afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+    it("is ready for the new document once the fallback has written it and it has loaded and been measured", () => {
+      vi.useFakeTimers();
+      vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+      const never = new Promise<void>(() => {});
+      vi.stubGlobal("document", {
+        hidden: false,
+        startViewTransition: () => ({ ready: never, finished: never, updateCallbackDone: never }),
+      });
+      const f = frame();
+      showDocument(f, "a");
+      const a = f.attrs["data-pd-doc"];
+      frameLoaded(asIframe(f), f.commit());
+      frameMeasured(asIframe(f), a);
+      expect(f.attrs["data-pd-ready"]).toBe(a);
+
+      showDocument(f, "b", crossfade());
+      expect(f.srcdoc).toBe("a");
+      expect(f.attrs["data-pd-ready"]).toBeUndefined();
+      vi.advanceTimersByTime(CROSSFADE_WAIT_MS);
+      expect(f.srcdoc).toBe("b");
+      const b = f.attrs["data-pd-doc"];
+      expect(b).not.toBe(a);
+      frameLoaded(asIframe(f), f.commit());
+      frameMeasured(asIframe(f), b);
+      expect(f.attrs["data-pd-ready"]).toBe(b);
+    });
   });
 });
