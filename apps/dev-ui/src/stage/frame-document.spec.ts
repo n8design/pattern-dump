@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { crossfade, fromShownDocument, showAgain, showDocument, type Transition } from "./frame-document.js";
+import { CROSSFADE_WAIT_MS, crossfade, fromShownDocument, showAgain, showDocument, type Transition } from "./frame-document.js";
 
 /** A transition whose updates run only when `run()` is called, as a browser runs them after the next frame. */
 function lateTransition(): { transition: Transition; run: () => void } {
@@ -74,6 +74,66 @@ describe("crossfade", () => {
     });
     return seen;
   }
+
+  /** A browser with View Transitions that holds every update until `run()`: a frame never captured, as a starved
+   *  runner may leave it. */
+  function holding(): { run: () => void; started: () => number } {
+    const updates: (() => void)[] = [];
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal("document", {
+      hidden: false,
+      startViewTransition: (update: () => void) => {
+        updates.push(update);
+        const never = new Promise<void>(() => {});
+        return { ready: never, finished: never, updateCallbackDone: never };
+      },
+    });
+    return { run: () => { updates.splice(0).forEach(u => u()); }, started: () => updates.length };
+  }
+
+  it("writes the document itself when the transition hasn't run its update within CROSSFADE_WAIT_MS (#146)", () => {
+    vi.useFakeTimers();
+    try {
+      const vt = holding();
+      const frame = { srcdoc: "old" };
+      showDocument(frame, "new", crossfade());
+      expect(vt.started()).toBe(1);
+      expect(frame.srcdoc).toBe("old");
+      vi.advanceTimersByTime(CROSSFADE_WAIT_MS);
+      expect(frame.srcdoc).toBe("new");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("writes once: a transition's update after the fallback leaves the document alone, and the reverse", () => {
+    vi.useFakeTimers();
+    try {
+      const vt = holding();
+      const writes: string[] = [];
+      const frame = { get srcdoc() { return writes.at(-1) ?? ""; }, set srcdoc(v: string) { writes.push(v); } };
+      showDocument(frame, "late", crossfade());
+      vi.advanceTimersByTime(CROSSFADE_WAIT_MS);
+      // Written by the fallback, before the transition ran its update.
+      expect(writes).toEqual(["late"]);
+      vt.run();
+      showDocument(frame, "prompt", crossfade());
+      vt.run();
+      vi.advanceTimersByTime(CROSSFADE_WAIT_MS);
+      expect(writes).toEqual(["late", "prompt"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("writes at once with reduced motion, with no transition", () => {
+    const seen = aborting(false);
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+    const frame = { srcdoc: "" };
+    showDocument(frame, "new", crossfade());
+    expect(frame.srcdoc).toBe("new");
+    expect(seen.started).toBe(0);
+  });
 
   it("writes at once in a hidden tab, with no transition", () => {
     const seen = aborting(true);

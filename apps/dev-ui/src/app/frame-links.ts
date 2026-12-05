@@ -10,6 +10,7 @@
 import { dom } from "../core/dom.js";
 import { routeFromPathname, routeHref } from "../core/runtime.js";
 import { session } from "../core/session.js";
+import { frameLoaded } from "../stage/frame-ready.js";
 import { currentVpParam } from "../stage/viewport.js";
 import { navigate } from "./navigation.js";
 import { resolvePathKind, routeFromCurrentLocation } from "./router.js";
@@ -79,7 +80,7 @@ export function wireFrameLinks(): void {
     } catch { address = null; } // another origin: nothing of it can be read
     // Its own document: watch its links.
     if (address === "about:srcdoc") {
-      if (doc) watchFrameDocument(doc);
+      if (doc) { watchFrameDocument(doc); frameLoaded(dom.iframe, doc); }
       return;
     }
     if (address === "about:blank") return;

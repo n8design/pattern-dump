@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PD_GENERATION_HEADER, generationBehind } from "@pattern-dump/contracts";
+import { CROSSFADE_WAIT_MS } from "../src/stage/frame-document.js";
 import { gotoComponent } from "./helpers.js";
 import { save } from "../../../test-support/save.js";
 
@@ -65,19 +66,36 @@ test("a component opened while it changed is fetched again: its preview is the c
 // Opening a component swaps the frame's document with a View Transition crossfade, whose write runs later, once the
 // old pixels are captured. The refetch above writes directly. On a slow runner the transition's write came last and
 // put the document from before the change back (#171). Here every transition's update is held until the refetch has
-// been shown, so the late write is certain, not left to timing.
+// been shown, and so is the crossfade's own fallback (CROSSFADE_WAIT_MS, #146), which would otherwise write the older
+// document first, so the late write is certain, not left to timing.
 test.describe("with View Transitions", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
   test("a component opened while it changed keeps the changed preview when the swap's transition writes last", async ({ page }) => {
-    await page.addInitScript(() => {
+    await page.addInitScript((fallbackMs: number) => {
       const start = document.startViewTransition.bind(document);
+      const setTimer = window.setTimeout.bind(window);
+      const heldTimers: (() => void)[] = [];
       let gate: Promise<void> | null = null;
       let open = (): void => {};
       const held: Promise<unknown>[] = [];
       const w = window as unknown as { pdHoldTransitions: () => void; pdLetTransitionsGo: () => Promise<number> };
       w.pdHoldTransitions = () => { gate = new Promise<void>(resolve => { open = resolve; }); };
-      w.pdLetTransitionsGo = async () => { open(); gate = null; await Promise.all(held); return held.length; };
+      w.pdLetTransitionsGo = async () => {
+        open(); gate = null;
+        heldTimers.splice(0).forEach(run => run());
+        await Promise.all(held);
+        return held.length;
+      };
+      // The crossfade's fallback timer, set while transitions are held: held with them.
+      window.setTimeout = ((handler: TimerHandler, ms?: number, ...args: unknown[]) => {
+        if (gate && ms === fallbackMs && typeof handler === "function") {
+          heldTimers.push(() => { (handler as (...a: unknown[]) => void)(...args); });
+          (window as unknown as { pdHeldFallbacks: number }).pdHeldFallbacks = heldTimers.length;
+          return 0;
+        }
+        return setTimer(handler, ms, ...args);
+      }) as typeof window.setTimeout;
       document.startViewTransition = ((update?: () => unknown) => {
         const wait = gate;
         if (!wait) return start(update);
@@ -85,7 +103,7 @@ test.describe("with View Transitions", () => {
         held.push(transition.updateCallbackDone.catch(() => {}));
         return transition;
       }) as typeof document.startViewTransition;
-    });
+    }, CROSSFADE_WAIT_MS);
     await gotoComponent(page, "atoms/button");
     const hold = await holdFirst(page, "**/api/component/atoms/icon");
     await page.locator('.sidebar-tree a.tree-link[href="/atoms/icon"]').click();
@@ -101,6 +119,8 @@ test.describe("with View Transitions", () => {
     // The transition's write runs last. The document it was given is older than the one shown, so it stays.
     const ran = await page.evaluate(() => (window as unknown as { pdLetTransitionsGo: () => Promise<number> }).pdLetTransitionsGo());
     expect(ran).toBeGreaterThan(0);
+    // The fallback was held too: the late write is the swap's, not one the fallback made before the refetch.
+    expect(await page.evaluate(() => (window as unknown as { pdHeldFallbacks?: number }).pdHeldFallbacks ?? 0)).toBeGreaterThan(0);
     expect(await srcdoc(page)).toContain("changed while opening");
     await page.unrouteAll({ behavior: "wait" });
   });

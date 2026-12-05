@@ -4,41 +4,52 @@
 // drifted into THREE different readiness contracts, which is why this module exports two navigation
 // helpers rather than one: merging them would silently change the wait for eleven specs.
 //
-//   1. `gotoComponent`      — resolves as soon as the iframe has a srcdoc. Cheapest. What most
-//                             specs used, and enough when the assertion targets shell chrome.
+//   1. `gotoComponent`      — resolves once the Stage says its document is ready (waitForStageReady,
+//                             #274), whichever document that is. What most specs used.
 //   2. `gotoComponentReady` — additionally waits for the REQUESTED component to be present inside
-//                             the iframe. Strictly stronger: it cannot resolve against the
-//                             "about:blank" transitional state, which matters for specs that mutate
-//                             files and then re-navigate.
+//                             the iframe, and for the Stage to say that document is ready
+//                             (waitForStageReady, #274). Strictly stronger: it cannot resolve against
+//                             the "about:blank" transitional state, which matters for specs that
+//                             mutate files and then re-navigate.
 //
 // Tier 3 — additionally waiting for every linked stylesheet's cssRules to be reachable — stays
 // local to css-external.spec.ts. It is used by one spec, needs a 15s budget, and exists to serve
 // CSSOM rule-counting; hoisting a single-use helper would add indirection without removing any
 // duplication.
 //
-// Each spec kept the tier it already had. Upgrading the eleven tier-1 callers to tier 2 is probably
-// correct and would remove a class of latent race, but it is a behaviour change to eleven specs and
-// belongs in its own commit with its own evidence — not smuggled into a deduplication.
+// Each spec kept the tier it already had. Tier 1 waited only for a srcdoc until #274: a test could then
+// act before the document had loaded, before the shell listened to it, or before the frame had its height.
 
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-/** Navigate to a component and wait for the preview iframe to receive a srcdoc. */
+/** Navigate to a component and wait until the Stage says its document is ready (waitForStageReady). */
 export async function gotoComponent(page: Page, id: string, search = ""): Promise<void> {
   await page.goto(`/${id}${search}`);
-  await page.waitForSelector("#preview-frame[srcdoc]");
+  await waitForStageReady(page);
 }
 
 /**
- * Navigate and wait until the iframe actually contains the requested component — not merely any
- * srcdoc. Use when a previous navigation or an HMR reload could leave a stale/blank document.
+ * Wait until the Stage says its document is ready (data-pd-ready, stage/frame-ready.ts, #274): loaded, the shell
+ * listening to it, its height applied. With `id`, that document is the component's. The document's content alone is
+ * there before all three.
+ */
+export async function waitForStageReady(page: Page, id?: string): Promise<void> {
+  await page.waitForFunction((componentId: string | null) => {
+    const f = document.getElementById("preview-frame") as HTMLIFrameElement | null;
+    const ready = f?.getAttribute("data-pd-ready");
+    if (!f || !ready || ready !== f.getAttribute("data-pd-doc")) return false;
+    return componentId === null || !!f.contentDocument?.querySelector(`body[data-component-id='${componentId}']`);
+  }, id ?? null);
+}
+
+/**
+ * Navigate and wait until the Stage's document is the requested component's and ready (waitForStageReady) — not
+ * merely any srcdoc. Use when a previous navigation or an HMR reload could leave a stale/blank document.
  */
 export async function gotoComponentReady(page: Page, id: string, search = ""): Promise<void> {
   await page.goto(`/${id}${search}`);
-  await page.waitForFunction((componentId: string) => {
-    const f = document.getElementById("preview-frame") as HTMLIFrameElement | null;
-    return !!f?.contentDocument?.querySelector(`body[data-component-id='${componentId}']`);
-  }, id);
+  await waitForStageReady(page, id);
 }
 
 /**
