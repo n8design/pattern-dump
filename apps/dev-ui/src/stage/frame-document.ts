@@ -10,7 +10,7 @@
 // across srcdoc writes, so a report sent by the document before can arrive once the next is asked for or shown, and
 // only this number tells the two apart: a report counts only from the newest document asked of the frame (#265).
 
-import { frameWritten, type ReadyFrame } from "./frame-ready.js";
+import { frameAsked, frameWritten, type ReadyFrame } from "./frame-ready.js";
 
 /** Runs `update` as a View Transition's update: later, once the old pixels are captured. */
 export type Transition = (update: () => void) => void;
@@ -70,6 +70,9 @@ export function showDocument(frame: DocumentFrame, doc: string, transition: Tran
   const ask = ++asks;
   asked.set(frame, ask);
   askedDoc.set(frame, doc);
+  // The document the frame holds is no longer the one it is to show: not ready from now, though a crossfade writes
+  // the new one later (#276 review).
+  frameAsked(frame, String(ask));
   const write = (): void => {
     if (asked.get(frame) !== ask) return;
     frameWritten(frame);

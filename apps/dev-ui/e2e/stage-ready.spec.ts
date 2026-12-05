@@ -32,9 +32,14 @@ test("gotoComponentReady waits for the Stage to say its document is ready, not f
   await going;
   const frame = page.locator("#preview-frame");
   await expect(frame).toHaveAttribute("data-pd-ready", (await frame.getAttribute("data-pd-doc")) ?? "none");
-  // Ready means the shell is listening: a link that leaves the workbench opens in the top window.
+  // Ready means the shell is listening: its listener takes the click, so a link that leaves the workbench opens in the
+  // top window without the frame going there first (frame-links' fallback for a frame that navigated would also end on
+  // the same address, #276 review).
+  const frameWent: string[] = [];
+  page.on("framenavigated", f => { if (f !== page.mainFrame() && !f.url().startsWith("about:")) frameWent.push(f.url()); });
   await page.frameLocator("#preview-frame").getByRole("link", { name: "Out of the workbench" }).click();
   await expect(page).toHaveURL(/\/robots\.txt$/);
+  expect(frameWent).toEqual([]);
 });
 
 test("a new document withdraws the Stage's ready until it is ready itself", async ({ page }) => {

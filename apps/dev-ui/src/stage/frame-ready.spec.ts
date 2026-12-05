@@ -53,6 +53,25 @@ describe("data-pd-ready (#274)", () => {
     expect(f.attrs["data-pd-ready"]).toBe(b);
   });
 
+  it("is withdrawn when a new document is asked for, before a crossfade writes it (#276 review)", () => {
+    const f = frame();
+    showDocument(f, "a");
+    const a = f.attrs["data-pd-doc"];
+    frameLoaded(asIframe(f), f.commit());
+    frameMeasured(asIframe(f), a);
+    expect(f.attrs["data-pd-ready"]).toBe(a);
+    const updates: (() => void)[] = [];
+    showDocument(f, "b", update => { updates.push(update); });
+    // b isn't written yet: the frame still holds a, whose number still matches data-pd-doc.
+    expect(f.attrs["data-pd-doc"]).toBe(a);
+    expect(f.attrs["data-pd-ready"]).toBeUndefined();
+    // a's own late load, before b is written, doesn't make the frame ready again.
+    frameLoaded(asIframe(f), f.contentDocument);
+    expect(f.attrs["data-pd-ready"]).toBeUndefined();
+    updates.forEach(u => u());
+    expect(f.attrs["data-pd-doc"]).not.toBe(a);
+  });
+
   it("does not take the load of the document a write replaced as the new one's", () => {
     const f = frame();
     showDocument(f, "a");

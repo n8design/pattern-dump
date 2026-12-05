@@ -114,6 +114,8 @@ describe("crossfade", () => {
       const frame = { get srcdoc() { return writes.at(-1) ?? ""; }, set srcdoc(v: string) { writes.push(v); } };
       showDocument(frame, "late", crossfade());
       vi.advanceTimersByTime(CROSSFADE_WAIT_MS);
+      // Written by the fallback, before the transition ran its update.
+      expect(writes).toEqual(["late"]);
       vt.run();
       showDocument(frame, "prompt", crossfade());
       vt.run();
