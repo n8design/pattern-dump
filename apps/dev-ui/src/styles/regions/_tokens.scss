@@ -256,8 +256,10 @@
       border: 0;
     }
 
+    // The label is for the eye: its alternative text is empty, so a screen reader says the column heading once.
     td::before {
       content: attr(data-label);
+      content: attr(data-label) / "";
       display: block;
       font-size: 0.8125rem;
       font-weight: var(--pd-font-weight-semibold);

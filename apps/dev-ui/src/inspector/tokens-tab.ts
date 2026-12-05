@@ -33,24 +33,43 @@ export function tokensOf(answer: TokensAnswer, id: string): TokenEntry[] {
 }
 
 /** Render the tab for component `id` into the Inspector. */
+/** Counts the renders: only the newest draws, so an answer read before a save never paints over a later one. */
+let renders = 0;
+
 export async function renderTokensTab(id: string): Promise<void> {
-  const answer = await (kept ??= fetchTokens().catch(e => { kept = null; throw e; }));
-  // Another component, or another tab, was opened while the tokens were read.
-  if (store.local.panelTab !== "tokens" || session.current?.id !== id) return;
+  const mine = ++renders;
+  // While the tokens are read, the tab says so rather than keeping another tab's content.
+  if (!kept) {
+    dom.panelContent.innerHTML = "";
+    dom.panelContent.append(el("p", "rel-empty", "Reading the tokens…"));
+  }
+  let answer: TokensAnswer;
+  try {
+    answer = await (kept ??= fetchTokens().catch(e => { kept = null; throw e; }));
+  } catch (e) {
+    if (mine !== renders || store.local.panelTab !== "tokens") return;
+    const p = el("p", "audit-error", `The tokens could not be read: ${e instanceof Error ? e.message : String(e)}. Reopen the tab to retry.`);
+    p.setAttribute("role", "alert");
+    dom.panelContent.innerHTML = "";
+    dom.panelContent.append(p);
+    return;
+  }
+  // A newer render, another component or another tab came while the tokens were read.
+  if (mine !== renders || store.local.panelTab !== "tokens" || session.current?.id !== id) return;
   const section = el("section", "tokens-tab");
   section.setAttribute("aria-labelledby", "tokens-tab-title");
   const h = el("h3", "rel-group-heading", "Tokens this component reads");
   h.id = "tokens-tab-title";
   section.append(h);
 
-  const mine = tokensOf(answer, id);
-  if (mine.length === 0) {
+  const read = tokensOf(answer, id);
+  if (read.length === 0) {
     section.append(el("p", "rel-empty", "It reads no design token."));
   } else {
     const columns = columnsOf(answer);
     const list = el("ul", "tokens-tab-list");
     list.setAttribute("role", "list");
-    for (const t of mine) {
+    for (const t of read) {
       const li = el("li", "tokens-tab-item");
       li.dataset.token = t.name;
       const name = el("h4", "tokens-tab-name");
