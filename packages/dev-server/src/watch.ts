@@ -300,7 +300,10 @@ const sourceWatcher = sourcePages.size
   : null;
 // The DTCG files (tokens.ts), each style root's. One in a watched styles folder is seen by the main watcher; one the
 // config names elsewhere has a watcher of its own on its folder, as the site.pages files have (depth 0, only it).
-const dtcgFiles = new Set(cfg.styleRoots.flatMap(r => (r.tokens ? [resolve(r.tokens.file)] : [])));
+// The project's and linked packages' only, as every other watched folder: an installed package doesn't change.
+const linkedSources = new Set(cfg.packages.filter(p => p.linked).map(p => p.name));
+const dtcgFiles = new Set(cfg.styleRoots.filter(r => r.source === undefined || linkedSources.has(r.source))
+  .flatMap(r => (r.tokens ? [resolve(r.tokens.file)] : [])));
 const dtcgOutside = [...dtcgFiles].filter(f => !watchDirs.some(d => f.startsWith(resolve(d) + sep)));
 const dtcgFolders = new Set(dtcgOutside.map(f => dirname(f)));
 const dtcgWatcher = dtcgOutside.length
@@ -1250,6 +1253,7 @@ async function handlePages(filePath: string, event: "change" | "add" | "unlink" 
 
 // A DTCG file (styles.tokens, a package's patternDump.styles.tokens, or design.tokens.json in a styles folder):
 // saved, added or removed, it changes what the tokens say and nothing else, so the views of them read them again.
+// It never stops the file's other handling: one in a data or asset folder still reloads what it reloads there.
 async function handleDtcg(filePath: string, event: "change" | "add" | "unlink"): Promise<boolean> {
   if (!dtcgFiles.has(resolve(filePath))) return false;
   hmr.push({ type: "tokens-changed" });
@@ -1262,8 +1266,9 @@ on("addDir", async (dirPath) => { await handlePages(dirPath, "addDir"); });
 on("change", async (filePath) => {
   if (await handleConfig(filePath)) return;
   if (await handlePages(filePath, "change")) return;
-  if (await handleDtcg(filePath, "change")) return;
+  const dtcg = await handleDtcg(filePath, "change");
   if (await handleReloadable(filePath, "change")) return;
+  if (dtcg) return;
   const ext = extname(filePath);
 
   if (ext === ".md" && patternRootOf(filePath)) {
@@ -1434,8 +1439,9 @@ async function everyPageChanged(): Promise<void> {
 on("add", async (filePath) => {
   if (await handleConfig(filePath)) return; // an editor's save by rename comes back as an add
   if (await handlePages(filePath, "add")) return;
-  if (await handleDtcg(filePath, "add")) return;
+  const dtcg = await handleDtcg(filePath, "add");
   if (await handleReloadable(filePath, "add")) return;
+  if (dtcg) return;
   const ext = extname(filePath);
   const patternRoot = patternRootOf(filePath);
   const addedTheme = themeDirOf(filePath);
@@ -1475,8 +1481,9 @@ async function handleTheme(filePath: string, themesDir: string, what: "updated" 
 on("unlink", async (filePath) => {
   if (isConfigFile(filePath)) return; // mid-save by rename: its add follows
   if (await handlePages(filePath, "unlink")) return;
-  if (await handleDtcg(filePath, "unlink")) return;
+  const dtcg = await handleDtcg(filePath, "unlink");
   if (await handleReloadable(filePath, "unlink")) return;
+  if (dtcg) return;
   const patternRoot = patternRootOf(filePath);
   const themesDir = themeDirOf(filePath);
   if (extname(filePath) === ".scss" && themesDir) {
