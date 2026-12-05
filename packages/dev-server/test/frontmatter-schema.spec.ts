@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { RESERVED_KEYS } from "../src/storefront/frontmatter-contract.js";
 import { SEO_KEYS } from "../src/storefront/seo.js";
 import { CHILD_DEFAULTS, readFrontmatterStrict, type FrontmatterValue } from "../src/frontmatter.js";
+import { isOldRoute } from "../src/storefront/redirects.js";
+import { OLD_ROUTES_REFUSED, OLD_ROUTES_TAKEN, OTHER_FILES } from "./redirect-cases.js";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
 interface Schema {
@@ -82,7 +84,26 @@ describe("the page front matter schema", () => {
     expect(check({ seo: { description: "   " } }, schema, "p")).toEqual([`p.seo.description: doesn't match \\S`]);
     expect(check({ index: "no" }, schema, "p")).toEqual(["p.index: matches none of its forms"]);
     expect(check({ tags: ["Design"] }, schema, "p")).toEqual(["p.tags: matches none of its forms"]);
-    for (const route of ["/", "//", "/../x/", "/old"]) expect(check({ redirectFrom: route }, schema, "p")).toEqual(["p.redirectFrom: matches none of its forms"]);
+    for (const route of ["/", "//", "/../x/", "/old.pdf"]) expect(check({ redirectFrom: route }, schema, "p")).toEqual(["p.redirectFrom: matches none of its forms"]);
     expect(check({ date: "2026-12-3" }, schema, "p")).toEqual([`p.date: doesn't match ^\\d{4}-\\d{2}-\\d{2}$`]);
+  });
+
+  it("takes and refuses the old addresses the build takes and refuses (redirect-cases.ts), but for what a pattern can't check", () => {
+    const takes = (old: string) => check({ redirectFrom: old }, schema, "p").length === 0;
+    // Refused by the build alone: whether a percent-escape decodes to UTF-8 is past what a pattern can check. An
+    // editor takes these; pd build reports them.
+    const BUILD_ONLY = { "/%C3/": "an escape that starts a character and ends there", "/%FF.html": "an escape no character starts with",
+      "/caf%C3%A9%C3/": "a character cut short at the end" };
+    // The build's lists, a few the build spec checks together, and whitespace a pattern's \s must refuse too.
+    const cases = [...OLD_ROUTES_TAKEN, ...OLD_ROUTES_REFUSED, ...OTHER_FILES, "old/", "/a?b/", "/a/../b/", "/", "//x/",
+      "/a\u00a0b/", "/a\u2028b/", "/a\u0001b/", "/a%7Fb/", "/.../", "/a/b:c/", "/mailto:x", "/A%41/"];
+    expect(OLD_ROUTES_TAKEN.length).toBeGreaterThan(5);
+    for (const old of cases) expect(takes(old), JSON.stringify(old)).toBe(isOldRoute(old));
+    for (const old of Object.keys(BUILD_ONLY)) {
+      expect(isOldRoute(old), old).toBe(false);
+      // Should the schema learn to refuse one, it leaves this list.
+      expect(takes(old), old).toBe(true);
+    }
+    expect(check({ redirectFrom: OLD_ROUTES_TAKEN }, schema, "p")).toEqual([]);
   });
 });
