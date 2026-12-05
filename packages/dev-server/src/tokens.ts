@@ -4,7 +4,8 @@
 // read `projectTokens`.
 //
 // - A token is a custom property declared in a rule whose selector is `:root` or `html` (css-tokens.ts `rootScope`), in
-//   the base layer or in a theme, any name; in a theme also on its own `[data-theme=name]`.
+//   the base layer or in a theme, any name; in a theme also on its own `[data-theme=name]`. With themes.switch
+//   "attribute" (every theme's sheet linked at once) a theme's `:root` declarations apply in every theme.
 // - CSS is the source of the values (css-tokens.ts `resolveLayers`): per theme the base layer, then the theme's
 //   declarations over it, `var()` followed. A value that can't be resolved is reported, not guessed.
 // - The DTCG file is optional. A path joined with `-` and prefixed `--` is the custom property (`color.border` is
@@ -41,6 +42,10 @@ export interface TokenSources {
   display: (absPath: string) => string;
   /** The default theme: a DTCG `$value` is compared with the CSS value in it. */
   defaultTheme?: string | undefined;
+  /** themes.switch: with "attribute" every theme's stylesheet is linked at once, so a theme's `:root` declarations
+   *  apply in every theme, and only its `[data-theme=name]` rule is its own; with "stylesheet" (hTWOo's themes) only
+   *  the chosen theme's sheet is linked, and all of it is that theme's. */
+  themeSwitch?: "attribute" | "stylesheet" | undefined;
 }
 
 export interface ProjectTokens {
@@ -220,7 +225,9 @@ export async function projectTokens(src: TokenSources): Promise<ProjectTokens> {
   for (const t of themes) {
     const scheme = themeScheme(t.name, t.css).scheme ?? null;
     answerThemes.push({ name: t.name, scheme });
-    rowsOf.push(rowsFrom(t.name, scheme === "system" ? ["light", "dark"] : scheme === "dark" ? ["dark"] : ["light"], [baseDecls, themeDecls.get(t.name)!]));
+    const layers = src.themeSwitch === "stylesheet" ? [baseDecls, themeDecls.get(t.name)!]
+      : [baseDecls, ...themes.map(o => scopedDeclarations(o.css, rootScope)), scopedDeclarations(t.css, themeSelector(t.name))];
+    rowsOf.push(rowsFrom(t.name, scheme === "system" ? ["light", "dark"] : scheme === "dark" ? ["dark"] : ["light"], layers));
   }
 
   // Where each is declared.

@@ -35,7 +35,7 @@ export async function buildProjectGraph(cfg: ResolvedConfig, o: StandaloneGraphO
 export async function buildProjectGraphAndTokens(cfg: ResolvedConfig, o: StandaloneGraphOptions): Promise<{ graph: ProjectGraph; tokens: ProjectTokens }> {
   const { graph, style, themes } = await buildStandalone(cfg, o);
   const tokens = await projectTokens({
-    style, styleRoots: cfg.styleRoots, themes, graph, display: createDisplayPath(cfg.cwd, cfg.packages), defaultTheme: cfg.defaultTheme,
+    style, styleRoots: cfg.styleRoots, themes, graph, display: createDisplayPath(cfg.cwd, cfg.packages), defaultTheme: cfg.defaultTheme, themeSwitch: cfg.themeSwitch,
   });
   return { graph, tokens };
 }

@@ -183,7 +183,7 @@ export async function currentTokens(ctx: RouteContext, taken?: DiscoveryResult):
   const style = await state.style.get(() => buildAllStyleData(cfg.styleRoots, baseComponentIds(discovery), undefined, state.lastGoodStyles));
   return projectTokens({
     style, styleRoots: cfg.styleRoots, themes: await graphThemes(cfg, name => state.themeCss.get(name)), graph,
-    display: createDisplayPath(cfg.cwd, cfg.packages), defaultTheme: cfg.defaultTheme,
+    display: createDisplayPath(cfg.cwd, cfg.packages), defaultTheme: cfg.defaultTheme, themeSwitch: cfg.themeSwitch,
   });
 }
 

@@ -75,6 +75,14 @@ describe("the tokens and their values", () => {
     ]);
   });
 
+  it("with themes.switch attribute, a theme's :root applies in every theme: all its sheets are linked at once", async () => {
+    const attribute = await read(defineConfig({ ...described, themes: { ...described.themes!, switch: "attribute" } }));
+    expect(valuesOf(attribute.answer, "--brand-only")).toEqual(["light/light: 2px", "dark/dark: 2px", "system/light: 2px", "system/dark: 2px"]);
+    // A theme's own [data-theme] rule stays its own.
+    expect(valuesOf(attribute.answer, "--color-accent")[1]).toBe("dark/dark: #88aaff");
+    expect(valuesOf(attribute.answer, "--color-accent")[0]).toBe("light/light: oklch(50% 0.1 250)");
+  });
+
   it("says where each is declared, file and line as written, and which components read it", () => {
     expect(token(withFile.answer, "--color-accent").declared).toEqual([
       { file: "src/styles/base/_tokens.scss", line: 9, selector: ":root", value: "hsl(210 50% 40%)" },
