@@ -442,6 +442,12 @@
       background: Highlight;
     }
 
+    // forced-color-adjust: none keeps the focus ring's authored colour and glow too: the system's instead.
+    &:focus-visible {
+      outline-color: Highlight;
+      box-shadow: none;
+    }
+
     &:disabled {
       &::-webkit-slider-runnable-track,
       &::-webkit-slider-thumb { background: GrayText; }

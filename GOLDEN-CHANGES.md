@@ -21,11 +21,11 @@ the base doesn't count for a later pull request: each change is recorded by the 
 
 ## 2026-12-05: The workbench's targets and forced colours
 
-- `_pd/main.css`: every control is at least 24px at 100% text (the folder heads, All, the Accessibility and Filter
-  lines, the colour-vision buttons and slider, Copy, and the Relationships, Audit, gallery label and Tokens used-by
-  links); the Filter checkboxes are sized in em; in forced colours the current tree item's bar takes the guide
-  line's colour, the viewport buttons drop their box at rest, and the slider's track and thumb are drawn in system
-  colours.
+- `_pd/main.css`: every button and link is at least 24px at 100% text (the folder heads, All, the Accessibility
+  and Filter lines, the colour-vision buttons and slider, Copy, and the Relationships, Audit, gallery label and
+  Tokens used-by links); the Filter checkboxes are sized in em; in forced colours the current tree item's bar takes
+  the guide line's colour, the viewport buttons drop their box at rest, and the slider's track, thumb and focus ring
+  are drawn in system colours.
 
 ## 2026-12-05: The Inspector's Tokens tab
 
