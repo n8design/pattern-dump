@@ -12,7 +12,11 @@ export function cutDescription(text: string): string {
   if (flat.length <= DESCRIPTION_LENGTH) return flat;
   const room = flat.slice(0, DESCRIPTION_LENGTH); // one character is the ellipsis's
   const space = room.lastIndexOf(" ");
-  const cut = (space > 0 ? room.slice(0, space) : room.slice(0, DESCRIPTION_LENGTH - 1)).replace(/[\s,;:.!?\u2013\u2014-]+$/, "");
+  // At the last word, unless that keeps less than half (a script without spaces, a long address): then mid-word,
+  // never between the two halves of a character outside the BMP.
+  let end = DESCRIPTION_LENGTH - 1;
+  if (/[\uD800-\uDBFF]/.test(flat.charAt(end - 1))) end--;
+  const cut = (space >= DESCRIPTION_LENGTH / 2 ? room.slice(0, space) : flat.slice(0, end)).replace(/[\s,;:.!?\u2013\u2014-]+$/, "");
   return `${cut}…`;
 }
 

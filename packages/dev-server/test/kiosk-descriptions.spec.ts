@@ -40,7 +40,7 @@ const FILES: Record<string, string> = {
   "src/patterns/atoms/button/button.hbs": `<button type="button">Save</button>\n`,
   "src/patterns/atoms/button/button.md": md(["title: Button", "kiosk: true", "description: Starts an action."], "Lead that loses.\n"),
   "src/patterns/atoms/chip/chip.hbs": `<span class="chip">x</span>\n`,
-  "src/patterns/atoms/chip/chip.md": md(["title: Chip", "kiosk: true", "description: A chip.", "seo:", "  description: A chip, for search."]),
+  "src/patterns/atoms/chip/chip.md": md(["title: Chip", "kiosk: true", "description: A chip.", "seo:", "  title: Chips for search", "  description: A chip, for search."]),
   "src/patterns/atoms/badge/badge.hbs": `<span class="badge">New</span>\n`,
   "src/patterns/atoms/badge/badge.md": md(["title: Badge", "kiosk: true"], "### Usage\n\n**Marks** something new. Then more.\n"),
   "src/patterns/molecules/note/note.hbs": `<p class="note">n</p>\n`,
@@ -61,11 +61,10 @@ async function built(kiosk: Partial<SiteKiosk>, site: Partial<SiteConfig> = {}, 
     site: { pagesDir: "./pages", outDir: "./.out/site", url: "https://kiosk.test/", workbenchUrl: "https://wb.test/",
       globals: { title: "Bench", description: "The site's own line." }, kiosk: { path: "/components/", components: ALL, ...kiosk }, ...site } }), "test");
   const report = buildStaticSite(config, root, { outDir: join(root, ".out", "workbench"), pdVersion: "0.0.0-test", audit: false });
-  const meta = async (route: string): Promise<string | undefined> => {
-    const html = await readFile(join(root, ".out", "site", route, "index.html"), "utf8");
-    return /<meta name="description" content="([^"]*)">/.exec(html)?.[1]?.replace(/&amp;/g, "&").replace(/&quot;/g, "\"");
-  };
-  return { root, report, meta };
+  const page = (route: string): Promise<string> => readFile(join(root, ".out", "site", route, "index.html"), "utf8");
+  const meta = async (route: string): Promise<string | undefined> =>
+    /<meta name="description" content="([^"]*)">/.exec(await page(route))?.[1]?.replace(/&amp;/g, "&").replace(/&quot;/g, "\"");
+  return { root, report, meta, page };
 }
 
 const FOUR = [{ title: "Basics", folders: ["atoms"] }, { title: "Patterns", folders: ["molecules"] }, { title: "Layouts", folders: ["templates"] },
@@ -98,6 +97,7 @@ describe("a component page's meta description", () => {
     const b = await built({ sections: FOUR, product: "Acme", descriptionSuffix: SUFFIX });
     const report = await b.report;
     expect(await b.meta("components/chip")).toBe("A chip, for search.");
+    expect(await b.page("components/chip")).toContain("<title>Chips for search</title>");
     expect(await b.meta("components/button")).toBe("Starts an action.");
     expect(await b.meta("components/badge")).toBe("Marks something new.");
     // An authored description is never cut.
@@ -112,6 +112,30 @@ describe("a component page's meta description", () => {
       TEMPLATE_WARNING("organisms/panel", "/components/panel/", `Panel, one of 7 Acme components in Panels: ${SUFFIX}`),
       TEMPLATE_WARNING("templates/shell", "/components/shell/", `Shell, one of 7 Acme components in Layouts: ${SUFFIX}`),
     ].sort());
+  }, 90_000);
+
+  it("is the .md's even when the layout declares description, and a long lead's first sentence is cut", async () => {
+    const lead = `Marks${" something new and more".repeat(8)}. Then more.`;
+    const b = await built({}, {}, {
+      "src/patterns/layouts/component/component.schema.json": json({ type: "object", required: ["title"],
+        properties: { title: { type: "string" }, description: { type: "string" } } }),
+      "src/patterns/atoms/badge/badge.md": md(["title: Badge", "kiosk: true"], `${lead}\n`),
+    });
+    await b.report;
+    const sentence = lead.slice(0, lead.indexOf(".") + 1);
+    expect(sentence.length).toBeGreaterThan(160);
+    const meta = await b.meta("components/badge");
+    expect(meta!.length).toBeLessThanOrEqual(160);
+    expect(meta).toMatch(/…$/);
+    expect(sentence.startsWith(meta!.slice(0, -1))).toBe(true);
+    expect(await b.meta("components/button")).toBe("Starts an action.");
+  }, 90_000);
+
+  it("leaves the default group out: the overview names configured sections only, a page in no section names none", async () => {
+    const b = await built({ product: "Acme", sections: [{ title: "Basics", folders: ["atoms"] }] });
+    await b.report;
+    expect(await b.meta("components")).toBe("Browse 7 Acme components, including Basics.");
+    expect(await b.meta("components/card")).toBe("Card, one of 7 Acme components.");
   }, 90_000);
 
   it("names no section when there are none", async () => {

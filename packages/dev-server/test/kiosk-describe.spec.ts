@@ -38,9 +38,20 @@ describe("cutDescription", () => {
     const cut = cutDescription(long);
     expect(cut.length).toBeLessThanOrEqual(160);
     expect(cut.endsWith("…")).toBe(true);
-    expect(cut).not.toMatch(/[\s,]…$/);
     expect(long.replace(/\s+/g, " ").startsWith(cut.slice(0, -1))).toBe(true);
-    // One word longer than the room: cut inside it.
+    // The last word in the room ends in a comma: the comma goes with the cut.
+    expect(cutDescription(`${"x".repeat(100)} ${"y".repeat(48)}, ${"z".repeat(30)}`)).toBe(`${"x".repeat(100)} ${"y".repeat(48)}…`);
+  });
+
+  it("cuts mid-word when the last word would keep less than half, never inside a character", () => {
+    // One word longer than the room.
     expect(cutDescription("y".repeat(200))).toBe(`${"y".repeat(159)}…`);
+    // A script without spaces after one early word: not just the first word.
+    const ja = `hTWOo ${"ボ".repeat(200)}`;
+    expect(cutDescription(ja)).toBe(`${ja.slice(0, 159)}…`);
+    // A character outside the BMP is two UTF-16 units: the cut keeps both or neither.
+    const cut = cutDescription("😀".repeat(100));
+    expect(cut).toBe(`${"😀".repeat(79)}…`);
+    expect(cut).not.toMatch(/[\uD800-\uDBFF]…$/u);
   });
 });

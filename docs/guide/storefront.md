@@ -1375,8 +1375,8 @@ or stops on it with `site.requireDescription: true`:
 Card, one of 42 Acme components in Patterns: pure HTML and CSS components for SharePoint.
 ```
 
-The overview's is always the template: no file can give it one. It names the first three sections, or the first three
-components when "Components" is the only group:
+The overview's is always the template: no file can give it one. It names the first three sections (never the
+"Components" group of the pages in none), or the first three components when "Components" is the only group:
 
 ```
 Browse 42 Acme components, including Basics, Patterns and Layouts: pure HTML and CSS components for SharePoint.

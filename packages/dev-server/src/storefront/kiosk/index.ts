@@ -71,7 +71,9 @@ export async function kioskModel(input: {
   const pages = new Map<string, KioskPage>();
   const { product, descriptionSuffix: suffix } = input.config;
   const count = curation.sections.reduce((n, s) => n + s.components.length, 0);
-  const firsts = curation.flat ? (curation.sections[0]?.components ?? []).map(c => c.title) : curation.sections.map(s => s.title);
+  // The sections' titles, but not the default group's: "Components" names no section of its own.
+  const firsts = curation.flat ? (curation.sections[0]?.components ?? []).map(c => c.title)
+    : curation.sections.filter(s => s.title !== DEFAULT_SECTION).map(s => s.title);
   pages.set(curation.path, { route: curation.path, role: "overview", layout: OVERVIEW_LAYOUT, title: OVERVIEW_TITLE, description: null,
     meta: { generated: overviewDescription({ count, product, firsts, suffix }), template: true } });
   for (const s of curation.sections) for (const c of s.components) {
