@@ -9,7 +9,7 @@
   overflow: hidden;
   border-right: 1px solid var(--pd-border-rest);
   border-radius: var(--pd-region-radius);
-  --tree-header-h: 1.25rem; /* depth-0 row = 20px: summary 12px + margin-block 4px×2 — whole px */
+  --tree-header-h: 1.5rem; /* depth-0 row = 24px: the summary's and "All"'s 24px target (WCAG 2.5.8) */
 }
 
 .sidebar:hover,
@@ -49,7 +49,13 @@
 
   &[hidden] { display: none; }
 
-  input { margin: 0; }
+  // Sized in em: the box grows with the label's text size, as the browser's fixed 13px doesn't.
+  input {
+    font: inherit; // the label's size: an input's own is the browser's 13.33px
+    inline-size: 1em;
+    block-size: 1em;
+    margin: 0;
+  }
 }
 
 // The search field is drawn like the variant <select> (_stage.scss .variant-select): the control edge
@@ -214,6 +220,10 @@ details[open] .disclosure-caret {
 
 // "All" link — always visible sibling of <details>; navigates to folder overview.
 .tree-show-all {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 1.5rem; // the 24px target (WCAG 2.5.8)
   font-size: 0.8em;
   font-weight: var(--pd-font-weight-regular);
   text-decoration: none;
@@ -264,6 +274,10 @@ details[open] .disclosure-caret {
     width: 0.1875rem;  // 3px
     border-radius: 0.125rem; // 2px
     background: transparent;
+
+    // Forced colours would paint the bar in the ground's colour: a gap in the guide line and no mark on the current
+    // item. It keeps its own colour instead, CanvasText where it shows (below), the guide line's colour too.
+    forced-color-adjust: none;
   }
 
   // Hover shows the bar; keyboard focus doesn't (Stefan, 1.0): the bar means "current", focus has its own look below.
@@ -281,6 +295,13 @@ details[open] .disclosure-caret {
     &::before {
       background: var(--pd-ink);
     }
+  }
+}
+
+@media (forced-colors: active) {
+  .tree-link:hover::before,
+  .tree-link[aria-current="page"]::before {
+    background: CanvasText;
   }
 }
 
@@ -316,8 +337,8 @@ details[open] .disclosure-caret {
 // Section heads: depth-0 folder labels (Atoms, Molecules, organisms, pages).
 // Uppercase in the muted ink; the head over the current item takes the full ink (below), so "you are here" reads
 // without red (Stefan, 1.0).
-// Row height (14px) is set by the flex parent, not line-height; min-block-size: 0.625rem
-// guards a 10px floor but flex already exceeds it. line-height: 1.2 is a normal text ratio.
+// The head is the row: 24px tall (min-block-size), the folder's toggle target, with "All" beside it at the same
+// height; --tree-header-h stacks the pinned heads on that. line-height: 1.2 is a normal text ratio.
 // stylelint-disable-next-line selector-max-specificity -- must beat the generic summary.tree-folder rules; see the type-hierarchy notes above
 .tree-folder-row[data-depth="0"] > .tree-details > summary.tree-folder {
   font-size: 0.6875rem;
@@ -326,9 +347,10 @@ details[open] .disclosure-caret {
   text-transform: uppercase;
   color: var(--pd-ink-muted);
   line-height: 1.2;
-  min-block-size: 0.625rem;
+  min-block-size: 1.5rem; // the 24px target (WCAG 2.5.8), the whole row
+  box-sizing: border-box;
   padding-block: 0;
-  margin-block: 0.25rem;  // 4px each (was 0.275rem → 4.4px fractional)
+  margin-block: 0;
 }
 
 // The head over the current item: the full ink against its muted siblings, open or closed.

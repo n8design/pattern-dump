@@ -232,4 +232,37 @@ test.describe("text size", () => {
       await context.close();
     }
   });
+
+  // Forced colours drop the slider's drawn track and thumb; the browser's own slider, tried first, draws no track
+  // at large text. Its painted pixels show the track: across the middle row, most of the slider is not the ground.
+  for (const fontSize of [16, 32]) {
+    test(`at ${fontSize}px text in forced colours, the severity slider paints its track`, async ({}, testInfo) => {
+      const { context, page } = await openWithTextSize(testInfo.project.use.baseURL!, fontSize, 1280);
+      try {
+        await page.emulateMedia({ forcedColors: "active" });
+        await gotoComponent(page, "atoms/button");
+        expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(`${fontSize}px`);
+        await page.locator(".a11y-picker-summary").click();
+        const slider = page.locator(".cvd-severity-slider");
+        await slider.scrollIntoViewIfNeeded();
+        const png = await slider.screenshot({ animations: "disabled" });
+        const painted = await page.evaluate(async (b64) => {
+          const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+          const c = new OffscreenCanvas(img.width, img.height);
+          const x = c.getContext("2d")!;
+          x.drawImage(img, 0, 0);
+          const row = x.getImageData(0, Math.floor(img.height / 2), img.width, 1).data;
+          const ground = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number);
+          let ink = 0;
+          for (let i = 0; i < row.length; i += 4) {
+            if (Math.abs(row[i] - ground[0]) + Math.abs(row[i + 1] - ground[1]) + Math.abs(row[i + 2] - ground[2]) > 96) ink++;
+          }
+          return ink / (row.length / 4);
+        }, png.toString("base64"));
+        expect(painted).toBeGreaterThan(0.8);
+      } finally {
+        await context.close();
+      }
+    });
+  }
 });
