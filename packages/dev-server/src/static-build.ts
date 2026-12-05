@@ -19,7 +19,7 @@ import { ASSET_LINK_FIX, linkBounds, linkLeaves, refusedLinkMessage } from "@pat
 import { sameHostWorkbenchPath, type PatternDumpConfig, SKIPPABLE_CHECKS, type SkippableCheck } from "@pattern-dump/config";
 import {
   componentUrl, dataSourceUrl, normalizeBasePath, overviewUrl, PD_ROUTE_PREFIX, PD_ROUTES, previewUrl, renderedSourceUrl,
-  staticPathFor, themeCssUrl,
+  staticPathFor, themeCssUrl, WORKBENCH_ROUTES,
   type ComponentDetailResponse, type ComponentTree, type ShellRuntime, type StorefrontPagesResponse, type ThemeSummary, type TreeNode,
 } from "@pattern-dump/contracts";
 import { startDevServer } from "./index.js";
@@ -604,6 +604,8 @@ async function buildOnce(
       const themes = JSON.parse((await capture(PD_ROUTES.themes))!) as ThemeSummary[];
       for (const t of themes) await capture(themeCssUrl(t.name));
       log(`… ${themes.length} themes`);
+      // The design tokens, for the workbench's Tokens view (tokens.ts).
+      await capture(PD_ROUTES.tokens);
 
       // ---- 2. Components, their variants, previews and source views ----
       const components: string[] = [];
@@ -615,7 +617,8 @@ async function buildOnce(
       });
       walk(tree.roots);
       report.components = components.length;
-      const routes = new Set<string>(["/"]);
+      // The root, and the workbench's own views (the Tokens view).
+      const routes = new Set<string>(["/", WORKBENCH_ROUTES.tokens]);
 
       for (const id of components) {
         routes.add(`/${id}`);

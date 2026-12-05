@@ -5,7 +5,7 @@ const where = { config: "pattern-dump.config.ts", manifest: "package.json" };
 const MANIFEST = {
   patterns: "patterns", data: "data", helpers: "helpers/index.js", scripts: "scripts", globalScripts: ["nav"], exclude: ["drafts/**"],
   assets: ["media/images", "media/fonts"],
-  styles: { dir: "styles", entry: "index.scss", documentBase: ["base"] },
+  styles: { dir: "styles", entry: "index.scss", documentBase: ["base"], tokens: "styles/design.tokens.json" },
   themes: { dir: "themes", default: "light", switch: "attribute" },
 };
 
@@ -14,7 +14,7 @@ describe("withOwnManifest — the config takes the folders its own package manif
     expect(withOwnManifest({ outDir: "./dist" }, MANIFEST, where)).toEqual({
       outDir: "./dist", patternsDir: "patterns", dataDir: "data", helpers: "helpers/index.js", scriptsDir: "scripts",
       globalScripts: ["nav"], exclude: ["drafts/**"], assets: { dir: ["media/images", "media/fonts"] },
-      styles: { dir: "styles", entry: "index.scss" }, documentBase: ["base"],
+      styles: { dir: "styles", entry: "index.scss", tokens: "styles/design.tokens.json" }, documentBase: ["base"],
       themes: { dir: "themes", default: "light", switch: "attribute" },
     });
   });

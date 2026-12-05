@@ -1,0 +1,29 @@
+{
+  "color": {
+    "$type": "color",
+    "surface": { "$description": "Page and card backgrounds.", "$value": "#FFFFFF" },
+    "text": { "$description": "Body text.", "$deprecated": "Use the theme's ink colour." },
+    "border": { "$description": "Borders of controls.", "$value": "#123456" },
+    "accent": { "$description": "Links and the focus ring." },
+    "ghost": { "$description": "A token whose value can't be resolved." },
+    "missing": { "$description": "Nothing declares this one." }
+  },
+  "spacing": {
+    "$type": "dimension",
+    "medium": {
+      "$description": "The default gap.",
+      "$value": { "value": 1, "unit": "rem" },
+      "$extensions": { "design.pattern-dump": { "property": "--space-m" } }
+    }
+  },
+  "font": {
+    "body": { "$type": "fontFamily", "$description": "Body text.", "$value": ["system-ui", "sans-serif"] }
+  },
+  "loop": {
+    "a": { "$description": "Written by a Sass loop, with b on the same line and value." },
+    "b": { "$description": "Written by a Sass loop, with a on the same line and value." }
+  },
+  "brand": {
+    "only": { "$description": "Only the system theme has it.", "$deprecated": true }
+  }
+}

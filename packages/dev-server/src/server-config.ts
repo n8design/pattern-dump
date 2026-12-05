@@ -27,7 +27,14 @@ export interface StyleRoot {
   readonly base?: readonly string[];
   /** The project's root (links.ts). */
   readonly projectRoot?: string;
+  /** The DTCG file that describes this root's design tokens (tokens.ts): styles.tokens, a package's
+   *  patternDump.styles.tokens, else `design.tokens.json` in `dir`. `named`: the config or manifest names it, so a
+   *  missing file is said. Absent: styles.tokens is false. */
+  readonly tokens?: { readonly file: string; readonly named: boolean };
 }
+
+/** The DTCG file's name in a styles folder, when the config doesn't name one (styles.tokens). */
+export const DTCG_FILE = "design.tokens.json";
 
 export interface ResolvedConfig {
   readonly port: number;
@@ -244,11 +251,15 @@ export function resolveServerConfig(
     })),
   ];
   const styleRoots: StyleRoot[] = [
-    { dir: stylesDir, entries: stylesEntries, base: config.documentBase, projectRoot: cwd },
+    { dir: stylesDir, entries: stylesEntries, base: config.documentBase, projectRoot: cwd,
+      ...(config.styles.tokens === false ? {} : { tokens: typeof config.styles.tokens === "string"
+        ? { file: resolve(cwd, config.styles.tokens), named: true } : { file: join(stylesDir, DTCG_FILE), named: false } }) },
     ...packages.filter(p => p.manifest.styles && p.styles).map(p => {
       const dir = inPackage(p, p.manifest.styles!.dir);
       const entries = asList(p.manifest.styles!.entry).map(e => resolve(dir, e));
-      return { dir, entries: entries.length ? entries : undefined, source: p.name, base: p.manifest.styles!.documentBase, projectRoot: cwd };
+      const named = p.manifest.styles!.tokens;
+      return { dir, entries: entries.length ? entries : undefined, source: p.name, base: p.manifest.styles!.documentBase, projectRoot: cwd,
+        tokens: named ? { file: inPackage(p, named), named: true } : { file: join(dir, DTCG_FILE), named: false } };
     }),
   ];
 

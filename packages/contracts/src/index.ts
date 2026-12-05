@@ -336,6 +336,9 @@ export interface PackageManifest {
     entry?: string | string[];
     /** Base-origin paths of the shared document layer, as in the project config. */
     documentBase?: string[];
+    /** The DTCG file that describes the package's design tokens, relative to the package folder. Default:
+     *  `design.tokens.json` in `dir`, when it exists. */
+    tokens?: string;
   };
   themes?: {
     dir: string;

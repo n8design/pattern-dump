@@ -1,0 +1,30 @@
+@use "sass:map";
+
+$loop: ("loop-a": 4px, "loop-b": 4px);
+
+:root {
+  --color-surface: #ffffff;
+  --color-text: light-dark(#111111, #eeeeee);
+  --color-border: var(--color-text);
+  --color-accent: hsl(210 50% 40%);
+  --space-m: 1rem;
+  --space-l: calc(var(--space-m) * 2);
+  --color-ghost: var(--nowhere);
+  --font-body: system-ui, sans-serif;
+
+  @each $name, $value in $loop {
+    --#{$name}: #{$value};
+  }
+}
+
+@supports (color: oklch(0% 0 0)) {
+  :root {
+    --color-accent: oklch(50% 0.1 250);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-surface: #000000;
+  }
+}

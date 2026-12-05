@@ -343,6 +343,22 @@ export interface AuditStyle {
   undeclared: Array<{ component: ComponentId; property: string; selectors: string[] }>;
 }
 
+/** The token codes (TokensAnswer in mcp.ts): a token the DTCG file doesn't describe, a `$value` that differs from the
+ *  CSS value in the default theme (CSS wins), and a DTCG entry no custom property matches. */
+export const TOKEN_FINDING_CODES = ["TOKEN_UNDESCRIBED", "TOKEN_VALUE_MISMATCH", "TOKEN_UNDECLARED"] as const;
+export type TokenFindingCode = typeof TOKEN_FINDING_CODES[number];
+
+/** The project's design tokens beside the findings: warnings, never a defect, never in the defect count. The project's
+ *  own tokens only: a pattern package's are its own audit's. `file`: the project's DTCG file, relative to the
+ *  project's root, or null when there is none. Without one, the undescribed tokens are one note, not a finding each;
+ *  `notes` also says when the file can't be read. Findings sorted by code, then token. */
+export interface AuditTokens {
+  tokens: number;
+  file: string | null;
+  findings: Array<{ code: TokenFindingCode; token: string; path?: string; message: string }>;
+  notes: string[];
+}
+
 /**
  * The version of `pd audit --format json`. Raised for a change a reader must know about (a field removed or renamed,
  * or its meaning changed); an added field leaves it, and readers ignore what they don't know. GRAPH_VERSION's rule.
@@ -367,6 +383,9 @@ export interface AuditRollup {
   /** The total of `style.undeclared`, with it: the properties declared nowhere and the components that read them.
    *  Its own number, never part of `totals`. */
   undeclaredTotals?: { properties: number; components: number };
+  /** The project's design tokens and their findings, when the caller read them (pd audit, the workbench's /api/audit).
+   *  Their count is their own, never part of `totals`. */
+  tokens?: AuditTokens;
 }
 
 
@@ -385,7 +404,7 @@ function auditHeadline(components: number, defects: number, affected: number): s
 /** Build the structured rollup from the graph — the numbers exist as data here, not only as strings.
  *  PURE: same graph → same rollup, no I/O or clock. The one builder both the CLI report renderers and
  *  the workbench audit facet call. */
-export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: string; style?: AuditStyle } = {}): AuditRollup {
+export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens } = {}): AuditRollup {
   const total = graph.components.length;
   const affected = new Set(graph.occurrences.map(o => o.component));
   const cleanPct = total > 0 ? Math.round((100 * (total - affected.size)) / total) : 100;
@@ -429,6 +448,7 @@ export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: s
       style: opts.style,
       undeclaredTotals: { properties: opts.style.undeclared.length, components: new Set(opts.style.undeclared.map(u => u.component)).size },
     } : {}),
+    ...(opts.tokens ? { tokens: opts.tokens } : {}),
   };
 }
 
@@ -772,6 +792,8 @@ export const PD_ROUTES = {
   graph: "/api/graph",
   /** GET → ThemeSummary[] */
   themes: "/api/themes",
+  /** GET → TokensAnswer (mcp.ts): the design tokens, as the MCP tool `tokens` answers without filters. */
+  tokens: "/api/tokens",
   /** GET → VersionInfo */
   version: "/api/version",
   /** GET → ShellClientConfig */
@@ -797,6 +819,13 @@ export const PD_ROUTES = {
   codeCss: "/_pd/code.css",
   /** The project's document-base layer (reset + font-face); a pattern package's is at baseCssUrl(name). */
   baseCss: "/_pd/base.css",
+} as const;
+
+/** The workbench's own views beside the component routes: under `_`, which no pattern folder is named with. The
+ *  static build writes the shell at each. */
+export const WORKBENCH_ROUTES = {
+  /** The design tokens (TokensAnswer), as a full view in the Stage. */
+  tokens: "/_tokens",
 } as const;
 
 /**
@@ -997,6 +1026,8 @@ export interface AuditResponse extends DiagnosticsGraph {
   _liveReaudits: number;
   /** The style couplings of the audited components (AuditStyle), from the project graph as it is now. */
   style?: AuditStyle;
+  /** The project's design tokens and their findings (AuditTokens), from the CSS as it is now. */
+  tokens?: AuditTokens;
 }
 
 /** GET /_pd/rule-tiers.json — the generated axe rule classification (packages/a11y classifier). */

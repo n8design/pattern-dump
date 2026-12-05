@@ -12,7 +12,7 @@ const MANIFEST: Shape = {
   keys: {
     patterns: "string", data: "string", helpers: "string", assets: "strings", scripts: "string",
     globalScripts: "strings", exclude: "strings",
-    styles: { keys: { dir: "string", entry: "string-or-strings", documentBase: "strings" }, required: ["dir"] },
+    styles: { keys: { dir: "string", entry: "string-or-strings", documentBase: "strings", tokens: "string" }, required: ["dir"] },
     themes: { keys: { dir: "string", default: "string", switch: "theme-switch" }, required: ["dir"] },
   },
 };

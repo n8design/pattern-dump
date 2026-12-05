@@ -10,7 +10,7 @@ describe("manifestProblems", () => {
     expect(manifestProblems({
       patterns: "patterns", data: "data", helpers: "dist/helpers.js", assets: ["assets/ui"], scripts: "scripts",
       globalScripts: ["boot"], exclude: ["**/_*"],
-      styles: { dir: "styles", entry: ["a.scss"], documentBase: ["base"] }, themes: { dir: "themes", default: "light", switch: "stylesheet" },
+      styles: { dir: "styles", entry: ["a.scss"], documentBase: ["base"], tokens: "styles/design.tokens.json" }, themes: { dir: "themes", default: "light", switch: "stylesheet" },
     }, who)).toEqual({ errors: [], warnings: [] });
   });
 
@@ -20,6 +20,8 @@ describe("manifestProblems", () => {
       `pattern package "@acme/ui": "patternDump.assets" must be a list of strings, not "assets"`,
       `pattern package "@acme/ui": "patternDump.themes.switch" must be "attribute" or "stylesheet", not "both"`,
     ]);
+    expect(manifestProblems({ styles: { dir: "s", tokens: false } }, who).errors)
+      .toEqual([`pattern package "@acme/ui": "patternDump.styles.tokens" must be a string, not false`]);
     expect(manifestProblems({ styles: { entry: "a.scss" } }, who).errors)
       .toEqual([`pattern package "@acme/ui": "patternDump.styles.dir" is required in "patternDump.styles"`]);
     expect(manifestProblems("patterns", who).errors)

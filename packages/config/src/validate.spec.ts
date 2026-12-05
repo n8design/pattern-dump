@@ -97,6 +97,15 @@ describe("configProblems", () => {
     expect(configProblems({ ...valid, build: { graph: "no" } })).toEqual([`"build.graph" must be true or false`]);
   });
 
+  it("styles.tokens: a path to the DTCG file, or false", () => {
+    expect(configProblems({ ...valid, styles: { dir: "s", tokens: "s/design.tokens.json" } })).toEqual([]);
+    expect(configProblems({ ...valid, styles: { dir: "s", tokens: false } })).toEqual([]);
+    for (const tokens of [true, "", ["a.json"]]) {
+      expect(configProblems({ ...valid, styles: { dir: "s", tokens } }))
+        .toEqual([`"styles.tokens" must be a path to the DTCG file, such as "src/styles/design.tokens.json", or false for none`]);
+    }
+  });
+
   it("build.workbench: a boolean", () => {
     expect(configProblems({ ...valid, build: { workbench: false } })).toEqual([]);
     expect(configProblems({ ...valid, build: { workbench: "no" } })).toEqual([`"build.workbench" must be true or false`]);

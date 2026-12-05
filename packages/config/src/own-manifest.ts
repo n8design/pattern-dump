@@ -47,6 +47,8 @@ const FIELDS: Field[] = [
     write: (c, v) => { child(c, "styles")["entry"] = v; }, paths: true },
   { from: "styles.documentBase", get: m => at(m, "styles", "documentBase"), to: "documentBase", read: c => c["documentBase"],
     write: (c, v) => { c["documentBase"] = v; }, paths: true },
+  { from: "styles.tokens", get: m => at(m, "styles", "tokens"), to: "styles.tokens", read: c => at(c, "styles", "tokens"),
+    write: (c, v) => { child(c, "styles")["tokens"] = v; }, paths: true },
   { from: "themes.dir", get: m => at(m, "themes", "dir"), to: "themes.dir", read: c => at(c, "themes", "dir"),
     write: (c, v) => { child(c, "themes")["dir"] = v; }, paths: true },
   { from: "themes.default", get: m => at(m, "themes", "default"), to: "themes.default", read: c => at(c, "themes", "default"),

@@ -56,6 +56,12 @@ export interface StylesConfig {
    * pd audit (PROPERTY_UNDECLARED).
    */
   allowProperties?: string[];
+  /**
+   * The DTCG file that describes the design tokens (the custom properties of the base layer and the themes on `:root`):
+   * a path from the project's root. Default: `design.tokens.json` in `dir`, when it exists. `false`: none, as when the
+   * file doesn't exist.
+   */
+  tokens?: string | false;
 }
 
 export interface ThemesConfig {
