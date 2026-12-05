@@ -19,6 +19,11 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-05: The Stage says when its document is ready
+
+- `_pd/main.js`: the Stage frame carries data-pd-ready, the number of its document, once that document has loaded,
+  the shell listens to it and its height is applied; each new write removes it (#274).
+
 ## 2026-12-05: The preview never waits on its crossfade
 
 - `_pd/main.js`: a document the View Transition crossfade hasn't written within 300 ms is written without it, once

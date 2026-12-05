@@ -10,6 +10,7 @@
 
 import { createHeightFitter } from "@pattern-dump/contracts";
 import { fromShownDocument } from "./frame-document.js";
+import { frameMeasured } from "./frame-ready.js";
 import { setVpProp } from "./preview-sizing.js";
 
 export { isCircularGrowth } from "@pattern-dump/contracts";
@@ -37,7 +38,10 @@ export function acceptContentHeight(frame: HTMLIFrameElement, height: number): b
  *  to show (#265). Ignores anything else. */
 export function acceptContentHeightMessage(event: MessageEvent<unknown>, frames: Iterable<HTMLIFrameElement>): void {
   const match = fitter.fromMessage(event, frames);
-  if (match && fromShownDocument(match.frame, (event.data as { doc?: unknown }).doc)) fitter.accept(match.frame, match.height);
+  const doc = (event.data as { doc?: unknown }).doc;
+  if (!match || !fromShownDocument(match.frame, doc)) return;
+  fitter.accept(match.frame, match.height);
+  frameMeasured(match.frame, doc);
 }
 
 /** Forget a frame's height history: its document was replaced or restyled, so growth starts over. */

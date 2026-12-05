@@ -10,6 +10,8 @@
 // across srcdoc writes, so a report sent by the document before can arrive once the next is asked for or shown, and
 // only this number tells the two apart: a report counts only from the newest document asked of the frame (#265).
 
+import { frameWritten, type ReadyFrame } from "./frame-ready.js";
+
 /** Runs `update` as a View Transition's update: later, once the old pixels are captured. */
 export type Transition = (update: () => void) => void;
 
@@ -47,8 +49,9 @@ export function crossfade(): Transition | null {
   };
 }
 
-/** A frame `showDocument` writes: its srcdoc, and data-pd-doc set before each write. */
-export interface DocumentFrame { srcdoc: string; setAttribute?(name: string, value: string): void }
+/** A frame `showDocument` writes: its srcdoc, data-pd-doc set before each write, and its readiness (frame-ready.ts)
+ *  withdrawn. */
+export interface DocumentFrame extends ReadyFrame { srcdoc: string }
 
 /**
  * Whether a report naming document `doc` (the data-pd-doc it read) is from the newest document asked of `frame`.
@@ -69,6 +72,7 @@ export function showDocument(frame: DocumentFrame, doc: string, transition: Tran
   askedDoc.set(frame, doc);
   const write = (): void => {
     if (asked.get(frame) !== ask) return;
+    frameWritten(frame);
     frame.setAttribute?.("data-pd-doc", String(ask));
     frame.srcdoc = doc;
   };

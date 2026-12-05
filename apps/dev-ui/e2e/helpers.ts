@@ -7,9 +7,10 @@
 //   1. `gotoComponent`      — resolves as soon as the iframe has a srcdoc. Cheapest. What most
 //                             specs used, and enough when the assertion targets shell chrome.
 //   2. `gotoComponentReady` — additionally waits for the REQUESTED component to be present inside
-//                             the iframe. Strictly stronger: it cannot resolve against the
-//                             "about:blank" transitional state, which matters for specs that mutate
-//                             files and then re-navigate.
+//                             the iframe, and for the Stage to say that document is ready
+//                             (waitForStageReady, #274). Strictly stronger: it cannot resolve against
+//                             the "about:blank" transitional state, which matters for specs that
+//                             mutate files and then re-navigate.
 //
 // Tier 3 — additionally waiting for every linked stylesheet's cssRules to be reachable — stays
 // local to css-external.spec.ts. It is used by one spec, needs a 15s budget, and exists to serve
@@ -30,15 +31,26 @@ export async function gotoComponent(page: Page, id: string, search = ""): Promis
 }
 
 /**
- * Navigate and wait until the iframe actually contains the requested component — not merely any
- * srcdoc. Use when a previous navigation or an HMR reload could leave a stale/blank document.
+ * Wait until the Stage says its document is ready (data-pd-ready, stage/frame-ready.ts, #274): loaded, the shell
+ * listening to it, its height applied. With `id`, that document is the component's. The document's content alone is
+ * there before all three.
+ */
+export async function waitForStageReady(page: Page, id?: string): Promise<void> {
+  await page.waitForFunction((componentId: string | null) => {
+    const f = document.getElementById("preview-frame") as HTMLIFrameElement | null;
+    const ready = f?.getAttribute("data-pd-ready");
+    if (!f || !ready || ready !== f.getAttribute("data-pd-doc")) return false;
+    return componentId === null || !!f.contentDocument?.querySelector(`body[data-component-id='${componentId}']`);
+  }, id ?? null);
+}
+
+/**
+ * Navigate and wait until the Stage's document is the requested component's and ready (waitForStageReady) — not
+ * merely any srcdoc. Use when a previous navigation or an HMR reload could leave a stale/blank document.
  */
 export async function gotoComponentReady(page: Page, id: string, search = ""): Promise<void> {
   await page.goto(`/${id}${search}`);
-  await page.waitForFunction((componentId: string) => {
-    const f = document.getElementById("preview-frame") as HTMLIFrameElement | null;
-    return !!f?.contentDocument?.querySelector(`body[data-component-id='${componentId}']`);
-  }, id);
+  await waitForStageReady(page, id);
 }
 
 /**
