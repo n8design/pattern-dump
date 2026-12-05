@@ -35,6 +35,7 @@ import { renderPanel } from "../inspector/panel.js";
 import { extractFolderPaths } from "../rail/tree-util.js";
 import { filterTree, mountSidebar, restoreNavOpenState, setActiveTreeItem, syncPackageControl } from "../rail/tree.js";
 import { navigate, navigateOverview, refreshTokens } from "./navigation.js";
+import { dropTokens } from "../inspector/tokens-tab.js";
 import { WORKBENCH_ROUTES } from "@pattern-dump/contracts";
 import { resetContentHeight } from "../stage/content-height.js";
 import { remeasureAll } from "../stage/content-width.js";
@@ -83,10 +84,12 @@ export function connectHmr(): void {
       refreshAudit();
     }
 
-    // The Tokens view reads the stylesheets, the themes and the templates (who reads a token): any of them changed.
-    if ((msg.type === "content-swap" || msg.type === "css-link-swap" || msg.type === "tree-changed" || msg.type === "page-changed")
-      && `/${routeFromPathname(window.location.pathname).slice(1)}` === WORKBENCH_ROUTES.tokens) {
-      refreshTokens();
+    // The tokens come from the stylesheets, the themes, the DTCG files and the templates (who reads a token): when
+    // any of them changed, the Tokens view and the Inspector's Tokens tab read them again.
+    if (msg.type === "tokens-changed" || msg.type === "content-swap" || msg.type === "css-link-swap" || msg.type === "tree-changed") {
+      dropTokens();
+      if (`/${routeFromPathname(window.location.pathname).slice(1)}` === WORKBENCH_ROUTES.tokens) refreshTokens();
+      else if (store.local.panelTab === "tokens" && session.current) void renderPanel();
     }
 
     if (msg.type === "content-swap") {
@@ -255,6 +258,8 @@ export function connectHmr(): void {
       renderConsole(`Data variant left out: ${msg.variantPath} needs ${msg.basePath} to overlay, and there is none`, "warn");
     } else if (msg.type === "page-changed") {
       // Storefront pages reload on this; the workbench shows no storefront page, so it ignores it.
+    } else if (msg.type === "tokens-changed") {
+      // Handled above, with the other messages that change the tokens.
     } else {
       // Exhaustiveness: adding an arm to HmrMessage without handling it here is a compile error.
       const unhandled: never = msg;

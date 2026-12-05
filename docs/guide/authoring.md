@@ -432,9 +432,10 @@ when there is one, `$value`:
 ```
 
 The workbench lists every token under **Tokens** in the Nav Rail: a table per group with its value in each theme,
-a swatch or sample beside the value, the description and the components that read it. The MCP tool `tokens` answers
-the same, with filters, and `/api/tokens` is the same JSON (`api/tokens.json` in a build). A pattern package's
-tokens are listed with the package named.
+a swatch or sample beside the value, the description and the components that read it. The Inspector's **Tokens**
+tab lists the tokens the open component reads. Both read the tokens again when a DTCG file, the base layer or a
+theme is saved. The MCP tool `tokens` answers the same, with filters, and `/api/tokens` is the same JSON
+(`api/tokens.json` in a build). A pattern package's tokens are listed with the package named.
 
 `pd audit` and the Audit tab list the project's own tokens' findings beside the defects, as warnings that are never
 in the defect count. A package's findings are its own audit's.

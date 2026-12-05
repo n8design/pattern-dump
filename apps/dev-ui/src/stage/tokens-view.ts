@@ -6,7 +6,8 @@
 // VIEW ONLY: the values, findings and readers are the server's (tokens.ts). Below 40em of Stage width (60em with more
 // than four value columns) the rows stack, each value under its theme's name, so 200% text never scrolls sideways.
 
-import { PD_ROUTES, type TokenEntry, type TokensAnswer } from "@pattern-dump/contracts";
+import type { TokenEntry, TokensAnswer } from "@pattern-dump/contracts";
+import { columnsOf, sampleOf } from "../core/tokens.js";
 import { routeHref } from "../core/runtime.js";
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -16,61 +17,15 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return n;
 };
 
-/** The tokens, from the server. Throws on a response that isn't ok. */
-export async function fetchTokens(): Promise<TokensAnswer> {
-  const res = await fetch(PD_ROUTES.tokens);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return await res.json() as TokensAnswer;
-}
-
 /** A token's group: its DTCG group (the path without its last part), else its name's first word. */
 export function groupOf(t: TokenEntry): string {
   if (t.path) return t.path.includes(".") ? t.path.slice(0, t.path.lastIndexOf(".")) : t.path;
   return t.name.slice(2).split(/[-_]/)[0] || t.name;
 }
 
-/** The value columns: one per theme and scheme the answer has, in its order. */
-function columnsOf(answer: TokensAnswer): Array<{ theme: string | null; scheme: "light" | "dark"; label: string }> {
-  const seen = new Map<string, { theme: string | null; scheme: "light" | "dark"; label: string }>();
-  const twoSchemes = new Set(answer.themes.filter(t => t.scheme === "system").map(t => t.name));
-  for (const t of answer.tokens) {
-    for (const v of t.values) {
-      const key = `${v.theme ?? ""}\u0000${v.scheme}`;
-      if (seen.has(key)) continue;
-      const label = v.theme === null ? v.scheme : twoSchemes.has(v.theme) ? `${v.theme} (${v.scheme})` : v.theme;
-      seen.set(key, { theme: v.theme, scheme: v.scheme, label });
-    }
-  }
-  return [...seen.values()];
-}
-
-/** What a value looks like beside its text: a colour swatch, a length bar or a font sample; none for anything else. */
-function sampleOf(t: TokenEntry, value: string): HTMLElement | null {
-  const type = t.type ?? "";
-  const supports = (prop: string): boolean => typeof CSS !== "undefined" && CSS.supports(prop, value);
-  if ((type === "color" || type === "") && supports("color")) {
-    const s = el("span", "token-swatch");
-    s.style.setProperty("--token-sample", value);
-    s.setAttribute("aria-hidden", "true");
-    return s;
-  }
-  if ((type === "dimension" || type === "") && /\d/.test(value) && supports("inline-size")) {
-    const s = el("span", "token-length");
-    s.style.setProperty("--token-sample", value);
-    s.setAttribute("aria-hidden", "true");
-    return s;
-  }
-  if ((type === "fontFamily" || (type === "" && /^--font/.test(t.name))) && supports("font-family")) {
-    const s = el("span", "token-font", "Aa");
-    s.style.fontFamily = value;
-    s.setAttribute("aria-hidden", "true");
-    return s;
-  }
-  return null;
-}
-
 function valueCell(t: TokenEntry, row: TokenEntry["values"][number] | undefined, label: string): HTMLTableCellElement {
   const td = el("td", "token-value");
+  td.setAttribute("role", "cell");
   td.dataset.label = label;
   if (!row) { td.append(el("span", "token-none", "Not in this theme")); return td; }
   if (row.value === null) {
@@ -88,10 +43,12 @@ function valueCell(t: TokenEntry, row: TokenEntry["values"][number] | undefined,
 
 function tokenRow(t: TokenEntry, columns: ReturnType<typeof columnsOf>): HTMLTableRowElement {
   const tr = el("tr", "token-row");
+  tr.setAttribute("role", "row");
   tr.dataset.token = t.name;
   if (t.description === null) tr.dataset.undescribed = "";
   const name = el("th", "token-name");
   name.scope = "row";
+  name.setAttribute("role", "rowheader");
   name.append(el("code", "token-name-text", t.name));
   if (t.path) name.append(el("span", "token-path", t.path));
   const where = t.declared[0];
@@ -101,6 +58,7 @@ function tokenRow(t: TokenEntry, columns: ReturnType<typeof columnsOf>): HTMLTab
   for (const c of columns) tr.append(valueCell(t, t.values.find(v => v.theme === c.theme && v.scheme === c.scheme), c.label));
 
   const desc = el("td", "token-description");
+  desc.setAttribute("role", "cell");
   desc.dataset.label = "Description";
   if (t.deprecated !== false) {
     desc.append(el("span", "token-deprecated", typeof t.deprecated === "string" ? `Deprecated: ${t.deprecated}` : "Deprecated"));
@@ -118,6 +76,7 @@ function tokenRow(t: TokenEntry, columns: ReturnType<typeof columnsOf>): HTMLTab
   tr.append(desc);
 
   const used = el("td", "token-used-by");
+  used.setAttribute("role", "cell");
   used.dataset.label = "Used by";
   if (t.usedBy.length === 0) used.append(el("span", "token-none", "No component reads it"));
   else {
@@ -191,15 +150,22 @@ export function renderTokensView(host: HTMLElement, answer: TokensAnswer): void 
     const colgroup = el("colgroup");
     colgroup.append(el("col", "tokens-col-name"), ...columns.map(() => el("col", "tokens-col-value")),
       el("col", "tokens-col-description"), el("col", "tokens-col-used"));
+    // Explicit roles: when the rows stack (display: block, _tokens.scss), a browser drops a table's own semantics,
+    // and these keep it a table with its column and row headings for a screen reader.
+    table.setAttribute("role", "table");
     const thead = el("thead");
+    thead.setAttribute("role", "rowgroup");
     const hr = el("tr");
+    hr.setAttribute("role", "row");
     for (const text of ["Token", ...columns.map(c => c.label), "Description", "Used by"]) {
       const th = el("th", undefined, text);
       th.scope = "col";
+      th.setAttribute("role", "columnheader");
       hr.append(th);
     }
     thead.append(hr);
     const tbody = el("tbody");
+    tbody.setAttribute("role", "rowgroup");
     for (const t of tokens) tbody.append(tokenRow(t, columns));
     table.append(colgroup, thead, tbody);
     section.append(h2, table);

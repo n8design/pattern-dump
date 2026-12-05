@@ -224,9 +224,18 @@
 // Narrow: one block per token, each cell under its label. Below 40em; below 60em with more than four value columns.
 @mixin stacked {
   .tokens-table {
-    colgroup,
-    thead {
+    colgroup {
       display: none;
+    }
+
+    // Out of sight, not out of the accessibility tree: each cell keeps its column heading for a screen reader.
+    thead {
+      position: absolute;
+      inline-size: 0.0625rem;
+      block-size: 0.0625rem;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     tbody,
@@ -247,8 +256,10 @@
       border: 0;
     }
 
+    // The label is for the eye: its alternative text is empty, so a screen reader says the column heading once.
     td::before {
       content: attr(data-label);
+      content: attr(data-label) / "";
       display: block;
       font-size: 0.8125rem;
       font-weight: var(--pd-font-weight-semibold);
@@ -263,5 +274,69 @@
 @container (inline-size < 60em) {
   .tokens-view[data-wide] {
     @include stacked;
+  }
+}
+
+// The Inspector's Tokens tab (inspector/tokens-tab.ts): the open component's tokens, one block each, the values as a
+// list of theme and value, the description under them.
+.tokens-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  line-height: 1.5;
+}
+
+.tokens-tab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tokens-tab-item {
+  padding-block-end: 0.75rem;
+  border-block-end: 0.0625rem solid var(--pd-border-rest);
+}
+
+.tokens-tab-name {
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: var(--pd-font-weight-semibold);
+}
+
+.tokens-tab-values {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.125rem 0.75rem;
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.tokens-tab-theme {
+  color: var(--pd-ink-muted);
+}
+
+.tokens-tab-description,
+.tokens-tab-item .token-undescribed,
+.tokens-tab-item .token-deprecated {
+  margin: 0;
+}
+
+.tokens-tab-all {
+  color: var(--pd-link);
+
+  &:hover {
+    color: var(--pd-link-hover);
+  }
+
+  &:focus-visible {
+    @include a.focus-ring;
   }
 }

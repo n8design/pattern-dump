@@ -84,9 +84,11 @@ const CASES: Case[] = [
   ]],
   ["a base-layer file", (b, at) => b.edit(at("styles/base/reset.scss"), "\nhtml { color: black; }\n"), "change", "styles/base/reset.scss", [
     `{"type":"content-swap","componentId":"atoms/chip"}`,
+    `{"type":"tokens-changed"}`,
   ]],
   ["a theme", (b, at) => b.edit(at("themes/light.theme.scss"), "\n:root { --chip-x: 1; }\n"), "change", "themes/light.theme.scss", [
     `{"type":"content-swap","componentId":"atoms/chip"}`,
+    `{"type":"tokens-changed"}`,
   ]],
   ["a layout", (b, at) => b.edit(at("patterns/layouts/page/page.hbs"), "\n"), "change", "patterns/layouts/page/page.hbs", [
     `{"type":"content-swap","componentId":"layouts/page"}`,

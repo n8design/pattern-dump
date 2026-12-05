@@ -119,9 +119,11 @@ describe("the watcher on test-bench", () => {
     ]],
     ["a base stylesheet", b => b.edit("src/styles/00-base/shared-family.scss", "\n.tb-char-base { color: red; }\n"), [["change", "src/styles/00-base/shared-family.scss"]], [
       "{\"type\":\"content-swap\",\"componentId\":\"atoms/button\"}",
+      "{\"type\":\"tokens-changed\"}",
     ]],
     ["a theme", b => b.edit("themes/light.theme.scss", "\n:root { --tb-char: 1; }\n"), [["change", "themes/light.theme.scss"]], [
       "{\"type\":\"content-swap\",\"componentId\":\"atoms/button\"}",
+      "{\"type\":\"tokens-changed\"}",
     ]],
     ["a script", b => b.edit("src/scripts/toggle.ts", "\n"), [["change", "src/scripts/toggle.ts"]], [
       "{\"type\":\"content-swap\",\"componentId\":\"atoms/button\"}",
@@ -152,6 +154,7 @@ describe("the watcher on test-bench", () => {
       "{\"type\":\"collision\",\"handle\":\"atoms-baseless-2\",\"incumbentPath\":\"<root>/src/patterns/atoms/baseless-2/baseless-2.hbs\",\"quarantinedPath\":\"<root>/src/patterns/atoms/baseless/baseless-2.hbs\"}",
       "{\"type\":\"content-swap\",\"componentId\":\"atoms/button\"}",
       "{\"type\":\"css-link-swap\",\"componentId\":\"atoms/zz-char\",\"href\":\"/_pd/components/atoms/zz-char.css?v=<t>\",\"orderedHrefs\":[\"/_pd/components/atoms/button.css?v=<t>\"]}",
+      "{\"type\":\"tokens-changed\"}",
       "{\"type\":\"tree-changed\"}",
     ]],
     ["removing its folder", b => b.remove("src/patterns/atoms/zz-char"), [["unlinkDir", "src/patterns/atoms/zz-char"]], [
@@ -275,6 +278,7 @@ describe("the watcher on the storefront bench", () => {
       "{\"type\":\"page-changed\",\"route\":\"/tags/design/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/tags/images/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/tags/layout/\"}",
+      "{\"type\":\"tokens-changed\"}",
     ]],
     ["a new base-layer file", b => b.create("src/styles/site/zz-char.scss", ".site { --wf-char2: 1; }\n"), [["add", "src/styles/site/zz-char.scss"]], [
       "{\"type\":\"content-swap\",\"componentId\":\"components/callout\"}",
@@ -292,6 +296,7 @@ describe("the watcher on the storefront bench", () => {
       "{\"type\":\"page-changed\",\"route\":\"/tags/design/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/tags/images/\"}",
       "{\"type\":\"page-changed\",\"route\":\"/tags/layout/\"}",
+      "{\"type\":\"tokens-changed\"}",
     ]],
     ["the component's data", b => b.edit("src/patterns/components/callout/callout.json", "\n"), [["change", "src/patterns/components/callout/callout.json"]], [
       "{\"type\":\"content-swap\",\"componentId\":\"components/callout\"}",
