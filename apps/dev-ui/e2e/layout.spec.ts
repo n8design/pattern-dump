@@ -198,17 +198,18 @@ test.describe("layout & regions", () => {
     await expect(copyBtn).toHaveText("Copy Handlebars");
   });
 
-  test("panel has docs, relationships and audit tabs", async ({ page }) => {
+  test("panel has docs, relationships, tokens and audit tabs", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
 
     const panelTablist = page.getByRole("tablist", { name: "Panel tabs" });
     await expect(panelTablist).toBeVisible();
 
     const panelTabs = panelTablist.getByRole("tab");
-    await expect(panelTabs).toHaveCount(3);
+    await expect(panelTabs).toHaveCount(4);
     await expect(panelTabs.nth(0)).toHaveText("Docs");
     await expect(panelTabs.nth(1)).toHaveText("Relationships");
-    await expect(panelTabs.nth(2)).toHaveText("Audit");
+    await expect(panelTabs.nth(2)).toHaveText("Tokens");
+    await expect(panelTabs.nth(3)).toHaveText("Audit");
   });
 
   test("panel collapses at the narrow breakpoint", async ({ page }) => {

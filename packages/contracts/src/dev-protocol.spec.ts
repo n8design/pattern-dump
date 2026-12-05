@@ -335,6 +335,7 @@ describe("HmrMessage wire shapes", () => {
       { type: "orphan-variant", variantPath: "/chip~danger.json", basePath: "/chip.hbs" },
       { type: "page-changed", route: "/guides/setup/" },
       { type: "page-changed", route: null },
+      { type: "tokens-changed" },
     ];
 
     // Exhaustiveness: the default arm is unreachable only while every `type` is handled. Adding an
@@ -349,13 +350,14 @@ describe("HmrMessage wire shapes", () => {
         case "collision":     return m.handle;
         case "orphan-variant": return m.variantPath;
         case "page-changed":  return m.route ?? "*";
+        case "tokens-changed": return "tokens";
         default: {
           const never: never = m;
           return never;
         }
       }
     });
-    expect(seen).toHaveLength(11);
+    expect(seen).toHaveLength(12);
   });
 });
 

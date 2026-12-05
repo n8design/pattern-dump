@@ -210,7 +210,7 @@ export function mount(): void {
   panelTabsEl.addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement).closest("button[data-tab]") as HTMLButtonElement | null;
     if (!btn) return;
-    const tab = btn.dataset.tab as "docs" | "relationships" | "audit";
+    const tab = btn.dataset.tab as "docs" | "relationships" | "tokens" | "audit";
     // Reopening the Audit tab clears a stuck error so the facet retries — see clearAuditError.
     if (tab === "audit") clearAuditError();
     store.setLocal({ panelTab: tab });
@@ -309,7 +309,7 @@ export function mount(): void {
 
   // The Tokens view's component links, the rail's Tokens link and the Audit tab's link to it: SPA navigation.
   const tokenLinks = (e: Event): void => {
-    const a = (e.target as HTMLElement).closest("a.token-used-link, a.rail-tokens-link, a.audit-tokens-link") as HTMLAnchorElement | null;
+    const a = (e.target as HTMLElement).closest("a.token-used-link, a.rail-tokens-link, a.audit-tokens-link, a.tokens-tab-all") as HTMLAnchorElement | null;
     if (!a) return;
     e.preventDefault();
     history.pushState({}, "", (a.getAttribute("href") ?? "/") + currentVpParam());

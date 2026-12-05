@@ -1190,6 +1190,8 @@ export function generationBehind(a: string | undefined | null, b: string | undef
  *  - orphan-variant: a data variant has no base template, so it was left out → surfaced on the Console.
  *  - page-changed  : a storefront page (or the nav) changed → storefront pages reload. The
  *                    workbench shell receives it too and ignores it.
+ *  - tokens-changed: the design tokens may have changed (a DTCG file, the base layer or a theme was saved) →
+ *                    the workbench's Tokens view and Tokens tab read /api/tokens again.
  *
  * NOTE: A11yResult / meta.a11y were removed in M4.11. Rendered a11y findings are produced
  * client-side (axe in the live iframe) and do not flow through the HMR channel.
@@ -1257,8 +1259,15 @@ export interface PageChangedMessage {
   generation?: string;
 }
 
+/** The design tokens may have changed (TokensAnswer, mcp.ts): a DTCG file was saved, added or removed, or the base
+ *  layer or a theme was compiled again. Sent whatever is on screen. Not a reload message: it moves no generation, so
+ *  a storefront page never reloads for it. */
+export interface TokensChangedMessage {
+  type: "tokens-changed";
+}
+
 export type HmrMessage = HelloMessage | ContentSwapMessage | ErrorMessage | CssLinkSwapMessage | TreeChangedMessage | CollisionMessage
-  | OrphanVariantMessage | PageChangedMessage;
+  | OrphanVariantMessage | PageChangedMessage | TokensChangedMessage;
 
 /** First frame on every connection. Lets the shell detect a protocol mismatch with the server. */
 export interface HelloMessage {

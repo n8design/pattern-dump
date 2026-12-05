@@ -13,7 +13,8 @@
 // while swapVariant and navigateOverview null all four. init-order.spec.ts pins the consequence.
 
 import type { ComponentDetail, FolderOverview, TreeNode } from "@pattern-dump/contracts";
-import { fetchTokens, renderTokensView } from "../stage/tokens-view.js";
+import { fetchTokens } from "../core/tokens.js";
+import { renderTokensView } from "../stage/tokens-view.js";
 import { WORKBENCH_ROUTES } from "@pattern-dump/contracts";
 import { componentUrl, overviewUrl, previewUrl } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";

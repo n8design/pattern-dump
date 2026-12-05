@@ -129,7 +129,7 @@ export interface LocalState {
   readonly dims:           LayoutDims;
   readonly dockVisibility: DockVisibility;
   /** activeTab. "audit" = the corpus diagnostics facet (selection-independent; Phase 2). */
-  readonly panelTab:       "docs" | "relationships" | "audit";
+  readonly panelTab:       "docs" | "relationships" | "tokens" | "audit";
   /** dockTab + sourceFacet — structural union (see DockState). */
   readonly dock:           DockState;
   /**
@@ -229,8 +229,8 @@ function deserializeLocalState(raw: Partial<SerializedLocalState>): LocalState {
     consoleDockOpen: typeof rawVis?.consoleDockOpen === "boolean" ? rawVis.consoleDockOpen : DEFAULT_LOCAL_STATE.dockVisibility.consoleDockOpen,
   };
 
-  const panelTab: "docs" | "relationships" | "audit" =
-    raw.panelTab === "docs" || raw.panelTab === "relationships" || raw.panelTab === "audit"
+  const panelTab: "docs" | "relationships" | "tokens" | "audit" =
+    raw.panelTab === "docs" || raw.panelTab === "relationships" || raw.panelTab === "tokens" || raw.panelTab === "audit"
       ? raw.panelTab
       : DEFAULT_LOCAL_STATE.panelTab;
 

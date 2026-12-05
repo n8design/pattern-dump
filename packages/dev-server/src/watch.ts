@@ -298,8 +298,27 @@ const sourceWatcher = sourcePages.size
     ignored: (p: string) => !sourceFolders.has(resolve(p)) && !sourcePages.has(resolve(p)),
   })
   : null;
+// The DTCG files (tokens.ts), each style root's. One in a watched styles folder is seen by the main watcher; one the
+// config names elsewhere has a watcher of its own on its folder, as the site.pages files have (depth 0, only it).
+const dtcgFiles = new Set(cfg.styleRoots.flatMap(r => (r.tokens ? [resolve(r.tokens.file)] : [])));
+const dtcgOutside = [...dtcgFiles].filter(f => !watchDirs.some(d => f.startsWith(resolve(d) + sep)));
+const dtcgFolders = new Set(dtcgOutside.map(f => dirname(f)));
+const dtcgWatcher = dtcgOutside.length
+  ? chokidar.watch([...dtcgFolders], {
+    ignoreInitial: true, persistent: true, useFsEvents: false, depth: 0,
+    ignored: (p: string) => !dtcgFolders.has(resolve(p)) && !dtcgFiles.has(resolve(p)),
+  })
+  : null;
+dtcgWatcher?.on("change", path => dispatchers.change?.(path));
+dtcgWatcher?.on("add", path => dispatchers.add?.(path));
+dtcgWatcher?.on("unlink", path => dispatchers.unlink?.(path));
+dtcgWatcher?.on("error", (e: unknown) => {
+  const message = describeWatchError(e);
+  hmr.push({ type: "error", scope: "build", message });
+  say("reload", message, "error");
+});
 // Listened for at once: its ready can come before the main watcher's.
-const configReady = Promise.all([configWatcher, sourceWatcher].map(w => w
+const configReady = Promise.all([configWatcher, sourceWatcher, dtcgWatcher].map(w => w
   ? new Promise<void>(resolve => w.once("ready", () => resolve())) : Promise.resolve()));
 // The config file's events, through the dispatchers of `on` below (handleConfig is first in change and add).
 configWatcher?.on("change", path => dispatchers.change?.(path));
@@ -786,6 +805,7 @@ const close = async (): Promise<void> => {
   await watcher.close();
   await configWatcher?.close();
   await sourceWatcher?.close();
+  await dtcgWatcher?.close();
 };
 
 // Single source of truth for link-set membership: a component is linkable iff it has
@@ -1016,6 +1036,8 @@ async function restyleAll(
   if (changes.baseChanged && state.lastComponentId) {
     hmr.push({ type: "content-swap", componentId: state.lastComponentId });
   }
+  // The base layer holds the design tokens (tokens.ts): their values may have changed, whatever is on screen.
+  if (changes.baseChanged) hmr.push({ type: "tokens-changed" });
   // Every storefront page links the base layer, so every page changed. Said page by page: the
   // workbench's reload above names the component on screen, and there may be none.
   if (changes.baseChanged) await everyPageChanged();
@@ -1226,11 +1248,21 @@ async function handlePages(filePath: string, event: "change" | "add" | "unlink" 
   return true;
 }
 
+// A DTCG file (styles.tokens, a package's patternDump.styles.tokens, or design.tokens.json in a styles folder):
+// saved, added or removed, it changes what the tokens say and nothing else, so the views of them read them again.
+async function handleDtcg(filePath: string, event: "change" | "add" | "unlink"): Promise<boolean> {
+  if (!dtcgFiles.has(resolve(filePath))) return false;
+  hmr.push({ type: "tokens-changed" });
+  changed("sass", `Design tokens ${event === "change" ? "updated" : event === "add" ? "added" : "removed"}: ${shown(filePath)}`);
+  return true;
+}
+
 on("addDir", async (dirPath) => { await handlePages(dirPath, "addDir"); });
 
 on("change", async (filePath) => {
   if (await handleConfig(filePath)) return;
   if (await handlePages(filePath, "change")) return;
+  if (await handleDtcg(filePath, "change")) return;
   if (await handleReloadable(filePath, "change")) return;
   const ext = extname(filePath);
 
@@ -1402,6 +1434,7 @@ async function everyPageChanged(): Promise<void> {
 on("add", async (filePath) => {
   if (await handleConfig(filePath)) return; // an editor's save by rename comes back as an add
   if (await handlePages(filePath, "add")) return;
+  if (await handleDtcg(filePath, "add")) return;
   if (await handleReloadable(filePath, "add")) return;
   const ext = extname(filePath);
   const patternRoot = patternRootOf(filePath);
@@ -1431,6 +1464,7 @@ async function handleTheme(filePath: string, themesDir: string, what: "updated" 
     reorderThemes(state.themeCss, cfg.themeOrder);
     reorderThemes(state.themeTokens, cfg.themeOrder);
     hmr.push({ type: "content-swap", componentId: state.lastComponentId });
+    hmr.push({ type: "tokens-changed" });
     changed("sass", `Theme ${what}: ${themeName}`);
   } catch (e) {
     hmr.push({ type: "error", scope: "build", message: `SCSS error: ${String(e)}` });
@@ -1441,6 +1475,7 @@ async function handleTheme(filePath: string, themesDir: string, what: "updated" 
 on("unlink", async (filePath) => {
   if (isConfigFile(filePath)) return; // mid-save by rename: its add follows
   if (await handlePages(filePath, "unlink")) return;
+  if (await handleDtcg(filePath, "unlink")) return;
   if (await handleReloadable(filePath, "unlink")) return;
   const patternRoot = patternRootOf(filePath);
   const themesDir = themeDirOf(filePath);
@@ -1451,6 +1486,7 @@ on("unlink", async (filePath) => {
     state.themeTokens.delete(themeName);
     // Removing keeps the order of the rest; the new state is still one ordered source.
     hmr.push({ type: "content-swap", componentId: state.lastComponentId });
+    hmr.push({ type: "tokens-changed" });
     changed("sass", `Theme removed: ${themeName}`);
   } else if (extname(filePath) === ".scss" || isPlainStylesheet(filePath)) {
     await handleRemovedScss(filePath);

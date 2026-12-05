@@ -1,4 +1,4 @@
-// The Inspector panel — Docs, Relationships and Audit facets.
+// The Inspector panel — Docs, Relationships, Tokens and Audit facets.
 //
 // renderPanel's branch ORDER is load-bearing. The Audit branch sits deliberately ABOVE the
 // `!session.current` guard, because the corpus audit is selection-independent: it must render even
@@ -13,6 +13,7 @@ import { session } from "../core/session.js";
 import { routeHref } from "../core/runtime.js";
 import { store } from "../core/store.js";
 import { renderAuditFacet } from "./audit.js";
+import { renderTokensTab } from "./tokens-tab.js";
 
 export async function renderPanel(): Promise<void> {
   // Audit facet — the corpus diagnostics view. Selection-INDEPENDENT: it must render (and not blank)
@@ -24,6 +25,10 @@ export async function renderPanel(): Promise<void> {
   }
   if (!session.current) {
     dom.panelContent.innerHTML = "<p>Select a component to view docs.</p>";
+    return;
+  }
+  if (store.local.panelTab === "tokens") {
+    await renderTokensTab(session.current.id);
     return;
   }
   if (store.local.panelTab === "docs") {
