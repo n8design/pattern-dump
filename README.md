@@ -34,6 +34,9 @@ and `.json` sample data beside the template.
 - A website built from the same components: pages in Markdown, checked against the components' contracts.
 - Pattern packages, to use a design system from npm next to your own components.
 
+[Local by design](https://pattern-dump.design/idea/local-by-design/): no telemetry, no usage data, no requests of its
+own.
+
 ## The graph and the MCP server
 
 Since 0.9, Pattern Dump keeps one graph of your components, stylesheets and pages, and `pd dev` updates it on every
