@@ -34,7 +34,7 @@ import { refreshAudit } from "../inspector/audit.js";
 import { renderPanel } from "../inspector/panel.js";
 import { extractFolderPaths } from "../rail/tree-util.js";
 import { filterTree, mountSidebar, restoreNavOpenState, setActiveTreeItem, syncPackageControl } from "../rail/tree.js";
-import { navigate, navigateOverview, navigateTokens } from "./navigation.js";
+import { navigate, navigateOverview, refreshTokens } from "./navigation.js";
 import { WORKBENCH_ROUTES } from "@pattern-dump/contracts";
 import { resetContentHeight } from "../stage/content-height.js";
 import { remeasureAll } from "../stage/content-width.js";
@@ -86,7 +86,7 @@ export function connectHmr(): void {
     // The Tokens view reads the stylesheets, the themes and the templates (who reads a token): any of them changed.
     if ((msg.type === "content-swap" || msg.type === "css-link-swap" || msg.type === "tree-changed" || msg.type === "page-changed")
       && `/${routeFromPathname(window.location.pathname).slice(1)}` === WORKBENCH_ROUTES.tokens) {
-      void navigateTokens();
+      refreshTokens();
     }
 
     if (msg.type === "content-swap") {

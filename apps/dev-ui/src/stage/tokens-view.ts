@@ -138,6 +138,14 @@ function tokenRow(t: TokenEntry, columns: ReturnType<typeof columnsOf>): HTMLTab
 
 /** Render the view into `host`, replacing what it held. */
 export function renderTokensView(host: HTMLElement, answer: TokensAnswer): void {
+  // Drawn again after a save: what the reader typed or checked, and where focus was, stay.
+  const before = host.querySelector<HTMLElement>(".tokens-view");
+  const kept = before ? {
+    filter: before.querySelector<HTMLInputElement>(".tokens-filter")?.value ?? "",
+    only: before.querySelector<HTMLInputElement>(".tokens-only-undescribed")?.checked ?? false,
+    focus: document.activeElement === before.querySelector(".tokens-filter") ? "filter"
+      : document.activeElement === before.querySelector(".tokens-only-undescribed") ? "only" : null,
+  } : null;
   host.innerHTML = "";
   const view = el("section", "tokens-view");
   view.setAttribute("aria-labelledby", "tokens-view-title");
@@ -172,9 +180,10 @@ export function renderTokensView(host: HTMLElement, answer: TokensAnswer): void 
   const groups = new Map<string, TokenEntry[]>();
   for (const t of answer.tokens) groups.set(groupOf(t), [...groups.get(groupOf(t)) ?? [], t]);
   const sections: HTMLElement[] = [];
-  for (const [group, tokens] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [i, [group, tokens]] of [...groups].sort(([a], [b]) => a.localeCompare(b)).entries()) {
     const section = el("section", "tokens-group");
-    const id = `tokens-group-${group.replace(/[^\w-]/g, "-")}`;
+    // By position: two group names can't share an id (color.bg and color-bg would by their names).
+    const id = `tokens-group-${i}`;
     section.setAttribute("aria-labelledby", id);
     const h2 = el("h2", "tokens-group-title", group);
     h2.id = id;
@@ -215,6 +224,13 @@ export function renderTokensView(host: HTMLElement, answer: TokensAnswer): void 
   filter.addEventListener("input", apply);
   only.addEventListener("change", apply);
   host.append(view);
+  if (kept) {
+    filter.value = kept.filter;
+    only.checked = kept.only;
+    apply();
+    if (kept.focus === "filter") filter.focus();
+    else if (kept.focus === "only") only.focus();
+  }
   // Said once it is rendered and its controls listen, as the Stage frame says its document is ready (#274).
   view.setAttribute("data-pd-ready", "");
 }
