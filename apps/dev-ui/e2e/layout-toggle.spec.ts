@@ -24,12 +24,31 @@ async function expectFilled(page: Page): Promise<void> {
   }).toBe(true);
 }
 
-/** Content height: a fitted height, well short of the stage. */
+/** Content height: a fitted height, well short of the stage. On a timeout it says what the Stage holds (#265). */
 async function expectContentHeight(page: Page): Promise<void> {
-  await expect.poll(async () => {
-    const r = await frame(page);
-    return r.vpH !== "" && r.h < r.stageH - 200;
-  }).toBe(true);
+  try {
+    await expect.poll(async () => {
+      const r = await frame(page);
+      return r.vpH !== "" && r.h < r.stageH - 200;
+    }).toBe(true);
+  } catch (e) {
+    const stage = await page.evaluate(() => {
+      const f = document.getElementById("preview-frame") as HTMLIFrameElement;
+      return {
+        url: location.pathname + location.search + location.hash,
+        caption: document.querySelector(".preview-caption")?.textContent ?? null,
+        layout: document.querySelector(".stage-view")?.getAttribute("data-layout") ?? null,
+        pressed: document.querySelector(".layout-toggle-btn")?.getAttribute("aria-pressed") ?? null,
+        vpH: f.style.getPropertyValue("--vp-h"),
+        frameH: f.getBoundingClientRect().height,
+        stageH: (document.querySelector(".single-preview") as HTMLElement).getBoundingClientRect().height,
+        frameComponent: f.contentDocument?.body?.dataset["componentId"] ?? null,
+        frameReady: f.contentDocument?.readyState ?? null,
+        frameBodyH: f.contentDocument?.body?.scrollHeight ?? null,
+      };
+    });
+    throw new Error(`${e instanceof Error ? e.message : String(e)}\nStage at the timeout (#265): ${JSON.stringify(stage)}`, { cause: e });
+  }
 }
 
 const toggle = (page: Page) => page.locator(".layout-toggle-btn");

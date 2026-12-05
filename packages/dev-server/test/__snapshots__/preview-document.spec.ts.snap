@@ -979,7 +979,7 @@ function pdContentWidth(){
   var b = document.body, bs = getComputedStyle(b);
   return Math.ceil(need(b) + px(bs.paddingRight) + px(bs.borderRightWidth) + px(bs.marginRight));
 }
-var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth},'*');},50);}).observe(document.body);})();</script>
+var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth,doc:_d},'*');},50);}).observe(document.body);})();</script>
 
 </body>
 </html>"
@@ -1036,7 +1036,7 @@ function pdContentWidth(){
   var b = document.body, bs = getComputedStyle(b);
   return Math.ceil(need(b) + px(bs.paddingRight) + px(bs.borderRightWidth) + px(bs.marginRight));
 }
-var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth},'*');},50);}).observe(document.body);})();</script>
+var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth,doc:_d},'*');},50);}).observe(document.body);})();</script>
 
 </body>
 </html>"
@@ -1093,7 +1093,7 @@ function pdContentWidth(){
   var b = document.body, bs = getComputedStyle(b);
   return Math.ceil(need(b) + px(bs.paddingRight) + px(bs.borderRightWidth) + px(bs.marginRight));
 }
-var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth},'*');},50);}).observe(document.body);})();</script>
+var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth,doc:_d},'*');},50);}).observe(document.body);})();</script>
 
 </body>
 </html>"
@@ -1150,7 +1150,7 @@ function pdContentWidth(){
   var b = document.body, bs = getComputedStyle(b);
   return Math.ceil(need(b) + px(bs.paddingRight) + px(bs.borderRightWidth) + px(bs.marginRight));
 }
-var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth},'*');},50);}).observe(document.body);})();</script>
+var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth,doc:_d},'*');},50);}).observe(document.body);})();</script>
 
 </body>
 </html>"
@@ -1207,7 +1207,7 @@ function pdContentWidth(){
   var b = document.body, bs = getComputedStyle(b);
   return Math.ceil(need(b) + px(bs.paddingRight) + px(bs.borderRightWidth) + px(bs.marginRight));
 }
-var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth},'*');},50);}).observe(document.body);})();</script>
+var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth,doc:_d},'*');},50);}).observe(document.body);})();</script>
 <script type="module" src="/_pd/scripts/toggle.js?v=1767319445000"></script>
 <script type="module" src="/_pd/scripts/nav.js"></script>
 <script type="module" src="https://cdn.example/x.js"></script>
@@ -1266,7 +1266,7 @@ function pdContentWidth(){
   var b = document.body, bs = getComputedStyle(b);
   return Math.ceil(need(b) + px(bs.paddingRight) + px(bs.borderRightWidth) + px(bs.marginRight));
 }
-var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth},'*');},50);}).observe(document.body);})();</script>
+var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth,doc:_d},'*');},50);}).observe(document.body);})();</script>
 <script type="module" src="/_pd/scripts/toggle.js?v=1767319445000"></script>
 <script type="module" src="/_pd/scripts/nav.js"></script>
 <script type="module" src="https://cdn.example/x.js"></script>
@@ -1325,7 +1325,7 @@ function pdContentWidth(){
   var b = document.body, bs = getComputedStyle(b);
   return Math.ceil(need(b) + px(bs.paddingRight) + px(bs.borderRightWidth) + px(bs.marginRight));
 }
-var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth},'*');},50);}).observe(document.body);})();</script>
+var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth,doc:_d},'*');},50);}).observe(document.body);})();</script>
 <script type="module" src="/_pd/scripts/toggle.js?v=1767319445000"></script>
 <script type="module" src="/_pd/scripts/nav.js"></script>
 <script type="module" src="https://cdn.example/x.js"></script>
@@ -1384,7 +1384,7 @@ function pdContentWidth(){
   var b = document.body, bs = getComputedStyle(b);
   return Math.ceil(need(b) + px(bs.paddingRight) + px(bs.borderRightWidth) + px(bs.marginRight));
 }
-var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth},'*');},50);}).observe(document.body);})();</script>
+var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth,doc:_d},'*');},50);}).observe(document.body);})();</script>
 <script type="module" src="/_pd/scripts/toggle.js?v=1767319445000"></script>
 <script type="module" src="/_pd/scripts/nav.js"></script>
 <script type="module" src="https://cdn.example/x.js"></script>
@@ -1408,7 +1408,7 @@ exports[`preview document, whole > layout=full scripts=false svg=false base=/pd/
 <body data-theme="light" data-component-id="atoms/button">
 
 <button class="b">Go</button>
-<script>(function(){var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');},50);}).observe(document.body);})();</script>
+<script>(function(){var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');},50);}).observe(document.body);})();</script>
 
 </body>
 </html>"
@@ -1430,7 +1430,7 @@ exports[`preview document, whole > layout=full scripts=false svg=false base=- 1`
 <body data-theme="light" data-component-id="atoms/button">
 
 <button class="b">Go</button>
-<script>(function(){var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');},50);}).observe(document.body);})();</script>
+<script>(function(){var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');},50);}).observe(document.body);})();</script>
 
 </body>
 </html>"
@@ -1452,7 +1452,7 @@ exports[`preview document, whole > layout=full scripts=false svg=true base=/pd/ 
 <body data-theme="light" data-component-id="atoms/button">
 <svg hidden><symbol id="i-x"></symbol></svg>
 <button class="b">Go</button>
-<script>(function(){var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');},50);}).observe(document.body);})();</script>
+<script>(function(){var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');},50);}).observe(document.body);})();</script>
 
 </body>
 </html>"
@@ -1474,7 +1474,7 @@ exports[`preview document, whole > layout=full scripts=false svg=true base=- 1`]
 <body data-theme="light" data-component-id="atoms/button">
 <svg hidden><symbol id="i-x"></symbol></svg>
 <button class="b">Go</button>
-<script>(function(){var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');},50);}).observe(document.body);})();</script>
+<script>(function(){var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');},50);}).observe(document.body);})();</script>
 
 </body>
 </html>"
@@ -1496,7 +1496,7 @@ exports[`preview document, whole > layout=full scripts=true svg=false base=/pd/ 
 <body data-theme="light" data-component-id="atoms/button">
 
 <button class="b">Go</button>
-<script>(function(){var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');},50);}).observe(document.body);})();</script>
+<script>(function(){var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');},50);}).observe(document.body);})();</script>
 <script type="module" src="/_pd/scripts/toggle.js?v=1767319445000"></script>
 <script type="module" src="/_pd/scripts/nav.js"></script>
 <script type="module" src="https://cdn.example/x.js"></script>
@@ -1520,7 +1520,7 @@ exports[`preview document, whole > layout=full scripts=true svg=false base=- 1`]
 <body data-theme="light" data-component-id="atoms/button">
 
 <button class="b">Go</button>
-<script>(function(){var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');},50);}).observe(document.body);})();</script>
+<script>(function(){var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');},50);}).observe(document.body);})();</script>
 <script type="module" src="/_pd/scripts/toggle.js?v=1767319445000"></script>
 <script type="module" src="/_pd/scripts/nav.js"></script>
 <script type="module" src="https://cdn.example/x.js"></script>
@@ -1544,7 +1544,7 @@ exports[`preview document, whole > layout=full scripts=true svg=true base=/pd/ 1
 <body data-theme="light" data-component-id="atoms/button">
 <svg hidden><symbol id="i-x"></symbol></svg>
 <button class="b">Go</button>
-<script>(function(){var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');},50);}).observe(document.body);})();</script>
+<script>(function(){var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');},50);}).observe(document.body);})();</script>
 <script type="module" src="/_pd/scripts/toggle.js?v=1767319445000"></script>
 <script type="module" src="/_pd/scripts/nav.js"></script>
 <script type="module" src="https://cdn.example/x.js"></script>
@@ -1568,7 +1568,7 @@ exports[`preview document, whole > layout=full scripts=true svg=true base=- 1`] 
 <body data-theme="light" data-component-id="atoms/button">
 <svg hidden><symbol id="i-x"></symbol></svg>
 <button class="b">Go</button>
-<script>(function(){var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight},'*');},50);}).observe(document.body);})();</script>
+<script>(function(){var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');},50);}).observe(document.body);})();</script>
 <script type="module" src="/_pd/scripts/toggle.js?v=1767319445000"></script>
 <script type="module" src="/_pd/scripts/nav.js"></script>
 <script type="module" src="https://cdn.example/x.js"></script>
