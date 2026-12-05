@@ -66,12 +66,13 @@ test("a component opened while it changed is fetched again: its preview is the c
 // Opening a component swaps the frame's document with a View Transition crossfade, whose write runs later, once the
 // old pixels are captured. The refetch above writes directly. On a slow runner the transition's write came last and
 // put the document from before the change back (#171). Here every transition's update is held until the refetch has
-// been shown, and so is the crossfade's own fallback (CROSSFADE_WAIT_MS, #146), which would otherwise write the older
-// document first, so the late write is certain, not left to timing.
+// been shown, and so is the crossfade's own fallback (CROSSFADE_WAIT_MS, #146). Released together, the held fallback
+// runs first and makes the swap's late write; the transition's update then finds it done. The late write is certain,
+// not left to timing.
 test.describe("with View Transitions", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-  test("a component opened while it changed keeps the changed preview when the swap's transition writes last", async ({ page }) => {
+  test("a component opened while it changed keeps the changed preview when the swap's write comes last", async ({ page }) => {
     await page.addInitScript((fallbackMs: number) => {
       const start = document.startViewTransition.bind(document);
       const setTimer = window.setTimeout.bind(window);
@@ -116,10 +117,10 @@ test.describe("with View Transitions", () => {
     hold.release();
     await expect.poll(() => srcdoc(page), { timeout: 10_000 }).toContain("changed while opening");
 
-    // The transition's write runs last. The document it was given is older than the one shown, so it stays.
+    // The swap's write runs last, made by its held fallback. Its document is older than the one shown, so that stays.
     const ran = await page.evaluate(() => (window as unknown as { pdLetTransitionsGo: () => Promise<number> }).pdLetTransitionsGo());
     expect(ran).toBeGreaterThan(0);
-    // The fallback was held too: the late write is the swap's, not one the fallback made before the refetch.
+    // The fallback was held: unheld, it could have written the swap's document before the refetch, not after it.
     expect(await page.evaluate(() => (window as unknown as { pdHeldFallbacks?: number }).pdHeldFallbacks ?? 0)).toBeGreaterThan(0);
     expect(await srcdoc(page)).toContain("changed while opening");
     await page.unrouteAll({ behavior: "wait" });
