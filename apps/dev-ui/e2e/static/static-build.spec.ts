@@ -155,4 +155,19 @@ test.describe("static build — folder routes and the root", () => {
     expect(unexpected(seen.notFound)).toEqual([]);
     expect(seen.outside).toEqual([]);
   });
+
+  test("the Tokens view is served from the build under the base path, and its rail link opens it", async ({ page }) => {
+    const seen = watch(page);
+    await page.goto("atoms/button");
+    const link = page.locator(".rail-tokens-link");
+    await expect(link).toHaveAttribute("href", "/pd/_tokens");
+    await link.click();
+    await expect(page.locator(".tokens-view[data-pd-ready]")).toBeVisible();
+    await expect(page.locator("tr.token-row").first()).toBeVisible();
+    // A reload of the route loads the shell page the build wrote for it.
+    await page.reload();
+    await expect(page.locator(".tokens-view[data-pd-ready]")).toBeVisible();
+    expect(unexpected(seen.notFound)).toEqual([]);
+    expect(seen.outside).toEqual([]);
+  });
 });

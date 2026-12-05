@@ -37,6 +37,8 @@ export interface Dom {
   mainEl: HTMLElement;
   previewCaption: HTMLElement;
   sidebarTree: HTMLElement;
+  /** The rail's link to the Tokens view (stage/tokens-view.ts). */
+  tokensLink: HTMLAnchorElement;
   sidebarEl: HTMLElement;
   railBrandEl: HTMLElement;
   searchInput: HTMLInputElement;
@@ -112,6 +114,7 @@ export function initDom(app: HTMLElement): void {
   dom.panel             = app.querySelector(".panel") as HTMLElement;
   dom.previewCaption    = app.querySelector(".preview-caption") as HTMLElement;
   dom.sidebarTree       = app.querySelector(".sidebar-tree") as HTMLElement;
+  dom.tokensLink        = app.querySelector(".rail-tokens-link") as HTMLAnchorElement;
   dom.sidebarEl         = app.querySelector(".sidebar") as HTMLElement;
   dom.railBrandEl       = app.querySelector(".rail-brand") as HTMLElement;
   dom.searchInput       = app.querySelector(".sidebar-search input") as HTMLInputElement;

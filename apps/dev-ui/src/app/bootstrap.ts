@@ -12,7 +12,7 @@
 // The HMR socket is opened LAST, so no push can arrive while the shell is still half-built.
 
 import type { ComponentTree, RuleTiers, ShellClientConfig, ThemeSummary, TreeNode } from "@pattern-dump/contracts";
-import { PD_ROUTES, privateComponentIds } from "@pattern-dump/contracts";
+import { PD_ROUTES, privateComponentIds, WORKBENCH_ROUTES } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { session } from "../core/session.js";
 import { brandTitle } from "../core/title.js";
@@ -34,7 +34,7 @@ import { initLayoutToggle } from "../stage/layout-toggle.js";
 import { isNarrow } from "./breakpoints.js";
 import { connectHmr } from "./hmr.js";
 import { generationOf } from "../core/generation.js";
-import { auditAvailable, installStaticFetch, runtime } from "../core/runtime.js";
+import { auditAvailable, installStaticFetch, routeHref, runtime } from "../core/runtime.js";
 import { routeFromCurrentLocation } from "./router.js";
 import { applyConsoleDockDom, applyRightPanelDom, mount } from "./wiring.js";
 import { updateFilterSummary } from "../rail/filter-summary.js";
@@ -43,6 +43,8 @@ export async function init(): Promise<void> {
   // Static build: every request below goes to the snapshot (core/runtime.ts). Before any fetch.
   installStaticFetch();
   mount();
+  // The rail's link to the Tokens view, under the base path a static build is served at.
+  dom.tokensLink.href = routeHref(WORKBENCH_ROUTES.tokens);
   applyStoredColorSchemeEarly();
   // A static build made without the audit has no audit.json: no Audit tab (the stored-tab fallback
   // follows store.hydrate below, which would otherwise restore it).

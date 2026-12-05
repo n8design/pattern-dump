@@ -1,0 +1,141 @@
+// The Tokens view (stage/tokens-view.ts) on test-bench: the rail's Tokens link opens every design token in the Stage,
+// a real table per group with column and row headings, each value as text beside its swatch; the filters; a "Used by"
+// link opens the component; it works from the keyboard, at 200% text (rows stack, nothing scrolls sideways), in dark
+// and in forced colours. Waits for the view's own ready signal (data-pd-ready), as for the Stage's frame (#274).
+import { chromium, expect, test, type Page } from "@playwright/test";
+import { mkdtemp, mkdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { PD_ROUTES, type TokensAnswer } from "@pattern-dump/contracts";
+import { save } from "../../../test-support/save.js";
+import { gotoComponent, waitForStageReady } from "./helpers.js";
+
+const ready = (page: Page) => page.locator(".tokens-view[data-pd-ready]");
+
+async function openTokens(page: Page): Promise<void> {
+  await page.goto("/_tokens");
+  await expect(ready(page)).toBeVisible();
+}
+
+test.describe("the Tokens view", () => {
+  test("the rail's Tokens link opens it: a table per group, every token with its values as text", async ({ page }) => {
+    const answer = await (await page.request.get(PD_ROUTES.tokens)).json() as TokensAnswer;
+    expect(answer.tokens.length).toBeGreaterThan(0);
+    // Wide enough for test-bench's seven value columns to stay a table (they stack below 60em of Stage width).
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await gotoComponent(page, "atoms/button");
+    await page.getByRole("link", { name: "Tokens", exact: true }).click();
+    await expect(ready(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/_tokens$/);
+    await expect(page.locator(".rail-tokens-link")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { level: 1, name: "Tokens" })).toBeVisible();
+
+    await expect(page.locator("tr.token-row")).toHaveCount(answer.tokens.length);
+    // Real tables: a column heading per theme and scheme, a row heading per token.
+    const table = page.getByRole("table").first();
+    await expect(table.getByRole("columnheader", { name: "Token" })).toBeVisible();
+    await expect(table.getByRole("columnheader", { name: "Description" })).toBeVisible();
+    for (const t of answer.tokens) {
+      const row = page.locator(`tr.token-row[data-token="${t.name}"]`);
+      await expect(row.getByRole("rowheader")).toContainText(t.name);
+      // Each resolved value is there as text, a swatch never alone.
+      for (const v of t.values.filter(x => x.value !== null)) await expect(row).toContainText(v.value!);
+    }
+    // Without a DTCG file, every token says it has no description: words in the normal ink, the glyph marks it.
+    const missing = page.locator(".token-undescribed").first();
+    await expect(missing).toContainText("No description");
+    const [text, glyph] = await missing.evaluate(el => [getComputedStyle(el).color,
+      getComputedStyle(el.querySelector(".token-undescribed-glyph")!).color]);
+    expect(text).not.toBe(glyph);
+  });
+
+  test("the filters narrow the list and say how many are shown", async ({ page }) => {
+    const answer = await (await page.request.get(PD_ROUTES.tokens)).json() as TokensAnswer;
+    await openTokens(page);
+    const name = answer.tokens.map(t => t.name).sort((a, b) => b.length - a.length)[0]!;
+    await page.locator(".tokens-view").getByLabel("Filter", { exact: true }).fill(name);
+    const shown = page.locator("tr.token-row:visible");
+    await expect(shown.filter({ hasText: name }).first()).toBeVisible();
+    const count = await shown.count();
+    expect(count).toBeLessThan(answer.tokens.length);
+    await expect(shown.filter({ hasNotText: name })).toHaveCount(0);
+    await expect(page.locator(".tokens-status")).toHaveText(`Showing ${count} of ${answer.tokens.length} tokens.`);
+    await page.locator(".tokens-view").getByLabel("Filter", { exact: true }).fill("");
+    await page.locator(".tokens-view").getByLabel(/Only undescribed/).check();
+    await expect(page.locator("tr.token-row:visible")).toHaveCount(answer.tokens.filter(t => t.description === null).length);
+  });
+
+  test("a Used by link opens the component that reads the token, from the keyboard too", async ({ page }) => {
+    const answer = await (await page.request.get(PD_ROUTES.tokens)).json() as TokensAnswer;
+    const read = answer.tokens.find(t => t.usedBy.length > 0);
+    expect(read, "test-bench has a token a component reads").toBeDefined();
+    const id = read!.usedBy[0]!;
+    await openTokens(page);
+    const link = page.locator(`tr.token-row[data-token="${read!.name}"] a.token-used-link`, { hasText: id });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await waitForStageReady(page, id);
+    await expect(page).toHaveURL(new RegExp(`/${id}$`));
+    await expect(page.locator(".rail-tokens-link")).not.toHaveAttribute("aria-current", "page");
+    // Back returns to the view.
+    await page.goBack();
+    await expect(ready(page)).toBeVisible();
+  });
+
+  test("the Audit tab has the token section beside the findings, and links to the view", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    await page.click(".panel-tabs button[data-tab='audit']");
+    const heading = page.getByRole("heading", { name: /^Design tokens \(TOKEN_UNDESCRIBED/ });
+    await expect(heading).toBeVisible();
+    // test-bench has no DTCG file: one note for its undescribed tokens, no finding each.
+    await expect(page.locator(".audit-tokens")).toContainText("tokens have no description; describe them in src/styles/design.tokens.json");
+    await page.locator("a.audit-tokens-link").click();
+    await expect(ready(page)).toBeVisible();
+  });
+
+  test("dark: the view follows the workbench's scheme", async ({ page }) => {
+    await openTokens(page);
+    const light = await page.locator(".tokens-view").evaluate(el => getComputedStyle(el).color);
+    await page.click("label[for=pd-scheme-dark]");
+    await expect.poll(() => page.locator(".tokens-view").evaluate(el => getComputedStyle(el).color)).not.toBe(light);
+  });
+
+  test("forced colours: a swatch keeps its colour, and its value stays beside it as text", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await openTokens(page);
+    const swatch = page.locator(".token-swatch").first();
+    await expect(swatch).toBeVisible();
+    expect(await swatch.evaluate(el => getComputedStyle(el).forcedColorAdjust)).toBe("none");
+    await expect(swatch.locator("xpath=following-sibling::code")).not.toBeEmpty();
+  });
+});
+
+test.describe("the Tokens view at 200% text", () => {
+  let profile = "";
+  test.afterAll(async () => { if (profile) await rm(profile, { recursive: true, force: true }); });
+
+  test("rows stack under their labels and nothing scrolls sideways", async ({}, testInfo) => {
+    // The browser's own font-size setting, as text-size.spec.ts sets it: a fresh profile in the full Chromium build.
+    profile = await mkdtemp(path.join(tmpdir(), "pd-tokens-200-"));
+    await mkdir(path.join(profile, "Default"), { recursive: true });
+    await save(path.join(profile, "Default", "Preferences"), JSON.stringify({ webkit: { webprefs: { default_font_size: 32 } } }));
+    const context = await chromium.launchPersistentContext(profile, {
+      channel: "chromium", baseURL: testInfo.project.use.baseURL!, viewport: { width: 1280, height: 800 }, reducedMotion: "reduce",
+    });
+    try {
+      const page = context.pages()[0] ?? await context.newPage();
+      await openTokens(page);
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
+      // Stacked: no column headings shown, each cell labelled from data-label.
+      await expect(page.locator(".tokens-table thead").first()).toBeHidden();
+      expect(await page.locator("td.token-value").first().evaluate(el => getComputedStyle(el, "::before").content)).not.toBe("none");
+      const overflow = await page.evaluate(() => {
+        const o = document.getElementById("category-overview")!;
+        return { page: document.documentElement.scrollWidth > innerWidth, view: o.scrollWidth > o.clientWidth };
+      });
+      expect(overflow).toEqual({ page: false, view: false });
+    } finally {
+      await context.close();
+    }
+  });
+});

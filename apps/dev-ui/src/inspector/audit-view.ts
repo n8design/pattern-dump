@@ -9,7 +9,7 @@
 // mounted across component navigation and only refetches on open / on an HMR content change (Commit 5).
 
 import type { AuditResponse, AuditRollup, AuditScopeItem } from "@pattern-dump/contracts";
-import { buildAuditRollup, PD_ROUTES } from "@pattern-dump/contracts";
+import { buildAuditRollup, PD_ROUTES, WORKBENCH_ROUTES } from "@pattern-dump/contracts";
 import { routeHref, runtime } from "../core/runtime.js";
 
 // NOTE on severity: the shipped `AuditRollup` deliberately does NOT carry per-occurrence severity
@@ -30,7 +30,10 @@ export async function fetchAuditRollup(signal?: AbortSignal): Promise<AuditRollu
   const res = await fetch(PD_ROUTES.audit, signal ? { signal } : undefined);
   if (!res.ok) throw new Error(`audit fetch failed: ${res.status}`);
   const graph = (await res.json()) as AuditResponse;
-  return buildAuditRollup(graph, { ...(graph.subjectSha ? { subjectSha: graph.subjectSha } : {}), ...(graph.style ? { style: graph.style } : {}) });
+  return buildAuditRollup(graph, {
+    ...(graph.subjectSha ? { subjectSha: graph.subjectSha } : {}), ...(graph.style ? { style: graph.style } : {}),
+    ...(graph.tokens ? { tokens: graph.tokens } : {}),
+  });
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(
@@ -207,6 +210,32 @@ export function renderAuditView(rollup: AuditRollup): HTMLElement {
       undeclared.appendChild(li);
     }
     if (undeclared.childElementCount > 0) section.appendChild(undeclared);
+  }
+
+  // The project's design tokens (TOKEN_*): warnings beside the findings, with their own count, never in the defect
+  // count. Each finding names its code and token; the notes (no DTCG file, a file that can't be read) follow.
+  if (rollup.tokens) {
+    const tk = rollup.tokens;
+    section.appendChild(el("h3", "audit-h", "Design tokens (TOKEN_UNDESCRIBED, TOKEN_VALUE_MISMATCH, TOKEN_UNDECLARED: warnings, not in the defect count)"));
+    const count = `${tk.tokens} ${tk.tokens === 1 ? "token" : "tokens"}`;
+    const findings = `${tk.findings.length} ${tk.findings.length === 1 ? "finding" : "findings"}`;
+    const total = el("p", "audit-tokens-total");
+    total.append(tk.file ? `${count}, described in ` : `${count}, no DTCG file: ${findings}. `);
+    if (tk.file) total.append(el("code", "audit-rule-id", tk.file), `: ${findings}. `);
+    const open = el("a", "audit-tokens-link", "Open the tokens");
+    open.href = routeHref(WORKBENCH_ROUTES.tokens);
+    total.append(open);
+    section.appendChild(total);
+    const list = el("ul", "audit-rules audit-tokens");
+    for (const f of tk.findings) {
+      const li = el("li", "audit-rule");
+      const sentence = el("span", "audit-finding-msg");
+      sentence.append(el("code", "audit-rule-id", f.code), " ", el("code", "audit-rule-id", f.token), `: ${f.message}`);
+      li.appendChild(sentence);
+      list.appendChild(li);
+    }
+    for (const n of tk.notes) list.appendChild(el("li", "audit-rule", n));
+    if (list.childElementCount > 0) section.appendChild(list);
   }
 
   // Scope — NOT optional. The number is only meaningful next to what it excludes. A native <details>, closed by

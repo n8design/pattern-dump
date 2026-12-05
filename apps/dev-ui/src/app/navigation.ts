@@ -13,6 +13,7 @@
 // while swapVariant and navigateOverview null all four. init-order.spec.ts pins the consequence.
 
 import type { ComponentDetail, FolderOverview, TreeNode } from "@pattern-dump/contracts";
+import { fetchTokens, renderTokensView } from "../stage/tokens-view.js";
 import { componentUrl, overviewUrl, previewUrl } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { behindHeard, claim, fetchDetail, generationOf, loadDocument } from "../core/generation.js";
@@ -316,6 +317,20 @@ export async function navigateOverview(folderPath: string): Promise<void> {
     console.error("[pd] Overview error:", e);
     const what = folderPath ? `“${folderPath}”` : "the style guide’s overview";
     showStageMessage(`Could not load ${what}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+// ---- Navigate: the Tokens view ----
+
+export async function navigateTokens(): Promise<void> {
+  try {
+    const answer = await fetchTokens();
+    showFolderArea("");
+    renderTokensView(dom.categoryOverview, answer);
+    await renderPanel();
+  } catch (e) {
+    console.error("[pd] Tokens error:", e);
+    showStageMessage(`Could not load the tokens: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
