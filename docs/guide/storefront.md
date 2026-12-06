@@ -2107,6 +2107,7 @@ These are never that paragraph, however much text they hold:
 - A definition list.
 - An import note: a source path on a line of its own, under a short label at most, such as `**Main Component**`
   over the package path. Prose wrapped around a path is prose.
+- What only the workbench shows: see [For the workbench only](authoring.md#for-the-workbench-only).
 - A notice or an admonition, quoted or not: `> [!NOTE]` and the rest of its quote, or a `:::` block to its close.
   So is a paragraph that starts with a label such as `Note:`, `**Status:**`, or `**Warning**` on a line of its own.
   So is "Under construction" alone or before punctuation. "Note that the button grows" is prose.

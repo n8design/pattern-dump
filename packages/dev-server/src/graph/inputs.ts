@@ -11,6 +11,7 @@ import type { CompositionRegistry } from "../composition.js";
 import { createMarkdown } from "../code-blocks.js";
 import { designFiles } from "../storefront/design-files.js";
 import { frontmatterBody, type FrontmatterReading } from "../frontmatter.js";
+import { siteText } from "../workbench-only.js";
 import { readAssetStylesheets } from "../plain-stylesheets.js";
 import { usePlacedTags, type PlacedTag, type PlacedBlock } from "../placed-tags.js";
 import { normalizeScriptId, requiresList } from "../requires.js";
@@ -133,7 +134,8 @@ function bodiesOf(model: PageModel): Promise<Map<string, string | null>> {
   let bodies = keptBodies.get(model);
   if (!bodies) {
     bodies = Promise.all([...model.files.values()].map(async f =>
-      [f.route, await readFile(f.file, "utf8").then(frontmatterBody, () => null)] as const)).then(entries => new Map(entries));
+      // As the site renders it: what only the workbench shows places nothing (workbench-only.ts, #286).
+      [f.route, await readFile(f.file, "utf8").then(t => siteText(frontmatterBody(t)), () => null)] as const)).then(entries => new Map(entries));
     keptBodies.set(model, bodies);
   }
   return bodies;

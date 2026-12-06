@@ -67,11 +67,12 @@ describe("firstParagraph", () => {
   });
 });
 
-// FEAT-META-DESCRIPTIONS issue 2: what is never taken, the one list in teaser.ts (STRUCTURAL).
+// FEAT-META-DESCRIPTIONS issue 2: what is never taken, the one list in teaser.ts (STRUCTURAL). What only the workbench
+// shows is gone before that (workbench-only.ts, #286).
 describe("firstParagraph: structural blocks are never the text", () => {
   it("lists each kind once", () => {
     expect(STRUCTURAL.map(r => r.name)).toEqual([
-      "a definition list", "what only the workbench shows (<!-- pd:workbench -->)",
+      "a definition list",
       "an import note (a source path on a line of its own, under a label at most)", "a notice or an admonition",
     ]);
   });

@@ -20,7 +20,8 @@ import { privateComponentIds, type ComponentStatus, type ComponentTree, type Dis
 import { KIOSK_SLUG, suggest } from "@pattern-dump/config";
 import { stripOrderPrefixes } from "@pattern-dump/discovery";
 import { readFolderFile, type PatternDirs } from "../../pattern-dirs.js";
-import { frontmatterBody, frontmatterString, readFrontmatter, readFrontmatterStrict, type FrontmatterValue } from "../../frontmatter.js";
+import { frontmatterBody, frontmatterBodyOffset, frontmatterString, readFrontmatter, readFrontmatterStrict, type FrontmatterValue } from "../../frontmatter.js";
+import { siteText, workbenchOnly } from "../../workbench-only.js";
 import { readSeo, type SeoOverrides } from "../seo.js";
 import { docParts, firstSentence } from "./content.js";
 import { statusOf } from "../../component-meta.js";
@@ -189,10 +190,20 @@ export async function curate(input: CurateInput): Promise<Curation> {
       problems.push(...r.problems.map(p => `${id}: ${p.message}`));
       seo = r.value;
     }
+    // A workbench-only part's marker without its pair, in its .md or a variant's (#286): its file and line. pd build stops
+    // on it, as on any page's problem; the part never reaches the page.
+    for (const mdId of [id, ...[...discoveryMap.keys()].filter(k => k.startsWith(`${id}~`)).sort()]) {
+      const mdPath = discoveryMap.get(mdId)?.mdPath;
+      if (!mdPath) continue;
+      const mdText = mdId === id ? text : await textOf(mdId);
+      const file = mdPath.split(/[\\/]/).at(-1)!;
+      problems.push(...workbenchOnly(frontmatterBody(mdText), "site", frontmatterBodyOffset(mdText)).problems
+        .map(p => `${mdId}: ${file}:${p.line}: ${p.message}`));
+    }
     const authored = frontmatterString(fm, "description") ?? null;
     byId.set(id, {
       id, title: frontmatterString(fm, "title") ?? slugLabel(id.split("/").pop()!), status: statusOf(fm), slug, route: `${path}${slug}/`, section,
-      description: authored ?? firstSentence(docParts(frontmatterBody(text)).lead), authored, ...(seo ? { seo } : {}),
+      description: authored ?? firstSentence(docParts(siteText(frontmatterBody(text))).lead), authored, ...(seo ? { seo } : {}),
       deprecatedUse: frontmatterString(fm, "deprecated-use") ?? null,
     });
   }

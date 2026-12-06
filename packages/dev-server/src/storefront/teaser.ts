@@ -16,16 +16,12 @@
 import { createHash } from "node:crypto";
 import type MarkdownIt from "markdown-it";
 import { createMarkdown } from "../code-blocks.js";
+import { siteText } from "../workbench-only.js";
 
-// html on, so a pd- tag and a <!-- pd:workbench --> marker are html tokens to read, not text.
+// html on, so a pd- tag is an html token to read, not text.
 const md = createMarkdown({ html: true, linkify: false });
 
 type Token = ReturnType<MarkdownIt["parse"]>[number];
-
-/** The markers around what only the workbench shows (#286), each on a line of its own: a block of HTML, never one
- *  inside a paragraph, and never one inside a code fence (that is the fence's text). */
-export const WORKBENCH_OPEN = /^<!--\s*pd:workbench\s*-->$/;
-export const WORKBENCH_CLOSE = /^<!--\s*\/pd:workbench\s*-->$/;
 
 /** A source path: a package path (`@n8d/htwoo-core/components/base`), a relative one (`./x.scss`), or a path to a
  *  style, template or data file (`atoms/button.scss`). Prose with slashes ("small/medium/large", "React/Vue.js", a web
@@ -56,7 +52,6 @@ interface Candidate {
   /** The strong emphasis it starts with, when that stands as a label (leadingLabel). */
   leadingLabel: string | null;
   inDefinitionList: boolean;
-  inWorkbenchOnly: boolean;
 }
 
 const NOTICE_RULE = { name: "a notice or an admonition", is: (c: Candidate) =>
@@ -71,7 +66,6 @@ const NOTICE_RULE = { name: "a notice or an admonition", is: (c: Candidate) =>
 export const STRUCTURAL: ReadonlyArray<{ name: string; is: (c: Candidate) => boolean }> = [
   // A definition without its term describes nothing: nothing inside a definition list counts, tight or loose.
   { name: "a definition list", is: c => c.inDefinitionList },
-  { name: "what only the workbench shows (<!-- pd:workbench -->)", is: c => c.inWorkbenchOnly },
   // hTWOo's `**Main Component**\` over `@n8d/htwoo-core/components/base`: a label and the path to import. Prose
   // wrapped around a path on a line of its own is no note: each other line is a path too, or a short label.
   { name: "an import note (a source path on a line of its own, under a label at most)", is: c =>
@@ -139,10 +133,10 @@ function withoutSourcePaths(text: string): string {
 }
 
 /** A paragraph's candidate, from its inline tokens. */
-function candidateOf(children: Token[], inDefinitionList: boolean, inWorkbenchOnly: boolean): Candidate {
+function candidateOf(children: Token[], inDefinitionList: boolean): Candidate {
   const raw = inlineText(children);
   return { text: collapse(raw), lines: raw.split("\n").map(collapse).filter(l => l !== ""), leadingLabel: leadingLabel(children),
-    inDefinitionList, inWorkbenchOnly };
+    inDefinitionList };
 }
 
 /** A paragraph written as HTML, `<p>…</p>` and nothing else in its block: its text, tags taken off and entities
@@ -156,26 +150,18 @@ function htmlParagraph(html: string): string | null {
 /** The first paragraph of `body` (markdown, without its frontmatter) that has text and is prose, as plain text; null
  *  when there is none. */
 export function firstParagraph(body: string): string | null {
-  const tokens = md.parse(body, {});
+  // What only the workbench shows is gone before anything is read (workbench-only.ts, the one pass).
+  const tokens = md.parse(siteText(body), {});
   let inList = 0;
-  let inWorkbench = false;
   // Inside a `:::` block: markdown-it has no container plugin here, so its lines are paragraphs, the last `:::`.
   let inContainer = false;
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i]!;
     if (t.type === "dl_open") inList++;
     else if (t.type === "dl_close") inList--;
-    // A marker on a line of its own: an HTML block can hold more lines than the marker (a <div> up to the next blank
-    // line), so each line is read.
-    if (t.type === "html_block") {
-      for (const line of t.content.split("\n")) {
-        if (WORKBENCH_OPEN.test(line.trim())) inWorkbench = true;
-        else if (WORKBENCH_CLOSE.test(line.trim())) inWorkbench = false;
-      }
-    }
     // A quote that starts with a notice is one, all of it: `> [!NOTE]` and every paragraph under it.
     if (t.type === "blockquote_open" && tokens[i + 1]?.type === "paragraph_open") {
-      const first = candidateOf(tokens[i + 2]?.children ?? [], inList > 0, inWorkbench);
+      const first = candidateOf(tokens[i + 2]?.children ?? [], inList > 0);
       if (NOTICE_RULE.is(first)) {
         const close = tokens.findIndex((u, j) => j > i && u.type === "blockquote_close" && u.level === t.level);
         i = close < 0 ? tokens.length : close;
@@ -183,11 +169,11 @@ export function firstParagraph(body: string): string | null {
       }
     }
     let candidate: Candidate;
-    if (t.type === "paragraph_open") candidate = candidateOf(tokens[i + 1]?.children ?? [], inList > 0, inWorkbench);
+    if (t.type === "paragraph_open") candidate = candidateOf(tokens[i + 1]?.children ?? [], inList > 0);
     else if (t.type === "html_block" && htmlParagraph(t.content) !== null) {
       const raw = htmlParagraph(t.content)!;
       candidate = { text: collapse(raw), lines: raw.split("\n").map(collapse).filter(l => l !== ""), leadingLabel: null,
-        inDefinitionList: inList > 0, inWorkbenchOnly: inWorkbench };
+        inDefinitionList: inList > 0 };
     } else continue;
     if (inContainer || candidate.text.startsWith(":::")) {
       // The block ends at a paragraph whose last line is `:::` (the opening one's own, when it is all one paragraph).

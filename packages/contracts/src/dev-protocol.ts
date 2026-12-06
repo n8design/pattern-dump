@@ -165,7 +165,9 @@ export type DiagnosticKind =
                          // list (one per property)
   | "INLINE_STYLE"       // a warning: a style attribute in the template sets something other than custom properties
                          // (one per attribute, naming its declarations); custom properties alone are the component's API
-  | "CLOSED_DIALOG";     // info: the render is closed <dialog>s only, so its preview shows nothing; the data can open it
+  | "CLOSED_DIALOG"      // info: the render is closed <dialog>s only, so its preview shows nothing; the data can open it
+  | "WORKBENCH_MARKER";  // an error: in the .md, a <!-- pd:workbench --> or <!-- /pd:workbench --> line without its pair,
+                         // or one part opened inside another (#286); pd build stops on it, with its file and line
 
 /** Fields every diagnostic carries, whichever engine produced it. */
 interface DiagnosticBase {
