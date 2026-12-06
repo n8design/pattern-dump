@@ -9,7 +9,7 @@
 import type { ComponentStatus, DiscoveryMap, HandleMap, LayoutMode } from "@pattern-dump/contracts";
 import { readExampleHeight } from "@pattern-dump/renderer";
 import { frontmatterBody, frontmatterString, readFrontmatter } from "../../frontmatter.js";
-import { statusOf } from "../../component-meta.js";
+import { explicitStatusOf } from "../../component-meta.js";
 import type { ProjectGraph } from "../../graph/build.js";
 import { propertiesOf, relationshipsOf } from "../../graph/queries.js";
 import { resolveLayoutMode } from "../../layout-mode.js";
@@ -160,7 +160,7 @@ export async function componentContent(curated: CuratedComponent, deps: ContentD
       name: vid.slice(id.length + 1), id: vid,
       // Its title, else its name by the one label rule (label.ts, #254): "icon-only" is "Icon only" (#288).
       title: frontmatterString(fm, "title") ?? slugLabel(vid.slice(id.length + 1)),
-      status: vmd !== null && frontmatterString(fm, "status") !== undefined ? statusOf(fm) : null,
+      status: vmd !== null ? explicitStatusOf(fm) : null,
       markdown: vmd !== null ? siteText(frontmatterBody(vmd)).trim() : null,
     });
   }

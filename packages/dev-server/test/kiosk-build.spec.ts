@@ -54,6 +54,9 @@ const FILES: Record<string, string> = {
   "src/patterns/atoms/badge/badge.hbs": `<span class="badge">{{text}}</span>`,
   "src/patterns/atoms/badge/badge.json": `{ "text": "New" }`,
   "src/patterns/atoms/badge/badge.md": md({ title: "Badge", status: "deprecated", "deprecated-use": "atoms/button" }, "A small label.\n"),
+  // A draft, said so in its .md (#289).
+  "src/patterns/atoms/tag/tag.hbs": `<span class="tag">t</span>`,
+  "src/patterns/atoms/tag/tag.md": md({ title: "Tag", status: "draft" }, "A word that sorts.\n"),
   "src/patterns/atoms/gone/gone.hbs": `<i class="gone">gone</i>`,
   "src/patterns/atoms/gone/gone.md": md({ title: "Gone", status: "removed", "deprecated-use": "atoms/badge" }),
   "src/patterns/atoms/secret/secret.hbs": `<i class="secret">s</i>`,
@@ -110,7 +113,7 @@ describe("component pages in pd build", () => {
   it("writes the overview, by section, with the coverage line", async () => {
     const html = await out("components");
     expect(html).toContain(`<h1>Components</h1>`);
-    expect(html).toMatch(/7 components have a page: 3 with documentation, 1 with a schema\. 2 of 6 variants have a text of their own\./);
+    expect(html).toMatch(/8 components have a page: 4 with documentation, 1 with a schema\. 2 of 6 variants have a text of their own\./);
     const order = ["Basics", "Patterns"].map(t => html.indexOf(`>${t}</h2>`));
     expect(order.every(i => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -190,6 +193,15 @@ describe("component pages in pd build", () => {
     const html = await out("components/shell");
     expect(html).toContain(`<figure class="component-example component-example-wide"><div class="component-example-stage"><iframe src="/preview/templates/shell"`);
     expect(html).toContain(`<a href="/preview/templates/shell">Open full width</a>`);
+  });
+
+  it("marks a component Draft only when its .md says so: one without a status has no status and no data-status (#289)", async () => {
+    const overview = await out("components");
+    expect(overview).toMatch(/<li><a href="\/components\/tag\/" data-status="draft">Tag<\/a> <span class="component-status"><span class="component-visually-hidden">Status: <\/span>Draft<\/span>/);
+    // molecules/note has no .md.
+    expect(overview).toMatch(/<li><a href="\/components\/note\/">Note<\/a>(?! <span class="component-status">)/);
+    expect(await out("components/tag")).toMatch(/<h1>Tag<\/h1><p class="component-status"><span class="component-visually-hidden">Status: <\/span>Draft<\/p>/);
+    expect(await out("components/note")).toMatch(/<h1>Note<\/h1><\/div>/);
   });
 
   it("heads a variant without a title by its name as a label, and a title still wins (#288)", async () => {

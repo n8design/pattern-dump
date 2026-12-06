@@ -170,9 +170,9 @@ test.describe("the navigation", () => {
     await page.goto("/components/swatch/");
     const nav = page.locator(".component-nav-groups");
     await expect(nav.locator(":scope > li > a.component-nav-group")).toHaveText(["Components"]);
-    // The removed page is hidden by its filter, so read every entry's own text, not what is shown.
+    // The removed page and the draft are hidden by their filters, so read every entry's own text, not what is shown.
     const titles = await nav.locator(":scope > li > ul > li > a").evaluateAll(links => links.map(a => a.firstChild?.textContent?.trim()));
-    expect(titles).toEqual(["Frame", "Gone", "Old swatch", "Sheet", "Swatch"]);
+    expect(titles).toEqual(["Frame", "Gone", "Old swatch", "Sheet", "Swatch", "Tile"]);
     await expect(page.locator(".component-nav")).not.toContainText(/Atoms|Templates/);
     await expect(page.locator(".component-crumbs")).not.toContainText(/Atoms|Templates/);
   });
@@ -196,6 +196,26 @@ test.describe("the navigation", () => {
     await page.setViewportSize({ width: 390, height: 900 });
     await expect(fold).not.toHaveAttribute("open", "");
     await expect(fold.locator("summary")).not.toHaveAttribute("tabindex", /.*/);
+  });
+
+  test("hides a draft until asked, marks it in words, and shows a component without a status, unmarked (#289)", async ({ page }) => {
+    await page.goto("/components/swatch/");
+    const draft = page.locator(`.component-nav a[data-status="draft"]`);
+    // atoms/sheet has no .md, so no status: never hidden, never marked, never a draft.
+    const sheet = page.locator(`.component-nav a[href="/components/sheet/"]`);
+    await expect(page.getByLabel("Show drafts")).not.toBeChecked();
+    await expect(draft).toBeHidden();
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveText("Sheet");
+    await expect(sheet).not.toHaveAttribute("data-status");
+    await page.getByLabel("Show drafts").check();
+    await expect(draft).toBeVisible();
+    await expect(draft).toHaveText("Tile draft");
+    // Remembered, as the other filters are.
+    const tab = await page.context().newPage();
+    await tab.goto("/components/frame/");
+    await expect(tab.getByLabel("Show drafts")).toBeChecked();
+    await tab.close();
   });
 
   test("marks deprecated and removed in words; shows deprecated and hides removed until asked, and remembers it", async ({ page }) => {

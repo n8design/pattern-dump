@@ -620,7 +620,7 @@ keys below, at any depth.
 | `term` | On a tag or category page: the tag or category, `{ key, label, description, route, count }` (see [Tag and category pages](#tag-and-category-pages)), else `null` |
 | `terms` | On the index of the tags or the categories: every one with a page, by label, each as `term`, else `null` |
 | `listing` | On a folder's `index.md`: the folder's pages rendered through the view its `view:` names, as HTML for `{{{page.listing}}}` (see [Listing views](#listing-views)); `null` on any other page |
-| `components` | On a component page: the component navigation, each group `{ title, route, components }` with each page `{ title, route, status, current }` (see [Component pages](#the-layouts)), else `null` |
+| `components` | On a component page: the component navigation, each group `{ title, route, components }` with each page `{ title, route, status, current }`, `status` `null` when its `.md` sets none (see [Component pages](#the-layouts)), else `null` |
 | `themes` | On a component page: the themes its examples are offered, each `{ name, swatch, default }` (`swatch` is the theme's swatch colours), else `null` |
 | `author` | The page's author (`author:`), `{ key, name, url }` from `site.authors` (`url` `null` when the config gives none), else `null` (see [Authors and the organisation](#authors-and-the-organisation)) |
 

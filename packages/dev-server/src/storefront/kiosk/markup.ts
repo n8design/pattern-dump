@@ -161,7 +161,7 @@ export interface ExampleThemes {
  * values, written on each band, which shows them without any CSS; how the group looks is the skin's. Shown by the page's script, so without script there
  * is none.
  */
-function themeControl(themes: MarkupDeps["themes"]): string {
+export function themeControl(themes: MarkupDeps["themes"]): string {
   if (!themes || themes.names.length < 2) return "";
   const options = themes.names.map(n => {
     // Each band an SVG of its own size and fill, so its colour shows without any CSS; a presentation attribute has no
@@ -273,7 +273,7 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
     notices.push(`<p class="component-notice component-notice-missing"><strong>No documentation yet.</strong> Missing: ${e(missing.join(", "))}.</p>`);
   }
   const lead = doc.lead ? `<div class="component-lead">${await md(doc.lead, 2)}</div>` : "";
-  const intro = `<header class="component-intro">${crumbs}<div class="component-title"><h1>${e(title)}</h1>${statusLine(cur.status)}</div>`
+  const intro = `<header class="component-intro">${crumbs}<div class="component-title"><h1>${e(title)}</h1>${cur.status ? statusLine(cur.status) : ""}</div>`
     + `${themeControl(deps.themes)}${frame(cur.id, `${title}, default`, c, closed(cur.id))}${notices.join("")}${lead}</header>`;
 
   // Each h2 with its h3s beneath it.
@@ -306,8 +306,9 @@ export function overviewMarkup(curation: Curation, coverage: Coverage, describe:
     if (!curation.flat) headings.push({ level: 2, text: s.title, anchor });
     const items = s.components.map(c => {
       const d = describe(c);
-      return `<li><a href="${a(c.route)}" data-status="${a(c.status)}">${e(c.title)}</a> `
-        + `<span class="component-status"><span class="component-visually-hidden">Status: </span>${e(STATUS_TEXT[c.status] ?? c.status)}</span>`
+      // No status set: no data-status and no badge; such a component is not a draft (#289).
+      return `<li><a href="${a(c.route)}"${c.status ? ` data-status="${a(c.status)}"` : ""}>${e(c.title)}</a>`
+        + `${c.status ? ` <span class="component-status"><span class="component-visually-hidden">Status: </span>${e(STATUS_TEXT[c.status] ?? c.status)}</span>` : ""}`
         + `${d ? ` <span class="component-description">${e(d)}</span>` : ""}</li>`;
     }).join("");
     const list = `<ul class="component-list">${items}</ul>`;

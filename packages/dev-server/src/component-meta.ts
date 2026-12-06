@@ -21,6 +21,15 @@ export function statusOf(fm: Record<string, FrontmatterValue>): ComponentStatus 
   return (state !== undefined ? PATTERN_LAB_STATES[state] : undefined) ?? "draft";
 }
 
+/** The status the .md sets, through `status:` (one of the four) or Pattern Lab's `state:`; null when it sets none.
+ *  What a site shows and filters by (#289): a component without one is not a draft there, and shows no status. */
+export function explicitStatusOf(fm: Record<string, FrontmatterValue>): ComponentStatus | null {
+  const status = frontmatterString(fm, "status");
+  if (status !== undefined) return (COMPONENT_STATUSES as readonly string[]).includes(status) ? status as ComponentStatus : null;
+  const state = frontmatterString(fm, "state");
+  return (state !== undefined ? PATTERN_LAB_STATES[state] : undefined) ?? null;
+}
+
 /** `visibility:` from a file's frontmatter, when it is one of the two values. */
 export function visibilityOf(fm: Record<string, FrontmatterValue>): "public" | "private" | undefined {
   const v = frontmatterString(fm, "visibility");
