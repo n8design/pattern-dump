@@ -422,23 +422,29 @@ export async function navigateOverview(folderPath: string): Promise<void> {
 
 // ---- Navigate: the Tokens view ----
 
+/** Each read of the tokens, a navigation's or a refresh's: only the latest draws the view or its error, so an older
+ *  answer never lands over a fresher one (#295). Apart from the page claim: a refresh still cancels no navigation. */
+let tokensSeq = 0;
+
 /** `refresh`: read the open Tokens view again (refreshTokens), without claiming the view: a navigation started
  *  meanwhile is newer, and one still on its way is never cancelled by it. */
 export async function navigateTokens(o: { refresh?: boolean } = {}): Promise<void> {
   const onTokens = (): boolean => `/${routeOf()}` === WORKBENCH_ROUTES.tokens;
   if (o.refresh && !onTokens()) return;
+  const read = ++tokensSeq;
+  const latest = (): boolean => read === tokensSeq;
   const claimed: ViewClaim = o.refresh
     ? (() => { const page = pageSeq; const p = (): boolean => page === pageSeq; return { page: p, variant: p, refresh: true }; })()
     : navigationClaim(WORKBENCH_ROUTES.tokens);
   try {
     const answer = await fetchTokens();
     // A navigation while the tokens were read has moved on: the view isn't drawn over it.
-    if (!claimed.page() || !onTokens()) return;
+    if (!claimed.page() || !onTokens() || !latest()) return;
     showFolderArea("");
     renderTokensView(dom.categoryOverview, answer);
     await renderPanel();
   } catch (e) {
-    if (!claimed.page()) return;
+    if (!claimed.page() || !latest()) return;
     console.error("[pd] Tokens error:", e);
     showStageMessage(`Could not load the tokens: ${e instanceof Error ? e.message : String(e)}`);
   }

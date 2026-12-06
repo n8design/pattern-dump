@@ -67,6 +67,15 @@ async function within<T>(promise: Promise<T>, ms: number, step: string, state: (
   try { return await Promise.race([promise, late]); } finally { clearTimeout(timer); }
 }
 
+// test-bench's own DTCG file: the specs save over it and restore it, so each save is a change, never a file made again
+// right after its removal (#313).
+const TOKENS_FILE = path.join(testBench, "src/styles/design.tokens.json");
+const firstToken = async (page: Page) =>
+  (await (await page.request.get(PD_ROUTES.tokens)).json() as { tokens: Array<{ name: string }> }).tokens[0]!.name;
+/** A DTCG file describing the token `name`, as tokens-view.spec.ts saves one. */
+const describing = (name: string, text: string) => JSON.stringify({ described: { $description: text,
+  $extensions: { "design.pattern-dump": { property: name } } } }, null, 2);
+
 const frameButton = (page: Page) => page.frameLocator("#preview-frame").locator("button");
 const isButtonDetail = (url: URL, variant: string | null) =>
   url.pathname === "/api/component/atoms/button" && url.searchParams.get("variant") === variant;
@@ -247,13 +256,10 @@ test("the Tokens view read again after saves, a component opened meanwhile: the 
   // component was opened, and that read must not cancel it. The socket is passed through, so the test knows when
   // the shell has been told of each save (a tokens file moves no generation): it counts tokens-changed, as a save
   // can bring other messages too.
-  // test-bench's own DTCG file, so each save is a change, never a file made again right after its removal (#313).
-  const file = path.join(testBench, "src/styles/design.tokens.json");
+  const file = TOKENS_FILE;
   const original = await readFile(file, "utf8");
-  const name = (await (await page.request.get(PD_ROUTES.tokens)).json() as { tokens: Array<{ name: string }> }).tokens[0]!.name;
-  // A description for a token the view lists, as tokens-view.spec.ts saves one.
-  const tokenFile = (text: string) => JSON.stringify({ described: { $description: text,
-    $extensions: { "design.pattern-dump": { property: name } } } }, null, 2);
+  const name = await firstToken(page);
+  const tokenFile = (text: string) => describing(name, text);
   let tokensChanged = 0;
   const told: string[] = [];
   await page.routeWebSocket(/^ws:/, ws => {
@@ -303,3 +309,55 @@ test("the Tokens view read again after saves, a component opened meanwhile: the 
     await expect.poll(() => tokensChanged > before, { timeout: 10_000 }).toBe(true);
   }
 });
+
+for (const first of ["answers", "fails"] as const) {
+  test(`the Tokens view's first read ${first} after a save's read has drawn: the fresher view stays (#295)`, async ({ page }) => {
+    // The view's own read is held; a save meanwhile reads the tokens again, and that read draws first. The held read,
+    // older, then answers (as it was before the save) or fails: neither may draw over the fresher view.
+    const original = await readFile(TOKENS_FILE, "utf8");
+    const name = await firstToken(page);
+    const told: string[] = [];
+    await page.routeWebSocket(/^ws:/, ws => {
+      const server = ws.connectToServer();
+      server.onMessage(m => {
+        try { told.push((JSON.parse(String(m)) as { type?: string }).type ?? "?"); } catch { told.push("?"); }
+        ws.send(m);
+      });
+    });
+    let release = (): void => {};
+    let asked = (): void => {};
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const wasAsked = new Promise<void>(resolve => { asked = resolve; });
+    let held = false;
+    await page.route(url => new URL(url).pathname === PD_ROUTES.tokens, async (route: Route) => {
+      if (held) return route.continue();
+      held = true;
+      const response = first === "answers" ? await route.fetch() : null;
+      asked();
+      await gate;
+      return response ? route.fulfill({ response }) : route.fulfill({ status: 500, body: "The held read failed." });
+    });
+    // From a component, as the socket connects once the first view is drawn.
+    await gotoComponent(page, "atoms/button");
+    await expect.poll(() => told.includes("hello")).toBe(true);
+    await page.locator(".rail-tokens-link").click();
+    await wasAsked;
+    await expect(page).toHaveURL(new RegExp(`${WORKBENCH_ROUTES.tokens}$`));
+    const text = "Saved while the view's first read is on its way.";
+    const description = page.locator(`tr.token-row[data-token="${name}"] .token-description-text`);
+    try {
+      await save(TOKENS_FILE, describing(name, text));
+      await expect(description).toHaveText(text, { timeout: 10_000 });
+      release();
+      await pastResponse(page, "/api/tokens", 2);
+      await expect(description).toHaveText(text);
+      await expect(page.locator(".stage-message")).toHaveCount(0);
+    } finally {
+      release();
+      const before = told.filter(t => t === "tokens-changed").length;
+      await save(TOKENS_FILE, original);
+      // The restore's own refresh, so it doesn't land in the next spec.
+      await expect.poll(() => told.filter(t => t === "tokens-changed").length > before, { timeout: 10_000 }).toBe(true);
+    }
+  });
+}
