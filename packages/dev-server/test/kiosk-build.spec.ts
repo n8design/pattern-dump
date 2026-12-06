@@ -65,6 +65,10 @@ const FILES: Record<string, string> = {
   "src/patterns/molecules/card/card.json": `{ "title": "A card", "action": "Open" }`,
   "src/patterns/molecules/note/note.hbs": `<p class="note">{{text}}</p>`,
   "src/patterns/molecules/note/note~alert.json": `{ "text": "Careful" }`,
+  // A variant with no .md, its name two words; one whose title is not its name (#288).
+  "src/patterns/molecules/note/note~icon-only.json": `{ "text": "i" }`,
+  "src/patterns/molecules/note/note~fine.json": `{ "text": "Small" }`,
+  "src/patterns/molecules/note/note~fine.md": md({ title: "Small print" }, "For terms.\n"),
   "src/patterns/molecules/plain/plain.hbs": `<p class="plain">plain</p>`,
   "src/patterns/molecules/plain/plain.md": md({ kiosk: "false" }),
   "src/patterns/templates/shell/shell.hbs": `<div class="shell">shell</div>`,
@@ -106,7 +110,7 @@ describe("component pages in pd build", () => {
   it("writes the overview, by section, with the coverage line", async () => {
     const html = await out("components");
     expect(html).toContain(`<h1>Components</h1>`);
-    expect(html).toMatch(/7 components have a page: 3 with documentation, 1 with a schema\. 1 of 4 variants have a text of their own\./);
+    expect(html).toMatch(/7 components have a page: 3 with documentation, 1 with a schema\. 2 of 6 variants have a text of their own\./);
     const order = ["Basics", "Patterns"].map(t => html.indexOf(`>${t}</h2>`));
     expect(order.every(i => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -140,7 +144,8 @@ describe("component pages in pd build", () => {
   it("shows each variant with its own text and status, or the fallback, live", async () => {
     const html = await out("components/button");
     expect(html).toMatch(/<h3 id="secondary">Secondary<\/h3><p class="component-status">.*?Draft<\/p><p>For the second action of a form\.<\/p>/s);
-    expect(html).toMatch(/<h3 id="icon">icon<\/h3><p class="component-fallback">No text of its own yet\.<\/p><figure class="component-example"><iframe src="\/preview\/atoms\/button~icon"/);
+    // No .md: its name by the label rule (#288), the anchor as before.
+    expect(html).toMatch(/<h3 id="icon">Icon<\/h3><p class="component-fallback">No text of its own yet\.<\/p><figure class="component-example"><iframe src="\/preview\/atoms\/button~icon"/);
   });
 
   it("derives the anatomy, the styles, the properties and the data from the code", async () => {
@@ -187,12 +192,20 @@ describe("component pages in pd build", () => {
     expect(html).toContain(`<a href="/preview/templates/shell">Open full width</a>`);
   });
 
+  it("heads a variant without a title by its name as a label, and a title still wins (#288)", async () => {
+    const html = await out("components/note");
+    expect(html).toContain(`<h3 id="alert">Alert</h3>`);
+    expect(html).toContain(`<h3 id="icon-only">Icon only</h3>`);
+    expect(html).toContain(`<h3 id="small-print">Small print</h3>`);
+  });
+
   it("offers the examples' theme control, hidden until the page's script shows it, and writes that script", async () => {
     const html = await out("components/button");
     expect(html).toContain(`<fieldset class="component-theme" id="component-theme" data-default="light" hidden><legend>Theme of the examples</legend>`);
     // One radio per theme, named in words beside its swatch; the default checked.
-    expect(html).toMatch(/<label class="component-theme-option"><input type="radio" name="component-theme" value="light" checked> <span class="component-theme-swatch" aria-hidden="true">.*?<\/span> <span class="component-theme-name">light<\/span><\/label>/);
-    expect(html).toContain(`<input type="radio" name="component-theme" value="dark">`);
+    expect(html).toMatch(/<label class="component-theme-option"><input type="radio" name="component-theme" value="light" checked> <span class="component-theme-swatch" aria-hidden="true">.*?<\/span> <span class="component-theme-name">Light<\/span><\/label>/);
+    // The name by the label rule, the value the file's name (#287).
+    expect(html).toMatch(/<input type="radio" name="component-theme" value="dark"> <span class="component-theme-swatch" aria-hidden="true">.*?<\/span> <span class="component-theme-name">Dark<\/span>/);
     expect(html).toContain(`pd-component-theme`);
   });
 

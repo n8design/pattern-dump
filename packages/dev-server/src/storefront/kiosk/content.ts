@@ -17,6 +17,7 @@ import type { PatternDirs } from "../../pattern-dirs.js";
 import { nameMatcher } from "../css-vocabulary.js";
 import { designFiles } from "../design-files.js";
 import { firstParagraph } from "../teaser.js";
+import { slugLabel } from "../../label.js";
 import { siteText } from "../../workbench-only.js";
 import { anatomyOf, type Anatomy, type AnatomyNode } from "./anatomy.js";
 import { dataOf, type ComponentData } from "./data-table.js";
@@ -157,7 +158,8 @@ export async function componentContent(curated: CuratedComponent, deps: ContentD
     const fm = vmd !== null ? readFrontmatter(vmd) : {};
     variants.push({
       name: vid.slice(id.length + 1), id: vid,
-      title: frontmatterString(fm, "title") ?? vid.slice(id.length + 1),
+      // Its title, else its name by the one label rule (label.ts, #254): "icon-only" is "Icon only" (#288).
+      title: frontmatterString(fm, "title") ?? slugLabel(vid.slice(id.length + 1)),
       status: vmd !== null && frontmatterString(fm, "status") !== undefined ? statusOf(fm) : null,
       markdown: vmd !== null ? siteText(frontmatterBody(vmd)).trim() : null,
     });

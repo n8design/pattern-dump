@@ -34,7 +34,8 @@ test("the theme control changes every example, never the page, and the next page
 
 test("offers the design system's themes for the examples, never the skin's (FIX-KIOSK-REAL 3)", async ({ page }) => {
   await page.goto("/components/swatch/");
-  await expect(page.locator("#component-theme .component-theme-name")).toHaveText(["dark", "light"]);
+  // Named by the label rule (#287); the radios keep the file names as values.
+  await expect(page.locator("#component-theme .component-theme-name")).toHaveText(["Dark", "Light"]);
 });
 
 test("the theme control is a radio group of swatches, each named, chosen with the arrow keys (FIX-KIOSK-REAL 8)", async ({ page }) => {
