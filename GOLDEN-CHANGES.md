@@ -19,6 +19,14 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-06: The view claims' follow-ups
+
+- `_pd/main.js`: only the latest read of the tokens draws the Tokens view or its error (#295); a variant pick keeps
+  a refresh on its way from the component's own gallery (#296), and puts back the tab title and the Tokens link
+  when it cancels another view's navigation (#297).
+- `api/audit.json`: test-bench has its own DTCG file, which describes no token, so the audit lists a
+  `TOKEN_UNDESCRIBED` finding per token instead of one note (#313).
+
 ## 2026-12-06: The workbench's view claims
 
 - `_pd/main.js`: a response that arrives after a later navigation is dropped (#189), a variant picked meanwhile

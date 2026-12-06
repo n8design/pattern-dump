@@ -298,6 +298,11 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - A preview's height in the workbench is the component's own: a height reported late by the component shown before
   no longer sizes the next one.
 - The workbench never shows a view the address no longer names: a slow answer for an earlier click is dropped.
+- The Tokens view shows the latest read of the tokens: an older answer, or its error, no longer replaces a fresher
+  view.
+- A variant picked while another view is on its way keeps the component's tab title, and the Tokens link isn't
+  marked current.
+- A variant picked in a component's variants gallery keeps a refresh on its way: the saved change still shows.
 - A variant picked while a component opens or refreshes stays shown, and the rest of the component's view still
   arrives.
 - After a change to the patterns, an address that names a new component or folder opens it.
