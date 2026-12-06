@@ -27,7 +27,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
-import { PD_ROUTES, type StorefrontNavItem, type StorefrontPage, type StorefrontPagesResponse } from "@pattern-dump/contracts";
+import { PD_ROUTES, type StorefrontNavItem, type StorefrontPage, type StorefrontPagesResponse, routeLabel } from "@pattern-dump/contracts";
 import { frontmatterBody, opensFrontmatter, readFrontmatterStrict, type FrontmatterReading } from "../frontmatter.js";
 import type { SitePageSource } from "../server-config.js";
 import { orderSiblings, parseOrder, type Orderable } from "../tree-order.js";
@@ -39,7 +39,6 @@ import { termPages, type GeneratedPage } from "./terms.js";
 import type { KioskModel } from "./kiosk/index.js";
 import { applyFolderDefaults, type DefaultOrigin } from "./folder-defaults.js";
 import { teaserOf } from "./teaser.js";
-import { routeLabel } from "../label.js";
 import { isImageName, isValidImageName, PAGE_IMAGE_FORMATS, isRelativePath, reservedPrefixOf, resolvePageImage, suggestImageName, URL_NAME } from "./page-images.js";
 
 /** The layout a page uses when its frontmatter names none. */

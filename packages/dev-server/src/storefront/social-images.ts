@@ -17,7 +17,7 @@ import { readSchema } from "./declared-values.js";
 import { designFiles } from "./design-files.js";
 import type { Read } from "./listing-keys.js";
 import type { PageModel } from "./pages.js";
-import { slugLabel } from "../label.js";
+import { slugLabel } from "@pattern-dump/contracts";
 
 /** What every social image is rendered with, whatever the page: its title, its description, the title of its
  *  top-level folder, its date (YYYY-MM-DD, and as the site writes it for readers), and the site's globals. */

@@ -400,3 +400,7 @@ export * from "./dev-protocol";
 export * from "./iframe-fit";
 export * from "./graph";
 export * from "./mcp";
+// ---- Labels ----
+// A label from a slug, the one rule for a name made up from a file or folder name (label.ts): the workbench and the
+// site alike.
+export * from "./label";
