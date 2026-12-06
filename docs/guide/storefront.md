@@ -620,7 +620,7 @@ keys below, at any depth.
 | `term` | On a tag or category page: the tag or category, `{ key, label, description, route, count }` (see [Tag and category pages](#tag-and-category-pages)), else `null` |
 | `terms` | On the index of the tags or the categories: every one with a page, by label, each as `term`, else `null` |
 | `listing` | On a folder's `index.md`: the folder's pages rendered through the view its `view:` names, as HTML for `{{{page.listing}}}` (see [Listing views](#listing-views)); `null` on any other page |
-| `components` | On a component page: the component navigation, each group `{ title, route, components }` with each page `{ title, route, status, current }` (see [Component pages](#the-layouts)), else `null` |
+| `components` | On a component page: the component navigation, each group `{ title, route, components }` with each page `{ title, route, status, current }`, `status` `null` when its `.md` sets none (see [Component pages](#the-layouts)), else `null` |
 | `themes` | On a component page: the themes its examples are offered, each `{ name, swatch, default }` (`swatch` is the theme's swatch colours), else `null` |
 | `author` | The page's author (`author:`), `{ key, name, url }` from `site.authors` (`url` `null` when the config gives none), else `null` (see [Authors and the organisation](#authors-and-the-organisation)) |
 
@@ -1429,7 +1429,7 @@ Every page has one structure, so a skin arranges it and never rewrites it. The c
 `title:`, else its folder's name as a label ("quick-links" is "Quick links"), as the site labels a page without a title;
 the workbench keeps the raw name. Each section is an `h2`, each variant an `h3`, and every heading has an anchor.
 
-1. The intro: a breadcrumb, the name with its status as text, the examples' theme control, the default example, a
+1. The intro: a breadcrumb, the name with its status as text (when its `.md` sets one), the examples' theme control, the default example, a
    notice when the component is deprecated or removed (with its `deprecated-use` replacement), a notice when its
    documentation is missing, and the lead paragraph.
 2. "On this page": every `h2` and the `h3`s beneath it, before the body in the source.
@@ -1459,11 +1459,14 @@ How to write the hand-written part is in [authoring.md](authoring.md#documentati
 | `<path>` | `layouts/components` | `title` ("Components"), the overview in `body` |
 
 `page.components` is the component navigation: each group as `{ title, route, components }`, its `route` the group's
-place in the overview (the overview itself when "Components" is the only group), and each page as `{ title, route, status, current }`. The layout writes the navigation. Put
-`data-status="{{status}}"` on each link and the status in words for a deprecated or removed one: a strikethrough alone
-isn't read out. A checkbox with `data-remember="<name>"` keeps its state in the browser, across visits, as the workbench's "Show private" does; the starter uses two
-for its "Show deprecated" and "Show removed" filters, which its stylesheet applies with `:has()`, so they work without
-script.
+place in the overview (the overview itself when "Components" is the only group), and each page as `{ title, route, status, current }`,
+`status` `null` when the component's `.md` sets none. The layout writes the navigation. Put
+`data-status="{{status}}"` on each link that has a status, and the status in words for a draft, deprecated or removed
+one: a strikethrough alone isn't read out. A checkbox with `data-remember="<name>"` keeps its state in the browser,
+across visits, as the workbench's "Show private" does. The starter uses three, for its "Show deprecated" (checked at
+first), "Show removed" and "Show drafts" filters. Its stylesheet applies them with `:has()`, so they work without
+script, and never hides the page being shown. Only `status: draft` makes a draft: a component without a status is
+always listed.
 
 `page.themes` is the examples' themes as data, each `{ name, swatch, default }`, for a skin that shows them in a pattern
 of its own; the control that switches the examples stays the one in the page's body.
@@ -1481,7 +1484,7 @@ gets classes of its own. Replacing a part with a component of the skin's comes l
 | Part | Markup and classes |
 |---|---|
 | The page | `article.component-page`, holding the intro, "On this page" and `div.component-body` |
-| Intro | `header.component-intro`: the breadcrumb `nav.component-crumbs`, then `div.component-title` with the `h1` and `p.component-status` |
+| Intro | `header.component-intro`: the breadcrumb `nav.component-crumbs`, then `div.component-title` with the `h1` and, when its `.md` sets a status, `p.component-status` |
 | Theme control | `fieldset.component-theme` (`#component-theme`) with a `legend`; each theme a `label.component-theme-option` with a radio, `span.component-theme-swatch` (one `svg` per colour, sized, filled and outlined in grey by its attributes, so it shows without CSS; a rule of the skin's wins over each) and `span.component-theme-name` |
 | Example | `figure.component-example` with the `iframe`; a full-width one adds `.component-example-wide` and wraps the frame in `div.component-example-stage`; `span.component-example-closed` in the `figcaption` for a closed dialog |
 | Notices | `p.component-notice` with `.component-notice-deprecated`, `.component-notice-removed` or `.component-notice-missing` |
@@ -1493,7 +1496,7 @@ gets classes of its own. Replacing a part with a component of the skin's comes l
 | Adjust with | `dl.component-api` |
 | Data | `div.component-data-wrap` around `table.component-data`; each cell's label `span.component-cell-label`, an empty value `span.component-none` |
 | Style guide | `p.component-styleguide-link`; a part linked into the style guide carries `span.component-where` |
-| Overview | `article.component-overview` with `p.component-coverage` and `ul.component-list`, each entry with `span.component-status` and `span.component-description` |
+| Overview | `article.component-overview` with `p.component-coverage` and `ul.component-list`, each entry with `span.component-status` (when its `.md` sets a status) and `span.component-description` |
 
 Text only for screen readers is in `span.component-visually-hidden`: the skin hides it visually, as the starter's
 stylesheets do. The navigation is the layout's own markup, from `page.components`.
