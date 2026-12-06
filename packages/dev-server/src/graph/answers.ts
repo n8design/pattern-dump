@@ -12,6 +12,7 @@ import {
 } from "@pattern-dump/contracts";
 import { suggest } from "@pattern-dump/config";
 import { frontmatterBody } from "../frontmatter.js";
+import { workbenchOnly } from "../workbench-only.js";
 import { componentNodeId, discoveryIdOf, type ProjectGraph } from "./build.js";
 import { couplings, edgesOf, relationshipsOf } from "./queries.js";
 
@@ -53,7 +54,8 @@ export async function contractOf(graph: ProjectGraph, id: string, discoveryMap: 
     try { schema = JSON.parse(await readFile(entry.schemaPath, "utf8")); } catch (e) { schemaError = e instanceof Error ? e.message : String(e); }
   }
   let docs: string | null = null;
-  if (entry?.mdPath) docs = await readFile(entry.mdPath, "utf8").then(md => frontmatterBody(md).trim(), () => null);
+  // The docs as the workbench shows them: its own parts in, the markers out (workbench-only.ts, #286).
+  if (entry?.mdPath) docs = await readFile(entry.mdPath, "utf8").then(md => workbenchOnly(frontmatterBody(md), "workbench").text.trim(), () => null);
   const variants = edgesOf(graph, componentNodeId(id), "variant-of", "in")
     .map(e => graph.nodes.get(e.from) as VariantNode)
     .map(v => ({ id: discoveryIdOf(v.id), form: v.form }));

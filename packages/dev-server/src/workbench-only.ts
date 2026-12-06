@@ -14,8 +14,10 @@ import { frontmatterBody, frontmatterBodyOffset } from "./frontmatter.js";
 /** The opening marker, as a line: three spaces before it at most, any space inside the comment. */
 const OPEN = /^ {0,3}<!--\s*pd:workbench\s*-->\s*$/;
 const CLOSE = /^ {0,3}<!--\s*\/pd:workbench\s*-->\s*$/;
-/** A code fence's opening line (CommonMark): three spaces at most, three or more backticks or tildes. */
-const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+/** A code fence's opening line: three or more backticks or tildes, after any indent and any list markers (a fence can
+ *  open on its list item's line, `- ```sh`, and close indented, under the item's text). Read wide on purpose: a fence
+ *  missed would turn its closing line into an opening one, and a part after it would reach the site. */
+const FENCE = /^\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)*(`{3,}|~{3,})(.*)$/;
 
 export const WORKBENCH_OPEN_MARKER = "<!-- pd:workbench -->";
 export const WORKBENCH_CLOSE_MARKER = "<!-- /pd:workbench -->";
@@ -37,7 +39,7 @@ export function workbenchOnly(text: string, reader: "site" | "workbench"): { tex
     const line = lines[i]!.replace(/\r$/, "");
     if (fence) {
       // A fence closes with at least as many of its character, and nothing after them.
-      const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line);
+      const close = /^\s*(`{3,}|~{3,})\s*$/.exec(line);
       if (close && close[1]![0] === fence.char && close[1]!.length >= fence.length) fence = null;
       if (openedAt !== null && reader === "site") lines[i] = "";
       continue;

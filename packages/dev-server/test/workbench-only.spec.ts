@@ -18,6 +18,8 @@ import { readPages } from "../src/storefront/pages.js";
 import { assemblePage, type PageAssembly } from "../src/storefront/page.js";
 import { llmsTxt } from "../src/storefront/site-files.js";
 import { workbenchOnly } from "../src/workbench-only.js";
+import { readProjectGraph } from "../src/graph/project.js";
+import { contractOf, usageOf } from "../src/graph/answers.js";
 import { save } from "../../../test-support/save.js";
 
 let tmp = "";
@@ -65,6 +67,19 @@ describe("the pass", () => {
     for (const text of [`Before ${OPEN} after.\n`, `    ${OPEN}\n`, `> ${OPEN}\n`]) expect(workbenchOnly(text, "site")).toEqual({ text, problems: [] });
     // CRLF.
     expect(workbenchOnly(`${OPEN}\r\nHidden.\r\n${CLOSE}\r\nShown.\r\n`, "site").text).toBe("\n\n\nShown.\r\n");
+  });
+
+  it("sees a fence that opens on its list item's line, so its closing line opens nothing (review 1)", () => {
+    for (const item of ["- ```sh", "1. ```sh", "* ~~~"]) {
+      const close = item.endsWith("~~~") ? "~~~" : "```";
+      const text = `${item}\n  npm i x\n  ${close}\n\n${OPEN}\nsecret\n${CLOSE}\n\nShown.\n`;
+      const site = workbenchOnly(text, "site");
+      expect(site.problems, item).toEqual([]);
+      expect(site.text, item).not.toMatch(/secret|pd:workbench/);
+    }
+    // A marker inside such a fence is its text.
+    const inFence = `- \`\`\`md\n  ${OPEN}\n  \`\`\`\n`;
+    expect(workbenchOnly(inFence, "site")).toEqual({ text: inFence, problems: [] });
   });
 
   it("names an unclosed, unopened or nested marker by its line; the site never shows an unclosed part", () => {
@@ -190,6 +205,20 @@ describe("a component page", () => {
     await expect(built).rejects.toThrow(`atoms/button: button.md:8: ${UNOPENED(8)}`);
     await expect(built).rejects.toThrow(`atoms/button~primary: button~primary.md:5: ${UNCLOSED(5)}`);
     expect(existsSync(join(root, ".out", "site"))).toBe(false);
+  }, 120_000);
+});
+
+describe("the project graph and the MCP", () => {
+  it("count no placement inside a part on a site page, and give the docs as the workbench shows them (review 4, 5)", async () => {
+    const root = await project({
+      "pages/about.md": md(["title: About"], `About.\n\n${OPEN}\n\`\`\`pattern\natoms/button\n\`\`\`\n${CLOSE}\n`),
+      "src/patterns/atoms/button/button.md": md(["title: Button"], `Starts an action.\n\n${OPEN}\nOpen it in the X-ray.\n${CLOSE}\n`),
+    });
+    const { graph, discoveryMap } = await readProjectGraph(config(), root);
+    expect(JSON.stringify(usageOf(graph, "atoms/button"))).not.toContain("/about/");
+    const docs = (await contractOf(graph, "atoms/button", discoveryMap)).docs;
+    expect(docs).toContain("Open it in the X-ray.");
+    expect(docs).not.toContain("pd:workbench");
   }, 120_000);
 });
 

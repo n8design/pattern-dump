@@ -255,11 +255,13 @@ Open the variants below in the workbench to compare their states.
 - The workbench's Docs tab shows the part, without the markers.
 - The site never shows it: not on a page or a component page, not in search, `llms.txt` or a description.
 - Each marker is a line of its own, indented three spaces at most. Inside a line, or in a code fence, it is text.
+- A part stands between blocks: around a table, a list or a code block, not inside one.
 - The same holds in a site page, a component's `.md` and a variant's `.md`. A folder's `index.md` shows the part
   in the workbench, without the markers.
 
-A marker without its pair, or a part opened inside another, stops `pd build`. `pd dev` shows it on the page, or on the
-Diagnostics tab as `WORKBENCH_MARKER`. Each message names the file and line:
+In a site page, a component's `.md` or a variant's, a marker without its pair, or a part opened inside another, stops
+`pd build`. `pd dev` shows it on the page, or on the Diagnostics tab as `WORKBENCH_MARKER`. A folder's `index.md` isn't
+checked. Each message names the file and line:
 
 ```
 index.md:7: <!-- pd:workbench --> opens a workbench-only part that is never closed: add <!-- /pd:workbench --> where it ends
