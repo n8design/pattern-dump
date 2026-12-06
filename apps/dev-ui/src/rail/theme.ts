@@ -153,9 +153,9 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
     });
 
     label.addEventListener("mouseover", () => { showReadout(t.name); });
-    label.addEventListener("focus", () => { showReadout(t.name); });
+    radio.addEventListener("focus", () => { showReadout(t.name); });
     label.addEventListener("mouseleave", () => { showReadout(""); });
-    label.addEventListener("blur", () => { showReadout(""); });
+    radio.addEventListener("blur", () => { showReadout(""); });
 
     li.appendChild(radio);
     li.appendChild(label);

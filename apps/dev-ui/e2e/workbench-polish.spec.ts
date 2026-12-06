@@ -55,6 +55,15 @@ test.describe("the workbench's polish", () => {
     const consoleText = await firstLine(page, ".console p");
     expect(consoleText.size).toBe(source.size);
     expect(consoleText.left).toBeCloseTo(diagnostics, 0);
+    // The same inset at the top: the Console's own padding, with none above it from the panel.
+    const top = await page.evaluate(() => {
+      const panel = document.querySelector(".dock-panel-console")!, log = document.querySelector(".console")!;
+      return { gap: log.getBoundingClientRect().top - panel.getBoundingClientRect().top, padding: parseFloat(getComputedStyle(log).paddingTop),
+        diagnostics: parseFloat(getComputedStyle(document.querySelector(".dock-panel-diagnostics")!).paddingTop) };
+    });
+    expect(top.gap).toBeCloseTo(0, 1);
+    expect(top.padding).toBe(top.diagnostics);
+    expect(top.diagnostics).toBe(16);
   });
 
   test("Audit, rules by blast radius: each rule on its own line, its counts and tags on the next", async ({ page }) => {
@@ -89,9 +98,37 @@ test.describe("the workbench's polish", () => {
     for (const g of gaps) expect(g.gap).toBeCloseTo(gaps[0]!.gap, 1);
   });
 
+  test("Copy's feedback: two clicks in a row still end on \"Copy\"", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await gotoComponent(page, "atoms/button");
+    const btn = page.locator(".dock-copy-btn");
+    await btn.click();
+    await expect(btn).toHaveText("Copied!");
+    await btn.click();
+    await expect(btn).toHaveText("Copied!");
+    await expect(btn).toHaveText("Copy", { timeout: 4000 });
+    await expect(btn).toHaveAccessibleName("Copy Handlebars");
+  });
+
+  test("a top-level row without a head keeps its 12px above; a section with a head shares it with the head's strip", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    const m = await page.evaluate(() => {
+      const tree = document.querySelector(".sidebar-tree")!;
+      tree.insertAdjacentHTML("afterbegin", '<li class="tree-node" data-probe><a class="tree-link" href="#probe">probe</a></li>');
+      const leaf = tree.querySelector("[data-probe]")!, section = tree.querySelector(':scope > .tree-node[data-path="atoms"]')!;
+      const head = section.querySelector(":scope > .tree-folder-row")!;
+      const out = { leaf: parseFloat(getComputedStyle(leaf).marginBlockStart),
+        section: parseFloat(getComputedStyle(section).marginBlockStart) + parseFloat(getComputedStyle(head).paddingBlockStart) };
+      leaf.remove();
+      return out;
+    });
+    expect(m.leaf).toBeCloseTo(12, 1);
+    expect(m.section).toBeCloseTo(12, 1);
+  });
+
   test("the pinned folder head covers the tree's top strip: no row shows above it", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
     const above = await aboveThePinnedHead(page);
-    expect(above).toEqual({ strip: 0, rows: [], scrolled: true });
+    expect(above).toEqual({ strip: 0, rows: [], pinned: true });
   });
 });

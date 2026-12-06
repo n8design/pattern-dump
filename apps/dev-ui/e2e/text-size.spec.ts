@@ -264,7 +264,7 @@ test.describe("text size", () => {
       expect(await cvdRows(page)).toEqual([["None", "Protanopia", "Deuteranopia"], ["Tritanopia", "Achromatopsia"]]);
       await page.locator(".a11y-picker-summary").click();
 
-      expect(await aboveThePinnedHead(page)).toEqual({ strip: 0, rows: [], scrolled: true });
+      expect(await aboveThePinnedHead(page)).toEqual({ strip: 0, rows: [], pinned: true });
     } finally {
       await context.close();
     }

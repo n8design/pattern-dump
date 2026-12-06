@@ -142,13 +142,16 @@ export const cvdRows = (page: Page) => page.evaluate(() => {
 /** Scrolls the tree past the Atoms head and returns what shows between the tree's top edge and the pinned head. */
 export const aboveThePinnedHead = (page: Page) => page.evaluate(async () => {
   const tree = document.querySelector(".sidebar-tree")!;
-  const head = document.querySelector('.tree-node[data-path="atoms"] > .tree-folder-row')!;
-  tree.scrollTop = (head as HTMLElement).offsetTop + 200;
+  const section = document.querySelector('.sidebar-tree > .tree-node[data-path="atoms"]')!;
+  const head = section.querySelector(":scope > .tree-folder-row")!;
+  // Into the Atoms section by three of its rows, measured against the tree, so its head is the one pinned.
+  const rowH = section.querySelector(".tree-link")!.getBoundingClientRect().height;
+  tree.scrollTop += section.getBoundingClientRect().top - tree.getBoundingClientRect().top + 3 * rowH;
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const t = tree.getBoundingClientRect(), h = head.getBoundingClientRect();
+  const t = tree.getBoundingClientRect(), h = head.getBoundingClientRect(), s = section.getBoundingClientRect();
   const rows = [...tree.querySelectorAll(".tree-link")].filter((a) => {
     const b = a.getBoundingClientRect();
     return b.height > 0 && Math.min(b.bottom, h.top) - Math.max(b.top, t.top) > 0.5;
   }).map((a) => (a.textContent ?? "").trim());
-  return { strip: h.top - t.top, rows, scrolled: tree.scrollTop > 0 };
+  return { strip: h.top - t.top, rows, pinned: s.top < t.top && s.bottom > h.bottom };
 });

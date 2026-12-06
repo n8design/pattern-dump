@@ -117,6 +117,12 @@ test.describe("Nav Rail — theme picker", () => {
     await expect(readout).toHaveText("");
     await page.hover(chip("brand-blue"));
     await expect(readout).toHaveText("");
+
+    // Keyboard focus is on the radios, not their labels: a focused theme other than the active one is named too.
+    await page.locator('.theme-radio[value="brand-red"]').focus();
+    await expect(readout).toHaveText("brand-red");
+    await page.locator('.theme-radio[value="brand-blue"]').focus();
+    await expect(readout).toHaveText("");
   });
 
   test("each chip is labelled, so the swatch is not the only affordance", async ({ page }) => {

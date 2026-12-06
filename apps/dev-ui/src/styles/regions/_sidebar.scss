@@ -380,7 +380,12 @@ details[open] .disclosure-caret {
 // Even spacing above all depth-0 sections including the first.
 // margin-block-start on the <li> doesn't affect --tree-header-h (row height only).
 .sidebar-tree > .tree-node {
-  margin-block-start: calc(0.75rem - var(--pd-focus-room)); // 12px whole, with the section head's top strip (above)
+  margin-block-start: 0.75rem;  // 12px whole
+
+  // A section with a head: 12px whole with the head's top strip (.tree-folder-row[data-depth="0"] above).
+  &:has(> .tree-folder-row) {
+    margin-block-start: calc(0.75rem - var(--pd-focus-room));
+  }
 }
 
 // ---- Parent trail marker ----

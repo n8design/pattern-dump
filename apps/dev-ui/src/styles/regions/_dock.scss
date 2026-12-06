@@ -254,6 +254,7 @@
 
   p {
     margin: 0 0 0.125rem;
+    overflow-wrap: anywhere; // a long path or id breaks rather than running past the Dock's edge
   }
 
   // Build/render failures pushed over HMR. Colour only — the message text already carries the
@@ -294,6 +295,11 @@
 // padding cleanly insets both children.
 .dock-panel.dock-panel-diagnostics {
   padding: 1rem;
+}
+
+// The Console's own padding is the 1rem inset (.console), on all sides like Diagnostics': no panel padding above it.
+.dock-panel.dock-panel-console {
+  padding-top: 0;
 }
 
 // Overview mode: Source and HTML primary tabs + copy button are hidden (console only).
