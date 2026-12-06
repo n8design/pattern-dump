@@ -134,8 +134,9 @@ export async function applyComponent(detail: ComponentDetail, variant?: string, 
     }
   }
 
-  // Reset content-fit height so pd-height can set it fresh for the new component.
-  dom.iframe.style.removeProperty("--vp-h");
+  // Reset content-fit height so pd-height can set it fresh for the new component. Not after a pick with no new
+  // document to come: the pick's preview has set it already, and the frame would shrink and grow again.
+  if (!picked || claimed.refresh) dom.iframe.style.removeProperty("--vp-h");
 
   // Re-apply the current viewport to the new srcdoc without resetting the mode.
   if (isDiscoRunning()) stopDisco();
@@ -191,6 +192,9 @@ export async function swapVariant(componentId: string, variant: string | null): 
   // navigation's, and must not cancel it.
   if (routeOf() !== componentId) return;
   // A pick changes the variant layer only: a navigation or refresh of this component still on its way applies its page.
+  // A navigation elsewhere still on its way (Back to this component, or a pick in its select before the other view
+  // arrived) is older: the pick goes back to this component, as a navigation does (#264 review).
+  if (navTarget !== componentId) navigationClaim(componentId);
   const mine = variantClaim(true);
   session.currentVariant = variant;
   session.renderedHtmlCache = null;
@@ -234,6 +238,8 @@ export async function swapVariant(componentId: string, variant: string | null): 
 
 let pageSeq = 0;
 let variantSeq = 0;
+/** What the latest navigation went to: a component, a folder, a gallery ("<id>/variants"), the Tokens view. */
+let navTarget: string | null = null;
 /** The route the URL names now, as a tree path ("atoms/button"). */
 const routeOf = (): string => routeFromPathname(window.location.pathname).slice(1);
 
@@ -242,8 +248,9 @@ const routeOf = (): string => routeFromPathname(window.location.pathname).slice(
 export interface ViewClaim { page: () => boolean; variant: () => boolean; refresh: boolean }
 const ALWAYS: ViewClaim = { page: () => true, variant: () => true, refresh: false };
 
-/** A navigation: claims both layers. */
-function navigationClaim(): ViewClaim {
+/** A navigation to `target`: claims both layers. */
+function navigationClaim(target: string): ViewClaim {
+  navTarget = target;
   const page = ++pageSeq, variant = ++variantSeq;
   return { page: () => page === pageSeq, variant: () => page === pageSeq && variant === variantSeq, refresh: false };
 }
@@ -266,7 +273,7 @@ function refreshClaim(componentId: string): ViewClaim {
 
 /** `refresh`: show the component again as it is now, without claiming the view (refreshClaim). */
 export async function navigate(componentId: string, variant?: string, o: { refresh?: boolean } = {}): Promise<void> {
-  const claimed = o.refresh ? refreshClaim(componentId) : navigationClaim();
+  const claimed = o.refresh ? refreshClaim(componentId) : navigationClaim(componentId);
   try {
     const res = await fetch(componentUrl(componentId, variant));
     if (!claimed.page()) return;
@@ -288,7 +295,7 @@ export async function navigate(componentId: string, variant?: string, o: { refre
  * when it has nothing either is the route unknown.
  */
 export async function navigateUnknown(path: string, variant?: string): Promise<void> {
-  const claimed = navigationClaim();
+  const claimed = navigationClaim(path);
   const res = await fetch(componentUrl(path, variant)).catch(() => null);
   if (!claimed.page()) return;
   if (res?.ok) {
@@ -388,7 +395,7 @@ export function showStageMessage(message: string, suggestions: string[] = []): v
 // ---- Navigate: folder overview ----
 
 export async function navigateOverview(folderPath: string): Promise<void> {
-  const claimed = navigationClaim();
+  const claimed = navigationClaim(folderPath);
   try {
     const res = await fetch(overviewUrl(folderPath));
     if (!claimed.page()) return;
@@ -408,12 +415,18 @@ export async function navigateOverview(folderPath: string): Promise<void> {
 
 // ---- Navigate: the Tokens view ----
 
-export async function navigateTokens(): Promise<void> {
-  const claimed = navigationClaim();
+/** `refresh`: read the open Tokens view again (refreshTokens), without claiming the view: a navigation started
+ *  meanwhile is newer, and one still on its way is never cancelled by it. */
+export async function navigateTokens(o: { refresh?: boolean } = {}): Promise<void> {
+  const onTokens = (): boolean => `/${routeOf()}` === WORKBENCH_ROUTES.tokens;
+  if (o.refresh && !onTokens()) return;
+  const claimed: ViewClaim = o.refresh
+    ? (() => { const page = pageSeq; const p = (): boolean => page === pageSeq; return { page: p, variant: p, refresh: true }; })()
+    : navigationClaim(WORKBENCH_ROUTES.tokens);
   try {
     const answer = await fetchTokens();
     // A navigation while the tokens were read has moved on: the view isn't drawn over it.
-    if (!claimed.page() || `/${routeOf()}` !== WORKBENCH_ROUTES.tokens) return;
+    if (!claimed.page() || !onTokens()) return;
     showFolderArea("");
     renderTokensView(dom.categoryOverview, answer);
     await renderPanel();
@@ -430,7 +443,7 @@ let refreshing: Promise<void> | null = null;
 let again = false;
 export function refreshTokens(): void {
   if (refreshing) { again = true; return; }
-  refreshing = navigateTokens().finally(() => {
+  refreshing = navigateTokens({ refresh: true }).finally(() => {
     refreshing = null;
     if (again) { again = false; refreshTokens(); }
   });
@@ -439,7 +452,7 @@ export function refreshTokens(): void {
 // ---- Navigate: variants gallery ----
 
 export async function navigateVariants(componentId: string): Promise<void> {
-  const claimed = navigationClaim();
+  const claimed = navigationClaim(`${componentId}/variants`);
   try {
     if (!session.current || session.current.id !== componentId) {
       const res = await fetch(componentUrl(componentId));

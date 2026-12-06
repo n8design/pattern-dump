@@ -5,10 +5,10 @@
 // the pick is kept, and the page layer still arrives. Each response is held in the route, so the order is certain.
 // The spec writes into test-bench and restores it after each test.
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PD_GENERATION_HEADER, generationBehind } from "@pattern-dump/contracts";
+import { PD_GENERATION_HEADER, PD_ROUTES, WORKBENCH_ROUTES, generationBehind } from "@pattern-dump/contracts";
 import { gotoComponent } from "./helpers.js";
 import { save } from "../../../test-support/save.js";
 
@@ -113,14 +113,23 @@ test("a refresh after a template change, the default picked while its detail is 
 test("a detail fetched again after a change, a variant picked before it returns: the dock has the picked variant's diagnostics", async ({ page }) => {
   // Opening the button, its detail is produced and held while a change to the secondary variant's data is saved and
   // heard: the detail is behind it, so the shell fetches it again in the background. That refetch is held too.
+  // The socket is passed through here, so the test knows when the shell has been told of the change.
+  const told: string[] = [];
+  await page.routeWebSocket(/^ws:/, ws => {
+    const server = ws.connectToServer();
+    server.onMessage(m => { told.push(String(m)); ws.send(m); });
+  });
   await gotoComponent(page, "atoms/badge");
   const opening = await holdFirst(page, url => isButtonDetail(url, null), true);
   await page.locator('.sidebar-tree a.tree-link[href="/atoms/button"]').click();
   await opening.asked;
   const before = await serverGeneration(page);
   // A boolean field given a string: a SHAPE_MISMATCH on the secondary variant only.
+  const toldBefore = told.length;
   await save(SECONDARY, JSON.stringify({ ...JSON.parse(originals.get(SECONDARY)!), disabled: "yes" }));
   await expect.poll(async () => generationBehind(before, await serverGeneration(page)), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => told.slice(toldBefore).some(m => m.includes("atoms/button")), { timeout: 10_000 }).toBe(true);
+  await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(r))));
   // Registered later, it takes the next request: the refetch (the opening's is already held by the first).
   const refetch = await holdFirst(page, url => isButtonDetail(url, null), true);
   opening.release();
@@ -136,4 +145,89 @@ test("a detail fetched again after a change, a variant picked before it returns:
 
   await page.click("[data-tab='diagnostics']");
   await expect(page.locator("#dock-panel-diagnostics .diagnostics li[data-kind='SHAPE_MISMATCH']")).toContainText('"disabled"');
+});
+
+// A navigation to another view still on its way when the user goes back to the component shown, or picks one of its
+// variants: the newer choice is the component, and the other view never lands over it (#189, #264 review).
+const isBadgeDetail = (url: URL) => url.pathname === "/api/component/atoms/badge";
+
+test("Back while another component's detail is on its way: the component stays, the other never lands", async ({ page }) => {
+  await gotoComponent(page, "atoms/button");
+  const hold = await holdFirst(page, isBadgeDetail);
+  await page.locator('.sidebar-tree a.tree-link[href="/atoms/badge"]').click();
+  await hold.asked;
+  await page.goBack();
+  await expect(page).toHaveURL(/\/atoms\/button$/);
+  hold.release();
+  await pastResponse(page, "/api/component/atoms/badge", 1);
+
+  await expect(page.locator(".preview-caption")).toHaveText("atoms/button");
+  await expect(frameButton(page)).toHaveText("Action");
+  await expect(page.locator("#dock-panel-hbs .source-body")).toContainText("df-button");
+  await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).toHaveAttribute("aria-current", "page");
+});
+
+test("a variant picked in the shown component's select while another's detail is on its way: the pick stands", async ({ page }) => {
+  await gotoComponent(page, "atoms/button");
+  const hold = await holdFirst(page, isBadgeDetail);
+  await page.locator('.sidebar-tree a.tree-link[href="/atoms/badge"]').click();
+  await hold.asked;
+  await page.locator(".variant-select").selectOption("secondary");
+  await expect(frameButton(page)).toHaveText("Cancel");
+  hold.release();
+  await pastResponse(page, "/api/component/atoms/badge", 1);
+
+  await expect(page).toHaveURL(/\/atoms\/button#secondary$/);
+  await expect(page.locator(".preview-caption")).toHaveText("atoms/button");
+  await expect(frameButton(page)).toHaveText("Cancel");
+  await expect(page.locator(".variant-select")).toHaveValue("secondary");
+  await expect(page.locator("#dock-panel-hbs .source-body")).toContainText("df-button");
+});
+
+test("the Tokens view read again after saves, a component opened meanwhile: the component opens", async ({ page }) => {
+  // Two saves while the view's read is held: the second asks for one more read after it (refreshTokens). By then a
+  // component was opened, and that read must not cancel it. The socket is passed through, so the test knows when
+  // the shell has been told of each save (a tokens file moves no generation).
+  const file = path.join(testBench, "src/styles/design.tokens.json");
+  const name = (await (await page.request.get(PD_ROUTES.tokens)).json() as { tokens: Array<{ name: string }> }).tokens[0]!.name;
+  // A description for a token the view lists, as tokens-view.spec.ts saves one.
+  const tokenFile = (text: string) => JSON.stringify({ described: { $description: text,
+    $extensions: { "design.pattern-dump": { property: name } } } }, null, 2);
+  const told: string[] = [];
+  await page.routeWebSocket(/^ws:/, ws => {
+    const server = ws.connectToServer();
+    server.onMessage(m => { told.push(String(m)); ws.send(m); });
+  });
+  await page.goto(WORKBENCH_ROUTES.tokens);
+  await expect(page.locator(".tokens-view[data-pd-ready]")).toBeVisible();
+  const read = await holdFirst(page, url => url.pathname === PD_ROUTES.tokens);
+  try {
+    await save(file, tokenFile("First save."));
+    await read.asked;
+    const toldBefore = told.length;
+    await save(file, tokenFile("Second save."));
+    await expect.poll(() => told.length > toldBefore, { timeout: 10_000 }).toBe(true);
+    await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(r))));
+
+    const opening = await holdFirst(page, url => isButtonDetail(url, null));
+    // Opened by the shell's own routing, as a link does (the tree's atoms folder is closed on this view).
+    await page.evaluate(() => {
+      history.pushState({}, "", "/atoms/button");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await opening.asked;
+    read.release();
+    await pastResponse(page, "/api/tokens", 2);
+    opening.release();
+
+    await expect(page).toHaveURL(/\/atoms\/button$/);
+    await expect(page.locator(".preview-caption")).toHaveText("atoms/button");
+    await expect(page.locator("#single-preview")).toBeVisible();
+    await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).toHaveAttribute("aria-current", "page");
+  } finally {
+    const toldBefore = told.length;
+    await rm(file, { force: true });
+    // The removal's own refresh, so it doesn't land in the next spec; a wait that ends without one hides nothing.
+    await expect.poll(() => told.length > toldBefore, { timeout: 5_000 }).toBe(true).catch(() => {});
+  }
 });
