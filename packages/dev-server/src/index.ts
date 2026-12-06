@@ -272,6 +272,8 @@ export async function startDevServer(
   // helpers, replaced together in one assignment when a helper or data file is reloaded (rendering.ts).
   // A request takes `rendering.current` once; `render` always calls the current renderer.
   const displayPath = createDisplayPath(cwd, cfg.packages);
+  // The .md files the user can fix: the project's own and a linked package's; an installed package's are its author's.
+  const editableMd = (source: string | undefined) => source === undefined || cfg.packages.some(p => p.name === source && p.linked);
   // The images in the assets, for {{pd-image}} (image-service.ts): indexed before every render, for the generation
   // the render runs in. pd build (not live) needs every image encoded and reads every file fresh.
   let generationNow = (): string => "";
@@ -402,6 +404,9 @@ export async function startDevServer(
       say("components", `${o.id} overrides ${o.shadowedSource}'s component of the same handle ("${o.handle}")`);
     }
     await surfaceFlattening(dr.discoveryMap, await compositionFor(state, dr, cfg.patternDirs), cwd);
+    // A folder index.md's problem: pd build stops on it, and a folder's overview has no Diagnostics tab, so pd dev says
+    // it here, and again when the file changes (watch.ts) (#305).
+    if (live) for (const line of await patternMdProblems(dr.discoveryMap, editableMd, displayPath, true)) say("components", line, "warn");
     const allComponentIds = baseComponentIds(dr);
     const styleData = await buildAllStyleData(styleRoots, allComponentIds, undefined, state.lastGoodStyles);
     applyStyleData(state, styleData);
@@ -546,9 +551,7 @@ export async function startDevServer(
       return unreadableSchemas((await currentDiscovery(state, patternRoots)).discoveryMap, displayPath);
     },
     async mdProblems() {
-      // An installed package's files are its author's: only the project's own and a linked package's are checked.
-      const editable = (source: string | undefined) => source === undefined || cfg.packages.some(p => p.name === source && p.linked);
-      return patternMdProblems((await currentDiscovery(state, patternRoots)).discoveryMap, editable, displayPath);
+      return patternMdProblems((await currentDiscovery(state, patternRoots)).discoveryMap, editableMd, displayPath);
     },
     async close() {
       await watcher?.close();

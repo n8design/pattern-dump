@@ -64,9 +64,58 @@ describe("the pass", () => {
 
   it("a marker is a line of its own, indented three spaces at most; inside a line, or as indented code, it is text", () => {
     expect(workbenchOnly(`   ${OPEN}\nHidden.\n${CLOSE}\n`, "site").text).toBe("\n\n\n");
-    for (const text of [`Before ${OPEN} after.\n`, `    ${OPEN}\n`, `> ${OPEN}\n`]) expect(workbenchOnly(text, "site")).toEqual({ text, problems: [] });
+    expect(workbenchOnly(`Before ${OPEN} after.\n`, "site")).toEqual({ text: `Before ${OPEN} after.\n`, problems: [] });
+    // Indented, or in a quote: text too, left as it is, and a problem, since the site would show it (#301, below).
+    for (const text of [`    ${OPEN}\n`, `> ${OPEN}\n`]) {
+      const r = workbenchOnly(text, "site");
+      expect(r.text).toBe(text);
+      expect(r.problems).toHaveLength(1);
+    }
     // CRLF.
     expect(workbenchOnly(`${OPEN}\r\nHidden.\r\n${CLOSE}\r\nShown.\r\n`, "site").text).toBe("\n\n\nShown.\r\n");
+  });
+
+  it("names a marker it reads as text: indented, in a list item or a quote, so the site would show it (#301)", () => {
+    const LOOKS = (m: string) => `${m} here is indented or inside a list or quote, so it is text the site shows, not a marker: `
+      + "start it at the beginning of a line of its own, three spaces in at most";
+    for (const [text, line, marker] of [
+      [`One.\n\n    ${OPEN}\n`, 3, OPEN],
+      [`- item\n  - nested\n      ${CLOSE}\n`, 3, CLOSE],
+      [`> ${OPEN}\n`, 1, OPEN],
+      [`1. ${OPEN}\n`, 1, OPEN],
+    ] as const) {
+      expect(workbenchOnly(text, "site", 4).problems, text).toEqual([{ line: line + 4, message: LOOKS(marker) }]);
+    }
+    // Inside a line it is text, and says so in no problem; nor does one in a closed fence.
+    expect(workbenchOnly(`Write ${OPEN} on its own line.\n\n\`\`\`md\n    ${OPEN}\n\`\`\`\n`, "site").problems).toEqual([]);
+  });
+
+  it("names a marker an unclosed code fence swallows, with the fence's line (#301)", () => {
+    // A fence that never closes runs to the end of the file in Markdown too: the part would be shown as code.
+    const text = `Prose.\n\n\`\`\`js\ncode\n\n${OPEN}\nsecret\n${CLOSE}\n`;
+    expect(workbenchOnly(text, "site", 4).problems).toEqual([{ line: 10, message: `${OPEN} is inside the code fence opened at line 7, `
+      + "which is never closed, so it is read as code, not as a marker: close the fence with a line of ```" }]);
+    // A list item's fence that never closes ends with the item, as in Markdown: the markers after it work.
+    const inList = `- item\n  \`\`\`js\n  code\n\nProse.\n\n${OPEN}\nsecret\n${CLOSE}\n`;
+    expect(workbenchOnly(inList, "site").problems).toEqual([]);
+    expect(workbenchOnly(inList, "site").text).not.toContain("secret");
+    // A fence that never closes with no marker after it: nothing to say.
+    expect(workbenchOnly("```js\ncode\n", "site").problems).toEqual([]);
+  });
+
+  it("ends a list item's or a quote's fence where Markdown ends it, so a later code block can't hide a marker (#301 review 1)", () => {
+    const text = `- item\n  \`\`\`js\n  code\n\nProse.\n\n${OPEN}\nsecret\n${CLOSE}\n\n\`\`\`sh\nnpm i\n\`\`\`\n`;
+    const site = workbenchOnly(text, "site");
+    expect(site.problems).toEqual([]);
+    expect(site.text).not.toMatch(/secret|pd:workbench/);
+    expect(site.text).toContain("npm i");
+    const quoted = `> \`\`\`js\n> code\n\n${OPEN}\nsecret\n${CLOSE}\n`;
+    expect(workbenchOnly(quoted, "site")).toEqual({ text: "> ```js\n> code\n\n\n\n\n", problems: [] });
+  });
+
+  it("reads a fence in a quote, so a marker shown in one is its text (#301 review 2)", () => {
+    const text = `> \`\`\`md\n> ${OPEN}\n> \`\`\`\n\nShown.\n`;
+    expect(workbenchOnly(text, "site")).toEqual({ text, problems: [] });
   });
 
   it("sees a fence that opens on its list item's line, so its closing line opens nothing (review 1)", () => {
