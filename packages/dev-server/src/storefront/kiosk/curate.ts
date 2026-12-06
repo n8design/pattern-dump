@@ -24,7 +24,7 @@ import { frontmatterBody, frontmatterString, readFrontmatter, readFrontmatterStr
 import { siteText } from "../../workbench-only.js";
 import { readSeo, type SeoOverrides } from "../seo.js";
 import { docParts, firstSentence } from "./content.js";
-import { statusOf } from "../../component-meta.js";
+import { explicitStatusOf } from "../../component-meta.js";
 import type { KioskConfig } from "../../server-config.js";
 import { designFiles } from "../design-files.js";
 import { Slugger } from "../slug.js";
@@ -38,7 +38,8 @@ export const OVERVIEW_LAYOUT = "components";
 export interface CuratedComponent {
   id: string;
   title: string;
-  status: ComponentStatus;
+  /** The status its .md sets, or null: no status shown, and not a draft (#289). */
+  status: ComponentStatus | null;
   slug: string;
   route: string;
   /** Its group's title. */
@@ -192,7 +193,7 @@ export async function curate(input: CurateInput): Promise<Curation> {
     }
     const authored = frontmatterString(fm, "description") ?? null;
     byId.set(id, {
-      id, title: frontmatterString(fm, "title") ?? slugLabel(id.split("/").pop()!), status: statusOf(fm), slug, route: `${path}${slug}/`, section,
+      id, title: frontmatterString(fm, "title") ?? slugLabel(id.split("/").pop()!), status: explicitStatusOf(fm), slug, route: `${path}${slug}/`, section,
       description: authored ?? firstSentence(docParts(siteText(frontmatterBody(text))).lead), authored, ...(seo ? { seo } : {}),
       deprecatedUse: frontmatterString(fm, "deprecated-use") ?? null,
     });

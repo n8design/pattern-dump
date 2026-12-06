@@ -13,6 +13,7 @@
 import { escapeAttr, escapeHtml } from "../../http-utils.js";
 import type { PageHeading } from "../derived.js";
 import { Slugger } from "../slug.js";
+import { slugLabel } from "../../label.js";
 import type { AnatomyClass, AnatomyNode } from "./anatomy.js";
 import type { ComponentContent, ModelSection } from "./content.js";
 import type { Curation, CuratedComponent } from "./curate.js";
@@ -160,7 +161,7 @@ export interface ExampleThemes {
  * values, written on each band, which shows them without any CSS; how the group looks is the skin's. Shown by the page's script, so without script there
  * is none.
  */
-function themeControl(themes: MarkupDeps["themes"]): string {
+export function themeControl(themes: MarkupDeps["themes"]): string {
   if (!themes || themes.names.length < 2) return "";
   const options = themes.names.map(n => {
     // Each band an SVG of its own size and fill, so its colour shows without any CSS; a presentation attribute has no
@@ -171,7 +172,7 @@ function themeControl(themes: MarkupDeps["themes"]): string {
     const bands = (themes.swatches?.[n] ?? []).filter(c => !c.includes("var("))
       .map(c => `<svg width="0.75em" height="1.25em" focusable="false"><rect width="100%" height="100%" fill="${a(c)}" stroke="gray" stroke-width="0.125em"/></svg>`).join("");
     return `<label class="component-theme-option"><input type="radio" name="component-theme" value="${a(n)}"${n === themes.default ? " checked" : ""}>`
-      + ` <span class="component-theme-swatch" aria-hidden="true">${bands}</span> <span class="component-theme-name">${e(n)}</span></label>`;
+      + ` <span class="component-theme-swatch" aria-hidden="true">${bands}</span> <span class="component-theme-name">${e(slugLabel(n))}</span></label>`;
   }).join(" ");
   const built = themes.built !== undefined && themes.built !== themes.default ? ` data-built="${a(themes.built)}"` : "";
   return `<fieldset class="component-theme" id="component-theme" data-default="${a(themes.default)}"${built} hidden>`
@@ -183,8 +184,8 @@ const list = (items: string[], empty: string): string => items.length ? `<ul>${i
 export async function componentMarkup(c: ComponentContent, curation: Curation, deps: MarkupDeps): Promise<ComponentMarkup> {
   const used: string[] = [...deps.takenIds, "component-theme"];
   const headings: PageHeading[] = [];
-  const heading = (level: 2 | 3, text: string): string => {
-    const anchor = new Slugger(used).slug(text);
+  const heading = (level: 2 | 3, text: string, anchorText = text): string => {
+    const anchor = new Slugger(used).slug(anchorText);
     used.push(anchor);
     headings.push({ level, text, anchor });
     return `<h${level} id="${a(anchor)}">${e(text)}</h${level}>`;
@@ -229,7 +230,7 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
     const vs: string[] = [];
     for (const v of c.variants) {
       const text = v.markdown ? await md(v.markdown, 4) : `<p class="component-fallback">No text of its own yet.</p>`;
-      vs.push(`<section class="component-variant">${heading(3, v.title)}${v.status ? statusLine(v.status) : ""}${text}${frame(v.id, `${title}, ${v.title}`, c, closed(v.id))}</section>`);
+      vs.push(`<section class="component-variant">${heading(3, v.title, v.anchorText)}${v.status ? statusLine(v.status) : ""}${text}${frame(v.id, `${title}, ${v.title}`, c, closed(v.id))}</section>`);
     }
     body.push(section(`${variantsHeading}<div class="component-variants">${vs.join("")}</div>`));
   }
@@ -272,7 +273,7 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
     notices.push(`<p class="component-notice component-notice-missing"><strong>No documentation yet.</strong> Missing: ${e(missing.join(", "))}.</p>`);
   }
   const lead = doc.lead ? `<div class="component-lead">${await md(doc.lead, 2)}</div>` : "";
-  const intro = `<header class="component-intro">${crumbs}<div class="component-title"><h1>${e(title)}</h1>${statusLine(cur.status)}</div>`
+  const intro = `<header class="component-intro">${crumbs}<div class="component-title"><h1>${e(title)}</h1>${cur.status ? statusLine(cur.status) : ""}</div>`
     + `${themeControl(deps.themes)}${frame(cur.id, `${title}, default`, c, closed(cur.id))}${notices.join("")}${lead}</header>`;
 
   // Each h2 with its h3s beneath it.
@@ -305,8 +306,9 @@ export function overviewMarkup(curation: Curation, coverage: Coverage, describe:
     if (!curation.flat) headings.push({ level: 2, text: s.title, anchor });
     const items = s.components.map(c => {
       const d = describe(c);
-      return `<li><a href="${a(c.route)}" data-status="${a(c.status)}">${e(c.title)}</a> `
-        + `<span class="component-status"><span class="component-visually-hidden">Status: </span>${e(STATUS_TEXT[c.status] ?? c.status)}</span>`
+      // No status set: no data-status and no badge; such a component is not a draft (#289).
+      return `<li><a href="${a(c.route)}"${c.status ? ` data-status="${a(c.status)}"` : ""}>${e(c.title)}</a>`
+        + `${c.status ? ` <span class="component-status"><span class="component-visually-hidden">Status: </span>${e(STATUS_TEXT[c.status] ?? c.status)}</span>` : ""}`
         + `${d ? ` <span class="component-description">${e(d)}</span>` : ""}</li>`;
     }).join("");
     const list = `<ul class="component-list">${items}</ul>`;

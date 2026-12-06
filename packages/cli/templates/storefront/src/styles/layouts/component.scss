@@ -26,10 +26,13 @@ $measure: 44rem;
 .component-nav-status { color: var(--color-text-muted, #4b5563); font-size: 0.875em; }
 .component-nav-filter { display: flex; gap: tokens.$space-xs; align-items: center; margin: 0 0 tokens.$space-sm; font-size: 0.875rem; }
 
-// The filters work without script: deprecated shown by default, removed hidden.
+// The filters work without script: deprecated shown by default, removed and drafts hidden; the page shown never is.
 // The checkbox's state is a condition, not a weight: :where() keeps the id out of the specificity.
-:where(.component-layout:has(#show-deprecated:not(:checked))) .component-nav li:has(> a[data-status="deprecated"]) { display: none; }
-:where(.component-layout:has(#show-removed:not(:checked))) .component-nav li:has(> a[data-status="removed"]) { display: none; }
+:where(.component-layout:has(#show-deprecated:not(:checked))) .component-nav li:has(> a[data-status="deprecated"]:not([aria-current])) { display: none; }
+:where(.component-layout:has(#show-removed:not(:checked))) .component-nav li:has(> a[data-status="removed"]:not([aria-current])) { display: none; }
+
+// Only a component whose .md says status: draft is a draft; one without a status is always shown.
+:where(.component-layout:has(#show-drafts:not(:checked))) .component-nav li:has(> a[data-status="draft"]:not([aria-current])) { display: none; }
 
 @container component-layout (width < 48em) {
   .component-nav { padding-block-end: tokens.$space-md; border-block-end: $hairline; }

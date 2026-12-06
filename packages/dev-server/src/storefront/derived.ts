@@ -63,7 +63,7 @@ export interface ComponentNavGroup {
   title: string;
   /** The group's place in the overview. */
   route: string;
-  components: Array<{ title: string; route: string; status: string; current: boolean }>;
+  components: Array<{ title: string; route: string; status: string | null; current: boolean }>;
 }
 
 /** A tag or category with a generated page, as its page and its index get it. */

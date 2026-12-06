@@ -88,7 +88,7 @@ export async function kioskModel(input: {
 }
 
 /** One entry of the component navigation. */
-export interface NavComponent { title: string; route: string; status: string; current: boolean }
+export interface NavComponent { title: string; route: string; status: string | null; current: boolean }
 export interface NavGroup { title: string; route: string; components: NavComponent[] }
 
 /** The navigation a layout writes (page.components): each group, linked to its place in the overview (the overview itself when

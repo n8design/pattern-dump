@@ -34,7 +34,8 @@ test("the theme control changes every example, never the page, and the next page
 
 test("offers the design system's themes for the examples, never the skin's (FIX-KIOSK-REAL 3)", async ({ page }) => {
   await page.goto("/components/swatch/");
-  await expect(page.locator("#component-theme .component-theme-name")).toHaveText(["dark", "light"]);
+  // Named by the label rule (#287); the radios keep the file names as values.
+  await expect(page.locator("#component-theme .component-theme-name")).toHaveText(["Dark", "Light"]);
 });
 
 test("the theme control is a radio group of swatches, each named, chosen with the arrow keys (FIX-KIOSK-REAL 8)", async ({ page }) => {
@@ -169,9 +170,9 @@ test.describe("the navigation", () => {
     await page.goto("/components/swatch/");
     const nav = page.locator(".component-nav-groups");
     await expect(nav.locator(":scope > li > a.component-nav-group")).toHaveText(["Components"]);
-    // The removed page is hidden by its filter, so read every entry's own text, not what is shown.
+    // The removed page and the draft are hidden by their filters, so read every entry's own text, not what is shown.
     const titles = await nav.locator(":scope > li > ul > li > a").evaluateAll(links => links.map(a => a.firstChild?.textContent?.trim()));
-    expect(titles).toEqual(["Frame", "Gone", "Old swatch", "Sheet", "Swatch"]);
+    expect(titles).toEqual(["Frame", "Gone", "Old swatch", "Sheet", "Swatch", "Tile"]);
     await expect(page.locator(".component-nav")).not.toContainText(/Atoms|Templates/);
     await expect(page.locator(".component-crumbs")).not.toContainText(/Atoms|Templates/);
   });
@@ -183,7 +184,7 @@ test.describe("the navigation", () => {
     await page.goto("/components/");
     await expect(page.locator("h1")).toHaveText("Components");
     await expect(page.locator(".component-overview h2")).toHaveCount(0);
-    await expect(page.locator(".component-overview .component-list a")).toHaveText(["Frame", "Gone", "Old swatch", "Sheet", "Swatch"]);
+    await expect(page.locator(".component-overview .component-list a")).toHaveText(["Frame", "Gone", "Old swatch", "Sheet", "Swatch", "Tile"]);
   });
 
   test("is a column on a wide page, its summary no control; folded and closed on a narrow one", async ({ page }) => {
@@ -195,6 +196,30 @@ test.describe("the navigation", () => {
     await page.setViewportSize({ width: 390, height: 900 });
     await expect(fold).not.toHaveAttribute("open", "");
     await expect(fold.locator("summary")).not.toHaveAttribute("tabindex", /.*/);
+  });
+
+  test("hides a draft until asked, marks it in words, and shows a component without a status, unmarked (#289)", async ({ page }) => {
+    await page.goto("/components/swatch/");
+    const draft = page.locator(`.component-nav a[data-status="draft"]`);
+    // atoms/sheet's .md sets no status: never hidden, never marked, never a draft.
+    const sheet = page.locator(`.component-nav a[href="/components/sheet/"]`);
+    await expect(page.getByLabel("Show drafts")).not.toBeChecked();
+    await expect(draft).toBeHidden();
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveText("Sheet");
+    await expect(sheet).not.toHaveAttribute("data-status");
+    await page.getByLabel("Show drafts").check();
+    await expect(draft).toBeVisible();
+    await expect(draft).toHaveText("Tile draft");
+    // Remembered, as the other filters are.
+    const tab = await page.context().newPage();
+    await tab.goto("/components/frame/");
+    await expect(tab.getByLabel("Show drafts")).toBeChecked();
+    await tab.close();
+    // The page shown is never hidden from its own navigation.
+    await page.getByLabel("Show drafts").uncheck();
+    await page.goto("/components/tile/");
+    await expect(page.locator(`.component-nav a[aria-current="page"]`)).toBeVisible();
   });
 
   test("marks deprecated and removed in words; shows deprecated and hides removed until asked, and remembers it", async ({ page }) => {

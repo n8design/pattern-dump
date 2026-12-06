@@ -164,6 +164,10 @@ A value may be quoted (`title: "Button, primary"`); the quotes are not part of i
 A Pattern Lab `.md` with `state:` and no `status:` keeps its state: `inprogress` and `inreview` read as `draft`,
 `complete` as `stable`.
 
+On a site's component pages only a status the `.md` sets is shown. A component without one shows no status and
+isn't a draft there: the starter's "Show drafts" filter, unchecked at first, hides only components whose `.md` says
+`status: draft`. The workbench and its API still read a missing status as `draft`.
+
 Raw HTML in Markdown is escaped, and only `http(s)`, `mailto`, `tel`, `pattern:` and relative links are allowed. A
 relative link starts with `.`, `#` or `/` (`./guide/`, `#usage`, `/atoms/button/`); `[x](sibling.md)` is not a link
 and stays text.
@@ -289,10 +293,10 @@ Open the variants below in the workbench to compare their states.
 
 - The workbench's Docs tab shows the part, without the markers.
 - The site never shows it: not on a page or a component page, not in search, `llms.txt` or a description.
-- Each marker is a line of its own, indented three spaces at most. Inside a line, or in a code fence, it is text.
-- A line that holds only a marker but is indented more, or sits in a list item or a quote, is a problem: the site
-  would show it as text. So is a marker after a code fence that is never closed. To show a marker as an example, put
-  it in a code fence, in a quote too, not in indented code.
+- Each marker is a line of its own, indented three spaces at most. Inside a line, or in code (a fence, or an
+  indented code block), it is text.
+- A line that holds only a marker but sits in a list item or a quote, or right under a paragraph's line, is a
+  problem: the site would show it as text. So is a marker after a code fence that is never closed.
 - A part stands between blocks: around a table, a list or a code block, not inside one.
 - The same holds in a site page, a component's `.md`, a variant's `.md` and a folder's `index.md`.
 
