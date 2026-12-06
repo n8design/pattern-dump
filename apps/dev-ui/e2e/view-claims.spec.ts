@@ -1,0 +1,139 @@
+// Which response may write which part of the workbench's view (#189, #190; design note DESIGN-264-VIEW-CLAIMS in the
+// internal repo). The view has two layers: the page (the component or folder, and everything its detail gives: the
+// dock's source, schema and diagnostics, the Inspector, the tree highlight) and the variant (the preview in the frame,
+// the variant's data). A variant picked while a navigation or a refresh is on its way changes only the variant layer:
+// the pick is kept, and the page layer still arrives. Each response is held in the route, so the order is certain.
+// The spec writes into test-bench and restores it after each test.
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { PD_GENERATION_HEADER, generationBehind } from "@pattern-dump/contracts";
+import { gotoComponent } from "./helpers.js";
+import { save } from "../../../test-support/save.js";
+
+const testBench = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../test-bench");
+const HBS = path.join(testBench, "src/patterns/atoms/button/button.hbs");
+const SECONDARY = path.join(testBench, "src/patterns/atoms/button/button~secondary.json");
+const originals = new Map<string, string>();
+
+const serverGeneration = async (page: Page) => (await page.request.get("/api/version")).headers()[PD_GENERATION_HEADER.toLowerCase()];
+
+test.beforeEach(async () => { for (const f of [HBS, SECONDARY]) originals.set(f, await readFile(f, "utf8")); });
+test.afterEach(async ({ page }) => {
+  const before = await serverGeneration(page);
+  let changed = false;
+  for (const [f, text] of originals) if ((await readFile(f, "utf8")) !== text) { await save(f, text); changed = true; }
+  // Let the restores be handled before the next spec.
+  if (changed) await expect.poll(async () => generationBehind(before, await serverGeneration(page)), { timeout: 10_000 }).toBe(true);
+});
+
+/** Hold the first request `match` accepts until released; `asked` resolves when it is made. With `produce`, the
+ *  server answers first and the answer is held (its generation is then the one at the time of asking). */
+async function holdFirst(page: Page, match: (url: URL) => boolean, produce = false) {
+  let release = (): void => {};
+  let asked = (): void => {};
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const wasAsked = new Promise<void>(resolve => { asked = resolve; });
+  let held = false;
+  await page.route(url => match(new URL(url)), async (route: Route) => {
+    if (held) return route.continue();
+    held = true;
+    const response = produce ? await route.fetch() : null;
+    asked();
+    await gate;
+    return response ? route.fulfill({ response }) : route.continue();
+  });
+  return { asked: wasAsked, release: () => release() };
+}
+
+/** Until the `n`th response to a request whose address `match` matches has its body, and the tasks after it have run.
+ *  (A resource entry ends when the body has arrived.) */
+async function pastResponse(page: Page, match: string, n: number): Promise<void> {
+  await page.waitForFunction(([m, count]) => performance.getEntriesByType("resource")
+    .filter(e => new RegExp(m as string).test(e.name) && (e as PerformanceResourceTiming).responseEnd > 0).length >= (count as number),
+  [match, n] as const);
+  await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(() => requestAnimationFrame(r)))));
+}
+
+const frameButton = (page: Page) => page.frameLocator("#preview-frame").locator("button");
+const isButtonDetail = (url: URL, variant: string | null) =>
+  url.pathname === "/api/component/atoms/button" && url.searchParams.get("variant") === variant;
+
+test("Back from the variants gallery, the default picked while the detail is on its way: the pick and the page both show", async ({ page }) => {
+  await gotoComponent(page, "atoms/button", "#secondary");
+  await expect(frameButton(page)).toHaveText("Cancel");
+  await page.locator(".variant-select").selectOption("__all__");
+  await expect(page.locator("#variants-gallery")).toBeVisible();
+
+  const hold = await holdFirst(page, url => isButtonDetail(url, "secondary"));
+  await page.goBack();
+  await hold.asked;
+  await page.locator(".variant-select").selectOption("");
+  hold.release();
+  await pastResponse(page, "/api/component/atoms/button\\?variant=secondary", 2);
+
+  // The variant layer: the pick, in the frame, the select and the URL.
+  await expect(frameButton(page)).toHaveText("Action");
+  await expect(page.locator(".variant-select")).toHaveValue("");
+  await expect(page).toHaveURL(/\/atoms\/button$/);
+  // The page layer: the component's single view, its source and Inspector.
+  await expect(page.locator("#variants-gallery")).toBeHidden();
+  await expect(page.locator("#single-preview")).toBeVisible();
+  await expect(page.locator("#dock-panel-hbs .source-body")).toContainText("df-button");
+  await expect(page.locator(".panel")).toContainText("A clickable element that triggers an action.");
+});
+
+test("a refresh after a template change, the default picked while its detail is on its way: the pick stays, the source is fresh", async ({ page }) => {
+  // The socket is held until the change is saved, so the shell learns of it from the hello and refreshes the component.
+  let releaseSocket!: () => void;
+  const socketHeld = new Promise<void>(r => { releaseSocket = r; });
+  await page.routeWebSocket(/^ws:/, async ws => { await socketHeld; ws.connectToServer(); });
+  await gotoComponent(page, "atoms/button", "#secondary");
+  await expect(frameButton(page)).toHaveText("Cancel");
+  const before = await serverGeneration(page);
+  await save(HBS, originals.get(HBS)!.replace("<button ", '<button data-changed="yes" '));
+  await expect.poll(async () => generationBehind(before, await serverGeneration(page)), { timeout: 10_000 }).toBe(true);
+
+  const hold = await holdFirst(page, url => isButtonDetail(url, "secondary"));
+  releaseSocket();
+  await hold.asked;
+  await page.locator(".variant-select").selectOption("");
+  // The pick's own preview is the changed template's.
+  await expect(frameButton(page)).toHaveAttribute("data-changed", "yes");
+  hold.release();
+  await pastResponse(page, "/api/component/atoms/button\\?variant=secondary", 2);
+
+  await expect(frameButton(page)).toHaveText("Action");
+  await expect(frameButton(page)).toHaveAttribute("data-changed", "yes");
+  await expect(page.locator(".variant-select")).toHaveValue("");
+  await expect(page.locator("#dock-panel-hbs .source-body")).toContainText('data-changed="yes"');
+});
+
+test("a detail fetched again after a change, a variant picked before it returns: the dock has the picked variant's diagnostics", async ({ page }) => {
+  // Opening the button, its detail is produced and held while a change to the secondary variant's data is saved and
+  // heard: the detail is behind it, so the shell fetches it again in the background. That refetch is held too.
+  await gotoComponent(page, "atoms/badge");
+  const opening = await holdFirst(page, url => isButtonDetail(url, null), true);
+  await page.locator('.sidebar-tree a.tree-link[href="/atoms/button"]').click();
+  await opening.asked;
+  const before = await serverGeneration(page);
+  // A boolean field given a string: a SHAPE_MISMATCH on the secondary variant only.
+  await save(SECONDARY, JSON.stringify({ ...JSON.parse(originals.get(SECONDARY)!), disabled: "yes" }));
+  await expect.poll(async () => generationBehind(before, await serverGeneration(page)), { timeout: 10_000 }).toBe(true);
+  // Registered later, it takes the next request: the refetch (the opening's is already held by the first).
+  const refetch = await holdFirst(page, url => isButtonDetail(url, null), true);
+  opening.release();
+  await refetch.asked;
+
+  // The secondary variant, picked before the refetch returns: its own detail arrives first.
+  const picked = page.waitForResponse(r => isButtonDetail(new URL(r.url()), "secondary"));
+  await page.locator(".variant-select").selectOption("secondary");
+  await picked;
+  await expect(frameButton(page)).toHaveText("Cancel");
+  refetch.release();
+  await pastResponse(page, "/api/component/atoms/button$", 2);
+
+  await page.click("[data-tab='diagnostics']");
+  await expect(page.locator("#dock-panel-diagnostics .diagnostics li[data-kind='SHAPE_MISMATCH']")).toContainText('"disabled"');
+});

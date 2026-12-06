@@ -62,6 +62,21 @@ test.describe("live nav update — tree-changed HMR", () => {
     await waitForNavItem(page, `atoms/${SLUG}`, true);
   });
 
+  test("an unknown route that a new component now names opens it (#190)", async ({ page }) => {
+    await page.goto(`/atoms/${SLUG}`);
+    await expect(page.locator(".stage-message")).toContainText(`No component or folder “atoms/${SLUG}”.`);
+
+    await mkdir(compDir, { recursive: true });
+    // In place, as the cases above, for the same reason.
+    await saveInTwoSteps(hbsPath, `<div class="${SLUG}">live nav test</div>\n`);
+    await waitForNavItem(page, `atoms/${SLUG}`, true);
+
+    // The route is resolved again against the new tree: the component, not "Could not load".
+    await expect(page.locator(".preview-caption")).toHaveText(`atoms/${SLUG}`);
+    await expect(page.locator("#single-preview")).toBeVisible();
+    await expect(page.locator(".stage-message")).toBeHidden();
+  });
+
   test("removing a component directory removes the item from the nav", async ({ page }) => {
     await page.goto("/atoms/button");
     await page.waitForSelector("#preview-frame[srcdoc]");
