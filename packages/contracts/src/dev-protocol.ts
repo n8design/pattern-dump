@@ -168,8 +168,10 @@ export type DiagnosticKind =
   | "CLOSED_DIALOG"      // info: the render is closed <dialog>s only, so its preview shows nothing; the data can open it
   | "WORKBENCH_MARKER"   // an error: in the .md, a <!-- pd:workbench --> or <!-- /pd:workbench --> line without its pair,
                          // or one part opened inside another (#286); pd build stops on it, with its file and line
-  | "FRONTMATTER_INVALID"; // an error: the .md's front matter is never closed, so it has no body to show (#304); pd build
+  | "FRONTMATTER_INVALID" // an error: the .md's front matter is never closed, so it has no body to show (#304); pd build
                          // stops on it, with its file and line
+  | "STATUS_UNKNOWN";    // a warning: the .md's status: is none of draft, stable, deprecated and removed, so the workbench
+                         // reads it as draft and a site shows none (#312); pd build says it, with its file and line
 
 /** Fields every diagnostic carries, whichever engine produced it. */
 interface DiagnosticBase {

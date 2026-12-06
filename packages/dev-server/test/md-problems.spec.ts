@@ -126,3 +126,94 @@ describe("pd build stops on a pattern .md's problem, with or without a site", ()
       + "that is never closed: add <!-- /pd:workbench --> where it ends");
   }, 120_000);
 });
+
+// #312: a status: value Pattern Dump doesn't know is read as draft by the workbench and as none by a site, so the author
+// is told, with the file, the line and the four values. A warning: a build that passes today still passes.
+describe("an unknown status: value warns, naming the file, the line and the four values", () => {
+  const build = (root: string) =>
+    buildStaticSite(config(), root, { outDir: join(root, ".out", "workbench"), pdVersion: "0.0.0-test", audit: false });
+  const UNKNOWN = (file: string, line: number, value: string) =>
+    `${file}:${line}: status: "${value}" is not a status Pattern Dump knows: use draft, stable, deprecated or removed`;
+
+  it("pd dev: a warning on the Diagnostics tab of the component and of the variant, at the line that sets it", async () => {
+    const root = await project({
+      "src/patterns/atoms/chip/chip.md": "---\ntitle: Chip\nstatus: beta\n---\n\nA small tag.\n",
+      "src/patterns/atoms/chip/chip~big.hbs": "<span>C</span>\n",
+      "src/patterns/atoms/chip/chip~big.md": "---\nstatus: Draft\n---\n",
+    });
+    await served(root, async get => {
+      const message = 'status: "beta" is not a status Pattern Dump knows: use draft, stable, deprecated or removed';
+      expect((await detailOf(get, "atoms/chip")).diagnostics?.filter(x => x.kind === "STATUS_UNKNOWN")).toEqual([{ kind: "STATUS_UNKNOWN",
+        severity: "warning", source: "render", message, location: { file: "src/patterns/atoms/chip/chip.md", line: 3 } }]);
+      expect((await detailOf(get, "atoms/chip~big")).diagnostics?.filter(x => x.kind === "STATUS_UNKNOWN")).toEqual([expect.objectContaining({
+        severity: "warning", message: message.replace("beta", "Draft"), location: { file: "src/patterns/atoms/chip/chip~big.md", line: 2 } })]);
+    });
+  }, 60_000);
+
+  it("pd build: still builds, and warns once per file", async () => {
+    const root = await project({
+      "src/patterns/atoms/chip/chip.md": "---\ntitle: Chip\nstatus: beta\n---\n\nA small tag.\n",
+      "src/patterns/atoms/chip/chip~big.hbs": "<span>C</span>\n",
+      "src/patterns/atoms/chip/chip~big.md": "---\nstatus: wip\n---\n",
+    });
+    const report = await build(root);
+    expect(report.notes.filter(n => n.includes("status:"))).toEqual([
+      `warning: ${UNKNOWN("src/patterns/atoms/chip/chip.md", 3, "beta")}`,
+      `warning: ${UNKNOWN("src/patterns/atoms/chip/chip~big.md", 2, "wip")}`,
+    ]);
+  }, 120_000);
+
+  it("a known value, or none, warns nothing; nor does a folder's index.md, which no status is read from", async () => {
+    const root = await project({
+      "src/patterns/atoms/chip/chip.md": "---\ntitle: Chip\nstatus: stable\n---\n",
+      "src/patterns/atoms/chip/chip~big.hbs": "<span>C</span>\n",
+      "src/patterns/atoms/chip/chip~big.md": "---\ntitle: Big\n---\n",
+      "src/patterns/atoms/badge/badge.hbs": "<b>b</b>\n",
+      "src/patterns/atoms/badge/badge.md": "---\nstatus: removed\n---\n",
+      "src/patterns/atoms/index.md": "---\ntitle: Atoms\nstatus: beta\n---\n",
+    });
+    const report = await build(root);
+    expect(report.notes.filter(n => n.includes("status:"))).toEqual([]);
+    await served(root, async get => {
+      for (const id of ["atoms/chip", "atoms/chip~big", "atoms/badge"]) {
+        expect((await detailOf(get, id)).diagnostics?.filter(x => x.kind === "STATUS_UNKNOWN")).toEqual([]);
+      }
+    });
+  }, 120_000);
+
+  it("a status: the readers take as unset warns nothing: empty, with Pattern Lab's state: read instead (review 1)", async () => {
+    const root = await project({
+      "src/patterns/atoms/chip/chip.md": "---\ntitle: Chip\nstatus:\nstate: complete\n---\n",
+      "src/patterns/atoms/badge/badge.hbs": "<b>b</b>\n",
+      "src/patterns/atoms/badge/badge.md": "---\nstatus: \"\"\n---\n",
+    });
+    expect((await build(root)).notes.filter(n => n.includes("status:"))).toEqual([]);
+    await served(root, async get => {
+      for (const id of ["atoms/chip", "atoms/badge"]) {
+        expect((await detailOf(get, id)).diagnostics?.filter(x => x.kind === "STATUS_UNKNOWN")).toEqual([]);
+      }
+    });
+  }, 120_000);
+
+  it("not on an installed package's .md in pd dev, as in pd build: its author's to fix (review 2)", async () => {
+    const ui = "node_modules/@acme/ui";
+    const root = await project({
+      [`${ui}/package.json`]: JSON.stringify({ name: "@acme/ui", version: "1.0.0", patternDump: { patterns: "patterns" } }),
+      [`${ui}/patterns/atoms/tag/tag.hbs`]: "<span>t</span>\n",
+      [`${ui}/patterns/atoms/tag/tag.md`]: "---\ntitle: Tag\nstatus: beta\n---\n",
+    });
+    const server: DevServer = await startDevServer(config({ packages: ["@acme/ui"] }), root, { port: 0, live: false });
+    try {
+      const tree = await (await fetch(`http://127.0.0.1:${server.port}/api/tree`)).json() as { roots: Array<{ path: string; children?: unknown[] }> };
+      const ids: string[] = [];
+      const walk = (ns: Array<{ path: string; kind?: string; children?: unknown[] }>): void => {
+        for (const n of ns) { if (n.kind === "component") ids.push(n.path); walk((n.children ?? []) as typeof ns); }
+      };
+      walk(tree.roots);
+      const tag = ids.find(id => id.endsWith("atoms/tag"));
+      expect(tag).toBeDefined();
+      const d = await (await fetch(`http://127.0.0.1:${server.port}/api/component/${tag}`)).json() as ComponentDetailResponse;
+      expect(d.diagnostics.filter(x => x.kind === "STATUS_UNKNOWN")).toEqual([]);
+    } finally { await server.close(); }
+  }, 60_000);
+});

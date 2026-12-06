@@ -3,34 +3,54 @@
 // no word why), and a workbench-only part's marker without its pair. One reading for every component's .md, every
 // variant's and every folder's index.md the user can edit: pd build stops on any of them before it writes a file, as it does on a
 // schema that isn't JSON, and pd dev shows a component's on its Diagnostics tab.
+// A component's or variant's `status:` that is none of the four (#312) is read as draft by the workbench and as none by a
+// site (component-meta.ts): a warning, the same way, which never stops a build.
 
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { DiscoveryMap, GeneralDiagnostic } from "@pattern-dump/contracts";
-import { frontmatterBody, frontmatterBodyOffset, opensFrontmatter } from "./frontmatter.js";
+import { COMPONENT_STATUSES, type DiscoveryMap, type GeneralDiagnostic } from "@pattern-dump/contracts";
+import { frontmatterBody, frontmatterBodyOffset, frontmatterString, opensFrontmatter, readFrontmatterStrict } from "./frontmatter.js";
 import { workbenchOnly } from "./workbench-only.js";
 
 /** The same words a site page's unclosed front matter gets (frontmatter.ts, the strict reading). */
 export const UNCLOSED_FRONTMATTER = "the frontmatter block opened here is never closed: end it with a line holding only ---";
 
-/** One problem of a .md: its kind, its line in the file and what to do. */
-export interface MdProblem { kind: "FRONTMATTER_INVALID" | "WORKBENCH_MARKER"; line: number; message: string }
-
-/** The problems of one .md, `text` the whole file. Unclosed front matter leaves no body to read, so it is the only one
- *  then. */
-export function mdProblems(text: string): MdProblem[] {
-  const offset = frontmatterBodyOffset(text);
-  // A block that opens and never closes: the main reading gives it no body (offset 0 with a block).
-  if (opensFrontmatter(text) && offset === 0) return [{ kind: "FRONTMATTER_INVALID", line: 1, message: UNCLOSED_FRONTMATTER }];
-  return workbenchOnly(frontmatterBody(text), "workbench", offset).problems.map(p => ({ kind: "WORKBENCH_MARKER" as const, ...p }));
+/** One problem of a .md: its kind, whether it stops pd build, its line in the file and what to do. */
+export interface MdProblem {
+  kind: "FRONTMATTER_INVALID" | "WORKBENCH_MARKER" | "STATUS_UNKNOWN";
+  severity: "error" | "warning";
+  line: number;
+  message: string;
 }
 
-/** One .md's problems as pd build words them: `<file as shown>:<line>: <message>`. */
-export const mdProblemLines = (text: string, file: string): string[] => mdProblems(text).map(p => `${file}:${p.line}: ${p.message}`);
+/** The problems of one .md, `text` the whole file; `component`: a component's or a variant's, whose `status:` is read
+ *  (a folder's index.md has none). Unclosed front matter leaves no body to read, so it is the only one then. */
+export function mdProblems(text: string, component: boolean): MdProblem[] {
+  const offset = frontmatterBodyOffset(text);
+  // A block that opens and never closes: the main reading gives it no body (offset 0 with a block).
+  if (opensFrontmatter(text) && offset === 0) return [{ kind: "FRONTMATTER_INVALID", severity: "error", line: 1, message: UNCLOSED_FRONTMATTER }];
+  const out: MdProblem[] = [];
+  if (component) {
+    // As component-meta.ts reads it: an empty value or a list is no status, and Pattern Lab's state: is read instead.
+    const fm = readFrontmatterStrict(text);
+    const status = frontmatterString(fm.values, "status");
+    if (status !== undefined && !(COMPONENT_STATUSES as readonly string[]).includes(status)) {
+      out.push({ kind: "STATUS_UNKNOWN", severity: "warning", line: fm.lines["status"] ?? 1,
+        message: `status: "${status}" is not a status Pattern Dump knows: use ${COMPONENT_STATUSES.slice(0, -1).join(", ")} or ${COMPONENT_STATUSES.at(-1)}` });
+    }
+  }
+  out.push(...workbenchOnly(frontmatterBody(text), "workbench", offset).problems.map(p => ({ kind: "WORKBENCH_MARKER" as const, severity: "error" as const, ...p })));
+  return out;
+}
 
-/** A .md's problems as workbench diagnostics (pd dev): an error each, at its file (as shown) and line. */
-export function mdDiagnostics(text: string, file: string): GeneralDiagnostic[] {
-  return mdProblems(text).map(p => ({ kind: p.kind, severity: "error", source: "render", message: p.message, location: { file, line: p.line } }));
+/** One .md's problems of one severity as pd build words them: `<file as shown>:<line>: <message>`. */
+export const mdProblemLines = (text: string, file: string, component: boolean, severity: MdProblem["severity"] = "error"): string[] =>
+  mdProblems(text, component).filter(p => p.severity === severity).map(p => `${file}:${p.line}: ${p.message}`);
+
+/** A component's or variant's .md's problems as workbench diagnostics (pd dev), at its file (as shown) and line.
+ *  `editable`: the project's own or a linked package's file; an installed package's gets no warning, as in pd build. */
+export function mdDiagnostics(text: string, file: string, editable: boolean): GeneralDiagnostic[] {
+  return mdProblems(text, true).filter(p => editable || p.severity === "error").map(p => ({ kind: p.kind, severity: p.severity, source: "render", message: p.message, location: { file, line: p.line } }));
 }
 
 /**
@@ -60,16 +80,18 @@ function ownMdFiles(discoveryMap: DiscoveryMap, editable: (source: string | unde
 export const folderMdFiles = (discoveryMap: DiscoveryMap, editable: (source: string | undefined) => boolean): string[] =>
   ownMdFiles(discoveryMap, editable, true);
 
-/** Every editable pattern .md's problems, each as `<file as shown>:<line>: <message>`, files in path order: pd build's
- *  list. A folder without an index.md has nothing to say. `folders`: the folders' index.md only, which pd dev prints
- *  in the terminal, since a folder's overview has no Diagnostics tab (#305). */
+/** Every editable pattern .md's problems of one severity (errors unless said), each as `<file as shown>:<line>: <message>`,
+ *  files in path order: pd build's lists (errors stop it, warnings it reports). A folder without an index.md has nothing
+ *  to say. `folders`: the folders' index.md only, which pd dev prints in the terminal, since a folder's overview has no
+ *  Diagnostics tab (#305). */
 export async function patternMdProblems(discoveryMap: DiscoveryMap, editable: (source: string | undefined) => boolean,
-  shown: (path: string) => string, folders = false): Promise<string[]> {
+  shown: (path: string) => string, opts: { folders?: boolean; severity?: MdProblem["severity"] } = {}): Promise<string[]> {
+  const folders = new Set(folderMdFiles(discoveryMap, editable));
   const out: string[] = [];
-  for (const file of ownMdFiles(discoveryMap, editable, folders)) {
+  for (const file of ownMdFiles(discoveryMap, editable, opts.folders)) {
     const text = await readFile(file, "utf8").catch(() => null);
     if (text === null) continue;
-    out.push(...mdProblemLines(text, shown(file)));
+    out.push(...mdProblemLines(text, shown(file), !folders.has(file), opts.severity));
   }
   return out;
 }
