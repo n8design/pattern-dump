@@ -139,8 +139,8 @@ Other changes that can need an edit:
   [Meta descriptions of component pages](docs/guide/storefront.md#meta-descriptions-of-component-pages).
 - **A component's `.md` takes `index: false`, as a page does.** Its page gets `noindex` and stays out of the sitemap;
   see [Meta descriptions of component pages](docs/guide/storefront.md#meta-descriptions-of-component-pages).
-- **A page search engines see without a title of its own is a warning in `pd build` and a note in `pd dev`.** It
-  names the label the page gets from its address; see [Frontmatter](docs/guide/storefront.md#frontmatter).
+- **An untitled page search engines see is a warning in `pd build` and a note in `pd dev`.** It names the label
+  the page gets from its address; see [Frontmatter](docs/guide/storefront.md#frontmatter).
 - **A part of a `.md` between `<!-- pd:workbench -->` and `<!-- /pd:workbench -->` is shown in the workbench only.**
   A marker without its pair stops `pd build` with its file and line, and is `WORKBENCH_MARKER` in `pd dev`. See
   [For the workbench only](docs/guide/authoring.md#for-the-workbench-only).
