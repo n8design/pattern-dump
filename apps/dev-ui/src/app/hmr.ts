@@ -34,7 +34,8 @@ import { refreshAudit } from "../inspector/audit.js";
 import { renderPanel } from "../inspector/panel.js";
 import { extractFolderPaths } from "../rail/tree-util.js";
 import { filterTree, mountSidebar, restoreNavOpenState, setActiveTreeItem, syncPackageControl } from "../rail/tree.js";
-import { navigate, navigateOverview, refreshTokens } from "./navigation.js";
+import { navigate, refreshTokens } from "./navigation.js";
+import { routeFromCurrentLocation } from "./router.js";
 import { dropTokens } from "../inspector/tokens-tab.js";
 import { WORKBENCH_ROUTES } from "@pattern-dump/contracts";
 import { resetContentHeight } from "../stage/content-height.js";
@@ -160,7 +161,7 @@ export function connectHmr(): void {
       // to no one: the hello's generation is newer than the tree's. Load what the change could have changed.
       if (behindHeard(session.treeGeneration)) {
         void refreshTree();
-        if (session.current) void navigate(session.current.id, session.currentVariant ?? undefined);
+        if (session.current) void navigate(session.current.id, session.currentVariant ?? undefined, { refresh: true });
       }
       const mismatch = protocolMismatch(msg.protocol);
       if (mismatch) {
@@ -325,11 +326,12 @@ async function refreshTree(): Promise<void> {
       // Re-apply any active search filter to the new tree.
       if (session.searchQuery) filterTree(session.searchQuery);
 
-      // A folder page shows its index.md and a gallery in tree order — both may have changed.
+      // A folder page shows its index.md and a gallery in tree order — both may have changed. The route is resolved
+      // again against the new tree: an unknown route may name a folder or a component now, and a folder may be gone
+      // (#190). The root ("") is the style guide's overview, whose folders may have changed too.
       if (!dom.categoryOverview.hidden && !session.current
         && `/${routeFromPathname(window.location.pathname).slice(1)}` !== WORKBENCH_ROUTES.tokens) {
-        // The root ("") is the style guide's overview: its folders and their index.md texts may have changed too.
-        void navigateOverview(routeFromPathname(window.location.pathname).slice(1));
+        void routeFromCurrentLocation();
       }
 
       // Re-render the relationships facet: usedBy edges may have changed when a

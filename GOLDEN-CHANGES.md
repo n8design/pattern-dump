@@ -19,6 +19,12 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-06: The workbench's view claims
+
+- `_pd/main.js`: a response that arrives after a later navigation is dropped (#189), a variant picked meanwhile
+  keeps its preview, data and diagnostics while the component's view still applies, and a tree change resolves the
+  route again (#190).
+
 ## 2026-12-06: The code block's header and footer
 
 - `api/component/atoms/md-specimen/index.json`: the specimen's docs write each code block as a figure with its
