@@ -204,6 +204,10 @@ Other changes that can need an edit:
 
 ### Changed
 
+- **The Tokens view and the Inspector's Tokens tab show a value two themes share once.** Its label names both, such as
+  "Light, System (light)"; the API and the MCP tool keep a value per theme.
+- **The workbench names each theme by the label rule, as the site does.** "high-contrast" is "High contrast" in the
+  theme picker and both Tokens views; values and keys keep the file names.
 - **A teaser, and a component's description in the overview, skip import notes and notices.**
   hTWOo's `**Main Component**` over a package path was a component's description; now its first prose is.
 - **A project made by `pd init` links to pattern-dump.design, not to the repository's guide.**

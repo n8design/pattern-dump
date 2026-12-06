@@ -19,6 +19,13 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-06: Theme values shared, theme names labelled
+
+- `_pd/main.js`: the Tokens view and the Inspector's Tokens tab show a value several themes share once, under all
+  their names (#306); the theme picker and both Tokens views name each theme by the label rule ("Teams dark").
+- `_pd/main.css`: in the Inspector's Tokens tab a theme's name takes at most half the row, so a long merged name
+  wraps instead of squeezing the value.
+
 ## 2026-12-06: The view claims' follow-ups
 
 - `_pd/main.js`: only the latest read of the tokens draws the Tokens view or its error (#295); a variant pick keeps
