@@ -30,7 +30,7 @@ const hooks = globalThis as { __testOnly_onWatchStarted?: (deliver: Deliver) => 
 
 /** A project with one component and one stylesheet, served with PD_DEBUG as `debug` says; stderr as written, and an
  *  event delivered as chokidar would. */
-async function project(name: string, debug: boolean): Promise<{ b: Bench; said: () => string[]; deliver: Deliver }> {
+async function project(name: string, debug: boolean): Promise<{ b: Bench; said: () => string[]; deliver: Deliver; emit: Deliver }> {
   const root = join(tmp, name);
   roots.push(root);
   await save(join(root, "src/patterns/atoms/chip/chip.hbs"), `<span class="chip">Chip</span>\n`);
@@ -57,7 +57,7 @@ async function project(name: string, debug: boolean): Promise<{ b: Bench; said: 
     delete hooks.__testOnly_onWatchStarted;
   }
   return { b, said: () => lines.join("").split("\n").filter(l => l.startsWith("[pd] watch:")),
-    deliver: (event, path) => deliver(event, b.at(path)) };
+    deliver: (event, path) => deliver(event, b.at(path)), emit: (event, path) => deliver(event, path) };
 }
 
 describe("the watcher's events under PD_DEBUG=1", () => {
@@ -77,6 +77,15 @@ describe("the watcher's events under PD_DEBUG=1", () => {
     // The same change reported again, as macOS can late: dropped, and the reason said.
     await b.step(async () => { deliver("change", "src/patterns/atoms/chip/chip.hbs"); }, []);
     expect(said()).toContain("[pd] watch: dropped change src/patterns/atoms/chip/chip.hbs: as it was when last handled");
+  }, 60_000);
+
+  it("say a raw event with no file name, as fs.watch can give on Windows, and carry on", async () => {
+    const { b, said, emit } = await project("nameless", true);
+    // chokidar's raw event is (event, file name, details); here the file name and the details are missing.
+    emit("raw", "rename");
+    expect(said().some(l => l.startsWith("[pd] watch: main watcher raw rename"))).toBe(true);
+    await b.step(() => b.create("src/patterns/atoms/chip/chip.hbs", `<span class="chip">Chip!</span>\n`));
+    expect(said().some(l => /^\[pd\] watch: handling (change|add) src\/patterns\/atoms\/chip\/chip\.hbs$/.test(l))).toBe(true);
   }, 60_000);
 
   it("are not said without it", async () => {

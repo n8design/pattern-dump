@@ -352,16 +352,19 @@ configWatcher?.on("error", (e: unknown) => {
   say("reload", message, "error");
 });
 // PD_DEBUG=1: what the system told chokidar (its raw events), so a save chokidar never reports is told apart from
-// one it reports and pd dev drops (each event received is said where it is listened for). A raw path is a file name
-// in the folder or file watched (Linux) or the whole path (macOS); said as every message names a file.
+// one it reports and pd dev drops (each event received is said where it is listened for). A raw path is the whole
+// path from fsevents (the main watcher on macOS), else a file name in the folder or file watched; said as every
+// message names a file. fs.watch may give no file name at all (Windows, when its change buffer overflows): then the
+// folder or file watched, as a throw here would stop pd dev.
 if (debugWatch) {
-  const rawPath = (path: string, details: unknown): string => {
-    if (isAbsolute(path)) return path;
+  const rawPath = (path: string | null | undefined, details: unknown): string => {
     const watched = (details as { watchedPath?: string } | undefined)?.watchedPath ?? "";
+    if (typeof path !== "string" || path === "") return watched;
+    if (isAbsolute(path)) return path;
     return basename(watched) === path ? watched : join(watched, path);
   };
   for (const [name, w] of [["main", watcher], ["config", configWatcher], ["site.pages", sourceWatcher], ["tokens", dtcgWatcher]] as const) {
-    w?.on("raw", (event: string, path: string, details: unknown) => debugWatch(`${name} watcher raw ${event} ${shown(rawPath(path, details))}`));
+    w?.on("raw", (event: string, path: string | null, details: unknown) => debugWatch(`${name} watcher raw ${event} ${shown(rawPath(path, details))}`));
   }
 }
 
