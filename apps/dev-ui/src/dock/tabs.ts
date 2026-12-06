@@ -129,8 +129,11 @@ export function updateCopyLabel(): void {
   } else {
     label = "Copy schema";
   }
+  // The visible word is "Copy" in every view: the selected tab or facet says what (Stefan, 1.0), and the button then fits
+  // beside the facets at 200% text, in the same place in Source and HTML. The name says what it copies and starts with
+  // the visible word, so a speech user's "click Copy" finds it.
   dom.dockCopyBtn.setAttribute("aria-label", label);
-  dom.dockCopyBtn.textContent = label;
+  dom.dockCopyBtn.textContent = "Copy";
 }
 
 

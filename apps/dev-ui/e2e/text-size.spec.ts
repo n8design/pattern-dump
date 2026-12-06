@@ -10,7 +10,7 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { save } from "../../../test-support/save.js";
-import { footRow, gotoComponent, pinRailFont } from "./helpers.js";
+import { aboveThePinnedHead, copyPlace, cvdRows, firstLine, footRow, gotoComponent, pinRailFont } from "./helpers.js";
 
 const profiles: string[] = [];
 
@@ -228,6 +228,43 @@ test.describe("text size", () => {
       expect(fit.scrollbar).toBe(30);
       expect(fit).toMatchObject({ buttons: 8, outside: 0 });
       expect(fit.narrowest).toBeGreaterThanOrEqual(24);
+    } finally {
+      await context.close();
+    }
+  });
+
+  // The inventory's 200% findings (items 5, 7 and 13, and the rows above the pinned head; workbench-polish.spec.ts
+  // has the same at 100%): the Copy button fits beside the facets, in one place in Source and HTML; the Console's
+  // text follows the text size, as the Source view's does; the colour-vision types stay 3 + 2; no tree row shows
+  // above a pinned folder head, where the strip it covers is twice as tall.
+  test("at 32px text: the Dock's Copy button, the Console, the colour-vision rows, the pinned folder head", async ({}, testInfo) => {
+    const { context, page } = await openWithTextSize(testInfo.project.use.baseURL!, 32, 1280);
+    try {
+      await gotoComponent(page, "atoms/button");
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
+
+      // The Inspector stays as the first load sets it: at this size it starts collapsed, an overlay when open.
+      await page.locator("#dock-tab-source").click();
+      const source = await copyPlace(page);
+      const facet = (await page.locator(".dock-facet").first().boundingBox())!;
+      await page.locator("#dock-tab-html").click();
+      const html = await copyPlace(page);
+      expect(source.inside).toBe(true);
+      expect(source.rowH).toBeLessThan(facet.height * 1.5); // one line: the button didn't wrap
+      expect(html.top).toBeCloseTo(source.top, 1);
+      expect(html.right).toBeCloseTo(source.right, 1);
+
+      await page.locator("#dock-tab-source").click();
+      const code = await firstLine(page, "#dock-panel-hbs .source-body code");
+      await page.locator("#dock-tab-console").click();
+      await expect(page.locator(".console p").first()).toBeVisible();
+      expect((await firstLine(page, ".console p")).size).toBe(code.size);
+
+      await page.locator(".a11y-picker-summary").click();
+      expect(await cvdRows(page)).toEqual([["None", "Protanopia", "Deuteranopia"], ["Tritanopia", "Achromatopsia"]]);
+      await page.locator(".a11y-picker-summary").click();
+
+      expect(await aboveThePinnedHead(page)).toEqual({ strip: 0, rows: [], scrolled: true });
     } finally {
       await context.close();
     }

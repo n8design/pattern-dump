@@ -105,7 +105,7 @@ export function renderAuditView(rollup: AuditRollup): HTMLElement {
   if (rollup.rulesByBlast.length === 0) {
     section.appendChild(el("p", "audit-empty", "No rule findings."));
   } else {
-    const ul = el("ul", "audit-rules");
+    const ul = el("ul", "audit-rules audit-blast");
     for (const r of rollup.rulesByBlast) {
       const li = el("li", "audit-rule");
       li.appendChild(el("code", "audit-rule-id", `${r.engine}:${r.ruleId}`));

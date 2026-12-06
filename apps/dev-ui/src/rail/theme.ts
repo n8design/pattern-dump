@@ -119,7 +119,7 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
   dom.themePickerSwatch.appendChild(buildThemeChip(activeTheme, slotsOf(activeTheme)));
   // Still reachable — and then genuinely true — when the project configures no themes at all.
   dom.themePickerCurrentName.textContent = currentTheme || "(no theme)";
-  dom.themePickerReadout.textContent = currentTheme || "";
+  showReadout("");
 
   dom.themePickerList.innerHTML = "";
   for (const t of fetchedThemes) {
@@ -146,18 +146,16 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
       store.setLocal({ theme: t.name });
       applyTheme(t.name);
       dom.themePickerCurrentName.textContent = t.name;
-      dom.themePickerReadout.textContent = t.name;
+      showReadout("");
       dom.themePickerSwatch.innerHTML = "";
       dom.themePickerSwatch.appendChild(buildThemeChip(t, slotsOf(t)));
       onThemeApplied();
     });
 
-    label.addEventListener("mouseover", () => { dom.themePickerReadout.textContent = t.name; });
-    label.addEventListener("focus", () => { dom.themePickerReadout.textContent = t.name; });
-    // activeThemeName(), not store.local.theme: on a fresh load the stored value is "" and the
-    // readout would blank out on mouseleave even though a theme is plainly in effect.
-    label.addEventListener("mouseleave", () => { dom.themePickerReadout.textContent = activeThemeName(); });
-    label.addEventListener("blur", () => { dom.themePickerReadout.textContent = activeThemeName(); });
+    label.addEventListener("mouseover", () => { showReadout(t.name); });
+    label.addEventListener("focus", () => { showReadout(t.name); });
+    label.addEventListener("mouseleave", () => { showReadout(""); });
+    label.addEventListener("blur", () => { showReadout(""); });
 
     li.appendChild(radio);
     li.appendChild(label);
@@ -165,6 +163,14 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
   }
 }
 
+
+/** The line under the chips names the chip under the pointer or focus, which has no text of its own. The theme in
+ *  effect is named once, in the summary, so the line stays empty for it and at rest (the inventory's item 13: the
+ *  name showed twice). Its height is kept either way, so the rail doesn't move as the pointer crosses the chips.
+ *  activeThemeName(), not store.local.theme: on a fresh load the stored value is "" while a theme is in effect. */
+function showReadout(name: string): void {
+  dom.themePickerReadout.textContent = name === activeThemeName() ? "" : name;
+}
 
 export function applyTheme(theme: string): void {
   applyThemeToIframe(dom.iframe, theme);

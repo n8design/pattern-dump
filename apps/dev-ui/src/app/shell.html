@@ -110,17 +110,17 @@
           <h2 class="rail-group-label" id="rail-group-interface">Interface</h2>
           <div class="rail-toggle-cluster" role="group" aria-label="Layout controls">
             <button class="rail-toggle panel-toggle-btn"
-                    aria-label="Docs panel"
+                    aria-label="Inspector"
                     aria-expanded="false" aria-controls="app-panel"
-                    data-label-open="Hide docs panel"
-                    data-label-closed="Show docs panel">
+                    data-label-open="Hide Inspector"
+                    data-label-closed="Show Inspector">
               <!--pd-icon:panel-->
             </button>
             <button class="rail-toggle dock-toggle-btn"
-                    aria-label="Source dock"
+                    aria-label="Dock"
                     aria-expanded="true" aria-controls="app-dock"
-                    data-label-open="Hide source dock"
-                    data-label-closed="Show source dock">
+                    data-label-open="Hide Dock"
+                    data-label-closed="Show Dock">
               <!--pd-icon:dock-fill-->
             </button>
           </div>
@@ -158,10 +158,10 @@
         <div class="variants-gallery" id="variants-gallery" hidden></div>
       </div>
     </main>
-    <section class="dock" id="app-dock" aria-label="Console">
+    <section class="dock" id="app-dock" aria-label="Dock">
       <div data-resize="dock-h" aria-hidden="true"></div>
       <div class="dock-header">
-        <div class="dock-tabs" role="tablist" aria-label="Source and console">
+        <div class="dock-tabs" role="tablist" aria-label="Dock tabs">
           <button role="tab" id="dock-tab-source" class="dock-tab" data-tab="source" aria-selected="true" aria-controls="dock-panel-hbs"><span class="tab-content"><span class="tab-label">Source</span></span></button>
           <button role="tab" id="dock-tab-html" class="dock-tab" data-tab="html" aria-selected="false" aria-controls="dock-panel-html"><span class="tab-content"><span class="tab-label">HTML</span></span></button>
           <button role="tab" id="dock-tab-diagnostics" class="dock-tab" data-tab="diagnostics" aria-selected="false" aria-controls="dock-panel-diagnostics"><span class="tab-content"><span class="tab-label">Diagnostics</span><span class="tab-marker" aria-hidden="true"><span class="tab-marker-count"></span></span></span></button>
@@ -174,7 +174,7 @@
           <button role="tab" id="dock-facet-data" class="dock-facet" data-facet="data" aria-selected="false" aria-controls="dock-panel-data" hidden><span class="tab-content"><span class="tab-label">Data</span></span></button>
           <button role="tab" id="dock-facet-schema" class="dock-facet" data-facet="schema" aria-selected="false" aria-controls="dock-panel-schema" hidden><span class="tab-content"><span class="tab-label">Schema</span></span></button>
         </div>
-        <button class="dock-copy-btn" aria-label="Copy Handlebars">Copy Handlebars</button>
+        <button class="dock-copy-btn" aria-label="Copy Handlebars">Copy</button>
       </div>
       <div id="dock-panel-hbs" class="dock-panel" role="tabpanel" aria-labelledby="dock-facet-hbs">
         <div class="source-body"></div>
@@ -200,7 +200,7 @@
     </section>
     <aside class="panel" id="app-panel" aria-label="Inspector">
       <div data-resize="panel-w" aria-hidden="true"></div>
-      <div class="panel-tabs" role="tablist" aria-label="Panel tabs">
+      <div class="panel-tabs" role="tablist" aria-label="Inspector tabs">
         <button role="tab" data-tab="docs" aria-selected="true"><span class="tab-content"><span class="tab-label">Docs</span></span></button>
         <button role="tab" data-tab="relationships"><span class="tab-content"><span class="tab-label">Relationships</span></span></button>
         <button role="tab" data-tab="tokens"><span class="tab-content"><span class="tab-label">Tokens</span></span></button>

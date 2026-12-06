@@ -135,7 +135,7 @@
 
 // Copy button sits at the far right of .dock-facets (after source facets or alone for HTML tab).
 .dock-copy-btn {
-  margin-left: auto;
+  margin-inline-start: auto;
   cursor: pointer;
   font-size: 0.85em;
   min-block-size: 1.5rem; // the 24px target (WCAG 2.5.8)
@@ -148,12 +148,23 @@
 
 // Facets bar — secondary row below dock-header; source-facets + copy button side-by-side.
 // Visible for Source and HTML tabs; hidden (JS) for Console.
+// The row is the facets' height for every tab that has it, with or without facets, so the copy button sits in one
+// place in Source and in HTML (the inventory's item 8). Where facets and button don't fit on one line (200% text, a
+// 390px window) the button wraps to a line of its own at the end instead of running past the dock's edge (item 5).
 .dock-facets {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   flex-shrink: 0;
   padding-inline: var(--pd-focus-room); // room for the facets' and the copy button's focus rings
   border-bottom: thin solid var(--pd-border-rest); // shared baseline tone — matches the nav line + rail border (#D4DAE0), not sand
+
+  // A facet's height (its block padding and one line of its text) as an empty item: the row's content is never less,
+  // facets or none. On the row itself the minimum would include its border.
+  &::before {
+    content: "";
+    min-block-size: calc(0.5rem + 0.35rem + 0.8em * 1.25);
+  }
 }
 
 .source-facets {
@@ -166,6 +177,7 @@
   padding-inline: 0.5rem;
   padding-block: 0.5rem 0.35rem; // unified with primary tabs — breathing room + 0.35rem underline gap
   font-size: 0.8em;
+  line-height: 1.25; // stated, so the row's height (.dock-facets) is known without one
   color: var(--pd-ink-muted); // the colour carries the muting, not opacity: 4.91 / 8.37:1 on the surface
   white-space: nowrap;
   border: 0; // flat on the shared baseline — kills the UA button box; focus takes the one ring (_root.scss)
@@ -225,13 +237,20 @@
   }
 }
 
-// Console log area.
+// The code starts below the button, so the button never covers it, not even a one-line block's: the button's top
+// inset, its 24px height (its text stays under it at any text size), and a gap. The block's own surface stays one piece.
+.shiki-container:has(> .copy-btn) .shiki code {
+  padding-block-start: calc(0.25rem + 1.5rem + 0.5rem);
+}
+
+// Console log area. Inset like Diagnostics (1rem from the dock's edge), in the Source view's code size (1rem): the
+// browser's own monospace size (13px) under 0.85em was 11px, and stayed 11px at any text size (the inventory's item 7).
 .console {
   flex: 1;
   @include a.scroll-region(y);
-  padding: 0.25rem;
+  padding: 1rem;
   font-family: monospace;
-  font-size: 0.85em;
+  font-size: 1rem;
 
   p {
     margin: 0 0 0.125rem;

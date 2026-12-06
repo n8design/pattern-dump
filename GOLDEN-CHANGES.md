@@ -19,6 +19,16 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-06: The workbench's polish
+
+- `_pd/main.js`: the panel buttons are named Inspector and Dock, as are the regions and their tab lists; the Dock's
+  Copy button shows "Copy" and keeps its full name; the theme readout names only a theme other than the current one;
+  the Audit's rules-by-blast-radius list has its own class.
+- `_pd/main.css`: the Dock's Copy row has one height in Source and HTML and wraps rather than overflowing; the
+  Console's text is 1rem, inset 1rem; a Docs code block's code starts below its Copy button; an Audit rule sits on
+  its own line above its counts and tags; the colour-vision types lay out in three columns; the root overview's rows
+  end at their last line; a pinned folder head covers the tree's top strip.
+
 ## 2026-12-05: The workbench's targets and forced colours
 
 - `_pd/main.css`: every button and link is at least 24px at 100% text (the folder heads, All, the Accessibility

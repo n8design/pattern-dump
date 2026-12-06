@@ -1,0 +1,97 @@
+// The workbench's polish for 1.0 (the styling inventory's items 5-9, 13 and 14), at 100% text; the same checks at 200%
+// text are in text-size.spec.ts.
+//   - The Dock's Copy button sits in one place in Source and in HTML, inside the Dock.
+//   - A Docs code block's Copy button never covers its code, not even a one-line block's.
+//   - The Console's text is the Source view's code size, inset like Diagnostics.
+//   - Audit, rules by blast radius: each rule on its own line, its counts and tags on the next.
+//   - The colour-vision types lay out 3 + 2: none alone on a row.
+//   - The root overview: the same space between every row, with a description or without.
+//   - The pinned folder head covers the tree's top strip: no row shows above it.
+
+import { test, expect, type Page } from "@playwright/test";
+import { aboveThePinnedHead, copyPlace, cvdRows, firstLine, gotoComponent } from "./helpers.js";
+
+test.describe("the workbench's polish", () => {
+  test("the Dock's Copy button: one place in Source and HTML, inside the Dock, the full name", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    await page.locator("#dock-tab-source").click();
+    const source = await copyPlace(page);
+    await page.locator("#dock-tab-html").click();
+    await expect(page.locator(".dock-copy-btn")).toHaveAccessibleName("Copy HTML");
+    const html = await copyPlace(page);
+    expect(source.inside).toBe(true);
+    expect(html.top).toBeCloseTo(source.top, 1);
+    expect(html.right).toBeCloseTo(source.right, 1);
+    expect(html.rowH).toBeCloseTo(source.rowH, 1);
+  });
+
+  test("a Docs code block's Copy button never covers its code", async ({ page }) => {
+    await gotoComponent(page, "atoms/md-specimen");
+    if (await page.locator(".panel-toggle-btn").getAttribute("aria-expanded") !== "true") await page.click(".panel-toggle-btn");
+    await page.locator('.panel-tabs [data-tab="docs"]').click();
+    await expect(page.locator(".panel-content .shiki-container .copy-btn").first()).toBeVisible();
+    const blocks = await page.locator(".panel-content .shiki-container").evaluateAll((containers) => containers.map((c) => {
+      const btn = c.querySelector(".copy-btn")!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(c.querySelector("code")!);
+      const lines = [...range.getClientRects()].filter((r) => r.width > 0);
+      const covered = lines.filter((l) => l.top < btn.bottom && l.bottom > btn.top && l.left < btn.right && l.right > btn.left).length;
+      return { lines: lines.length, covered, below: lines[0]!.top >= btn.bottom };
+    }));
+    expect(blocks.length).toBeGreaterThan(1);
+    for (const b of blocks) expect(b).toMatchObject({ covered: 0, below: true });
+  });
+
+  test("the Console: the Source view's code size, inset like Diagnostics", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    await page.locator("#dock-tab-source").click();
+    const source = await firstLine(page, "#dock-panel-hbs .source-body code");
+    await page.locator("#dock-tab-diagnostics").click();
+    await expect(page.locator(".diagnostics > *").first()).toBeVisible();
+    const diagnostics = await page.locator(".dock-panel-diagnostics").evaluate((el) =>
+      el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingInlineStart) - document.querySelector(".dock")!.getBoundingClientRect().left);
+    await page.locator("#dock-tab-console").click();
+    await expect(page.locator(".console p").first()).toBeVisible();
+    const consoleText = await firstLine(page, ".console p");
+    expect(consoleText.size).toBe(source.size);
+    expect(consoleText.left).toBeCloseTo(diagnostics, 0);
+  });
+
+  test("Audit, rules by blast radius: each rule on its own line, its counts and tags on the next", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    if (await page.locator(".panel-toggle-btn").getAttribute("aria-expanded") !== "true") await page.click(".panel-toggle-btn");
+    await page.locator('.panel-tabs [data-tab="audit"]').click();
+    await expect(page.locator(".audit-blast .audit-rule").first()).toBeVisible();
+    const rows = await page.locator(".audit-blast > .audit-rule").evaluateAll((items) => items.map((li) => {
+      const id = li.querySelector(".audit-rule-id")!.getBoundingClientRect();
+      const rest = [...li.querySelectorAll(".audit-rule-count, .audit-tag")].map((e) => e.getBoundingClientRect());
+      return { below: rest.every((r) => r.top >= id.bottom - 0.5), oneLine: rest.every((r) => Math.abs(r.top + r.height / 2 - (rest[0]!.top + rest[0]!.height / 2)) < 2) };
+    }));
+    expect(rows.length).toBeGreaterThan(2);
+    for (const r of rows) expect(r).toEqual({ below: true, oneLine: true });
+  });
+
+  test("the colour-vision types lay out 3 + 2", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    await page.locator(".a11y-picker-summary").click();
+    expect(await cvdRows(page)).toEqual([["None", "Protanopia", "Deuteranopia"], ["Tritanopia", "Achromatopsia"]]);
+  });
+
+  test("the root overview: the same space between every row, with a description or without", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".gallery-label").first()).toBeVisible();
+    const gaps = await page.locator(".gallery > .gallery-item").evaluateAll((items) => items.slice(0, -1).map((s) => {
+      const last = s.lastElementChild!;
+      const end = (last.lastElementChild ?? last).getBoundingClientRect().bottom;
+      return { doc: s.querySelector(".overview-doc") !== null, gap: s.nextElementSibling!.getBoundingClientRect().top - end };
+    }));
+    expect(gaps.some((g) => g.doc) && gaps.some((g) => !g.doc)).toBe(true);
+    for (const g of gaps) expect(g.gap).toBeCloseTo(gaps[0]!.gap, 1);
+  });
+
+  test("the pinned folder head covers the tree's top strip: no row shows above it", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    const above = await aboveThePinnedHead(page);
+    expect(above).toEqual({ strip: 0, rows: [], scrolled: true });
+  });
+});

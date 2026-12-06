@@ -106,12 +106,13 @@
 }
 
 // Hover/focus name readout below the grid.
+// Empty at rest (theme.ts showReadout): it keeps one line of its own text, so the rail doesn't move when a name shows.
 .theme-picker-readout {
   margin: 0;
   padding: 0.1rem 0.5rem 0.25rem;
   font-size: 0.8rem;
   color: var(--pd-ink-muted);
-  min-height: 1.2em;
+  min-block-size: calc(0.1rem + 1lh + 0.25rem); // the box includes its padding
 }
 
 // Theme grid list.
@@ -297,9 +298,12 @@
   padding: 0.25rem 0.5rem 0.5rem;
 }
 
+// Three columns, so the five types lay out 3 + 2 and none sits alone on a row (Stefan, 1.0; the inventory's item 13:
+// Achromatopsia wrapped alone). The rail is sized in rem, so the grid holds at any text size.
 .cvd-type-group {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
   gap: 0.2rem;
   margin-bottom: 0.4rem;
 }
