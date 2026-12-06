@@ -184,8 +184,8 @@ const list = (items: string[], empty: string): string => items.length ? `<ul>${i
 export async function componentMarkup(c: ComponentContent, curation: Curation, deps: MarkupDeps): Promise<ComponentMarkup> {
   const used: string[] = [...deps.takenIds, "component-theme"];
   const headings: PageHeading[] = [];
-  const heading = (level: 2 | 3, text: string): string => {
-    const anchor = new Slugger(used).slug(text);
+  const heading = (level: 2 | 3, text: string, anchorText = text): string => {
+    const anchor = new Slugger(used).slug(anchorText);
     used.push(anchor);
     headings.push({ level, text, anchor });
     return `<h${level} id="${a(anchor)}">${e(text)}</h${level}>`;
@@ -230,7 +230,7 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
     const vs: string[] = [];
     for (const v of c.variants) {
       const text = v.markdown ? await md(v.markdown, 4) : `<p class="component-fallback">No text of its own yet.</p>`;
-      vs.push(`<section class="component-variant">${heading(3, v.title)}${v.status ? statusLine(v.status) : ""}${text}${frame(v.id, `${title}, ${v.title}`, c, closed(v.id))}</section>`);
+      vs.push(`<section class="component-variant">${heading(3, v.title, v.anchorText)}${v.status ? statusLine(v.status) : ""}${text}${frame(v.id, `${title}, ${v.title}`, c, closed(v.id))}</section>`);
     }
     body.push(section(`${variantsHeading}<div class="component-variants">${vs.join("")}</div>`));
   }

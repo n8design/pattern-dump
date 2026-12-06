@@ -84,6 +84,9 @@ export interface VariantContent {
   name: string;
   id: string;
   title: string;
+  /** What its anchor is made from: its title: when its .md has one, else its name as written, so the label rule
+   *  never moves an anchor (#288): `with_icon` stays `#with_icon`. */
+  anchorText: string;
   /** Its own status, when its .md sets one. */
   status: ComponentStatus | null;
   /** Its own .md body, else null: the base's documentation applies (the locked fallback), and coverage counts it as
@@ -160,6 +163,7 @@ export async function componentContent(curated: CuratedComponent, deps: ContentD
       name: vid.slice(id.length + 1), id: vid,
       // Its title, else its name by the one label rule (label.ts, #254): "icon-only" is "Icon only" (#288).
       title: frontmatterString(fm, "title") ?? slugLabel(vid.slice(id.length + 1)),
+      anchorText: frontmatterString(fm, "title") ?? vid.slice(id.length + 1),
       status: vmd !== null ? explicitStatusOf(fm) : null,
       markdown: vmd !== null ? siteText(frontmatterBody(vmd)).trim() : null,
     });

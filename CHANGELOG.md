@@ -288,7 +288,7 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **A component page names each theme of its examples by the label rule.** "dark" is now "Dark"; each radio's value
   stays the file name.
 - **A variant without a title is headed by its name as a label.** "icon-only" is now "Icon only"; a `title:` still
-  wins, and the anchor stays as it was.
+  wins, and the anchor is still made from the name as written.
 - **A pattern `.md` whose front matter is never closed stops `pd build`, naming its file and line.**
   Its component page was empty without a word. A `.md` that starts with a `---` rule now needs front matter above it.
 - **The Docs tab and a folder's overview read front matter as the site does.** A byte-order mark no longer shows it

@@ -94,8 +94,9 @@ describe("the pass", () => {
   it("skips a marker in an indented code block, four spaces in and not in a list: it is code, no problem", () => {
     const text = `Example:\n\n    ${OPEN}\n    Hidden\n    ${CLOSE}\n\nAfter.\n`;
     expect(workbenchOnly(text, "site")).toEqual({ text, problems: [] });
-    // In a list, the same indent is the item's text: a problem.
+    // In a list, or under a definition, the same indent is the item's text: a problem.
     expect(workbenchOnly(`- item\n\n    ${OPEN}\n`, "site").problems).toHaveLength(1);
+    expect(workbenchOnly(`Term\n\n:   Definition\n\n    ${OPEN}\n`, "site").problems).toHaveLength(1);
   });
 
   it("names a marker an unclosed code fence swallows, with the fence's line (#301)", () => {

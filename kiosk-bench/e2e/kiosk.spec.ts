@@ -184,7 +184,7 @@ test.describe("the navigation", () => {
     await page.goto("/components/");
     await expect(page.locator("h1")).toHaveText("Components");
     await expect(page.locator(".component-overview h2")).toHaveCount(0);
-    await expect(page.locator(".component-overview .component-list a")).toHaveText(["Frame", "Gone", "Old swatch", "Sheet", "Swatch"]);
+    await expect(page.locator(".component-overview .component-list a")).toHaveText(["Frame", "Gone", "Old swatch", "Sheet", "Swatch", "Tile"]);
   });
 
   test("is a column on a wide page, its summary no control; folded and closed on a narrow one", async ({ page }) => {
@@ -201,7 +201,7 @@ test.describe("the navigation", () => {
   test("hides a draft until asked, marks it in words, and shows a component without a status, unmarked (#289)", async ({ page }) => {
     await page.goto("/components/swatch/");
     const draft = page.locator(`.component-nav a[data-status="draft"]`);
-    // atoms/sheet has no .md, so no status: never hidden, never marked, never a draft.
+    // atoms/sheet's .md sets no status: never hidden, never marked, never a draft.
     const sheet = page.locator(`.component-nav a[href="/components/sheet/"]`);
     await expect(page.getByLabel("Show drafts")).not.toBeChecked();
     await expect(draft).toBeHidden();
@@ -216,6 +216,10 @@ test.describe("the navigation", () => {
     await tab.goto("/components/frame/");
     await expect(tab.getByLabel("Show drafts")).toBeChecked();
     await tab.close();
+    // The page shown is never hidden from its own navigation.
+    await page.getByLabel("Show drafts").uncheck();
+    await page.goto("/components/tile/");
+    await expect(page.locator(`.component-nav a[aria-current="page"]`)).toBeVisible();
   });
 
   test("marks deprecated and removed in words; shows deprecated and hides removed until asked, and remembers it", async ({ page }) => {

@@ -49,7 +49,8 @@ export function workbenchOnly(text: string, reader: "site" | "workbench", lineOf
     const blank = line.trim() === "";
     if (!blank && !fence) {
       const indent = /^ */.exec(line)![0].length;
-      if (/^ {0,3}(?:[-*+]|\d{1,9}[.)])(?:\s|$)/.test(line)) inList = true;
+      // A list item, or a definition (markdown-it-deflist: `: ` or `~ `), whose indented lines continue it as text.
+      if (/^ {0,3}(?:[-*+]|\d{1,9}[.)]|[:~])(?:\s|$)/.test(line)) inList = true;
       else if (indent === 0 && prevBlank) inList = false;
       inIndentedCode = indent >= 4 && !inList && (prevBlank || inIndentedCode);
     }

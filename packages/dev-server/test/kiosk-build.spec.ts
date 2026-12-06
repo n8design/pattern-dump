@@ -70,6 +70,7 @@ const FILES: Record<string, string> = {
   "src/patterns/molecules/note/note~alert.json": `{ "text": "Careful" }`,
   // A variant with no .md, its name two words; one whose title is not its name (#288).
   "src/patterns/molecules/note/note~icon-only.json": `{ "text": "i" }`,
+  "src/patterns/molecules/note/note~with_icon.json": `{ "text": "w" }`,
   "src/patterns/molecules/note/note~fine.json": `{ "text": "Small" }`,
   "src/patterns/molecules/note/note~fine.md": md({ title: "Small print" }, "For terms.\n"),
   "src/patterns/molecules/plain/plain.hbs": `<p class="plain">plain</p>`,
@@ -113,7 +114,7 @@ describe("component pages in pd build", () => {
   it("writes the overview, by section, with the coverage line", async () => {
     const html = await out("components");
     expect(html).toContain(`<h1>Components</h1>`);
-    expect(html).toMatch(/8 components have a page: 4 with documentation, 1 with a schema\. 2 of 6 variants have a text of their own\./);
+    expect(html).toMatch(/8 components have a page: 4 with documentation, 1 with a schema\. 2 of 7 variants have a text of their own\./);
     const order = ["Basics", "Patterns"].map(t => html.indexOf(`>${t}</h2>`));
     expect(order.every(i => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -209,6 +210,8 @@ describe("component pages in pd build", () => {
     expect(html).toContain(`<h3 id="alert">Alert</h3>`);
     expect(html).toContain(`<h3 id="icon-only">Icon only</h3>`);
     expect(html).toContain(`<h3 id="small-print">Small print</h3>`);
+    // The anchor from the name as written: the label never moves it.
+    expect(html).toContain(`<h3 id="with_icon">With icon</h3>`);
   });
 
   it("offers the examples' theme control, hidden until the page's script shows it, and writes that script", async () => {
