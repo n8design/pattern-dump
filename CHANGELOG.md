@@ -141,6 +141,8 @@ Other changes that can need an edit:
   see [Meta descriptions of component pages](docs/guide/storefront.md#meta-descriptions-of-component-pages).
 - **An untitled page search engines see is a warning in `pd build` and a note in `pd dev`.** It names the label
   the page gets from its address; see [Frontmatter](docs/guide/storefront.md#frontmatter).
+- **A component's `status:` that Pattern Dump doesn't know is a warning with its file and line.** It is
+  `STATUS_UNKNOWN` in `pd dev`, and the build still passes. See [Status](docs/guide/authoring.md#status).
 - **A part of a `.md` between `<!-- pd:workbench -->` and `<!-- /pd:workbench -->` is shown in the workbench only.**
   A marker without its pair stops `pd build` with its file and line, and is `WORKBENCH_MARKER` in `pd dev`. See
   [For the workbench only](docs/guide/authoring.md#for-the-workbench-only).

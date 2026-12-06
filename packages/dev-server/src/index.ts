@@ -206,6 +206,9 @@ export interface DevServer {
   /** For pd build, not part of the HTTP contract: every pattern .md's problems (front matter never closed, a
    *  workbench-only marker without its pair), each naming its file and line (md-problems.ts). */
   mdProblems(): Promise<string[]>;
+  /** For pd build, not part of the HTTP contract: what a pattern .md sets that is read as something else, without
+   *  stopping the build (a `status:` none of the four), each naming its file and line (md-problems.ts). */
+  mdWarnings(): Promise<string[]>;
   /** For pd build, not part of the HTTP contract: every symbol image, what can't be used, and what to say about it. */
   symbols(): Promise<SymbolReport>;
   /** For pd build, not part of the HTTP contract: the site's pages as this server reads them, the model its routes
@@ -406,7 +409,7 @@ export async function startDevServer(
     await surfaceFlattening(dr.discoveryMap, await compositionFor(state, dr, cfg.patternDirs), cwd);
     // A folder index.md's problem: pd build stops on it, and a folder's overview has no Diagnostics tab, so pd dev says
     // it here, and again when the file changes (watch.ts) (#305).
-    if (live) for (const line of await patternMdProblems(dr.discoveryMap, editableMd, displayPath, true)) say("components", line, "warn");
+    if (live) for (const line of await patternMdProblems(dr.discoveryMap, editableMd, displayPath, { folders: true })) say("components", line, "warn");
     const allComponentIds = baseComponentIds(dr);
     const styleData = await buildAllStyleData(styleRoots, allComponentIds, undefined, state.lastGoodStyles);
     applyStyleData(state, styleData);
@@ -552,6 +555,9 @@ export async function startDevServer(
     },
     async mdProblems() {
       return patternMdProblems((await currentDiscovery(state, patternRoots)).discoveryMap, editableMd, displayPath);
+    },
+    async mdWarnings() {
+      return patternMdProblems((await currentDiscovery(state, patternRoots)).discoveryMap, editableMd, displayPath, { severity: "warning" });
     },
     async close() {
       await watcher?.close();

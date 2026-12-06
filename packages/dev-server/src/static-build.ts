@@ -588,6 +588,8 @@ async function buildOnce(
       ...(buildWorkbench ? {} : { workbench: false as const }) };
     report.warnings.push(...symbols.warnings);
     report.notes.push(...symbols.infos);
+    // A pattern .md's value read as something else (a status: none of the four, #312): said, never a stop (md-problems.ts).
+    report.notes.push(...(await server.mdWarnings()).map(w => `warning: ${w}`));
     if (opts.browser && !storefront) report.notes.push("--browser checks a site's pages in Chromium, and this project has no site: nothing was checked");
     const { capture, store } = createSnapshotWriter({ outDir: wbStage, basePath, origin, report });
 

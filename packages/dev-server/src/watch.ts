@@ -1086,7 +1086,7 @@ async function handleMarkdown(filePath: string, event: "change" | "add" | "unlin
   if (event !== "unlink" && basename(filePath) === "index.md"
     && folderMdFiles((await currentDiscovery(state, patternRoots)).discoveryMap, editable).some(f => resolve(f) === abs)) {
     const text = await readFile(filePath, "utf8").catch(() => null);
-    if (text !== null) for (const line of mdProblemLines(text, shown(filePath))) say("components", line, "warn");
+    if (text !== null) for (const line of mdProblemLines(text, shown(filePath), false)) say("components", line, "warn");
   }
   /** The base component documented by this file, if any — looked up by discovery's mdPath. */
   const ownerIn = (dr: DiscoveryResult | null): string | undefined => {
