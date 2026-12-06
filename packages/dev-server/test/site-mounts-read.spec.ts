@@ -131,6 +131,22 @@ describe("sitemapRoutes", () => {
   it("is every .html file of a mount with sitemap: true, an index.html by its folder", async () => {
     const d = await layout({ "tool/index.html": "", "tool/guide/index.html": "", "tool/guide/a.html": "", "tool/x.css": "", "tool/b.htm": "", "other/index.html": "" });
     const { files } = await readMounts([mount(d, "../tool", "/tool/", true), mount(d, "../other", "/other/")], join(d, "site"));
-    expect(sitemapRoutes(files)).toEqual(["/tool/guide/a.html", "/tool/guide/", "/tool/"]);
+    expect(await sitemapRoutes(files)).toEqual(["/tool/guide/a.html", "/tool/guide/", "/tool/"]);
+  });
+
+  it("leaves out a page whose robots meta tag says noindex or none, however it is written", async () => {
+    const page = (head: string) => `<!doctype html><html><head>${head}<title>x</title></head><body>x</body></html>`;
+    const d = await layout({
+      "tool/index.html": page(`<meta charset="utf-8">`),
+      "tool/moved.html": page(`<meta name="robots" content="noindex">`),
+      "tool/upper.html": page(`<META CONTENT='NoIndex, follow' NAME=Robots>`),
+      "tool/none.html": page(`<meta name="robots" content="none">`),
+      "tool/follow.html": page(`<meta name="robots" content="index, follow">`),
+      // Not a robots tag: another tool's name, a comment, a script's text.
+      "tool/other.html": page(`<meta name="description" content="noindex"><!-- <meta name="robots" content="noindex"> -->`
+        + `<script>const t = '<meta name="robots" content="noindex">';</script>`),
+    });
+    const { files } = await readMounts([mount(d, "../tool", "/tool/", true)], join(d, "site"));
+    expect(await sitemapRoutes(files)).toEqual(["/tool/follow.html", "/tool/", "/tool/other.html"]);
   });
 });

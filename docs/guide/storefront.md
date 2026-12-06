@@ -313,7 +313,7 @@ lede: Three folders make a site.
 
 | Key | |
 |---|---|
-| `title` | The page's title. Without one, it is labelled from its file or folder name: `quick-links.md` is "Quick links", the folder `design-tokens/` "Design tokens" (hyphens and underscores become spaces, the first letter a capital). That label is its `<title>`, its entry in the navigation, the breadcrumbs and the JSON-LD; a layout that requires `title` still needs one written |
+| `title` | The page's title. Without one, it is labelled from its file or folder name: `quick-links.md` is "Quick links", the folder `design-tokens/` "Design tokens" (hyphens and underscores become spaces, the first letter a capital). That label is its `<title>`, its entry in the navigation, the breadcrumbs and the JSON-LD; a layout that requires `title` still needs one written. On a page search engines see, `pd build` gives a warning and `pd dev` a note: `<file>: no title of its own, so it is labelled "<label>" from its address: give it a title` |
 | `layout` | The layout the page renders with: `layouts/<name>` in the skin. Without it, its folder's `childLayout`, else `page`. See [A folder's default layout](#a-folders-default-layout) |
 | `childLayout` | On a folder's `index.md` only: the layout of the pages under it that name none. See [A folder's default layout](#a-folders-default-layout) |
 | `order` | Its position in the navigation, see [Pages](#pages) |
@@ -1423,6 +1423,10 @@ Browse 42 Acme components, including Basics, Patterns and Layouts: pure HTML and
 `seo:` in a component's `.md` is read as a page's is, and only by the site: a wrong key stops `pd build`, naming the
 component. A component page never gets the site's description.
 
+A component's `.md` takes `index: false`, as a page does: its page gets `noindex`, stays out of the sitemap, and
+isn't named in the warnings about its description. A value other than `true` or `false` stops `pd build`:
+`<component>: index must be true or false`.
+
 ### What a component page shows
 
 Every page has one structure, so a skin arranges it and never rewrites it. The component's name is the only `h1`: its
@@ -2252,7 +2256,8 @@ tool builds it serves it, without a restart. A mounted file in the place of the 
 `pd dev` serves the site's file, and `pd build` stops on it.
 
 With `sitemap: true`, every `.html` file of a mount is in the site's sitemap, after the site's own pages, an
-`index.html` by its folder's URL. Left out, none is: another tool's sitemap stays its own. A page of the site can
+`index.html` by its folder's URL; a file whose `<meta name="robots">` says `noindex` or `none` is not, as a page with
+`index: false` is not. Without `sitemap: true`, no mounted file is: another tool's sitemap stays its own. A page of the site can
 link to a mounted file like any other, and the link check counts it as written.
 
 The messages, with `<file>` the mounted file as the config names its folder and `<path>` where it would be published:

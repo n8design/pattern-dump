@@ -3,7 +3,7 @@
 // site's is a warning in pd build, or, with site.requireDescription, a stop.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, validateConfig, type SiteConfig } from "@pattern-dump/config";
@@ -19,7 +19,7 @@ const WRONG_SEO = ["seo:", "  descripton: A misspelt key", "  title: [a, b]"];
 const md = (lines: string[], body = "Text.") => `---\n${lines.join("\n")}\n---\n\n${body}\n`;
 
 let n = 0;
-async function project(pages: Record<string, string>): Promise<string> {
+async function project(pages: Record<string, string>, files: Record<string, string> = {}): Promise<string> {
   const root = join(tmp, `p${n++}`);
   for (const [rel, text] of Object.entries({
     "src/patterns/layouts/page/page.hbs": `<main><h1>{{title}}</h1>{{{body}}}</main>\n`,
@@ -33,6 +33,7 @@ async function project(pages: Record<string, string>): Promise<string> {
     "src/patterns/atoms/thing/thing.md": md(["title: Thing", "description: A thing.", ...WRONG_SEO], "A thing to show."),
     "src/styles/.keep": "",
     ...Object.fromEntries(Object.entries(pages).map(([k, v]) => [`pages/${k}`, v])),
+    ...files,
   })) await save(join(root, rel), text);
   return root;
 }
@@ -86,4 +87,38 @@ describe("pd build — a page on the site's description", () => {
   it("site.requireDescription is a boolean", () => {
     expect(() => withSite({ requireDescription: "yes" as unknown as boolean })).toThrow(`"site.requireDescription" must be true or false`);
   });
+});
+
+describe("pd build — a page with no title of its own (#281)", () => {
+  // A layout that doesn't require a title: a page without one is labelled from its address.
+  const OPTIONAL_TITLE = { "src/patterns/layouts/page/page.schema.json": json({ type: "object",
+    properties: { title: { type: "string" }, description: { type: "string" } } }) };
+  const pages = {
+    "index.md": md(["title: Home", "description: The start."]),
+    "quick-links.md": md(["description: Links to the tokens."]),
+    "hidden.md": md(["index: false", "description: Kept out of search engines."]),
+    "404.md": md(["description: Not here."]),
+  };
+  const untitled = (notes: readonly string[]) => notes.filter(s => s.includes("no title of its own"));
+
+  it("is one warning, naming the file and the label it gets from its address", async () => {
+    const root = await project(pages, OPTIONAL_TITLE);
+    const report = await build(root, withSite());
+    expect(untitled(report.notes)).toEqual([
+      `warning: quick-links.md: no title of its own, so it is labelled "Quick links" from its address: give it a title`]);
+    expect(await readFile(join(root, ".out", "site", "quick-links", "index.html"), "utf8")).toContain("<title>Quick links");
+  }, 60_000);
+
+  it("says nothing on a site kept out of search engines", async () => {
+    const root = await project(pages, OPTIONAL_TITLE);
+    const report = await build(root, withSite({ index: false }));
+    expect(untitled(report.notes)).toEqual([]);
+  }, 60_000);
+
+  it("leaves it to the layout's own problem when the layout requires a title", async () => {
+    const root = await project({ "index.md": md(["title: Home", "description: The start."]), "about.md": md(["description: About us."]) });
+    const error = await build(root, withSite()).then(() => null, (e: Error) => e);
+    expect(error?.message).toMatch(/about\.md.*title/);
+    expect(error?.message).not.toMatch(/no title of its own/);
+  }, 60_000);
 });

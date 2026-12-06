@@ -1073,7 +1073,8 @@ async function routeRequest(
         if (model.problems.length) { res.writeHead(500, { "Content-Type": "text/plain" }); res.end(model.problems.join("\n")); return; }
         res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8" });
         // With sitemap: true, a mount's pages after the site's own (mounts.ts), without a date: the other tool's files say none.
-        const mounted = storefront.mounts.some(m => m.sitemap) ? sitemapRoutes((await readMounts(storefront.mounts, cfg.cwd)).files) : [];
+        // One with a robots noindex meta tag is left out.
+        const mounted = storefront.mounts.some(m => m.sitemap) ? await sitemapRoutes((await readMounts(storefront.mounts, cfg.cwd)).files) : [];
         res.end(sitemapXml([...sitemapEntries(model, siteUrl),
           ...mounted.sort().map(route => ({ url: new URL(route.slice(1), siteUrl).href, lastmod: null }))]));
         return;
