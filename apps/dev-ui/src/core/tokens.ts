@@ -37,10 +37,11 @@ export function columnsOf(answer: TokensAnswer): TokenColumn[] {
   return [...seen.values()];
 }
 
-/** What token `t` shows under column `c`: its value, "can't resolve" with the reason, or nothing in that theme. */
-function shownUnder(t: TokenEntry, c: TokenColumn): string {
+/** What token `t` shows under column `c`: its value, "can't resolve" (with the reason where the view shows it), or
+ *  nothing in that theme. */
+function shownUnder(t: TokenEntry, c: TokenColumn, problems: boolean): string {
   const row = t.values.find(v => v.theme === c.theme && v.scheme === c.scheme);
-  return !row ? "none" : row.value === null ? `unresolved\u0000${row.problem ?? ""}` : `value\u0000${row.value}`;
+  return !row ? "none" : row.value === null ? `unresolved\u0000${problems ? row.problem ?? "" : ""}` : `value\u0000${row.value}`;
 }
 
 /** A column as shown: the columns it stands for and their labels, joined. */
@@ -49,12 +50,13 @@ export interface ShownColumn { columns: TokenColumn[]; label: string }
 /**
  * The columns as shown for `tokens` (#306): columns under which every one of them shows the same are one, labelled
  * with all their labels, a comma between them ("light, system (light)"), so a system theme no longer repeats light and dark. Each keeps
- * the order of its first column. Display only: the answer keeps one value per theme and scheme.
+ * the order of its first column. Display only: the answer keeps one value per theme and scheme. `problems: false` for a
+ * view that doesn't show why a value can't be resolved (the Inspector's tab): two such values then look the same.
  */
-export function mergedColumns(columns: TokenColumn[], tokens: TokenEntry[]): ShownColumn[] {
+export function mergedColumns(columns: TokenColumn[], tokens: TokenEntry[], o: { problems?: boolean } = {}): ShownColumn[] {
   const merged = new Map<string, TokenColumn[]>();
   for (const c of columns) {
-    const key = tokens.map(t => shownUnder(t, c)).join("\u0001");
+    const key = tokens.map(t => shownUnder(t, c, o.problems ?? true)).join("\u0001");
     merged.set(key, [...merged.get(key) ?? [], c]);
   }
   return [...merged.values()].map(cs => ({ columns: cs, label: cs.map(c => c.label).join(", ") }));

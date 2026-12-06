@@ -163,7 +163,8 @@ async function serveTokens(page: Page, edit: (answer: TokensAnswer) => void): Pr
 }
 /** Give token `t` the value `value` under a theme and scheme. */
 function setValue(t: TokensAnswer["tokens"][number], theme: string, scheme: "light" | "dark", value: string): void {
-  const v = t.values.find(x => x.theme === theme && x.scheme === scheme)!;
+  const v = t.values.find(x => x.theme === theme && x.scheme === scheme);
+  if (!v) throw new Error(`test-bench's answer has no ${theme} (${scheme}) value for ${t.name}`);
   v.value = value;
   delete v.problem;
 }
@@ -231,6 +232,7 @@ test.describe("values two themes share (#306)", () => {
  *  itself, so it tests the tab, not the dev server's watcher (#313). */
 async function tokensSocket(page: Page) {
   const told: string[] = [];
+  let heard = 0;
   let shell: { send(m: string): void } | null = null;
   await page.routeWebSocket(/^ws:/, ws => {
     shell = ws;
@@ -238,12 +240,13 @@ async function tokensSocket(page: Page) {
     server.onMessage(m => {
       let type = "?";
       try { type = (JSON.parse(String(m)) as { type?: string }).type ?? "?"; } catch { /* not JSON */ }
-      if (type === "tokens-changed") return;
+      if (type === "tokens-changed") { heard++; return; }
       told.push(type);
       ws.send(m);
     });
   });
   return {
+    heard: () => heard,
     open: () => expect.poll(() => told.includes("hello"), { timeout: 10_000 }).toBe(true),
     tell: () => (shell as { send(m: string): void } | null)?.send(JSON.stringify({ type: "tokens-changed" })),
   };
@@ -271,8 +274,12 @@ test.describe("the Inspector's Tokens tab after a save (#280)", () => {
       await expect(item.locator(".tokens-tab-description")).toHaveText("Saved while the tab is open.", { timeout: 10_000 });
       expect(await page.evaluate(() => (window as Window & { __noReload?: boolean }).__noReload)).toBe(true);
     } finally {
+      const before = socket.heard();
       await save(file, original);
       socket.tell();
+      // The server's own tokens-changed for the restore, held back here, so it doesn't reach the next spec's page. It
+      // may not come at all while #313 is open: a short wait, not a failure.
+      await expect.poll(() => socket.heard() > before, { timeout: 5_000 }).toBe(true).catch(() => {});
     }
     await expect(item.locator(".token-undescribed")).toBeVisible({ timeout: 10_000 });
     expect(await page.evaluate(() => (window as Window & { __noReload?: boolean }).__noReload)).toBe(true);

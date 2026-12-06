@@ -76,8 +76,9 @@ export async function renderTokensTab(id: string): Promise<void> {
       name.append(el("code", "token-name-text", t.name));
       li.append(name);
       const values = el("dl", "tokens-tab-values");
-      // A value two themes share is shown once, under both their names (#306).
-      for (const { columns: [c], label } of mergedColumns(columns, [t])) {
+      // A value two themes share is shown once, under both their names (#306). The tab doesn't say why a value can't be
+      // resolved, so two such values are the same here.
+      for (const { columns: [c], label } of mergedColumns(columns, [t], { problems: false })) {
         const row = t.values.find(v => v.theme === c!.theme && v.scheme === c!.scheme);
         values.append(el("dt", "tokens-tab-theme", label));
         const dd = el("dd", "tokens-tab-value");

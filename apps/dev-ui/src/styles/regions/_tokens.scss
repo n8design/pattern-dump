@@ -276,7 +276,7 @@
 }
 
 @container (inline-size < 60em) {
-  .tokens-view[data-wide] {
+  .tokens-group[data-wide] {
     @include stacked;
   }
 }

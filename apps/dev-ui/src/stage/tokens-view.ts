@@ -146,8 +146,8 @@ export function renderTokensView(host: HTMLElement, answer: TokensAnswer): void 
     section.setAttribute("aria-labelledby", id);
     // A group's columns under which all its tokens show the same are one (#306).
     const shown = mergedColumns(columns, tokens);
-    // More than four value columns need more room before the rows stack (_tokens.scss).
-    if (shown.length > 4) view.dataset.wide = "";
+    // More than four value columns need more room before its rows stack (_tokens.scss): per group, as its columns are.
+    if (shown.length > 4) section.dataset.wide = "";
     const h2 = el("h2", "tokens-group-title", group);
     h2.id = id;
     const table = el("table", "tokens-table");

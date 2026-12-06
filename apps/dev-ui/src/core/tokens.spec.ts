@@ -50,6 +50,9 @@ describe("the value columns as shown (#306)", () => {
       v("system", "dark", null, "the theme \"system\" doesn't declare it"),
     ]);
     expect(labels([t])).toEqual(["Light", "Dark", "System (light), System (dark)"]);
+    // The Inspector's tab doesn't show the reason: there all four look the same, and are one.
+    expect(mergedColumns(columnsOf(answerOf([t])), [t], { problems: false }).map(c => c.label))
+      .toEqual(["Light, Dark, System (light), System (dark)"]);
     // --space-m is in no dark theme: "not in this theme" under both dark columns, which --space-s fills alike.
     // --space-s is the same in light and dark, but --space-m isn't: those two stay apart.
     const missing = token("--space-m", [v("light", "light", "1rem"), v("system", "light", "1rem")]);

@@ -279,7 +279,9 @@ test.describe("Nav Rail — theme picker", () => {
     await expect(page.frameLocator("#preview-frame").locator("body")).toHaveAttribute("data-theme", "teams-dark");
     await page.getByRole("link", { name: "Tokens", exact: true }).click();
     await expect(page.locator(".tokens-view[data-pd-ready]")).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Teams dark", exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "teams-dark", exact: true })).toHaveCount(0);
+    // Alone or merged with another theme, its column names it by the label: never by the file name.
+    const headers = await page.locator(".tokens-table thead th").allTextContents();
+    expect(headers.some(h => h.split(", ").includes("Teams dark"))).toBe(true);
+    expect(headers.some(h => h.includes("teams-dark"))).toBe(false);
   });
 });
