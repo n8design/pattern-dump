@@ -987,9 +987,11 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const title = typeof checked.values["title"] === "string" ? checked.values["title"] : isNotFound ? "Page not found" : routeLabel(route);
   const siteTitle = typeof site.values["title"] === "string" ? site.values["title"] : undefined;
   const description = typeof checked.values["description"] === "string" ? checked.values["description"] : undefined;
-  // What search engines get (seo.ts): seo.title and seo.description over title and description, there only.
-  const seo = checked.build.seo;
-  const meta = metaDescription({ seo, description,
+  // What search engines get (seo.ts): seo.title and seo.description over title and description, there only. A
+  // component page's come from its component's .md, whatever its layout declares (kiosk/index.ts, KioskPage.meta).
+  const seo = checked.build.seo ?? componentPage?.meta.seo;
+  const meta = metaDescription({ seo, description: componentPage ? componentPage.meta.description : description,
+    generated: componentPage?.meta.generated,
     siteDescription: typeof site.values["description"] === "string" ? site.values["description"] : undefined });
   // Only for a page written as a file: a generated page's or a component page's description is not in front matter,
   // and some (an index of tags, the components' overview) can't have one. And only for a page search engines see.
@@ -1002,6 +1004,22 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       const text = `${page.path}: no description of its own, so its meta description is the site's (site.globals.description), `
         + `the same as every other such page: give it a description, or seo.description for search results only`;
       // site.requireDescription makes it a stop in pd build; pd dev keeps it a note, so a page being written still shows.
+      if (a.requireDescription && !a.live) return fail([`${text} (site.requireDescription)`]);
+      say(text);
+    }
+  }
+  // A component page's, from its .md: too long for search results, or none at all, so the template wrote it.
+  if (componentPage?.component && a.siteIndex !== false) {
+    const say = (text: string) => notes.push(a.live ? text : `warning: ${text}`);
+    const id = componentPage.component.id;
+    for (const [key, text] of [["description", componentPage.meta.description], ["seo.description", componentPage.meta.seo?.description]] as const) {
+      if (text !== undefined && text.length > DESCRIPTION_LENGTH) say(longDescription(id, key, text));
+    }
+    if (meta?.from === "generated" && componentPage.meta.template) {
+      const hasMd = a.discoveryMap.get(id)?.mdPath !== undefined;
+      const text = `${id}: ${hasMd ? "its .md has no description, seo.description or lead paragraph" : "it has no .md"}, so the meta `
+        + `description of its page ${route} is made up from site.kiosk ("${meta.text}"): `
+        + `${hasMd ? "give it a description or a lead" : "give it a .md with a description or a lead"}`;
       if (a.requireDescription && !a.live) return fail([`${text} (site.requireDescription)`]);
       say(text);
     }

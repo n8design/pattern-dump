@@ -317,6 +317,10 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
     if (typeof value.path === "string" && (!MOUNT_ROUTE.test(value.path) || value.path === "/")) {
       problems.push(`"${at}.path" must be a route below the site's root that starts and ends with "/", such as "/components/"`);
     }
+    for (const key of ["product", "descriptionSuffix"] as const) {
+      const text = value[key];
+      if (typeof text === "string" && text.trim() === "") problems.push(`"${at}.${key}" must be a text, not empty`);
+    }
     if (value.slugs !== undefined) {
       if (!isObject(value.slugs)) problems.push(`"${at}.slugs" must map a component id to its slug, such as { "atoms/button": "button" }`);
       else for (const [id, slug] of Object.entries(value.slugs)) {
@@ -445,7 +449,7 @@ const SITE_PAGE: Shape = { from: "string", route: "string", title: "string", lay
 const PAGE_ROUTE = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)+$/;
 
 /** site.kiosk; sections, slugs and the path's form are checked by the "kiosk" rule. */
-const KIOSK: Shape = { path: "string", sections: "kiosk-sections", components: "strings", slugs: "plain-object" };
+const KIOSK: Shape = { path: "string", sections: "kiosk-sections", components: "strings", slugs: "plain-object", product: "string", descriptionSuffix: "string" };
 /** One of site.kiosk.sections. */
 const KIOSK_SECTION: Shape = { title: "string", folders: "strings", components: "strings" };
 /** A component page's URL segment (site.kiosk.slugs, `slug:` in a component's .md). */

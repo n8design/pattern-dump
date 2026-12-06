@@ -110,6 +110,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **`site.requireDescription: true` stops `pd build` on a page that has the site's description as its own.** Off by
   default, when each such page is a warning; see
   [Titles and descriptions for search engines](docs/guide/storefront.md#titles-and-descriptions-for-search-engines).
+- **Component pages get a meta description of their own, never the site's.** It comes from the component's `.md`,
+  else from a template worded by `site.kiosk.product` and `site.kiosk.descriptionSuffix`, with a warning. See
+  [Meta descriptions of component pages](docs/guide/storefront.md#meta-descriptions-of-component-pages).
 - **The package ships a JSON Schema of a page's front matter, for editors.** It is
   `pattern-dump/schemas/page-frontmatter.schema.json`; see [Frontmatter](docs/guide/storefront.md#frontmatter).
 - **`sitemap: false` leaves a page out of the sitemap and `llms.txt` and keeps it indexed.** `index: false` keeps its
