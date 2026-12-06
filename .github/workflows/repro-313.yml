@@ -1,0 +1,44 @@
+# DIAGNOSTIC (#313, never merged): rename saves of test-bench's design.tokens.json under pd dev on a real
+# Ubuntu runner, with CPU load, the watcher's PD_DEBUG log as an artifact. Runs on a push to this branch only
+# (workflow_dispatch needs the file on the default branch).
+name: repro 313
+on:
+  workflow_dispatch:
+  push:
+    branches: [diag/313-ubuntu-repro]
+permissions:
+  contents: read
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Build packages
+        run: npm run build
+      - name: Install stress-ng
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq stress-ng
+      - name: Show the runner
+        run: |
+          nproc; df -T . | tail -1
+          echo "max_user_watches: $(cat /proc/sys/fs/inotify/max_user_watches)"
+      - name: 1000 rename saves under CPU load
+        run: |
+          stress-ng --cpu "$(nproc)" --io 2 --timeout 40m > stress.log 2>&1 &
+          node scripts/diag/repro-313.mjs "$PWD" 1000
+          kill %1 || true
+      - name: The PD_DEBUG log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: repro-313
+          path: |
+            .repro313.log
+            .repro313.json
+          include-hidden-files: true
