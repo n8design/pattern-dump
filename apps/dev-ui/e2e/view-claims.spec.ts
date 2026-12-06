@@ -5,10 +5,10 @@
 // the pick is kept, and the page layer still arrives. Each response is held in the route, so the order is certain.
 // The spec writes into test-bench and restores it after each test.
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PD_GENERATION_HEADER, generationBehind } from "@pattern-dump/contracts";
+import { PD_GENERATION_HEADER, PD_ROUTES, WORKBENCH_ROUTES, generationBehind } from "@pattern-dump/contracts";
 import { gotoComponent } from "./helpers.js";
 import { save } from "../../../test-support/save.js";
 
@@ -54,6 +54,17 @@ async function pastResponse(page: Page, match: string, n: number): Promise<void>
     .filter(e => new RegExp(m as string).test(e.name) && (e as PerformanceResourceTiming).responseEnd > 0).length >= (count as number),
   [match, n] as const);
   await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(() => requestAnimationFrame(r)))));
+}
+
+/** `promise`, or a failure that names `step` after `ms` (a held request's `asked` has no timeout of its own, so a hang
+ *  there would end in the test's timeout with no line). `state` says what the page had then. */
+async function within<T>(promise: Promise<T>, ms: number, step: string, state: () => Promise<unknown>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => {
+    void state().then(s => reject(new Error(`${step}: not within ${ms} ms; ${JSON.stringify(s)}`)),
+      (e: unknown) => reject(new Error(`${step}: not within ${ms} ms; state unreadable: ${String(e)}`)));
+  }, ms); });
+  try { return await Promise.race([promise, late]); } finally { clearTimeout(timer); }
 }
 
 const frameButton = (page: Page) => page.frameLocator("#preview-frame").locator("button");
@@ -182,4 +193,64 @@ test("a variant picked in the shown component's select while another's detail is
   await expect(frameButton(page)).toHaveText("Cancel");
   await expect(page.locator(".variant-select")).toHaveValue("secondary");
   await expect(page.locator("#dock-panel-hbs .source-body")).toContainText("df-button");
+});
+
+test("the Tokens view read again after saves, a component opened meanwhile: the component opens", async ({ page }) => {
+  // Two saves while the view's read is held: the second asks for one more read after it (refreshTokens). By then a
+  // component was opened, and that read must not cancel it. The socket is passed through, so the test knows when
+  // the shell has been told of each save (a tokens file moves no generation): it counts tokens-changed, as a save
+  // can bring other messages too.
+  const file = path.join(testBench, "src/styles/design.tokens.json");
+  const name = (await (await page.request.get(PD_ROUTES.tokens)).json() as { tokens: Array<{ name: string }> }).tokens[0]!.name;
+  // A description for a token the view lists, as tokens-view.spec.ts saves one.
+  const tokenFile = (text: string) => JSON.stringify({ described: { $description: text,
+    $extensions: { "design.pattern-dump": { property: name } } } }, null, 2);
+  let tokensChanged = 0;
+  const told: string[] = [];
+  await page.routeWebSocket(/^ws:/, ws => {
+    const server = ws.connectToServer();
+    server.onMessage(m => {
+      let type = "?";
+      try { type = (JSON.parse(String(m)) as { type?: string }).type ?? "?"; } catch { /* not JSON */ }
+      told.push(type);
+      if (type === "tokens-changed") tokensChanged++;
+      ws.send(m);
+    });
+  });
+  const state = async () => ({ url: page.url(), told, reads: await page.evaluate(() => performance
+    .getEntriesByType("resource").filter(e => new URL(e.name).pathname === "/api/tokens")
+    .map(e => ({ at: Math.round(e.startTime), done: (e as PerformanceResourceTiming).responseEnd > 0 }))) });
+  await page.goto(WORKBENCH_ROUTES.tokens);
+  await expect(page.locator(".tokens-view[data-pd-ready]")).toBeVisible();
+  const read = await holdFirst(page, url => url.pathname === PD_ROUTES.tokens);
+  try {
+    const before = tokensChanged;
+    await save(file, tokenFile("First save."));
+    await within(read.asked, 10_000, "the read after the first save", state);
+    await save(file, tokenFile("Second save."));
+    // The second save's own tokens-changed, which queues the read after the held one.
+    await expect.poll(() => tokensChanged - before, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+    await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(r))));
+
+    const opening = await holdFirst(page, url => isButtonDetail(url, null));
+    // Opened by the shell's own routing, as a link does (the tree's atoms folder is closed on this view).
+    await page.evaluate(() => {
+      history.pushState({}, "", "/atoms/button");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await within(opening.asked, 10_000, "the button's detail", state);
+    read.release();
+    await pastResponse(page, "/api/tokens", 2);
+    opening.release();
+
+    await expect(page).toHaveURL(/\/atoms\/button$/);
+    await expect(page.locator(".preview-caption")).toHaveText("atoms/button");
+    await expect(page.locator("#single-preview")).toBeVisible();
+    await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).toHaveAttribute("aria-current", "page");
+  } finally {
+    const before = tokensChanged;
+    await rm(file, { force: true });
+    // The removal's own refresh, so it doesn't land in the next spec; a wait that ends without one hides nothing.
+    await expect.poll(() => tokensChanged > before, { timeout: 5_000 }).toBe(true).catch(() => {});
+  }
 });
