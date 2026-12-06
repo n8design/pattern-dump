@@ -1302,7 +1302,9 @@ skin gives the block its surface, on the figure, so the rows and the code sit on
 .pd-codeblock > pre.shiki { background: none; }
 ```
 
-Any rule of the skin's wins over the layer's, so a skin changes the rows as it likes.
+Any rule of the skin's wins over the layer's, so a skin changes the rows as it likes. That holds for its general rules
+too: a `figure` margin, a centred or italic `figcaption`, a `pre` margin now reach a code block, so a skin that has
+them sets `.pd-codeblock` and its parts back where it wants them.
 
 ---
 

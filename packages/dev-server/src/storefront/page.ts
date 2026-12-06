@@ -202,22 +202,26 @@ function themeSync(a: PageAssembly, html: string): string {
   return script ? `\n${script}` : "";
 }
 
-/** The copy buttons' script, on a page that has a code block (code-blocks.ts writes it without a button). Only where the
- *  browser can write to the clipboard, it puts a button into each block's header row, after its label, that copies the block's code (its
- *  data-raw), says "Copied" on the button for a moment, and says it in a polite live region too, since the button's
- *  name ("Copy source") doesn't change. Without scripting, or without a clipboard, the page has no button at all: no
- *  focus stop that does nothing, and none a skin's CSS could show. The block itself stays focusable. */
 /** Whether a page's HTML has a code block (code-blocks.ts: a figure whose classes start with shiki-container). */
 const showsCode = (html: string): boolean => html.includes(`class="shiki-container`);
 
+/** The copy buttons' script, on a page that has a code block (code-blocks.ts writes it without a button). Only where the
+ *  browser can write to the clipboard, it puts a button into each block's header row, after its label, that copies
+ *  the block's code (its data-raw), says "Copied" on the button for a moment, and says it in a polite live region
+ *  too, since the button's name ("Copy source") doesn't change. The region is emptied first and spoken a frame later,
+ *  so a second copy within the moment is announced again. Without scripting, or without a clipboard, the page has no
+ *  button at all: no focus stop that does nothing, and none a skin's CSS could show. The block itself stays
+ *  focusable. */
 export function copyScript(): string {
   return `<script>(function(){if(!(navigator.clipboard&&navigator.clipboard.writeText))return;`
     + `var status=document.createElement("div");status.setAttribute("role","status");status.setAttribute("aria-live","polite");`
     + `status.style.cssText="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";`
-    + `document.body.appendChild(status);`
+    + `document.body.appendChild(status);var st;`
     + `document.querySelectorAll(".shiki-container[data-raw]").forEach(function(c){`
     + `var b=document.createElement("button");b.type="button";b.className="copy-btn";b.setAttribute("aria-label","Copy source");b.textContent="Copy";`
-    + `b.addEventListener("click",function(){var say=function(t){b.textContent=t;status.textContent=t;setTimeout(function(){b.textContent="Copy";status.textContent="";},1500);};`
+    + `var bt;var say=function(t){clearTimeout(bt);b.textContent=t;bt=setTimeout(function(){b.textContent="Copy";},1500);`
+    + `clearTimeout(st);status.textContent="";requestAnimationFrame(function(){status.textContent=t;});st=setTimeout(function(){status.textContent="";},1500);};`
+    + `b.addEventListener("click",function(){`
     + `navigator.clipboard.writeText(c.getAttribute("data-raw")||"").then(function(){say("Copied");},function(){say("Not copied");});});`
     + `var label=c.querySelector(":scope>figcaption");c.insertBefore(b,label?label.nextSibling:c.firstChild);});`
     + `})();</script>`;

@@ -128,6 +128,18 @@ test.describe("the workbench's polish", () => {
     expect(box.clip).not.toBe("none");
     await expect(status).toHaveCount(0, { timeout: 4000 }); // cleared again, so the next copy is announced anew
 
+    // Two presses within the moment: the region says "Copied" twice, each a change a screen reader announces.
+    await page.evaluate(() => {
+      const region = document.querySelector(".copy-status")!;
+      (window as unknown as { spoken: string[] }).spoken = [];
+      new MutationObserver(() => { (window as unknown as { spoken: string[] }).spoken.push(region.textContent ?? ""); })
+        .observe(region, { childList: true, characterData: true, subtree: true });
+    });
+    await dockCopy.click();
+    await expect(status).toHaveCount(1);
+    await dockCopy.click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)).toEqual(["Copied", "", "Copied"]); // emptied between: a change, not the same text set again
+
     await gotoComponent(page, "atoms/md-specimen");
     if (await page.locator(".panel-toggle-btn").getAttribute("aria-expanded") !== "true") await page.click(".panel-toggle-btn");
     await page.locator('.panel-tabs [data-tab="docs"]').click();

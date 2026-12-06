@@ -67,7 +67,7 @@ describe("pd dev: a site page with code", () => {
   it("a page without code does not link it", async () => {
     const page = await get("/about/", PD_HOSTS.storefront);
     expect(page.status).toBe(200);
-    expect(page.body).not.toContain(`class="shiki-container"`);
+    expect(page.body).not.toContain(`class="shiki-container`);
     expect(stylesheets(page.body).some(l => l.startsWith("/_pd/code.css"))).toBe(false);
   });
 

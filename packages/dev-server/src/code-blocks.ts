@@ -32,14 +32,15 @@ export const fenceLanguage = (info: string): string => {
   return first.startsWith("title=") ? "" : first;
 };
 
-/** The title a fence's info string gives, as written: `title="Button component"` (a \" or \\ inside stands for " and
- *  \), `title='…'`, or one word, `title=button.hbs`; "" without one. */
+/** The title a fence's info string gives, as written: `title="Button component"`, `title='…'`, or one word,
+ *  `title=button.hbs`; "" without one. Decoded as CommonMark decodes an info string: a backslash escape (\") and an
+ *  entity (&amp;) stand for their character. */
 export function fenceTitle(info: string): string {
   const m = /(?:^|\s)title=(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|(\S+))/.exec(info);
-  if (!m) return "";
-  const quoted = m[1] ?? m[2];
-  return quoted !== undefined ? quoted.replace(/\\(.)/g, "$1") : m[3] ?? "";
+  return m ? unescapeAll(m[1] ?? m[2] ?? m[3] ?? "") : "";
 }
+
+const { unescapeAll } = new MarkdownIt().utils;
 
 /** Where a render's code blocks go: markdown-it's env, `{ pdCodeBlocks: { storefront: true } }`. */
 export const placeOf = (env: unknown): CodeBlockPlace => (env as { pdCodeBlocks?: CodeBlockPlace } | undefined)?.pdCodeBlocks ?? {};

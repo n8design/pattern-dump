@@ -233,9 +233,16 @@ describe("codeFigure", () => {
 
   it("names the common languages, and any other id in capitals", () => {
     expect([["html", "HTML"], ["css", "CSS"], ["scss", "SCSS"], ["js", "JavaScript"], ["ts", "TypeScript"], ["json", "JSON"],
-      ["yaml", "YAML"], ["bash", "Shell"], ["sh", "Shell"], ["md", "Markdown"], ["toml", "TOML"], ["text", "TEXT"]]
+      ["yaml", "YAML"], ["bash", "Shell"], ["sh", "Shell"], ["md", "Markdown"], ["toml", "TOML"], ["text", "Text"]]
       .map(([id]) => [id, languageName(id!)])).toEqual([["html", "HTML"], ["css", "CSS"], ["scss", "SCSS"], ["js", "JavaScript"],
-      ["ts", "TypeScript"], ["json", "JSON"], ["yaml", "YAML"], ["bash", "Shell"], ["sh", "Shell"], ["md", "Markdown"], ["toml", "TOML"], ["text", "TEXT"]]);
+      ["ts", "TypeScript"], ["json", "JSON"], ["yaml", "YAML"], ["bash", "Shell"], ["sh", "Shell"], ["md", "Markdown"], ["toml", "TOML"], ["text", "Text"]]);
+    expect(["console", "shell-session", "txt", "plaintext"].map(languageName)).toEqual(["Shell", "Shell", "Text", "Text"]);
+  });
+
+  it("names a fence called after one of Object's own members in capitals, never the member", () => {
+    expect(["constructor", "toString", "__proto__", "hasOwnProperty"].map(languageName))
+      .toEqual(["CONSTRUCTOR", "TOSTRING", "__PROTO__", "HASOWNPROPERTY"]);
+    expect(codeFigure("<pre></pre>", "", { language: "constructor" })).toContain('<span class="pd-codeblock-language">CONSTRUCTOR</span>');
   });
 
   it("lays the block out in code.css, neutral: the header row 1.5rem, the footer the same as padding, no colours", () => {
@@ -244,6 +251,8 @@ describe("codeFigure", () => {
     expect(layout).toContain("grid-template-rows:minmax(1.5rem,auto) auto");
     expect(layout).toContain("padding-block-end:1.5rem");
     expect(layout).not.toMatch(/color|background|font-family/);
+    expect(layout).toContain("overflow-wrap:anywhere"); // a long title wraps rather than running under the button
+    expect(layout).toMatch(/\.pd-codeblock>pre\{[^}]*overflow-x:auto/); // wide code scrolls inside the block
     expect(css.startsWith("@layer pd-code{")).toBe(true);
   });
 });

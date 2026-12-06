@@ -128,14 +128,15 @@ const kindClasses: ShikiTransformer = {
 };
 
 /** A code block's layout (codeFigure), neutral, in the same layer: a header row of the copy button's height (1.5rem)
- *  with the label at the start and the button at the end, the code under it across the block, and a footer row of the
- *  same height that is only the block's padding while it is empty. No colours, fonts or surface: a site sets those, and
- *  any rule of its wins. */
+ *  with the label at the start and the button at the end (a long label wraps rather than running under the button), the
+ *  code under it across the block, scrolling sideways when it is wider, and a footer row of the same height that is
+ *  only the block's padding while it is empty. No colours, fonts or surface: a site sets those, and any rule of its
+ *  wins. */
 const CODE_BLOCK_LAYOUT = ".pd-codeblock{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(1.5rem,auto) auto;"
   + "align-items:center;margin-inline:0;padding-block-end:1.5rem}"
-  + ".pd-codeblock>figcaption{grid-area:1/1;font-size:.875em}"
+  + ".pd-codeblock>figcaption{grid-area:1/1;font-size:.875em;overflow-wrap:anywhere}"
   + ".pd-codeblock>.copy-btn{grid-area:1/2;min-block-size:1.5rem}"
-  + ".pd-codeblock>pre{grid-area:2/1/3/3;margin:0;min-inline-size:0}";
+  + ".pd-codeblock>pre{grid-area:2/1/3/3;margin:0;min-inline-size:0;overflow-x:auto}";
 
 /**
  * /_pd/code.css: every kind's colour, and a code block's neutral layout. PD's defaults are custom properties on :root, light-dark() of the two themes'
@@ -187,9 +188,12 @@ const LANGUAGE_NAMES: Record<string, string> = {
   json: "JSON", yaml: "YAML", yml: "YAML",
   bash: "Shell", sh: "Shell", shell: "Shell", zsh: "Shell",
   md: "Markdown", markdown: "Markdown", hbs: "Handlebars", handlebars: "Handlebars",
+  console: "Shell", "shell-session": "Shell", text: "Text", txt: "Text", plaintext: "Text",
 };
 export function languageName(id: string): string {
-  return LANGUAGE_NAMES[id.toLowerCase()] ?? id.toUpperCase();
+  const key = id.toLowerCase();
+  // Own keys only: a fence named "constructor" or "toString" is a name in capitals, not Object's method.
+  return Object.hasOwn(LANGUAGE_NAMES, key) ? LANGUAGE_NAMES[key]! : id.toUpperCase();
 }
 
 const escapeText = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

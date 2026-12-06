@@ -21,6 +21,23 @@ test.describe("a code block's copy button", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(CODE);
     await expect(button).toHaveText("Copy");
   });
+
+  test("a second copy within the moment is announced again", async ({ page }) => {
+    await page.goto("/guides/setup/");
+    const button = page.locator("main .shiki-container").filter({ hasText: "npm run dev" }).locator("button.copy-btn");
+    await expect(button).toBeVisible();
+    await page.evaluate(() => {
+      const region = document.querySelector('[role="status"][aria-live="polite"]')!;
+      (window as unknown as { spoken: string[] }).spoken = [];
+      new MutationObserver(() => { (window as unknown as { spoken: string[] }).spoken.push(region.textContent ?? ""); })
+        .observe(region, { childList: true, characterData: true, subtree: true });
+    });
+    await button.click();
+    await expect(button).toHaveText("Copied");
+    await button.click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)).toEqual(["Copied", "", "Copied"]); // emptied between: a change, not the same text set again
+    await expect(button).toHaveText("Copy", { timeout: 4000 });
+  });
 });
 
 // A code block is one figure (1.0): a header row with its label, "Shell" or "HTML · Save button", and the copy button;

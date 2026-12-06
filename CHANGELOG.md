@@ -80,9 +80,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   presentation attributes do. Anything else its root `<svg>` loses is named in the warning.
 - **A `childDefaults` value that is wrong on its own is reported once, on the folder's `index.md`.** Its pages no
   longer repeat it; a page reports a defaulted value only where it conflicts with its own keys.
-- **A code block is a `figure.shiki-container.pd-codeblock` now, not a `div`, with its label in a `figcaption`.** The
-  copy button follows the caption, in the block's header row. Skin CSS that placed `.copy-btn` over the code can go:
-  see [Code blocks](docs/guide/storefront.md#code-blocks).
+- **A code block is a `figure.shiki-container.pd-codeblock` now, not a `div`, with its label in a `figcaption`.** A
+  skin's rules for `figure`, `figcaption` or `pre` reach it now; `.copy-btn` over the code can go. See
+  [Code blocks](docs/guide/storefront.md#code-blocks).
 
 ### Added
 

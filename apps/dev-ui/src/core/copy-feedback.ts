@@ -23,7 +23,10 @@ export async function copyWithFeedback(button: HTMLElement, text: string): Promi
   clearTimeout(timers.get(button));
   button.textContent = word;
   timers.set(button, setTimeout(() => { button.textContent = "Copy"; }, SHOWN_MS));
+  // Emptied first and spoken a frame later: a second "Copied" within the moment is a change a screen reader announces,
+  // where the same text set again often is not.
   clearTimeout(statusTimer);
-  dom.copyStatus.textContent = word;
+  dom.copyStatus.textContent = "";
+  requestAnimationFrame(() => { dom.copyStatus.textContent = word; });
   statusTimer = setTimeout(() => { dom.copyStatus.textContent = ""; }, SHOWN_MS);
 }

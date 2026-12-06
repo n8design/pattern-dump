@@ -48,6 +48,8 @@ describe("the code-block rule", () => {
     expect([fenceTitle('html title="A b"'), fenceTitle("html title='A b'"), fenceTitle("hbs title=button.hbs"),
       fenceTitle('js title="say \\"hi\\""'), fenceTitle("html subtitle=x"), fenceTitle("html")])
       .toEqual(["A b", "A b", "button.hbs", 'say "hi"', "", ""]);
+    // Decoded as CommonMark decodes an info string: an entity is its character.
+    expect(fenceTitle('html title="A &amp; B &lt;C&gt;"')).toBe("A & B <C>");
   });
 
   it("is every markdown-it instance's: none is made outside code-blocks.ts", () => {
