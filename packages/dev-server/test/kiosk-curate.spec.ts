@@ -27,7 +27,7 @@ async function patterns(files: Record<string, string>): Promise<string> {
   return root;
 }
 
-const config = (o: Partial<KioskConfig> = {}): KioskConfig => ({ path: "/components/", sections: [], components: [], slugs: {}, ...o });
+const config = (o: Partial<KioskConfig> = {}): KioskConfig => ({ path: "/components/", sections: [], components: [], slugs: {}, product: undefined, descriptionSuffix: undefined, ...o });
 
 async function curated(files: Record<string, string>, o: Partial<KioskConfig> = {}, taken: (route: string) => string | undefined = () => undefined) {
   const dir = await patterns(files);

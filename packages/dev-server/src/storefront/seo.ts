@@ -61,15 +61,17 @@ export function documentTitle(p: { seo?: SeoOverrides | undefined; title: string
   return p.siteTitle && p.siteTitle !== p.title ? `${p.title} · ${p.siteTitle}` : p.title;
 }
 
-/** Where a page's meta description came from: its seo.description, its description, or the site's. */
-export type DescriptionSource = "seo" | "page" | "site";
+/** Where a page's meta description came from: its seo.description, its description, Pattern Dump's own text (a
+ *  component page's, kiosk/describe.ts), or the site's. */
+export type DescriptionSource = "seo" | "page" | "generated" | "site";
 
 /** The page's meta description (and og:description), and where it came from; undefined when there is none. */
-export function metaDescription(p: { seo?: SeoOverrides | undefined; description: string | undefined; siteDescription: string | undefined }):
+export function metaDescription(p: { seo?: SeoOverrides | undefined; description: string | undefined; generated?: string | undefined; siteDescription: string | undefined }):
   { text: string; from: DescriptionSource } | undefined {
   if (p.seo?.description !== undefined) return { text: p.seo.description, from: "seo" };
   if (p.description !== undefined && p.description.trim() !== "") return { text: p.description, from: "page" };
-  // FEAT-META-DESCRIPTIONS: the description generated from the page's content goes here, before the site's.
+  // FEAT-META-DESCRIPTIONS: a content page's description generated from its body goes here too (issue 2).
+  if (p.generated !== undefined && p.generated.trim() !== "") return { text: p.generated, from: "generated" };
   if (p.siteDescription !== undefined && p.siteDescription.trim() !== "") return { text: p.siteDescription, from: "site" };
   return undefined;
 }

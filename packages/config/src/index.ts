@@ -280,8 +280,9 @@ export interface SiteConfig {
   index?: boolean;
   /**
    * `true`: a page search engines see that has no description of its own (`description` or `seo.description`), so
-   * that its meta description is the site's (`globals.description`), stops `pd build`, naming the page. Default:
-   * `false`, where each such page is a warning in pd build. pd dev notes it either way.
+   * that its meta description is the site's (`globals.description`), stops `pd build`, naming the page; so does a
+   * component page (site.kiosk) whose meta description Pattern Dump made up from a template. Default: `false`, where
+   * each such page is a warning in pd build. pd dev notes it either way.
    */
   requireDescription?: boolean;
   /** The image a page shows in link previews when it names none of its own: a raster image in the assets
@@ -424,6 +425,12 @@ export interface SiteKiosk {
   components?: string[];
   /** A slug per component id, for a component whose `.md` can't carry `slug:` (a pattern package's). */
   slugs?: Record<string, string>;
+  /** The design system's name in the generated meta descriptions: the overview's ("Browse 42 {product} components,
+   *  including …") and a component page's without a description or lead of its own. Default: site.globals.title. */
+  product?: string;
+  /** What follows those generated descriptions after a colon, as written: what the components are, such as "pure
+   *  HTML and CSS components for SharePoint." Default: none, and the description ends with a full stop. */
+  descriptionSuffix?: string;
 }
 
 /** One group of site.kiosk.sections. */
