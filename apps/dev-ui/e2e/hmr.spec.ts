@@ -118,7 +118,7 @@ test.describe("HMR smoke", () => {
 
   test("editing a component .md updates the Docs tab without a page reload", async ({ page }) => {
     await gotoComponent(page, "atoms/chip");
-    await page.getByRole("tablist", { name: "Panel tabs" }).getByRole("tab", { name: "Docs" }).click();
+    await page.getByRole("tablist", { name: "Inspector tabs" }).getByRole("tab", { name: "Docs" }).click();
     await page.evaluate(() => { (window as Window & { __no_reload_marker?: boolean }).__no_reload_marker = true; });
 
     const mdPath = path.join(testBench, "src/patterns/atoms/chip/chip.md");

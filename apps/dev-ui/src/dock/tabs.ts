@@ -91,6 +91,8 @@ export function switchSourceFacet(facet: "hbs" | "data" | "schema"): void {
 
 // ---- Copy (active source tab) ----
 
+let copyFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
+
 export async function copyDockSource(): Promise<void> {
   const dock = store.local.dock;
   if (!session.current || dock.dockTab === "console") return;
@@ -106,15 +108,16 @@ export async function copyDockSource(): Promise<void> {
   } else {
     raw = session.current.source.schema ?? "";
   }
-  const prevLabel = dom.dockCopyBtn.textContent ?? "";
+  // The feedback word shows for 1.5s, then the button says "Copy" again: always the word, never what it showed before
+  // (a second click within the 1.5s would otherwise bring "Copied!" back for good).
+  clearTimeout(copyFeedbackTimer);
   try {
     await navigator.clipboard.writeText(raw);
     dom.dockCopyBtn.textContent = "Copied!";
-    setTimeout(() => { dom.dockCopyBtn.textContent = prevLabel; }, 1500);
   } catch {
     dom.dockCopyBtn.textContent = "Failed";
-    setTimeout(() => { dom.dockCopyBtn.textContent = prevLabel; }, 1500);
   }
+  copyFeedbackTimer = setTimeout(() => { dom.dockCopyBtn.textContent = "Copy"; }, 1500);
 }
 
 export function updateCopyLabel(): void {
@@ -129,8 +132,11 @@ export function updateCopyLabel(): void {
   } else {
     label = "Copy schema";
   }
+  // The visible word is "Copy" in every view: the selected tab or facet says what (Stefan, 1.0), and the button then fits
+  // beside the facets at 200% text, in the same place in Source and HTML. The name says what it copies and starts with
+  // the visible word, so a speech user's "click Copy" finds it.
   dom.dockCopyBtn.setAttribute("aria-label", label);
-  dom.dockCopyBtn.textContent = label;
+  dom.dockCopyBtn.textContent = "Copy";
 }
 
 

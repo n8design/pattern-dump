@@ -194,6 +194,18 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   the Interface row, and the tree keeps room for about seven rows.
 - **Every workbench button and link is at least 24px high and wide at 100% text.** The Filter checkboxes grow with
   the text; links inside your own Docs text keep their line height.
+- **The Interface buttons are named Inspector and Dock, after the right and bottom panels.** They were "Docs panel"
+  and "Source dock"; the Dock region, announced as "Console", and both tab lists use the same names.
+- **The Dock's Copy button says "Copy" and sits in one place in Source and HTML.** Its name still says what it copies;
+  at 200% text it no longer runs past the Dock's edge.
+- **The Console follows the text size, in the Source view's code size, inset like Diagnostics.** It stayed at 11px.
+- **A code block's Copy button in Docs no longer covers its first line.**
+- **Smaller layout fixes:**
+  - Audit lists each rule above its counts and tags.
+  - The theme's name shows once.
+  - The colour-vision types lay out 3 + 2.
+  - The root overview spaces every row the same.
+  - At 200% text no tree row shows above a pinned folder head.
 - **Forced colours keep the current tree item's mark and the chosen viewport button's edge.** The severity slider,
   which disappeared there, is drawn in system colours.
 - **The Nav Rail's filters fold into a Filter line under the search field, like Theme and Accessibility.** Its closed

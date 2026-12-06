@@ -6,10 +6,10 @@
 export type IconName =
   | "warning"     // Phosphor Warning           — regular  (disconnect notice)
   | "x"           // Phosphor X                 — regular  (full-page close)
-  | "panel"       // Phosphor SquareHalf        — regular  (docs panel collapsed)
-  | "panel-fill"  // Phosphor SquareHalf        — fill     (docs panel expanded)
-  | "dock"        // Phosphor SquareHalfBottom  — regular  (source dock collapsed)
-  | "dock-fill"   // Phosphor SquareHalfBottom  — fill     (source dock expanded)
+  | "panel"       // Phosphor SquareHalf        — regular  (Inspector collapsed)
+  | "panel-fill"  // Phosphor SquareHalf        — fill     (Inspector expanded)
+  | "dock"        // Phosphor SquareHalfBottom  — regular  (Dock collapsed)
+  | "dock-fill"   // Phosphor SquareHalfBottom  — fill     (Dock expanded)
   // Viewport cluster — regular + fill for presets/disco; regular-only for action.
   | "vp-fit"           // Phosphor CornersIn    — regular  (fit preset inactive)
   | "vp-fit-fill"      // Phosphor CornersIn    — fill     (fit preset active)

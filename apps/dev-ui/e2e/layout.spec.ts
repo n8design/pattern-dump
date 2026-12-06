@@ -145,7 +145,7 @@ test.describe("layout & regions", () => {
     // M4.11 added Diagnostics as a permanent dock tab, making it Source/HTML/Diagnostics/Console.
     await gotoComponent(page, "atoms/icon");
 
-    const tablist = page.getByRole("tablist", { name: "Source and console" });
+    const tablist = page.getByRole("tablist", { name: "Dock tabs" });
     await expect(tablist).toBeVisible();
 
     const tabs = tablist.getByRole("tab");
@@ -176,32 +176,35 @@ test.describe("layout & regions", () => {
 
     const copyBtn = page.locator(".dock-copy-btn");
     const tabs = page
-      .getByRole("tablist", { name: "Source and console" })
+      .getByRole("tablist", { name: "Dock tabs" })
       .getByRole("tab");
 
-    // Source/HBS tab active → copy visible with Handlebars label.
+    // Source/HBS tab active → copy visible, named for Handlebars. The visible word is "Copy" in every view (Stefan,
+    // 1.0: the facet already says what), so the button fits beside the facets at 200% text; the name starts with it.
     await expect(copyBtn).toBeVisible();
-    await expect(copyBtn).toHaveText("Copy Handlebars");
+    await expect(copyBtn).toHaveText("Copy");
+    await expect(copyBtn).toHaveAccessibleName("Copy Handlebars");
 
     // HTML tab → copy visible with HTML label.
     await tabs.nth(1).click();
     await expect(copyBtn).toBeVisible();
-    await expect(copyBtn).toHaveText("Copy HTML");
+    await expect(copyBtn).toHaveText("Copy");
+    await expect(copyBtn).toHaveAccessibleName("Copy HTML");
 
     // Console tab → copy hidden (dock-facets bar hidden).
     await tabs.nth(2).click();
     await expect(copyBtn).not.toBeVisible();
 
-    // Back to Source tab → copy visible with Handlebars label again.
+    // Back to Source tab → copy visible, named for Handlebars again.
     await tabs.nth(0).click();
     await expect(copyBtn).toBeVisible();
-    await expect(copyBtn).toHaveText("Copy Handlebars");
+    await expect(copyBtn).toHaveAccessibleName("Copy Handlebars");
   });
 
   test("panel has docs, relationships, tokens and audit tabs", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
 
-    const panelTablist = page.getByRole("tablist", { name: "Panel tabs" });
+    const panelTablist = page.getByRole("tablist", { name: "Inspector tabs" });
     await expect(panelTablist).toBeVisible();
 
     const panelTabs = panelTablist.getByRole("tab");
@@ -221,7 +224,7 @@ test.describe("layout & regions", () => {
     await expect(panel).not.toBeVisible();
 
     // Panel toggle button makes it appear.
-    await page.getByLabel("Docs panel", { exact: true }).click();
+    await page.getByRole("button", { name: "Inspector", exact: true }).click();
     await expect(panel).toBeVisible();
   });
 
@@ -240,7 +243,7 @@ test.describe("layout & regions", () => {
     expect(openThird).toBeGreaterThan(100); // ≥ 15vw of 1280px ≈ 192px
 
     // Close the panel.
-    await page.getByLabel("Docs panel", { exact: true }).click();
+    await page.getByRole("button", { name: "Inspector", exact: true }).click();
     await expect(mainEl).not.toHaveAttribute("data-panel-open");
 
     // Allow transition (150ms) to complete.

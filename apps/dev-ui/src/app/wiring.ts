@@ -48,8 +48,8 @@ export function applyRightPanelDom(open: boolean): void {
   toggleTooltip(dom.panelToggleBtn, open);
 }
 
-/** The Interface buttons' tooltip says what a press does ("Hide docs panel"); their name stays the panel's ("Docs
- *  panel") and aria-expanded carries the state, so the state isn't read twice (Stefan, 1.0: no visible label). */
+/** The Interface buttons' tooltip says what a press does ("Hide Inspector"); their name stays the panel's
+ *  ("Inspector") and aria-expanded carries the state, so the state isn't read twice (Stefan, 1.0: no visible label). */
 function toggleTooltip(btn: HTMLElement, open: boolean): void {
   btn.title = (open ? btn.dataset["labelOpen"] : btn.dataset["labelClosed"]) ?? "";
 }

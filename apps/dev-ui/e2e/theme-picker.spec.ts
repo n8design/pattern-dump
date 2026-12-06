@@ -95,19 +95,34 @@ test.describe("Nav Rail — theme picker", () => {
       .toHaveAttribute("data-theme", values[1]!);
   });
 
-  test("the readout announces the hovered theme, then restores the active one", async ({ page }) => {
+  // The theme in effect is named once, in the summary (the inventory's item 13); the line under the chips names only
+  // another chip under the pointer, and keeps its height when empty, so the rail doesn't move.
+  test("the readout names a hovered theme other than the active one; the active one only in the summary", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
     await openPicker(page);
+    const readout = page.locator(".theme-picker-readout");
 
     await page.click(chip("brand-blue"));
-    await expect(page.locator(".theme-picker-readout")).toHaveText("brand-blue");
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("brand-blue");
+    await expect(readout).toHaveText("");
+    const height = (await readout.boundingBox())!.height;
+    expect(height).toBeGreaterThan(0);
 
     await page.hover(chip("brand-red"));
-    await expect(page.locator(".theme-picker-readout")).toHaveText("brand-red");
+    await expect(readout).toHaveText("brand-red");
+    expect((await readout.boundingBox())!.height).toBe(height);
 
-    // Leaving restores the ACTIVE theme, not the last hovered one -- aria-live must not lie.
+    // Leaving empties it again, never naming the last hovered one -- aria-live must not lie.
     await page.hover(".theme-picker-summary");
-    await expect(page.locator(".theme-picker-readout")).toHaveText("brand-blue");
+    await expect(readout).toHaveText("");
+    await page.hover(chip("brand-blue"));
+    await expect(readout).toHaveText("");
+
+    // Keyboard focus is on the radios, not their labels: a focused theme other than the active one is named too.
+    await page.locator('.theme-radio[value="brand-red"]').focus();
+    await expect(readout).toHaveText("brand-red");
+    await page.locator('.theme-radio[value="brand-blue"]').focus();
+    await expect(readout).toHaveText("");
   });
 
   test("each chip is labelled, so the swatch is not the only affordance", async ({ page }) => {

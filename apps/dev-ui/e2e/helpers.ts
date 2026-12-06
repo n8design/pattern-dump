@@ -109,3 +109,49 @@ export const footRow = (page: Page) => page.evaluate(() => {
     minTarget: Math.round(Math.min(...[...document.querySelectorAll(".rail-scheme-option")].map(o => o.getBoundingClientRect().height))),
   };
 });
+
+// ---- The workbench's polish (workbench-polish.spec.ts, and at 200% text in text-size.spec.ts) ----
+
+/** The Copy button's place in the Dock, and the row it sits in. */
+export const copyPlace = (page: Page) => page.evaluate(() => {
+  const dock = document.querySelector(".dock")!.getBoundingClientRect();
+  const btn = document.querySelector(".dock-copy-btn")!.getBoundingClientRect();
+  const row = document.querySelector(".dock-facets")!.getBoundingClientRect();
+  return { top: btn.top - dock.top, right: dock.right - btn.right, rowH: row.height, inside: btn.left >= dock.left && btn.right <= dock.right };
+});
+
+/** The first line of text in an element: its left edge from the Dock's, and its font size. */
+export const firstLine = (page: Page, sel: string) => page.evaluate((sel) => {
+  const el = document.querySelector(sel)!;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const line = [...range.getClientRects()].find((r) => r.width > 0)!;
+  return { left: line.left - document.querySelector(".dock")!.getBoundingClientRect().left, size: parseFloat(getComputedStyle(el).fontSize) };
+}, sel);
+
+/** The colour-vision types by row, top to bottom. */
+export const cvdRows = (page: Page) => page.evaluate(() => {
+  const rows = new Map<number, string[]>();
+  for (const b of document.querySelectorAll(".cvd-type-btn")) {
+    const top = Math.round(b.getBoundingClientRect().top);
+    rows.set(top, [...(rows.get(top) ?? []), (b.textContent ?? "").trim()]);
+  }
+  return [...rows.entries()].sort(([a], [b]) => a - b).map(([, names]) => names);
+});
+
+/** Scrolls the tree past the Atoms head and returns what shows between the tree's top edge and the pinned head. */
+export const aboveThePinnedHead = (page: Page) => page.evaluate(async () => {
+  const tree = document.querySelector(".sidebar-tree")!;
+  const section = document.querySelector('.sidebar-tree > .tree-node[data-path="atoms"]')!;
+  const head = section.querySelector(":scope > .tree-folder-row")!;
+  // Into the Atoms section by three of its rows, measured against the tree, so its head is the one pinned.
+  const rowH = section.querySelector(".tree-link")!.getBoundingClientRect().height;
+  tree.scrollTop += section.getBoundingClientRect().top - tree.getBoundingClientRect().top + 3 * rowH;
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const t = tree.getBoundingClientRect(), h = head.getBoundingClientRect(), s = section.getBoundingClientRect();
+  const rows = [...tree.querySelectorAll(".tree-link")].filter((a) => {
+    const b = a.getBoundingClientRect();
+    return b.height > 0 && Math.min(b.bottom, h.top) - Math.max(b.top, t.top) > 0.5;
+  }).map((a) => (a.textContent ?? "").trim());
+  return { strip: h.top - t.top, rows, pinned: s.top < t.top && s.bottom > h.bottom };
+});

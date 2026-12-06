@@ -70,7 +70,7 @@ test.describe("accessibility (axe)", () => {
     await page.waitForSelector("#preview-frame[srcdoc]");
 
     // Close the panel with the toggle button.
-    await page.getByLabel("Docs panel", { exact: true }).click();
+    await page.getByRole("button", { name: "Inspector", exact: true }).click();
 
     // Settle before scanning. The sibling "panel open" test waits on .panel becoming visible;
     // this one scanned immediately, so axe sampled a transient frame — it read the rail labels

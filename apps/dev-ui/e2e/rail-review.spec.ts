@@ -105,14 +105,14 @@ test.describe("Nav Rail — the 1.0 review", () => {
       return { bg: cs.backgroundColor, border: cs.borderTopStyle, shadow: cs.boxShadow, fill: el.querySelector("svg path")?.getAttribute("d")?.length ?? 0 };
     });
     await expect(btn).toHaveAttribute("aria-expanded", "true");
-    await expect(btn).toHaveAttribute("title", "Hide source dock");
+    await expect(btn).toHaveAttribute("title", "Hide Dock");
     const on = await look();
     expect(on.bg).not.toBe("rgba(0, 0, 0, 0)");
     expect(on.border).toBe("none");
     expect(on.shadow).toBe("none");
     await btn.click();
     await expect(btn).toHaveAttribute("aria-expanded", "false");
-    await expect(btn).toHaveAttribute("title", "Show source dock");
+    await expect(btn).toHaveAttribute("title", "Show Dock");
     await page.mouse.move(600, 400); // off the button: no hover ring
     await btn.evaluate(el => (el as HTMLElement).blur());
     const off = await look();
@@ -121,6 +121,26 @@ test.describe("Nav Rail — the 1.0 review", () => {
     expect(off.shadow).toBe("none");
     expect(off.fill).not.toBe(on.fill); // the outline icon, not the filled one
     await expect(page.locator(".rail-toggle-label")).toHaveCount(0);
+  });
+
+  // Stefan, 1.0: the right panel is the Inspector and the bottom one the Dock, everywhere the interface names them: the
+  // Interface buttons, their tooltips, the regions and their tab lists. The guide uses the same names.
+  test("the Interface buttons, their tooltips and the regions say Inspector and Dock", async ({ page }) => {
+    await gotoComponent(page, "atoms/button");
+    const inspector = page.getByRole("button", { name: "Inspector", exact: true });
+    const dock = page.getByRole("button", { name: "Dock", exact: true });
+    await expect(inspector).toHaveAttribute("aria-controls", "app-panel");
+    await expect(dock).toHaveAttribute("aria-controls", "app-dock");
+    await expect(page.getByRole("complementary", { name: "Inspector", exact: true })).toHaveAttribute("id", "app-panel");
+    await expect(page.getByRole("region", { name: "Dock", exact: true })).toHaveAttribute("id", "app-dock");
+    await expect(page.getByRole("tablist", { name: "Inspector tabs" })).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "Dock tabs" })).toBeVisible();
+
+    const open = await inspector.getAttribute("aria-expanded") === "true";
+    await expect(inspector).toHaveAttribute("title", open ? "Hide Inspector" : "Show Inspector");
+    await inspector.click();
+    await expect(inspector).toHaveAttribute("title", open ? "Show Inspector" : "Hide Inspector");
+    await expect(dock).toHaveAttribute("title", "Hide Dock");
   });
 
   // Stefan, 1.0: the visible "Interface" heading labels the whole row; "Colours" stays the segments' group name, out of

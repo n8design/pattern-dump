@@ -166,9 +166,16 @@ ul:has(> .tree-node > .tree-link[aria-current="page"]) {
 }
 
 // Sticky depth stacking — rows pin and stack from top.
+// A section head pins at the scroll area's very top, over the tree's own padding (the focus rings' room), and covers
+// that strip with its surface: rows scrolling up no longer show through above the pinned head (seen at 200% text,
+// where the strip is twice as tall). The strip is the head's own padding, taken from the space above each section
+// (.sidebar-tree > .tree-node below), so the tree's rhythm and the head's place in it don't change; the head's bottom
+// edge, where the next pinned head stacks (--tree-header-h), stays where it was.
 .tree-folder-row[data-depth="0"] {
-  top: 0;
+  top: calc(-1 * var(--pd-focus-room));
   z-index: 3;
+  margin-inline: calc(-1 * var(--pd-focus-room));
+  padding: var(--pd-focus-room) var(--pd-focus-room) 0;
 
   // Scroll-state container so the section head can query its own stuck state (obscured-parent
   // full-ink rule below). Only depth-0 heads are containers — nested pinned heads never take it.
@@ -374,6 +381,11 @@ details[open] .disclosure-caret {
 // margin-block-start on the <li> doesn't affect --tree-header-h (row height only).
 .sidebar-tree > .tree-node {
   margin-block-start: 0.75rem;  // 12px whole
+
+  // A section with a head: 12px whole with the head's top strip (.tree-folder-row[data-depth="0"] above).
+  &:has(> .tree-folder-row) {
+    margin-block-start: calc(0.75rem - var(--pd-focus-room));
+  }
 }
 
 // ---- Parent trail marker ----
