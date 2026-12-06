@@ -342,4 +342,5 @@ export const USAGE = `Usage: pd <command> [options]
   --version, -v        Print the installed version
 
 Environment
-  PD_DEBUG=1           Print the stack trace of an error, not its message alone`;
+  PD_DEBUG=1           Print the stack trace of an error, not its message alone, and in pd dev each event the
+                       file watcher receives, handles or drops`;

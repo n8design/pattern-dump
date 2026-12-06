@@ -104,6 +104,8 @@ Other changes that can need an edit:
 
 ### Added
 
+- **`PD_DEBUG=1` makes `pd dev` say each file watcher event it receives, handles or drops, with the reason.**
+  A save that doesn't show up in the workbench can then be followed in the terminal.
 - **A fence's `title=` names its code block: ` ```html title="Button component" ` shows "HTML · Button component".**
   The label is the block's caption, its language's name before the title; see
   [Code blocks](docs/guide/authoring.md#code-blocks).
