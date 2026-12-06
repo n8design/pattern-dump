@@ -97,6 +97,7 @@ export { PortInUseError } from "./ports.js";
 import { loadPatternPackages } from "./packages.js";
 import { createDisplayPath } from "./display-path.js";
 import { unreadableSchemas } from "./storefront/declared-values.js";
+import { patternMdProblems } from "./md-problems.js";
 import { createRenderingHandle, type BuildRenderer } from "./rendering.js";
 import { watchedRoots } from "./watch-roots.js";
 // The watcher + HMR broadcast path — the sole consumer of hotreloader.
@@ -202,6 +203,9 @@ export interface DevServer {
   /** For pd build, not part of the HTTP contract: every component schema that isn't valid JSON, as a problem naming
    *  its file, line and column (unreadableSchemas). */
   schemaProblems(): Promise<string[]>;
+  /** For pd build, not part of the HTTP contract: every pattern .md's problems (front matter never closed, a
+   *  workbench-only marker without its pair), each naming its file and line (md-problems.ts). */
+  mdProblems(): Promise<string[]>;
   /** For pd build, not part of the HTTP contract: every symbol image, what can't be used, and what to say about it. */
   symbols(): Promise<SymbolReport>;
   /** For pd build, not part of the HTTP contract: the site's pages as this server reads them, the model its routes
@@ -540,6 +544,11 @@ export async function startDevServer(
     socialCards: () => [...routeCtx.socialCards.values()],
     async schemaProblems() {
       return unreadableSchemas((await currentDiscovery(state, patternRoots)).discoveryMap, displayPath);
+    },
+    async mdProblems() {
+      // An installed package's files are its author's: only the project's own and a linked package's are checked.
+      const editable = (source: string | undefined) => source === undefined || cfg.packages.some(p => p.name === source && p.linked);
+      return patternMdProblems((await currentDiscovery(state, patternRoots)).discoveryMap, editable, displayPath);
     },
     async close() {
       await watcher?.close();

@@ -116,7 +116,14 @@ is a warning (`HELPER_SHADOW`), both on the component's **Diagnostics** tab.
 
 The Markdown body is shown in the Inspector's **Docs** tab. The frontmatter block at the top (between the two `---`
 lines) holds metadata. Only that block is read: a line such as `title: x` in the body, or in a file without the
-block, is text.
+block, is text. A block that is never closed leaves the file without a body, so a file that starts with a `---` rule
+needs front matter above it. `pd build` stops on an unclosed block, and `pd dev` shows a component's on its
+Diagnostics tab as `FRONTMATTER_INVALID`, both at its file and line. An installed pattern package's files are not
+checked: they are its author's.
+
+```
+src/patterns/atoms/chip/chip.md:1: the frontmatter block opened here is never closed: end it with a line holding only ---
+```
 
 ```md
 ---
@@ -284,17 +291,16 @@ Open the variants below in the workbench to compare their states.
 - The site never shows it: not on a page or a component page, not in search, `llms.txt` or a description.
 - Each marker is a line of its own, indented three spaces at most. Inside a line, or in a code fence, it is text.
 - A part stands between blocks: around a table, a list or a code block, not inside one.
-- The same holds in a site page, a component's `.md` and a variant's `.md`. A folder's `index.md` shows the part
-  in the workbench, without the markers.
+- The same holds in a site page, a component's `.md`, a variant's `.md` and a folder's `index.md`.
 
-In a site page, a component's `.md` or a variant's, a marker without its pair, or a part opened inside another, stops
-`pd build`. `pd dev` shows it on the page, or on the Diagnostics tab as `WORKBENCH_MARKER`. A folder's `index.md` isn't
-checked. Each message names the file and line:
+A marker without its pair, or a part opened inside another, stops `pd build`, with or without a site. `pd dev` shows a
+site page's on the page, and a component's or a variant's on its Diagnostics tab as `WORKBENCH_MARKER`. Each message
+names the file and line:
 
 ```
 index.md:7: <!-- pd:workbench --> opens a workbench-only part that is never closed: add <!-- /pd:workbench --> where it ends
-atoms/button: button.md:8: <!-- /pd:workbench --> closes a workbench-only part, but none is open: add <!-- pd:workbench --> where the part starts, or remove this line
-<!-- pd:workbench --> opens a workbench-only part inside the one opened at line 3: close that one with <!-- /pd:workbench --> first
+src/patterns/atoms/button/button.md:8: <!-- /pd:workbench --> closes a workbench-only part, but none is open: add <!-- pd:workbench --> where the part starts, or remove this line
+index.md:7: <!-- pd:workbench --> opens a workbench-only part inside the one opened at line 5: close that one with <!-- /pd:workbench --> first
 ```
 
 ## Folders: `index.md`

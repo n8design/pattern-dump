@@ -1,0 +1,67 @@
+// What can be wrong with a pattern .md that no reader of it would otherwise say (#304, #286): front matter that is never
+// closed (the file then has no body anywhere: the Docs tab, a component page and its description would be empty, with
+// no word why), and a workbench-only part's marker without its pair. One reading for every component's .md, every
+// variant's and every folder's index.md the user can edit: pd build stops on any of them before it writes a file, as it does on a
+// schema that isn't JSON, and pd dev shows a component's on its Diagnostics tab.
+
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import type { DiscoveryMap, GeneralDiagnostic } from "@pattern-dump/contracts";
+import { frontmatterBody, frontmatterBodyOffset, opensFrontmatter } from "./frontmatter.js";
+import { workbenchOnly } from "./workbench-only.js";
+
+/** The same words a site page's unclosed front matter gets (frontmatter.ts, the strict reading). */
+export const UNCLOSED_FRONTMATTER = "the frontmatter block opened here is never closed: end it with a line holding only ---";
+
+/** One problem of a .md: its kind, its line in the file and what to do. */
+export interface MdProblem { kind: "FRONTMATTER_INVALID" | "WORKBENCH_MARKER"; line: number; message: string }
+
+/** The problems of one .md, `text` the whole file. Unclosed front matter leaves no body to read, so it is the only one
+ *  then. */
+export function mdProblems(text: string): MdProblem[] {
+  const offset = frontmatterBodyOffset(text);
+  // A block that opens and never closes: the main reading gives it no body (offset 0 with a block).
+  if (opensFrontmatter(text) && offset === 0) return [{ kind: "FRONTMATTER_INVALID", line: 1, message: UNCLOSED_FRONTMATTER }];
+  return workbenchOnly(frontmatterBody(text), "workbench", offset).problems.map(p => ({ kind: "WORKBENCH_MARKER" as const, ...p }));
+}
+
+/** A .md's problems as workbench diagnostics (pd dev): an error each, at its file (as shown) and line. */
+export function mdDiagnostics(text: string, file: string): GeneralDiagnostic[] {
+  return mdProblems(text).map(p => ({ kind: p.kind, severity: "error", source: "render", message: p.message, location: { file, line: p.line } }));
+}
+
+/**
+ * The .md files the user can fix, as discovery found them: each component's and variant's, and each folder's index.md
+ * above them (the folders the tree shows: discovery's exclude globs and dot folders hold none). Only the project's own
+ * and a linked package's: an installed package's files are its author's (packages.ts, `linked`).
+ */
+function ownMdFiles(discoveryMap: DiscoveryMap, editable: (source: string | undefined) => boolean): string[] {
+  const files = new Set<string>();
+  for (const [id, entry] of discoveryMap) {
+    if (!editable(entry.source)) continue;
+    if (entry.mdPath) files.add(entry.mdPath);
+    // The component's own folder is the last segment of its id; each folder above it, up to the pattern root, may
+    // have an index.md.
+    const own = entry.hbsPath || entry.mdPath;
+    if (!own) continue;
+    let dir = dirname(own);
+    for (let up = id.split("~")[0]!.split("/").length - 1; up > 0; up--) {
+      dir = dirname(dir);
+      files.add(join(dir, "index.md"));
+    }
+  }
+  return [...files].sort();
+}
+
+/** Every editable pattern .md's problems, each as `<file as shown>:<line>: <message>`, files in path order: pd build's
+ *  list. A folder without an index.md has nothing to say. */
+export async function patternMdProblems(discoveryMap: DiscoveryMap, editable: (source: string | undefined) => boolean,
+  shown: (path: string) => string): Promise<string[]> {
+  const out: string[] = [];
+  for (const file of ownMdFiles(discoveryMap, editable)) {
+    const text = await readFile(file, "utf8").catch(() => null);
+    if (text === null) continue;
+    out.push(...mdProblems(text).map(p => `${shown(file)}:${p.line}: ${p.message}`));
+  }
+  return out;
+}
