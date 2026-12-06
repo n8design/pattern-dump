@@ -20,7 +20,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { appendFile, readdir, readFile } from "node:fs/promises";
-import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import chokidar, { type FSWatcher } from "chokidar";
 import { componentCssUrl, type DiscoveryResult, type HmrMessage } from "@pattern-dump/contracts";
 import { compileSassFile } from "@pattern-dump/build";
@@ -212,6 +212,11 @@ export async function startWatching(ctx: WatchContext): Promise<WatchHandle> {
   const { patternRootOf, styleRootOf, themeDirOf, scriptDirOf, dataDirOf, assetRootOf, helperOf, inBase, componentOfScss } = rootMatchers(watched);
   /** A file as messages name it: never an absolute path. */
   const shown = createDisplayPath(cwd, cfg.packages);
+  /** PD_DEBUG=1: a line on stderr for each event a watcher receives, each one dropped with the reason, and each one
+   *  handled, so a save that changes nothing can be followed (#313). */
+  const debugWatch = process.env["PD_DEBUG"] === "1"
+    ? (line: string): void => { process.stderr.write(`[pd] watch: ${line}\n`); }
+    : null;
   // The component files (templates, data, schemas) of the discovery the tree was last told about: the one
   // pd dev starts with, then each rebuildAndSignalTree's. A change to a file not in it is a file the tree does
   // not have: chokidar reports a file that comes back to a path it knew (a folder removed and restored) as a
@@ -299,6 +304,11 @@ const sourceWatcher = sourcePages.size
     ignored: (p: string) => !sourceFolders.has(resolve(p)) && !sourcePages.has(resolve(p)),
   })
   : null;
+// A side watcher's event, through the dispatchers of `on` below; under PD_DEBUG=1 said as received first.
+const relay = (name: string, event: "change" | "add" | "unlink") => (path: string): void => {
+  debugWatch?.(`${name} watcher received ${event} ${shown(path)}`);
+  dispatchers[event]?.(path);
+};
 // The DTCG files (tokens.ts), each style root's. One in a watched styles folder is seen by the main watcher; one the
 // config names elsewhere has a watcher of its own on its folder, as the site.pages files have (depth 0, only it).
 // The project's and linked packages' only, as every other watched folder: an installed package doesn't change.
@@ -313,9 +323,9 @@ const dtcgWatcher = dtcgOutside.length
     ignored: (p: string) => !dtcgFolders.has(resolve(p)) && !dtcgFiles.has(resolve(p)),
   })
   : null;
-dtcgWatcher?.on("change", path => dispatchers.change?.(path));
-dtcgWatcher?.on("add", path => dispatchers.add?.(path));
-dtcgWatcher?.on("unlink", path => dispatchers.unlink?.(path));
+dtcgWatcher?.on("change", relay("tokens", "change"));
+dtcgWatcher?.on("add", relay("tokens", "add"));
+dtcgWatcher?.on("unlink", relay("tokens", "unlink"));
 dtcgWatcher?.on("error", (e: unknown) => {
   const message = describeWatchError(e);
   hmr.push({ type: "error", scope: "build", message });
@@ -325,12 +335,12 @@ dtcgWatcher?.on("error", (e: unknown) => {
 const configReady = Promise.all([configWatcher, sourceWatcher, dtcgWatcher].map(w => w
   ? new Promise<void>(resolve => w.once("ready", () => resolve())) : Promise.resolve()));
 // The config file's events, through the dispatchers of `on` below (handleConfig is first in change and add).
-configWatcher?.on("change", path => dispatchers.change?.(path));
-configWatcher?.on("add", path => dispatchers.add?.(path));
+configWatcher?.on("change", relay("config", "change"));
+configWatcher?.on("add", relay("config", "add"));
 // A site.pages file's events, through the same dispatchers (handlePages is first after handleConfig).
-sourceWatcher?.on("change", path => dispatchers.change?.(path));
-sourceWatcher?.on("add", path => dispatchers.add?.(path));
-sourceWatcher?.on("unlink", path => dispatchers.unlink?.(path));
+sourceWatcher?.on("change", relay("site.pages", "change"));
+sourceWatcher?.on("add", relay("site.pages", "add"));
+sourceWatcher?.on("unlink", relay("site.pages", "unlink"));
 sourceWatcher?.on("error", (e: unknown) => {
   const message = describeWatchError(e);
   hmr.push({ type: "error", scope: "build", message });
@@ -341,6 +351,22 @@ configWatcher?.on("error", (e: unknown) => {
   hmr.push({ type: "error", scope: "build", message });
   say("reload", message, "error");
 });
+// PD_DEBUG=1: what the system told chokidar (its raw events), so a save chokidar never reports is told apart from
+// one it reports and pd dev drops (each event received is said where it is listened for). A raw path is the whole
+// path from fsevents (the main watcher on macOS), else a file name in the folder or file watched; said as every
+// message names a file. fs.watch may give no file name at all (Windows, when its change buffer overflows): then the
+// folder or file watched, as a throw here would stop pd dev.
+if (debugWatch) {
+  const rawPath = (path: string | null | undefined, details: unknown): string => {
+    const watched = (details as { watchedPath?: string } | undefined)?.watchedPath ?? "";
+    if (typeof path !== "string" || path === "") return watched;
+    if (isAbsolute(path)) return path;
+    return basename(watched) === path ? watched : join(watched, path);
+  };
+  for (const [name, w] of [["main", watcher], ["config", configWatcher], ["site.pages", sourceWatcher], ["tokens", dtcgWatcher]] as const) {
+    w?.on("raw", (event: string, path: string | null, details: unknown) => debugWatch(`${name} watcher raw ${event} ${shown(rawPath(path, details))}`));
+  }
+}
 
 // TEST ONLY, not a feature: when a test has set `globalThis.__testOnly_onWatchStarted`, it is called once
 // the watcher is ready, with a function that delivers an event to the handlers below as chokidar would (a
@@ -483,8 +509,11 @@ function pump(): void {
 }
 function enqueue(job: Job): void {
   // Closing: nothing new starts (an event chokidar flushes while it closes is dropped).
-  if (closed) return;
-  if (queue.some(q => q.event === job.event && q.path === job.path)) return;
+  if (closed) { debugWatch?.(`dropped ${job.event} ${shown(job.path)}: pd dev is closing`); return; }
+  if (queue.some(q => q.event === job.event && q.path === job.path)) {
+    debugWatch?.(`dropped ${job.event} ${shown(job.path)}: the same event for it is waiting, and reads it then`);
+    return;
+  }
   queue.push(job);
   pump();
 }
@@ -519,7 +548,10 @@ function on(event: "add" | "addDir" | "change" | "unlink" | "unlinkDir", handler
       rechecks.delete(path);
       if (closed) return;
       const now = seenNow(path);
-      if (now !== null && !unchanged(now, seen)) dispatch(path, true);
+      if (now !== null && !unchanged(now, seen)) {
+        debugWatch?.(`recheck: ${shown(path)} changed after it was handled, with no event; handled as a change`);
+        dispatch(path, true);
+      }
     }, CHANGE_RECHECK_MS));
   };
   const start = (path: string, fromRecheck: boolean): Promise<void> => new Promise<void>(finish => {
@@ -534,6 +566,7 @@ function on(event: "add" | "addDir" | "change" | "unlink" | "unlinkDir", handler
       // still starts chokidar's 50 ms window for this file, so a real write inside it is never reported: the
       // recheck is armed as after a handled change, and it reads that write.
       if (!fromRecheck && seen !== null && unchanged(seen, lastHandled.get(path))) {
+        debugWatch?.(`dropped change ${shown(path)}: as it was when last handled`);
         tellHook(path, seen.real, true);
         finish();
         if (!closed) recheck(path, seen);
@@ -552,7 +585,12 @@ function on(event: "add" | "addDir" | "change" | "unlink" | "unlinkDir", handler
       // content after either is handled.
       const added = seenNow(path);
       // No recheck after a skipped add: chokidar throttles only `change`.
-      if (added !== null && unchanged(added, lastHandled.get(path))) { tellHook(path, added.real, true); finish(); return; }
+      if (added !== null && unchanged(added, lastHandled.get(path))) {
+        debugWatch?.(`dropped add ${shown(path)}: as it was when last handled`);
+        tellHook(path, added.real, true);
+        finish();
+        return;
+      }
       if (added) lastHandled.set(path, added); else lastHandled.delete(path);
       readStamp = added?.real ?? null;
     } else if (event === "unlink") {
@@ -589,6 +627,7 @@ function on(event: "add" | "addDir" | "change" | "unlink" | "unlinkDir", handler
     // on the open pages, like any other, and pd dev keeps running: nothing is left to reject unhandled.
     const failed = (e: unknown): void => { reportHandlerFailure(event, path, e); };
     const run = (): void => {
+      if (basename(path) !== BARRIER) debugWatch?.(`handling ${event} ${shown(path)}`);
       state.watchGeneration++;
       let result: unknown;
       try {
@@ -611,9 +650,19 @@ function on(event: "add" | "addDir" | "change" | "unlink" | "unlinkDir", handler
   };
   if (event === "add" || event === "addDir" || event === "change" || event === "unlink") dispatchers[event] = path => dispatch(path);
   watcher.on(event, (path: string) => {
-    if ((globalThis as { __testOnly_dropEvent?: TestOnlyDropEvent }).__testOnly_dropEvent?.(event, path)) return;
-    if (event === "addDir" && !firstReport(path)) return;
-    if (event === "add" && !firstFileReport(path)) return;
+    debugWatch?.(`main watcher received ${event} ${shown(path)}`);
+    if ((globalThis as { __testOnly_dropEvent?: TestOnlyDropEvent }).__testOnly_dropEvent?.(event, path)) {
+      debugWatch?.(`dropped ${event} ${shown(path)}: by a test`);
+      return;
+    }
+    if (event === "addDir" && !firstReport(path)) {
+      debugWatch?.(`dropped addDir ${shown(path)}: a new folder's rescan reported it already`);
+      return;
+    }
+    if (event === "add" && !firstFileReport(path)) {
+      debugWatch?.(`dropped add ${shown(path)}: a new folder's rescan reported it already`);
+      return;
+    }
     dispatch(path);
   });
 }
