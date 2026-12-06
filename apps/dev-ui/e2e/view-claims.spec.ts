@@ -187,26 +187,31 @@ test("a variant picked in the shown component's select while another's detail is
 test("the Tokens view read again after saves, a component opened meanwhile: the component opens", async ({ page }) => {
   // Two saves while the view's read is held: the second asks for one more read after it (refreshTokens). By then a
   // component was opened, and that read must not cancel it. The socket is passed through, so the test knows when
-  // the shell has been told of each save (a tokens file moves no generation).
+  // the shell has been told of each save (a tokens file moves no generation): it counts tokens-changed, as a save
+  // can bring other messages too.
   const file = path.join(testBench, "src/styles/design.tokens.json");
   const name = (await (await page.request.get(PD_ROUTES.tokens)).json() as { tokens: Array<{ name: string }> }).tokens[0]!.name;
   // A description for a token the view lists, as tokens-view.spec.ts saves one.
   const tokenFile = (text: string) => JSON.stringify({ described: { $description: text,
     $extensions: { "design.pattern-dump": { property: name } } } }, null, 2);
-  const told: string[] = [];
+  let tokensChanged = 0;
   await page.routeWebSocket(/^ws:/, ws => {
     const server = ws.connectToServer();
-    server.onMessage(m => { told.push(String(m)); ws.send(m); });
+    server.onMessage(m => {
+      try { if ((JSON.parse(String(m)) as { type?: string }).type === "tokens-changed") tokensChanged++; } catch { /* not JSON */ }
+      ws.send(m);
+    });
   });
   await page.goto(WORKBENCH_ROUTES.tokens);
   await expect(page.locator(".tokens-view[data-pd-ready]")).toBeVisible();
   const read = await holdFirst(page, url => url.pathname === PD_ROUTES.tokens);
   try {
+    const before = tokensChanged;
     await save(file, tokenFile("First save."));
     await read.asked;
-    const toldBefore = told.length;
     await save(file, tokenFile("Second save."));
-    await expect.poll(() => told.length > toldBefore, { timeout: 10_000 }).toBe(true);
+    // The second save's own tokens-changed, which queues the read after the held one.
+    await expect.poll(() => tokensChanged - before, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
     await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(r))));
 
     const opening = await holdFirst(page, url => isButtonDetail(url, null));
@@ -225,9 +230,9 @@ test("the Tokens view read again after saves, a component opened meanwhile: the 
     await expect(page.locator("#single-preview")).toBeVisible();
     await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).toHaveAttribute("aria-current", "page");
   } finally {
-    const toldBefore = told.length;
+    const before = tokensChanged;
     await rm(file, { force: true });
     // The removal's own refresh, so it doesn't land in the next spec; a wait that ends without one hides nothing.
-    await expect.poll(() => told.length > toldBefore, { timeout: 5_000 }).toBe(true).catch(() => {});
+    await expect.poll(() => tokensChanged > before, { timeout: 5_000 }).toBe(true).catch(() => {});
   }
 });
