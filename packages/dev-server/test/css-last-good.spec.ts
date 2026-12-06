@@ -230,6 +230,20 @@ describe("a stylesheet that fails, and the saves around it (#272, #266)", () => 
     expect(sent(messages)).toEqual([]);
     expect(scssErrors(await standing(b))).toEqual([]);
     expect(await reload(b, "molecules/card")).toContain("margin: 2rem");
+    // Its last good CSS went with it: made again broken at the same path, it has none from before.
+    await b.step(() => save(b.at("src/styles/atoms/btn.scss"), `.btn { color: ; }\n`), [["add", "src/styles/atoms/btn.scss"]]);
+    expect(await reload(b, "atoms/btn")).not.toContain("margin");
+  }, 60_000);
+
+  it("a stylesheet that couldn't find a file, the file added: the error goes and its new CSS reaches the preview", async () => {
+    const b = await bench("retry-fixed", [btnFiles[0], ["src/styles/atoms/btn.scss", `@use "extra";
+.btn { color: extra.$ink; }
+`]], parallel);
+    expect(scssErrors(await standing(b))).toHaveLength(1);
+    await b.step(() => save(b.at("src/styles/atoms/_extra.scss"), `$ink: olive;\n`),
+      [["add", "src/styles/atoms/_extra.scss"]]);
+    expect(scssErrors(await standing(b))).toEqual([]);
+    expect(await reload(b, "atoms/btn")).toContain("color: olive");
   }, 60_000);
 
   it("a stylesheet retried on an add that fails again: nothing new is said, and the add's restyle goes on", async () => {

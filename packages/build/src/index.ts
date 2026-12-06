@@ -197,19 +197,24 @@ export async function createSassDependencyTracker(
 
   // The stylesheets whose last compile failed, with the message: the start's and every update's.
   const failing = new Map<string, string>();
-  /** Compile `file`: its CSS and edges on success; on a failure, the edges of its failure's chain (#272), on top of
-   *  those it had, so fixing a file in that chain recompiles it. */
+  // Each stylesheet's files as its last good compile loaded them: a failure's edges are these and its own chain, so
+  // a later failure replaces an earlier one's chain instead of piling edges up.
+  const goodDeps = new Map<string, string[]>();
+  /** Compile `file`: its CSS and edges on success; on a failure, the edges of its last good compile and of this
+   *  failure's chain (#272), so fixing a file in that chain recompiles it. */
   async function compile(file: string): Promise<{ ok: true } | { ok: false; message: string }> {
     try {
       const { css, deps } = await compileSassFileWithDeps(file);
       perFileCss.set(file, css);
       removeDeps(file);
       addDeps(file, deps);
+      goodDeps.set(file, deps);
       failing.delete(file);
       return { ok: true };
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      addDeps(file, failureChain(e).filter(f => resolve(f) !== resolve(file)));
+      removeDeps(file);
+      addDeps(file, [...goodDeps.get(file) ?? [], ...failureChain(e).filter(f => resolve(f) !== resolve(file))]);
       failing.set(file, message);
       return { ok: false, message };
     }
@@ -243,7 +248,9 @@ export async function createSassDependencyTracker(
     startErrors,
 
     gone() {
-      return sourceFiles.filter(f => !existsSync(f));
+      // The stylesheets, and the partials under a tracked folder that one loads: removing a partial recompiles those.
+      const partials = [...reverseDeps].filter(([p, by]) => by.size > 0 && !existsSync(p) && inTrackedDir(p)).map(([p]) => p);
+      return [...sourceFiles.filter(f => !existsSync(f)), ...partials];
     },
 
     async update(changedFile: string, o: { added?: boolean } = {}) {
@@ -256,6 +263,7 @@ export async function createSassDependencyTracker(
         perFileCss.delete(abs);
         sourceFiles.splice(sourceFiles.indexOf(abs), 1);
         removeDeps(abs);
+        goodDeps.delete(abs);
         failing.delete(abs);
       }
 

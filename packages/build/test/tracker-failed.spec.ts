@@ -3,7 +3,7 @@
 // file is in no chain: adding a stylesheet retries the ones that fail, apart from the save's own result. And the
 // tracked stylesheets whose folder went away with no event for each file are named (#266).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createSassDependencyTracker } from "../src/index.js";
@@ -118,5 +118,54 @@ describe("tracked stylesheets whose folder went away (#266)", () => {
     expect(tracker.gone()).toEqual([]);
     expect(tracker.css).not.toContain(".btn");
     expect(tracker.css).toContain(".card");
+  });
+});
+
+// Under the working directory, as a project is: Sass names the stack's files relative to it there.
+describe("under the working directory", () => {
+  let here = "";
+  beforeAll(async () => { here = await mkdtemp(join(process.cwd(), ".tmp-tracker-failed-")); });
+  afterAll(async () => { if (here) await rm(here, { recursive: true, force: true }); });
+
+  it("a stack's relative paths are edges too: fixing the partial recompiles the stylesheet", async () => {
+    await mkdir(join(here, "atoms"), { recursive: true });
+    await save(join(here, "main.scss"), `@use "atoms/btn";\n`);
+    await save(join(here, "atoms/_btn.scss"), `@use "inner";\n.btn {\n  color: red;\n}\n`);
+    await save(join(here, "atoms/_inner.scss"), `.inner {\n  color: ;\n}\n`);
+    const tracker = await createSassDependencyTracker([here]);
+    expect(tracker.startErrors).toHaveLength(1);
+    await save(join(here, "atoms/_inner.scss"), `.inner {\n  color: blue;\n}\n`);
+    expect((await tracker.update(join(here, "atoms/_inner.scss"))).recompiledFiles).toEqual([join(here, "main.scss")]);
+  });
+});
+
+describe("a failure's edges", () => {
+  it("are replaced by the next failure's, not piled up: a partial it no longer reaches doesn't recompile it", async () => {
+    const dir = await styles("replaced", {
+      "main.scss": `@use "a";\n`,
+      "_a.scss": `.a {\n  color: ;\n}\n`,
+      "_b.scss": `.b {\n  color: ;\n}\n`,
+    });
+    const tracker = await createSassDependencyTracker([dir]);
+    await save(join(dir, "main.scss"), `@use "b";\n`);
+    expect((await tracker.update(join(dir, "main.scss"))).errors).toHaveLength(1);
+    await save(join(dir, "_a.scss"), `.a {\n  color: red;\n}\n`);
+    expect((await tracker.update(join(dir, "_a.scss"))).recompiledFiles).toEqual([]);
+  });
+});
+
+describe("a partial whose folder went away (#266)", () => {
+  it("is named by gone() while a stylesheet loads it, and its update recompiles that stylesheet", async () => {
+    const dir = await styles("gone-partial", {
+      "main.scss": `@use "shared/tokens";\n.main {\n  margin: tokens.$gap;\n}\n`,
+      "shared/_tokens.scss": `$gap: 1rem;\n`,
+    });
+    const tracker = await createSassDependencyTracker([dir]);
+    await rm(join(dir, "shared"), { recursive: true });
+    // By its real path, as the tracker keeps a partial; the watcher passes what gone() names back to update().
+    const gone = tracker.gone();
+    expect(gone).toEqual([join(await realpath(dir), "shared/_tokens.scss")]);
+    const { errors } = await tracker.update(gone[0]!);
+    expect(errors.map(e => e.file)).toEqual([join(dir, "main.scss")]);
   });
 });

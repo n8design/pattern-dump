@@ -920,7 +920,9 @@ async function patchStyles(filePath: string, added = false): Promise<boolean> {
     return false;
   }
 
-  pushCompileErrors(compileErrors, [...recompiledFiles, ...retried.fixed]);
+  // A stylesheet a retry fixed keeps its standing error until its CSS is in the style data: the full restyle below
+  // clears it once built (restyleAll's `fixed`), and a save with errors of its own builds nothing, so it stays.
+  pushCompileErrors(compileErrors, recompiledFiles);
   // A retry that fails again is no failure of this save's: said only when its error is not the one standing.
   const news = retried.failing.filter(({ file, message }) => state.styleErrors.get(resolve(file)) !== message.split("\n")[0]);
   if (news.length > 0) pushCompileErrors(news, []);
