@@ -9,7 +9,7 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { COMPONENT_STATUSES, type DiscoveryMap, type GeneralDiagnostic } from "@pattern-dump/contracts";
-import { frontmatterBody, frontmatterBodyOffset, opensFrontmatter, readFrontmatterStrict } from "./frontmatter.js";
+import { frontmatterBody, frontmatterBodyOffset, frontmatterString, opensFrontmatter, readFrontmatterStrict } from "./frontmatter.js";
 import { workbenchOnly } from "./workbench-only.js";
 
 /** The same words a site page's unclosed front matter gets (frontmatter.ts, the strict reading). */
@@ -31,13 +31,12 @@ export function mdProblems(text: string, component: boolean): MdProblem[] {
   if (opensFrontmatter(text) && offset === 0) return [{ kind: "FRONTMATTER_INVALID", severity: "error", line: 1, message: UNCLOSED_FRONTMATTER }];
   const out: MdProblem[] = [];
   if (component) {
+    // As component-meta.ts reads it: an empty value or a list is no status, and Pattern Lab's state: is read instead.
     const fm = readFrontmatterStrict(text);
-    const status = fm.values["status"];
-    const set = status !== undefined || fm.maps["status"] !== undefined;
-    if (set && !(typeof status === "string" && (COMPONENT_STATUSES as readonly string[]).includes(status.trim()))) {
-      const value = typeof status === "string" ? `"${status.trim()}"` : status !== undefined ? "a list" : "a block";
+    const status = frontmatterString(fm.values, "status");
+    if (status !== undefined && !(COMPONENT_STATUSES as readonly string[]).includes(status)) {
       out.push({ kind: "STATUS_UNKNOWN", severity: "warning", line: fm.lines["status"] ?? 1,
-        message: `status: ${value} is not a status Pattern Dump knows: use ${COMPONENT_STATUSES.slice(0, -1).join(", ")} or ${COMPONENT_STATUSES.at(-1)}` });
+        message: `status: "${status}" is not a status Pattern Dump knows: use ${COMPONENT_STATUSES.slice(0, -1).join(", ")} or ${COMPONENT_STATUSES.at(-1)}` });
     }
   }
   out.push(...workbenchOnly(frontmatterBody(text), "workbench", offset).problems.map(p => ({ kind: "WORKBENCH_MARKER" as const, severity: "error" as const, ...p })));
@@ -48,9 +47,10 @@ export function mdProblems(text: string, component: boolean): MdProblem[] {
 export const mdProblemLines = (text: string, file: string, component: boolean, severity: MdProblem["severity"] = "error"): string[] =>
   mdProblems(text, component).filter(p => p.severity === severity).map(p => `${file}:${p.line}: ${p.message}`);
 
-/** A component's or variant's .md's problems as workbench diagnostics (pd dev), at its file (as shown) and line. */
-export function mdDiagnostics(text: string, file: string): GeneralDiagnostic[] {
-  return mdProblems(text, true).map(p => ({ kind: p.kind, severity: p.severity, source: "render", message: p.message, location: { file, line: p.line } }));
+/** A component's or variant's .md's problems as workbench diagnostics (pd dev), at its file (as shown) and line.
+ *  `editable`: the project's own or a linked package's file; an installed package's gets no warning, as in pd build. */
+export function mdDiagnostics(text: string, file: string, editable: boolean): GeneralDiagnostic[] {
+  return mdProblems(text, true).filter(p => editable || p.severity === "error").map(p => ({ kind: p.kind, severity: p.severity, source: "render", message: p.message, location: { file, line: p.line } }));
 }
 
 /**

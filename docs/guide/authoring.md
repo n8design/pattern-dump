@@ -163,10 +163,11 @@ A value may be quoted (`title: "Button, primary"`); the quotes are not part of i
 | `removed` | No longer shipped, still documented until the component is deleted; name the replacement the same way |
 
 A value that isn't one of the four is a warning at its file and line: in `pd build`, and on the component's or
-variant's **Diagnostics** tab as `STATUS_UNKNOWN`. The build still passes.
+variant's **Diagnostics** tab as `STATUS_UNKNOWN`. The build still passes. An installed package's files are not
+checked.
 
 ```
-src/patterns/atoms/chip/chip.md:3: status: "beta" is not a status Pattern Dump knows: use draft, stable, deprecated or removed
+[pd build]   note: warning: src/patterns/atoms/chip/chip.md:3: status: "beta" is not a status Pattern Dump knows: use draft, stable, deprecated or removed
 ```
 
 A Pattern Lab `.md` with `state:` and no `status:` keeps its state: `inprogress` and `inreview` read as `draft`,

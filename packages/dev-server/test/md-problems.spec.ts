@@ -180,4 +180,40 @@ describe("an unknown status: value warns, naming the file, the line and the four
       }
     });
   }, 120_000);
+
+  it("a status: the readers take as unset warns nothing: empty, with Pattern Lab's state: read instead (review 1)", async () => {
+    const root = await project({
+      "src/patterns/atoms/chip/chip.md": "---\ntitle: Chip\nstatus:\nstate: complete\n---\n",
+      "src/patterns/atoms/badge/badge.hbs": "<b>b</b>\n",
+      "src/patterns/atoms/badge/badge.md": "---\nstatus: \"\"\n---\n",
+    });
+    expect((await build(root)).notes.filter(n => n.includes("status:"))).toEqual([]);
+    await served(root, async get => {
+      for (const id of ["atoms/chip", "atoms/badge"]) {
+        expect((await detailOf(get, id)).diagnostics?.filter(x => x.kind === "STATUS_UNKNOWN")).toEqual([]);
+      }
+    });
+  }, 120_000);
+
+  it("not on an installed package's .md in pd dev, as in pd build: its author's to fix (review 2)", async () => {
+    const ui = "node_modules/@acme/ui";
+    const root = await project({
+      [`${ui}/package.json`]: JSON.stringify({ name: "@acme/ui", version: "1.0.0", patternDump: { patterns: "patterns" } }),
+      [`${ui}/patterns/atoms/tag/tag.hbs`]: "<span>t</span>\n",
+      [`${ui}/patterns/atoms/tag/tag.md`]: "---\ntitle: Tag\nstatus: beta\n---\n",
+    });
+    const server: DevServer = await startDevServer(config({ packages: ["@acme/ui"] }), root, { port: 0, live: false });
+    try {
+      const tree = await (await fetch(`http://127.0.0.1:${server.port}/api/tree`)).json() as { roots: Array<{ path: string; children?: unknown[] }> };
+      const ids: string[] = [];
+      const walk = (ns: Array<{ path: string; kind?: string; children?: unknown[] }>): void => {
+        for (const n of ns) { if (n.kind === "component") ids.push(n.path); walk((n.children ?? []) as typeof ns); }
+      };
+      walk(tree.roots);
+      const tag = ids.find(id => id.endsWith("atoms/tag"));
+      expect(tag).toBeDefined();
+      const d = await (await fetch(`http://127.0.0.1:${server.port}/api/component/${tag}`)).json() as ComponentDetailResponse;
+      expect(d.diagnostics.filter(x => x.kind === "STATUS_UNKNOWN")).toEqual([]);
+    } finally { await server.close(); }
+  }, 60_000);
 });

@@ -853,11 +853,14 @@ async function routeRequest(
 
         // Its .md (a variant without one: its base's, which its docs show): front matter never closed, or a workbench-only
         // part's marker without its pair (md-problems.ts), at its file and line.
+        // A warning (a status: none of the four) only for a file the project can edit, as pd build says it.
         const mdPath = discovery.discoveryMap.get(componentId)?.mdPath ?? (componentId.includes("~")
           ? discovery.discoveryMap.get(componentId.split("~")[0]!)?.mdPath : undefined);
         if (mdPath) {
           const mdText = await readFile(mdPath, "utf8").catch(() => "");
-          diagnostics.push(...mdDiagnostics(mdText, createDisplayPath(cwd, cfg.packages)(mdPath)));
+          const source = discovery.discoveryMap.get(componentId.split("~")[0]!)?.source;
+          const editable = source === undefined || cfg.packages.some(p => p.name === source && p.linked);
+          diagnostics.push(...mdDiagnostics(mdText, createDisplayPath(cwd, cfg.packages)(mdPath), editable));
         }
 
         const themeNames = themesDir ? [...state.themeCss.keys()] : [];
