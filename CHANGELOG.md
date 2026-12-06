@@ -303,6 +303,7 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - A variant picked while another view is on its way keeps the component's tab title, and the Tokens link isn't
   marked current.
 - A variant picked in a component's variants gallery keeps a refresh on its way: the saved change still shows.
+- The Audit tab's "Open the tokens" stands on its own line, a full 24px target.
 - A variant picked while a component opens or refreshes stays shown, and the rest of the component's view still
   arrives.
 - After a change to the patterns, an address that names a new component or folder opens it.

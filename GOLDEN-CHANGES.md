@@ -24,6 +24,8 @@ the base doesn't count for a later pull request: each change is recorded by the 
 - `_pd/main.js`: only the latest read of the tokens draws the Tokens view or its error (#295); a variant pick keeps
   a refresh on its way from the component's own gallery (#296), and puts back the tab title and the Tokens link
   when it cancels another view's navigation (#297).
+- `_pd/main.css`, `_pd/main.js`: the Audit tab's "Open the tokens" is an action on its own line after the
+  sentence, with the 24px target of the Audit tab's other links.
 - `api/audit.json`: test-bench has its own DTCG file, which describes no token, so the audit lists a
   `TOKEN_UNDESCRIBED` finding per token instead of one note (#313).
 

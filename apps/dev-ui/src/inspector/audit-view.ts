@@ -220,12 +220,15 @@ export function renderAuditView(rollup: AuditRollup): HTMLElement {
     const count = `${tk.tokens} ${tk.tokens === 1 ? "token" : "tokens"}`;
     const findings = `${tk.findings.length} ${tk.findings.length === 1 ? "finding" : "findings"}`;
     const total = el("p", "audit-tokens-total");
-    total.append(tk.file ? `${count}, described in ` : `${count}, no DTCG file: ${findings}. `);
-    if (tk.file) total.append(el("code", "audit-rule-id", tk.file), `: ${findings}. `);
+    total.append(tk.file ? `${count}, described in ` : `${count}, no DTCG file: ${findings}.`);
+    if (tk.file) total.append(el("code", "audit-rule-id", tk.file), `: ${findings}.`);
+    section.appendChild(total);
+    // An action on its own line after the sentence, not a link in it: a full target.
     const open = el("a", "audit-tokens-link", "Open the tokens");
     open.href = routeHref(WORKBENCH_ROUTES.tokens);
-    total.append(open);
-    section.appendChild(total);
+    const action = el("p", "audit-tokens-open");
+    action.appendChild(open);
+    section.appendChild(action);
     const list = el("ul", "audit-rules audit-tokens");
     for (const f of tk.findings) {
       const li = el("li", "audit-rule");
