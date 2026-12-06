@@ -276,7 +276,7 @@
 }
 
 @container (inline-size < 60em) {
-  .tokens-view[data-wide] {
+  .tokens-group[data-wide] {
     @include stacked;
   }
 }
@@ -312,7 +312,10 @@
 
 .tokens-tab-values {
   display: grid;
-  grid-template-columns: auto 1fr;
+
+  // A theme's name at most half the row: a value several themes share is named by all of them (#306), and that long
+  // name wraps rather than squeezing the value to a letter a line.
+  grid-template-columns: fit-content(50%) 1fr;
   gap: 0.125rem 0.75rem;
   margin: 0 0 0.25rem;
   font-size: 0.8125rem;

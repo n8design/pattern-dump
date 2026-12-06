@@ -13,7 +13,7 @@
 import { escapeAttr, escapeHtml } from "../../http-utils.js";
 import type { PageHeading } from "../derived.js";
 import { Slugger } from "../slug.js";
-import { slugLabel } from "../../label.js";
+import { slugLabel } from "@pattern-dump/contracts";
 import type { AnatomyClass, AnatomyNode } from "./anatomy.js";
 import type { ComponentContent, ModelSection } from "./content.js";
 import type { Curation, CuratedComponent } from "./curate.js";

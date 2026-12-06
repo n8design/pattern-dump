@@ -153,6 +153,139 @@ test.describe("the Inspector's Tokens tab", () => {
   });
 });
 
+/** The shell is served the real answer as `edit` changes it: the merging of identical values is display only, and
+ *  test-bench's themes have no two that match. */
+async function serveTokens(page: Page, edit: (answer: TokensAnswer) => void): Promise<TokensAnswer> {
+  const answer = await (await page.request.get(PD_ROUTES.tokens)).json() as TokensAnswer;
+  edit(answer);
+  await page.route(url => new URL(url).pathname === PD_ROUTES.tokens, route => route.fulfill({ json: answer }));
+  return answer;
+}
+/** Give token `t` the value `value` under a theme and scheme. */
+function setValue(t: TokensAnswer["tokens"][number], theme: string, scheme: "light" | "dark", value: string): void {
+  const v = t.values.find(x => x.theme === theme && x.scheme === scheme);
+  if (!v) throw new Error(`test-bench's answer has no ${theme} (${scheme}) value for ${t.name}`);
+  v.value = value;
+  delete v.problem;
+}
+/** test-bench's light theme and its light-and-dark "system" theme, the same in light, as most projects have them. */
+function systemRepeatsLight(t: TokensAnswer["tokens"][number], light: string, dark: string): void {
+  setValue(t, "light", "light", light);
+  setValue(t, "system", "light", light);
+  setValue(t, "system", "dark", dark);
+}
+
+test.describe("values two themes share (#306)", () => {
+  test("the Inspector's Tokens tab shows the value once, under the labels of both", async ({ page }) => {
+    let name = "";
+    let id = "";
+    await serveTokens(page, answer => {
+      const t = answer.tokens.find(x => x.usedBy.length > 0)!;
+      name = t.name;
+      id = t.usedBy[0]!;
+      systemRepeatsLight(t, "#0f6cbd", "#115ea3");
+    });
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await gotoComponent(page, id);
+    await page.getByRole("tab", { name: "Tokens" }).click();
+    const item = page.locator(`.panel-content .tokens-tab-item[data-token="${name}"]`);
+    const labels = item.locator("dt.tokens-tab-theme");
+    await expect(labels.filter({ hasText: "Light, System (light)" })).toHaveCount(1);
+    // Every label is in the term's text, so a screen reader hears both; neither stands alone any more.
+    expect(await labels.allTextContents()).not.toContain("Light");
+    expect(await labels.allTextContents()).not.toContain("System (light)");
+    expect(await labels.allTextContents()).toContain("System (dark)");
+    await expect(item.locator('dt:text-is("Light, System (light)") + dd')).toContainText("#0f6cbd");
+    // In the theme picker's order: light before dark.
+    const texts = await labels.allTextContents();
+    expect(texts.indexOf("Light, System (light)")).toBeLessThan(texts.indexOf("System (dark)"));
+  });
+
+  test("the Tokens view merges two columns only where every token of the group has the same value in both", async ({ page }) => {
+    await serveTokens(page, answer => {
+      const [a, b, c, d] = answer.tokens;
+      // Two groups of two (a group is the DTCG path without its last part): in "same", both tokens repeat light
+      // under system (light); in "apart", one does and the other doesn't.
+      a!.path = "same.a"; b!.path = "same.b"; c!.path = "apart.c"; d!.path = "apart.d";
+      systemRepeatsLight(a!, "#0f6cbd", "#115ea3");
+      systemRepeatsLight(b!, "#ffffff", "#000000");
+      systemRepeatsLight(c!, "#0f6cbd", "#115ea3");
+      systemRepeatsLight(d!, "#ffffff", "#000000");
+      setValue(d!, "system", "light", "#fafafa");
+    });
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await openTokens(page);
+    const group = (name: string) => page.locator(".tokens-group").filter({ has: page.getByRole("heading", { level: 2, name, exact: true }) });
+    const same = group("same");
+    await expect(same.getByRole("columnheader", { name: "Light, System (light)", exact: true })).toHaveCount(1);
+    await expect(same.getByRole("columnheader", { name: "Light", exact: true })).toHaveCount(0);
+    // Each cell is labelled with every theme it stands for, for the stacked rows.
+    await expect(same.locator('td[data-label="Light, System (light)"]')).toHaveCount(2);
+    const apart = group("apart");
+    await expect(apart.getByRole("columnheader", { name: "Light", exact: true })).toHaveCount(1);
+    await expect(apart.getByRole("columnheader", { name: "System (light)", exact: true })).toHaveCount(1);
+    await expect(apart.getByRole("columnheader", { name: "Light, System (light)", exact: true })).toHaveCount(0);
+  });
+});
+
+/** The shell's socket, passed through but for the server's own tokens-changed: the test tells the shell of a save
+ *  itself, so it tests the tab, not the dev server's watcher (#313). */
+async function tokensSocket(page: Page) {
+  const told: string[] = [];
+  let heard = 0;
+  let shell: { send(m: string): void } | null = null;
+  await page.routeWebSocket(/^ws:/, ws => {
+    shell = ws;
+    const server = ws.connectToServer();
+    server.onMessage(m => {
+      let type = "?";
+      try { type = (JSON.parse(String(m)) as { type?: string }).type ?? "?"; } catch { /* not JSON */ }
+      if (type === "tokens-changed") { heard++; return; }
+      told.push(type);
+      ws.send(m);
+    });
+  });
+  return {
+    heard: () => heard,
+    open: () => expect.poll(() => told.includes("hello"), { timeout: 10_000 }).toBe(true),
+    tell: () => (shell as { send(m: string): void } | null)?.send(JSON.stringify({ type: "tokens-changed" })),
+  };
+}
+
+test.describe("the Inspector's Tokens tab after a save (#280)", () => {
+  test("a design.tokens.json saved, then restored, shows and drops its description without a reload", async ({ page }) => {
+    const file = path.join(testBench, "src/styles/design.tokens.json");
+    const original = await readFile(file, "utf8");
+    const answer = await (await page.request.get(PD_ROUTES.tokens)).json() as TokensAnswer;
+    const read = answer.tokens.find(t => t.usedBy.length > 0)!;
+    const name = read.name;
+    const socket = await tokensSocket(page);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await gotoComponent(page, read.usedBy[0]!);
+    await socket.open();
+    await page.getByRole("tab", { name: "Tokens" }).click();
+    const item = page.locator(`.panel-content .tokens-tab-item[data-token="${name}"]`);
+    await expect(item.locator(".token-undescribed")).toBeVisible();
+    await page.evaluate(() => { (window as Window & { __noReload?: boolean }).__noReload = true; });
+    const before = socket.heard();
+    try {
+      await save(file, JSON.stringify({ described: { $description: "Saved while the tab is open.",
+        $extensions: { "design.pattern-dump": { property: name } } } }, null, 2));
+      socket.tell();
+      await expect(item.locator(".tokens-tab-description")).toHaveText("Saved while the tab is open.", { timeout: 10_000 });
+      expect(await page.evaluate(() => (window as Window & { __noReload?: boolean }).__noReload)).toBe(true);
+    } finally {
+      await save(file, original);
+      socket.tell();
+      // The server's own tokens-changed for both saves, counted from before the first and held back here, so the
+      // restore's doesn't reach the next spec's page. One may not come at all while #313 is open: a short wait.
+      await expect.poll(() => socket.heard() >= before + 2, { timeout: 5_000 }).toBe(true).catch(() => {});
+    }
+    await expect(item.locator(".token-undescribed")).toBeVisible({ timeout: 10_000 });
+    expect(await page.evaluate(() => (window as Window & { __noReload?: boolean }).__noReload)).toBe(true);
+  });
+});
+
 test.describe("the Tokens view after a save", () => {
   test.describe.configure({ retries: 2 });
   test("a design.tokens.json saved, then restored, shows and drops its description without a reload", async ({ page }) => {

@@ -15,7 +15,7 @@
 
 import { closedDialogOnly } from "../closed-dialog.js";
 import { placementSchemaPath } from "../discovery-index.js";
-import { createHeightFitter, generationBehind, PD_ROUTES, type DiscoveryMap, type ImageLookup, type Render, type StorefrontNavItem, type ThemeSwitch } from "@pattern-dump/contracts";
+import { createHeightFitter, generationBehind, PD_ROUTES, type DiscoveryMap, type ImageLookup, type Render, type StorefrontNavItem, type ThemeSwitch, routeLabel } from "@pattern-dump/contracts";
 import { themeSyncScript } from "./theme-sync.js";
 import { spriteMarkup, symbolId, type SymbolIndex, type SymbolSource } from "../symbols.js";
 import { hideSvgBySize, svgIds } from "../requires.js";
@@ -69,7 +69,6 @@ import { COMPONENT_FRAMES, componentPageScript, kioskBody, kioskNav, type Exampl
 import type { ProjectGraph } from "../graph/build.js";
 import type { PatternDirs } from "../pattern-dirs.js";
 import { isFileRoute } from "./redirects.js";
-import { routeLabel } from "../label.js";
 
 /** Said once (the same text from every page) when JSON-LD leaves git's date out for a shallow clone. */
 export const SHALLOW_SEO_NOTE = "the repository is a shallow clone, so pages without a date of their own have no datePublished "

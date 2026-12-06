@@ -10,7 +10,7 @@ import { createRenderer } from "@pattern-dump/renderer";
 import { buildCompositionRegistry } from "../src/composition.js";
 import { readPages } from "../src/storefront/pages.js";
 import { assemblePage, type PageAssembly } from "../src/storefront/page.js";
-import { routeLabel, slugLabel } from "../src/label.js";
+import { routeLabel, slugLabel } from "@pattern-dump/contracts";
 import { folderTitle } from "../src/component-tree.js";
 import { sectionOf } from "../src/storefront/social-images.js";
 import type { PageModel } from "../src/storefront/pages.js";

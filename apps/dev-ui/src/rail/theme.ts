@@ -7,13 +7,15 @@
 // "follow the default" rather than pinning a name. Getting that backwards is exactly how the picker
 // came to report "(no theme)" over a document that was plainly themed.
 //
-// The radio inputs are sr-only; the chip <label> is the real affordance.
+// The radio inputs are sr-only; the chip <label> is the real affordance. A theme is named by the label rule
+// (slugLabel: "high-contrast" → "High contrast"), as the Tokens views and the site name it; its value, the stored
+// setting and data-theme stay its file name.
 //
 // populateThemePicker takes the post-apply hook as a parameter — see its docblock. The rescan it
 // triggers belongs to the Console dock, and a rail module must not import one.
 
 import type { ThemeSummary } from "@pattern-dump/contracts";
-import { themeCssUrl } from "@pattern-dump/contracts";
+import { slugLabel, themeCssUrl } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { session } from "../core/session.js";
 import { resourceUrl } from "../core/runtime.js";
@@ -118,7 +120,7 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
   dom.themePickerSwatch.innerHTML = "";
   dom.themePickerSwatch.appendChild(buildThemeChip(activeTheme, slotsOf(activeTheme)));
   // Still reachable — and then genuinely true — when the project configures no themes at all.
-  dom.themePickerCurrentName.textContent = currentTheme || "(no theme)";
+  dom.themePickerCurrentName.textContent = currentTheme ? slugLabel(currentTheme) : "(no theme)";
   showReadout("");
 
   dom.themePickerList.innerHTML = "";
@@ -137,15 +139,15 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
     const label = document.createElement("label");
     label.htmlFor = radio.id;
     label.className = "theme-swatch-chip";
-    label.title = t.name;
-    label.setAttribute("aria-label", t.name);
+    label.title = slugLabel(t.name);
+    label.setAttribute("aria-label", slugLabel(t.name));
     label.dataset["theme"] = t.name;
     label.appendChild(buildThemeChip(t, slotsOf(t)));
 
     radio.addEventListener("change", () => {
       store.setLocal({ theme: t.name });
       applyTheme(t.name);
-      dom.themePickerCurrentName.textContent = t.name;
+      dom.themePickerCurrentName.textContent = slugLabel(t.name);
       showReadout("");
       dom.themePickerSwatch.innerHTML = "";
       dom.themePickerSwatch.appendChild(buildThemeChip(t, slotsOf(t)));
@@ -169,7 +171,7 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
  *  name showed twice). Its height is kept either way, so the rail doesn't move as the pointer crosses the chips.
  *  activeThemeName(), not store.local.theme: on a fresh load the stored value is "" while a theme is in effect. */
 function showReadout(name: string): void {
-  dom.themePickerReadout.textContent = name === activeThemeName() ? "" : name;
+  dom.themePickerReadout.textContent = name === activeThemeName() ? "" : slugLabel(name);
 }
 
 export function applyTheme(theme: string): void {

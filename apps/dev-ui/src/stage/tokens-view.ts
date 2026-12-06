@@ -7,7 +7,7 @@
 // than four value columns) the rows stack, each value under its theme's name, so 200% text never scrolls sideways.
 
 import type { TokenEntry, TokensAnswer } from "@pattern-dump/contracts";
-import { columnsOf, sampleOf } from "../core/tokens.js";
+import { columnsOf, mergedColumns, sampleOf, type ShownColumn } from "../core/tokens.js";
 import { routeHref } from "../core/runtime.js";
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -41,7 +41,7 @@ function valueCell(t: TokenEntry, row: TokenEntry["values"][number] | undefined,
   return td;
 }
 
-function tokenRow(t: TokenEntry, columns: ReturnType<typeof columnsOf>): HTMLTableRowElement {
+function tokenRow(t: TokenEntry, columns: ShownColumn[]): HTMLTableRowElement {
   const tr = el("tr", "token-row");
   tr.setAttribute("role", "row");
   tr.dataset.token = t.name;
@@ -55,7 +55,9 @@ function tokenRow(t: TokenEntry, columns: ReturnType<typeof columnsOf>): HTMLTab
   if (where) name.append(el("span", "token-where", `${where.file}:${where.line}`));
   if ("package" in t.origin) name.append(el("span", "token-origin", t.origin.package));
   tr.append(name);
-  for (const c of columns) tr.append(valueCell(t, t.values.find(v => v.theme === c.theme && v.scheme === c.scheme), c.label));
+  for (const { columns: [c], label } of columns) {
+    tr.append(valueCell(t, t.values.find(v => v.theme === c!.theme && v.scheme === c!.scheme), label));
+  }
 
   const desc = el("td", "token-description");
   desc.setAttribute("role", "cell");
@@ -134,8 +136,6 @@ export function renderTokensView(host: HTMLElement, answer: TokensAnswer): void 
   view.append(tools, status);
 
   const columns = columnsOf(answer);
-  // More than four value columns need more room before the rows stack (_tokens.scss).
-  if (columns.length > 4) view.dataset.wide = "";
   const groups = new Map<string, TokenEntry[]>();
   for (const t of answer.tokens) groups.set(groupOf(t), [...groups.get(groupOf(t)) ?? [], t]);
   const sections: HTMLElement[] = [];
@@ -144,11 +144,15 @@ export function renderTokensView(host: HTMLElement, answer: TokensAnswer): void 
     // By position: two group names can't share an id (color.bg and color-bg would by their names).
     const id = `tokens-group-${i}`;
     section.setAttribute("aria-labelledby", id);
+    // A group's columns under which all its tokens show the same are one (#306).
+    const shown = mergedColumns(columns, tokens);
+    // More than four value columns need more room before its rows stack (_tokens.scss): per group, as its columns are.
+    if (shown.length > 4) section.dataset.wide = "";
     const h2 = el("h2", "tokens-group-title", group);
     h2.id = id;
     const table = el("table", "tokens-table");
     const colgroup = el("colgroup");
-    colgroup.append(el("col", "tokens-col-name"), ...columns.map(() => el("col", "tokens-col-value")),
+    colgroup.append(el("col", "tokens-col-name"), ...shown.map(() => el("col", "tokens-col-value")),
       el("col", "tokens-col-description"), el("col", "tokens-col-used"));
     // Explicit roles: when the rows stack (display: block, _tokens.scss), a browser drops a table's own semantics,
     // and these keep it a table with its column and row headings for a screen reader.
@@ -157,7 +161,7 @@ export function renderTokensView(host: HTMLElement, answer: TokensAnswer): void 
     thead.setAttribute("role", "rowgroup");
     const hr = el("tr");
     hr.setAttribute("role", "row");
-    for (const text of ["Token", ...columns.map(c => c.label), "Description", "Used by"]) {
+    for (const text of ["Token", ...shown.map(c => c.label), "Description", "Used by"]) {
       const th = el("th", undefined, text);
       th.scope = "col";
       th.setAttribute("role", "columnheader");
@@ -166,7 +170,7 @@ export function renderTokensView(host: HTMLElement, answer: TokensAnswer): void 
     thead.append(hr);
     const tbody = el("tbody");
     tbody.setAttribute("role", "rowgroup");
-    for (const t of tokens) tbody.append(tokenRow(t, columns));
+    for (const t of tokens) tbody.append(tokenRow(t, shown));
     table.append(colgroup, thead, tbody);
     section.append(h2, table);
     sections.push(section);

@@ -11,13 +11,13 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   privateComponentIds, type ComponentStatus, type ComponentTree, type DiscoveryMap, type LayoutMode, type TreeNode,
+  slugLabel,
 } from "@pattern-dump/contracts";
 import { resolveLayoutMode } from "./layout-mode.js";
 import { readFolderFile, type PatternDirs } from "./pattern-dirs.js";
 import { frontmatterString, readFrontmatter } from "./frontmatter.js";
 import { componentVisibilityOf, statusOf, visibilityOf } from "./component-meta.js";
 import { orderSiblings, parseOrder, type Orderable, type OrderSpec } from "./tree-order.js";
-import { slugLabel } from "./label.js";
 
 /** Return all direct child path strings for a given parent path from a flat id list. */
 function directChildPaths(parentPath: string, allIds: string[]): string[] {

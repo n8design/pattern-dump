@@ -17,7 +17,7 @@ import type { PatternDirs } from "../../pattern-dirs.js";
 import { nameMatcher } from "../css-vocabulary.js";
 import { designFiles } from "../design-files.js";
 import { firstParagraph } from "../teaser.js";
-import { slugLabel } from "../../label.js";
+import { slugLabel } from "@pattern-dump/contracts";
 import { siteText } from "../../workbench-only.js";
 import { anatomyOf, type Anatomy, type AnatomyNode } from "./anatomy.js";
 import { dataOf, type ComponentData } from "./data-table.js";

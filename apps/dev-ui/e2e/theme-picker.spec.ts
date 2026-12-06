@@ -20,6 +20,7 @@
 //      The picker reflects shell state, not the project's default theme.
 
 import { test, expect } from "@playwright/test";
+import { slugLabel } from "@pattern-dump/contracts";
 import { gotoComponent } from "./helpers.js";
 
 const list = ".theme-picker-list";
@@ -33,7 +34,7 @@ async function openPicker(page: import("@playwright/test").Page) {
 }
 
 test.describe("Nav Rail — theme picker", () => {
-  const chip = (name: string) => `${list} label[aria-label="${name}"]`;
+  const chip = (name: string) => `${list} label[data-theme="${name}"]`;
 
   test("fresh load: the picker shows the theme actually in effect", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
@@ -45,7 +46,7 @@ test.describe("Nav Rail — theme picker", () => {
     // (routes.ts:303-311), so the body carries data-theme="light". The picker used to read
     // "(no theme)" with nothing checked, describing shell state while claiming to describe the
     // document. It now reports what the user is looking at.
-    await expect(page.locator(".theme-picker-current-name")).toHaveText("light");
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("Light");
     await expect(page.locator(`${radios}:checked`)).toHaveValue("light");
   });
 
@@ -55,9 +56,11 @@ test.describe("Nav Rail — theme picker", () => {
 
     // THE invariant that was broken. Verified on the rendered DOM, not on stored state: whatever
     // the picker claims must equal the data-theme the preview document is actually using.
-    const shown = await page.locator(".theme-picker-current-name").textContent();
-    await expect(page.frameLocator("#preview-frame").locator("body"))
-      .toHaveAttribute("data-theme", shown!.trim());
+    // The picker names the theme by the label rule; the document carries its file name.
+    const body = page.frameLocator("#preview-frame").locator("body");
+    await expect(body).toHaveAttribute("data-theme", /.+/);
+    const theme = (await body.getAttribute("data-theme"))!;
+    await expect(page.locator(".theme-picker-current-name")).toHaveText(slugLabel(theme));
   });
 
   test("clicking a chip selects that theme and applies it to the preview", async ({ page }) => {
@@ -67,7 +70,7 @@ test.describe("Nav Rail — theme picker", () => {
     await page.click(chip("brand-blue"));
 
     await expect(page.locator(`${radios}:checked`)).toHaveValue("brand-blue");
-    await expect(page.locator(".theme-picker-current-name")).toHaveText("brand-blue");
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("Brand blue");
     // Verified on the rendered preview document, not on stored state.
     await expect(page.frameLocator("#preview-frame").locator("body"))
       .toHaveAttribute("data-theme", "brand-blue");
@@ -83,14 +86,14 @@ test.describe("Nav Rail — theme picker", () => {
     expect(values.length).toBeGreaterThan(1);
 
     await page.click(chip(values[0]!));
-    await expect(page.locator(".theme-picker-current-name")).toHaveText(values[0]!);
+    await expect(page.locator(".theme-picker-current-name")).toHaveText(slugLabel(values[0]!));
 
     // The sr-only input is focusable even though it is not clickable.
     await page.locator(`${radios}[value="${values[0]}"]`).focus();
     await page.keyboard.press("ArrowDown");
 
     await expect(page.locator(`${radios}:checked`)).toHaveValue(values[1]!);
-    await expect(page.locator(".theme-picker-current-name")).toHaveText(values[1]!);
+    await expect(page.locator(".theme-picker-current-name")).toHaveText(slugLabel(values[1]!));
     await expect(page.frameLocator("#preview-frame").locator("body"))
       .toHaveAttribute("data-theme", values[1]!);
   });
@@ -103,13 +106,13 @@ test.describe("Nav Rail — theme picker", () => {
     const readout = page.locator(".theme-picker-readout");
 
     await page.click(chip("brand-blue"));
-    await expect(page.locator(".theme-picker-current-name")).toHaveText("brand-blue");
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("Brand blue");
     await expect(readout).toHaveText("");
     const height = (await readout.boundingBox())!.height;
     expect(height).toBeGreaterThan(0);
 
     await page.hover(chip("brand-red"));
-    await expect(readout).toHaveText("brand-red");
+    await expect(readout).toHaveText("Brand red");
     expect((await readout.boundingBox())!.height).toBe(height);
 
     // Leaving empties it again, never naming the last hovered one -- aria-live must not lie.
@@ -120,7 +123,7 @@ test.describe("Nav Rail — theme picker", () => {
 
     // Keyboard focus is on the radios, not their labels: a focused theme other than the active one is named too.
     await page.locator('.theme-radio[value="brand-red"]').focus();
-    await expect(readout).toHaveText("brand-red");
+    await expect(readout).toHaveText("Brand red");
     await page.locator('.theme-radio[value="brand-blue"]').focus();
     await expect(readout).toHaveText("");
   });
@@ -192,8 +195,8 @@ test.describe("Nav Rail — theme picker", () => {
     await expect(chip("plain").locator(".theme-swatch-undefined")).toHaveCount(3);
     // The "ABC" is decoration; the theme's name is the accessible label.
     await expect(chip("light").locator(".theme-abc")).toHaveAttribute("aria-hidden", "true");
-    await expect(chip("light")).toHaveAttribute("aria-label", "light");
-    await expect(chip("system")).toHaveAttribute("aria-label", "system");
+    await expect(chip("light")).toHaveAttribute("aria-label", "Light");
+    await expect(chip("system")).toHaveAttribute("aria-label", "System");
     // Text contrast 4.5:1 or more on both pairs (the frame's ink on its surface, pinned per chip).
     for (const name of ["light", "night"]) {
       const ratio = await chip(name).locator(".theme-abc").evaluate(el => {
@@ -217,7 +220,7 @@ test.describe("Nav Rail — theme picker", () => {
       await page.click(`.rail-scheme-option[for="pd-scheme-${colours}"]`);
       await openPicker(page);
       const label = page.locator('.theme-swatch-chip[data-theme="system"]');
-      await expect(label).toHaveAttribute("aria-label", "system");
+      await expect(label).toHaveAttribute("aria-label", "System");
       const abc = label.locator(".theme-abc");
       await expect(abc).toHaveText("");
       const m = await abc.evaluate(el => {
@@ -255,9 +258,30 @@ test.describe("Nav Rail — theme picker", () => {
     await openPicker(page);
     await page.click('.theme-swatch-chip[data-theme="system"]');
     await expect(page.locator(".theme-picker-swatch .theme-abc")).toHaveAttribute("data-scheme", "system");
-    await expect(page.locator(".theme-picker-current-name")).toHaveText("system");
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("System");
     for (const sel of [".theme-picker-current-name", ".theme-picker-readout"]) {
       await expect(page.locator(sel)).toHaveCSS("font-style", "normal");
     }
+  });
+
+  // #306: a theme has one name on a screen, by the label rule, wherever the workbench shows it; its value, the stored
+  // setting and data-theme stay the file name.
+  test("each theme is named by the label rule, as in the Tokens view; its value stays its file name", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await gotoComponent(page, "atoms/button");
+    await openPicker(page);
+    const teams = page.locator(`${list} label[data-theme="teams-dark"]`);
+    await expect(teams).toHaveAttribute("aria-label", "Teams dark");
+    await expect(page.locator(`${radios}[value="teams-dark"]`)).toHaveCount(1);
+    await expect(page.locator(`${list} label[data-theme="system"]`)).toHaveAttribute("aria-label", "System");
+    await page.click(chip("teams-dark"));
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("Teams dark");
+    await expect(page.frameLocator("#preview-frame").locator("body")).toHaveAttribute("data-theme", "teams-dark");
+    await page.getByRole("link", { name: "Tokens", exact: true }).click();
+    await expect(page.locator(".tokens-view[data-pd-ready]")).toBeVisible();
+    // Alone or merged with another theme, its column names it by the label: never by the file name.
+    const headers = await page.locator(".tokens-table thead th").allTextContents();
+    expect(headers.some(h => h.split(", ").includes("Teams dark"))).toBe(true);
+    expect(headers.some(h => h.includes("teams-dark"))).toBe(false);
   });
 });

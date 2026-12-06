@@ -10,7 +10,7 @@ import { dom } from "../core/dom.js";
 import { routeHref } from "../core/runtime.js";
 import { session } from "../core/session.js";
 import { store } from "../core/store.js";
-import { columnsOf, fetchTokens, sampleOf } from "../core/tokens.js";
+import { columnsOf, fetchTokens, mergedColumns, sampleOf } from "../core/tokens.js";
 
 let kept: Promise<TokensAnswer> | null = null;
 
@@ -76,9 +76,11 @@ export async function renderTokensTab(id: string): Promise<void> {
       name.append(el("code", "token-name-text", t.name));
       li.append(name);
       const values = el("dl", "tokens-tab-values");
-      for (const c of columns) {
-        const row = t.values.find(v => v.theme === c.theme && v.scheme === c.scheme);
-        values.append(el("dt", "tokens-tab-theme", c.label));
+      // A value two themes share is shown once, under both their names (#306). The tab doesn't say why a value can't be
+      // resolved, so two such values are the same here.
+      for (const { columns: [c], label } of mergedColumns(columns, [t], { problems: false })) {
+        const row = t.values.find(v => v.theme === c!.theme && v.scheme === c!.scheme);
+        values.append(el("dt", "tokens-tab-theme", label));
         const dd = el("dd", "tokens-tab-value");
         if (!row) dd.append(el("span", "token-none", "Not in this theme"));
         else if (row.value === null) dd.append(el("span", "token-none", "Can't resolve"));

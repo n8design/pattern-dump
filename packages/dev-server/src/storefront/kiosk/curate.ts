@@ -16,7 +16,7 @@
 // From the discovery and the .md files alone, so the pages are known before anything renders (pages.ts).
 
 import { join } from "node:path";
-import { privateComponentIds, type ComponentStatus, type ComponentTree, type DiscoveryMap, type TreeNode } from "@pattern-dump/contracts";
+import { privateComponentIds, type ComponentStatus, type ComponentTree, type DiscoveryMap, type TreeNode, slugLabel } from "@pattern-dump/contracts";
 import { KIOSK_SLUG, suggest } from "@pattern-dump/config";
 import { stripOrderPrefixes } from "@pattern-dump/discovery";
 import { readFolderFile, type PatternDirs } from "../../pattern-dirs.js";
@@ -28,7 +28,6 @@ import { explicitStatusOf } from "../../component-meta.js";
 import type { KioskConfig } from "../../server-config.js";
 import { designFiles } from "../design-files.js";
 import { Slugger } from "../slug.js";
-import { slugLabel } from "../../label.js";
 
 /** The layouts the pages render with: a component's page, and the overview. */
 export const COMPONENT_LAYOUT = "component";
