@@ -180,6 +180,7 @@ test("Back while another component's detail is on its way: the component stays, 
 
 test("a variant picked in the shown component's select while another's detail is on its way: the pick stands", async ({ page }) => {
   await gotoComponent(page, "atoms/button");
+  const title = await page.title();
   const hold = await holdFirst(page, isBadgeDetail);
   await page.locator('.sidebar-tree a.tree-link[href="/atoms/badge"]').click();
   await hold.asked;
@@ -193,6 +194,52 @@ test("a variant picked in the shown component's select while another's detail is
   await expect(frameButton(page)).toHaveText("Cancel");
   await expect(page.locator(".variant-select")).toHaveValue("secondary");
   await expect(page.locator("#dock-panel-hbs .source-body")).toContainText("df-button");
+  // The tab names the component shown, not the one the cancelled navigation went to (#297).
+  await expect(page).toHaveTitle(title);
+});
+
+test("a variant picked while the Tokens view is on its way: the component stays, and the Tokens link isn't current (#297)", async ({ page }) => {
+  await gotoComponent(page, "atoms/button");
+  const title = await page.title();
+  const hold = await holdFirst(page, url => url.pathname === PD_ROUTES.tokens);
+  await page.locator(".rail-tokens-link").click();
+  await hold.asked;
+  await page.locator(".variant-select").selectOption("secondary");
+  await expect(frameButton(page)).toHaveText("Cancel");
+  hold.release();
+  await pastResponse(page, "/api/tokens", 1);
+
+  await expect(page).toHaveURL(/\/atoms\/button#secondary$/);
+  await expect(page.locator(".preview-caption")).toHaveText("atoms/button");
+  await expect(page.locator(".tokens-view")).toHaveCount(0);
+  await expect(page.locator(".rail-tokens-link")).not.toHaveAttribute("aria-current", "page");
+  await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveTitle(title);
+});
+
+test("a variant picked in the variants gallery while a refresh is on its way: the refresh still applies (#296)", async ({ page }) => {
+  // The socket is held until the change is saved, so the shell learns of it from the hello and refreshes the component.
+  let releaseSocket!: () => void;
+  const socketHeld = new Promise<void>(r => { releaseSocket = r; });
+  await page.routeWebSocket(/^ws:/, async ws => { await socketHeld; ws.connectToServer(); });
+  await page.goto("/atoms/button/variants");
+  await expect(page.locator("#variants-gallery")).toBeVisible();
+  const before = await serverGeneration(page);
+  await save(HBS, originals.get(HBS)!.replace("<button ", '<button data-changed="yes" '));
+  await expect.poll(async () => generationBehind(before, await serverGeneration(page)), { timeout: 10_000 }).toBe(true);
+
+  const hold = await holdFirst(page, url => isButtonDetail(url, null));
+  releaseSocket();
+  await hold.asked;
+  await page.locator(".variant-select").selectOption("secondary");
+  await expect(frameButton(page)).toHaveText("Cancel");
+  hold.release();
+  await pastResponse(page, "/api/component/atoms/button$", 2);
+
+  await expect(page).toHaveURL(/\/atoms\/button#secondary$/);
+  await expect(frameButton(page)).toHaveText("Cancel");
+  await expect(page.locator(".variant-select")).toHaveValue("secondary");
+  await expect(page.locator("#dock-panel-hbs .source-body")).toContainText('data-changed="yes"');
 });
 
 test("the Tokens view read again after saves, a component opened meanwhile: the component opens", async ({ page }) => {

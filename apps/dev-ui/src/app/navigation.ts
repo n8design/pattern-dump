@@ -22,6 +22,7 @@ import { behindHeard, claim, fetchDetail, generationOf, loadDocument } from "../
 import { extractHighlightedPre } from "../core/html-util.js";
 import { routeFromPathname, routeHref } from "../core/runtime.js";
 import { session } from "../core/session.js";
+import { documentTitle } from "../core/title.js";
 import { store } from "../core/store.js";
 import { runRenderedA11yScan } from "../dock/a11y-scan.js";
 import { refreshDiagnostics } from "../dock/diagnostics.js";
@@ -193,8 +194,14 @@ export async function swapVariant(componentId: string, variant: string | null): 
   if (routeOf() !== componentId) return;
   // A pick changes the variant layer only: a navigation or refresh of this component still on its way applies its page.
   // A navigation elsewhere still on its way (Back to this component, or a pick in its select before the other view
-  // arrived) is older: the pick goes back to this component, as a navigation does (#264 review).
-  if (navTarget !== componentId) navigationClaim(componentId);
+  // arrived) is older: the pick goes back to this component, as a navigation does (#264 review). The component's own
+  // gallery is this component: it fetches nothing, so a refresh on its way still applies (#296).
+  if (navTarget !== componentId && navTarget !== `${componentId}/variants`) {
+    navigationClaim(componentId);
+    // The cancelled navigation's tab title and Tokens link go back to the component shown (#297).
+    document.title = documentTitle(session.brandTitle, session.current.title);
+    dom.tokensLink.removeAttribute("aria-current");
+  }
   const mine = variantClaim(true);
   session.currentVariant = variant;
   session.renderedHtmlCache = null;
