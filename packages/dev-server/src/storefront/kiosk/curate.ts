@@ -196,9 +196,9 @@ export async function curate(input: CurateInput): Promise<Curation> {
       const mdPath = discoveryMap.get(mdId)?.mdPath;
       if (!mdPath) continue;
       const mdText = mdId === id ? text : await textOf(mdId);
-      const offset = frontmatterBodyOffset(mdText);
       const file = mdPath.split(/[\\/]/).at(-1)!;
-      problems.push(...workbenchOnly(frontmatterBody(mdText), "site").problems.map(p => `${mdId}: ${file}:${p.line + offset}: ${p.message}`));
+      problems.push(...workbenchOnly(frontmatterBody(mdText), "site", frontmatterBodyOffset(mdText)).problems
+        .map(p => `${mdId}: ${file}:${p.line}: ${p.message}`));
     }
     const authored = frontmatterString(fm, "description") ?? null;
     byId.set(id, {

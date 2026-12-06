@@ -33,8 +33,8 @@ const CLOSE = "<!-- /pd:workbench -->";
 /** A body with a part only the workbench shows, between two paragraphs the site shows. */
 const BODY = `Shown first.\n\n${OPEN}\nOnly in the workbench: open atoms/x in the X-ray.\n\n\`\`\`pattern\natoms/button\n\`\`\`\n${CLOSE}\n\nShown last.\n`;
 
-const UNCLOSED = (line: number) => `${OPEN} opens a workbench-only part that is never closed: add ${CLOSE} where it ends`;
-const UNOPENED = (line: number) => `${CLOSE} closes a workbench-only part, but none is open: add ${OPEN} where the part starts, or remove this line`;
+const UNCLOSED = `${OPEN} opens a workbench-only part that is never closed: add ${CLOSE} where it ends`;
+const UNOPENED = `${CLOSE} closes a workbench-only part, but none is open: add ${OPEN} where the part starts, or remove this line`;
 const NESTED = (opened: number) => `${OPEN} opens a workbench-only part inside the one opened at line ${opened}: close that one with ${CLOSE} first`;
 
 describe("the pass", () => {
@@ -84,10 +84,16 @@ describe("the pass", () => {
 
   it("names an unclosed, unopened or nested marker by its line; the site never shows an unclosed part", () => {
     const unclosed = workbenchOnly(`One.\n\n${OPEN}\nHidden.\n\nMore hidden.\n`, "site");
-    expect(unclosed.problems).toEqual([{ line: 3, message: UNCLOSED(3) }]);
+    expect(unclosed.problems).toEqual([{ line: 3, message: UNCLOSED }]);
     expect(unclosed.text).not.toContain("hidden");
-    expect(workbenchOnly(`One.\n${CLOSE}\n`, "site").problems).toEqual([{ line: 2, message: UNOPENED(2) }]);
+    expect(workbenchOnly(`One.\n${CLOSE}\n`, "site").problems).toEqual([{ line: 2, message: UNOPENED }]);
     expect(workbenchOnly(`${OPEN}\nA.\n${OPEN}\nB.\n${CLOSE}\n`, "site").problems).toEqual([{ line: 3, message: NESTED(1) }]);
+  });
+
+  it("counts every line it names from the top of the file, the one in a message too, past the front matter", () => {
+    // Six lines before the text: the part opens on the file's 9th line, the nested marker is on its 11th.
+    expect(workbenchOnly(`One.\n\n${OPEN}\nA.\n${OPEN}\nB.\n${CLOSE}\n`, "site", 6).problems).toEqual([{ line: 11, message: NESTED(9) }]);
+    expect(workbenchOnly(`${CLOSE}\n\n${OPEN}\n`, "site", 6).problems).toEqual([{ line: 7, message: UNOPENED }, { line: 9, message: UNCLOSED }]);
   });
 });
 
@@ -141,8 +147,14 @@ describe("a site page", () => {
   it("fails on a marker without its pair, at its line in the file", async () => {
     // Front matter: 3 lines, then a blank one; the marker is the body's 3rd line, the file's 7th.
     const { page } = await assemble({ "index.md": md(["title: Home"], `One.\n\n${OPEN}\nHidden.\n`) }, "/");
-    expect(page.problems).toContain(`index.md:7: ${UNCLOSED(7)}`);
+    expect(page.problems).toContain(`index.md:7: ${UNCLOSED}`);
     expect(page.html).not.toContain("Hidden.");
+  });
+
+  it("names a part opened inside another by both lines in the file, front matter counted", async () => {
+    // Front matter: 3 lines, then a blank one; the part opens on the file's 5th line, the nested marker is on its 7th.
+    const { page } = await assemble({ "index.md": md(["title: Home"], `${OPEN}\nA.\n${OPEN}\nB.\n${CLOSE}\n`) }, "/");
+    expect(page.problems).toContain(`index.md:7: ${NESTED(5)}`);
   });
 
   it("gives llms.txt and the description a teaser without the part", async () => {
@@ -202,8 +214,19 @@ describe("a component page", () => {
       "src/patterns/atoms/button/button~primary.md": md(["title: Primary"], `${OPEN}\nA note.\n`),
     });
     const built = build(root);
-    await expect(built).rejects.toThrow(`atoms/button: button.md:8: ${UNOPENED(8)}`);
-    await expect(built).rejects.toThrow(`atoms/button~primary: button~primary.md:5: ${UNCLOSED(5)}`);
+    await expect(built).rejects.toThrow(`atoms/button: button.md:8: ${UNOPENED}`);
+    await expect(built).rejects.toThrow(`atoms/button~primary: button~primary.md:5: ${UNCLOSED}`);
+    expect(existsSync(join(root, ".out", "site"))).toBe(false);
+  }, 120_000);
+
+  it("names a part opened inside another by both lines in the file, front matter counted", async () => {
+    // Six lines of front matter with its --- lines, as in [docs-1.0]'s button.md, then a blank one: the part opens on the
+    // file's 10th line, the nested marker is on its 12th.
+    const root = await project({
+      "src/patterns/atoms/button/button.md": md(["title: Button", "kiosk: true", "status: ready", "description: Starts an action."],
+        `Starts an action.\n\n${OPEN}\nA.\n${OPEN}\nB.\n${CLOSE}\n`),
+    });
+    await expect(build(root)).rejects.toThrow(`atoms/button: button.md:12: ${NESTED(10)}`);
     expect(existsSync(join(root, ".out", "site"))).toBe(false);
   }, 120_000);
 });
@@ -233,7 +256,20 @@ describe("the workbench (pd dev)", () => {
       expect(detail.doc).toContain("Open it in the X-ray.");
       expect(detail.doc).not.toMatch(/pd:workbench|&lt;!--/);
       expect((detail.diagnostics ?? []).filter(d => d.kind === "WORKBENCH_MARKER")).toEqual([{ kind: "WORKBENCH_MARKER", severity: "error",
-        source: "render", message: UNOPENED(11), location: { file: "src/patterns/atoms/button/button.md", line: 11 } }]);
+        source: "render", message: UNOPENED, location: { file: "src/patterns/atoms/button/button.md", line: 11 } }]);
+    } finally { await server.close(); }
+  }, 120_000);
+
+  it("names a part opened inside another by both lines in the file in its diagnostic", async () => {
+    const root = await project({
+      "src/patterns/atoms/button/button.md": md(["title: Button", "status: ready"], `Starts an action.\n\n${OPEN}\nA.\n${OPEN}\nB.\n${CLOSE}\n`),
+    });
+    const server = await startDevServer(config(), root, { port: 0, live: false });
+    try {
+      const detail = await (await fetch(`http://127.0.0.1:${server.port}/api/component/atoms/button`)).json() as ComponentDetailResponse;
+      // Front matter: 4 lines, then a blank one; the part opens on the file's 8th line, the nested marker is on its 10th.
+      expect((detail.diagnostics ?? []).filter(d => d.kind === "WORKBENCH_MARKER").map(d => [d.location?.line, d.message]))
+        .toEqual([[10, NESTED(8)]]);
     } finally { await server.close(); }
   }, 120_000);
 });

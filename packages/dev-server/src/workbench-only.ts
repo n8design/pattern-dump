@@ -22,7 +22,7 @@ const FENCE = /^\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)*(`{3,}|~{3,})(.*)$/;
 export const WORKBENCH_OPEN_MARKER = "<!-- pd:workbench -->";
 export const WORKBENCH_CLOSE_MARKER = "<!-- /pd:workbench -->";
 
-/** A marker without its pair, or inside another part: its line (1 for the text's first) and what to do. */
+/** A marker without its pair, or inside another part: its line in the file and what to do. */
 export interface MarkerProblem { line: number; message: string }
 
 /**
@@ -30,7 +30,10 @@ export interface MarkerProblem { line: number; message: string }
  * in both. Each line taken out is left empty, so line numbers hold. An unclosed part is left out of the site to the
  * end of the text (never shown by mistake), and is a problem either way.
  */
-export function workbenchOnly(text: string, reader: "site" | "workbench"): { text: string; problems: MarkerProblem[] } {
+export function workbenchOnly(text: string, reader: "site" | "workbench", lineOffset = 0): { text: string; problems: MarkerProblem[] } {
+  // Every line a problem names, its own and one in its message, counts from the top of the file: `lineOffset` is the
+  // number of lines before `text` there (its front matter).
+  const at = (index: number): number => index + 1 + lineOffset;
   const lines = text.split("\n");
   const problems: MarkerProblem[] = [];
   let fence: { char: string; length: number } | null = null;
@@ -53,15 +56,15 @@ export function workbenchOnly(text: string, reader: "site" | "workbench"): { tex
     }
     if (OPEN.test(line)) {
       if (openedAt !== null) {
-        problems.push({ line: i + 1, message: `${WORKBENCH_OPEN_MARKER} opens a workbench-only part inside the one opened at line `
-          + `${openedAt + 1}: close that one with ${WORKBENCH_CLOSE_MARKER} first` });
+        problems.push({ line: at(i), message: `${WORKBENCH_OPEN_MARKER} opens a workbench-only part inside the one opened at line `
+          + `${at(openedAt)}: close that one with ${WORKBENCH_CLOSE_MARKER} first` });
       } else openedAt = i;
       lines[i] = "";
       continue;
     }
     if (CLOSE.test(line)) {
       if (openedAt === null) {
-        problems.push({ line: i + 1, message: `${WORKBENCH_CLOSE_MARKER} closes a workbench-only part, but none is open: `
+        problems.push({ line: at(i), message: `${WORKBENCH_CLOSE_MARKER} closes a workbench-only part, but none is open: `
           + `add ${WORKBENCH_OPEN_MARKER} where the part starts, or remove this line` });
       }
       openedAt = null;
@@ -71,7 +74,7 @@ export function workbenchOnly(text: string, reader: "site" | "workbench"): { tex
     if (openedAt !== null && reader === "site") lines[i] = "";
   }
   if (openedAt !== null) {
-    problems.push({ line: openedAt + 1, message: `${WORKBENCH_OPEN_MARKER} opens a workbench-only part that is never closed: `
+    problems.push({ line: at(openedAt), message: `${WORKBENCH_OPEN_MARKER} opens a workbench-only part that is never closed: `
       + `add ${WORKBENCH_CLOSE_MARKER} where it ends` });
   }
   return { text: lines.join("\n"), problems };
@@ -83,8 +86,7 @@ export const siteText = (text: string): string => workbenchOnly(text, "site").te
 /** A .md's marker problems as workbench diagnostics (pd dev): an error each, at its file (as shown) and line. `text` is
  *  the whole file, frontmatter and all. */
 export function workbenchMarkerDiagnostics(text: string, file: string): GeneralDiagnostic[] {
-  const offset = frontmatterBodyOffset(text);
-  return workbenchOnly(frontmatterBody(text), "workbench").problems.map(p => ({
-    kind: "WORKBENCH_MARKER", severity: "error", source: "render", message: p.message, location: { file, line: p.line + offset },
+  return workbenchOnly(frontmatterBody(text), "workbench", frontmatterBodyOffset(text)).problems.map(p => ({
+    kind: "WORKBENCH_MARKER", severity: "error", source: "render", message: p.message, location: { file, line: p.line },
   }));
 }

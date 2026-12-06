@@ -612,7 +612,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     : a.kiosk.themesOf ? await a.kiosk.themesOf(componentPage.component.id, checked.layoutId)
     : a.kiosk.defaultTheme !== undefined ? { names: [...a.themes.names], default: a.kiosk.defaultTheme } : undefined;
   // The body as the site shows it: without what only the workbench shows (#286), lines kept, so problems keep theirs.
-  const siteBody = workbenchOnly(frontmatterBody(source), "site");
+  const siteBody = workbenchOnly(frontmatterBody(source), "site", frontmatterBodyOffset(source));
   const renderBody = async (takenIds: string[] = []) => {
     if (componentPage && a.kiosk && model.components) {
       const docProblems: string[] = [];
@@ -698,7 +698,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   };
   const first = await renderBody();
   // A workbench-only part's marker without its pair (workbench-only.ts): at its line in the file.
-  problems.push(...siteBody.problems.map(p => `${page.path}:${p.line + frontmatterBodyOffset(source)}: ${p.message}`));
+  problems.push(...siteBody.problems.map(p => `${page.path}:${p.line}: ${p.message}`));
   problems.push(...first.docProblems.map(p => `${page.path}: ${p}`));
   problems.push(...first.placedProblems.map(p => `${page.path}:${p.at.line}:${p.at.column}: ${p.message}`));
   problems.push(...first.imageProblems.map(p => `${page.path}:${p.line}: ${p.message}`));
