@@ -267,6 +267,7 @@ test.describe("the Inspector's Tokens tab after a save (#280)", () => {
     const item = page.locator(`.panel-content .tokens-tab-item[data-token="${name}"]`);
     await expect(item.locator(".token-undescribed")).toBeVisible();
     await page.evaluate(() => { (window as Window & { __noReload?: boolean }).__noReload = true; });
+    const before = socket.heard();
     try {
       await save(file, JSON.stringify({ described: { $description: "Saved while the tab is open.",
         $extensions: { "design.pattern-dump": { property: name } } } }, null, 2));
@@ -274,12 +275,11 @@ test.describe("the Inspector's Tokens tab after a save (#280)", () => {
       await expect(item.locator(".tokens-tab-description")).toHaveText("Saved while the tab is open.", { timeout: 10_000 });
       expect(await page.evaluate(() => (window as Window & { __noReload?: boolean }).__noReload)).toBe(true);
     } finally {
-      const before = socket.heard();
       await save(file, original);
       socket.tell();
-      // The server's own tokens-changed for the restore, held back here, so it doesn't reach the next spec's page. It
-      // may not come at all while #313 is open: a short wait, not a failure.
-      await expect.poll(() => socket.heard() > before, { timeout: 5_000 }).toBe(true).catch(() => {});
+      // The server's own tokens-changed for both saves, counted from before the first and held back here, so the
+      // restore's doesn't reach the next spec's page. One may not come at all while #313 is open: a short wait.
+      await expect.poll(() => socket.heard() >= before + 2, { timeout: 5_000 }).toBe(true).catch(() => {});
     }
     await expect(item.locator(".token-undescribed")).toBeVisible({ timeout: 10_000 });
     expect(await page.evaluate(() => (window as Window & { __noReload?: boolean }).__noReload)).toBe(true);
