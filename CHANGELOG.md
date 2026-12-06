@@ -1,20 +1,39 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
-### Upgrading to 1.0
-
-Each old name fails with a message naming the new one; see [Upgrading to 1.0](docs/guide/upgrade.md).
-
-- **The config key `storefront` is now `site`, and `storefront.site` is now `site.globals`.**
-- **The `Storefront*` config types are now `Site*`: `StorefrontConfig` is `SiteConfig`.**
-  `PatternDumpConfig` carries the website under `site`, as the config file writes it.
-- **`pd init --storefront` is now `--with-site`, and `--no-storefront` is now `--without-site`.**
-- **`pd init --site <package>` is now `pd init --styleguide <package>`.**
-- **The page frame `partials/base` is now `partials/document`.** Layouts fill `partials-document`.
+From 1.0.0 on, a breaking change waits for 2.0. So every rename that was still due is in this release.
 
 ### Upgrading from 0.10.1
 
+1.0 removes the names that changed before it. Each old name fails with a message naming the new one, so nothing
+changes silently; see [Upgrading to 1.0](docs/guide/upgrade.md).
+
+| Where | Old name | New name |
+|---|---|---|
+| Config | `storefront` | `site` |
+| Config | `storefront.site` | `site.globals` |
+| Config type | `PatternDumpConfig["storefront"]` | `PatternDumpConfig["site"]` |
+| Config type | `StorefrontConfig` | `SiteConfig` |
+| Config type | `StorefrontNavEntry` | `SiteNavEntry` |
+| Config type | `StorefrontChecks` | `SiteChecks` |
+| Config type | `StorefrontTermPages` | `SiteTermPages` |
+| Config type | `StorefrontTag` | `SiteTag` |
+| Config type | `StorefrontCategory` | `SiteCategory` |
+| `pd init` | `--storefront` | `--with-site` |
+| `pd init` | `--no-storefront` | `--without-site` |
+| `pd init` | `--site <package>` | `--styleguide <package>` |
+| Skin | `partials/base` | `partials/document` |
+| Skin | `{{#> partials-base}}` | `{{#> partials-document}}` |
+
+`--site` without a value fails too: a website beside a new design system is `--with-site`. The base layer,
+`documentBase`, `src/styles/base/` and the base path keep their names. The starter names the frame's stylesheet
+`partials/document.scss`; Pattern Dump doesn't check that name.
+
+Other changes that can need an edit:
+
+- **A pattern `.md` whose front matter is never closed stops `pd build`, naming its file and line.**
+  Its component page was empty without a word. A `.md` that starts with a `---` rule now needs front matter above it.
 - **`site.collections` is gone.** A skin that lists folders under `site.properties.collections` in
   `partials/document`'s schema gets a problem; declare a query (`x-pd-query`) on the layouts that show the list.
 - **`pattern-dump`'s types declare `defineConfig` and the config types only.** A project that imported
@@ -46,7 +65,7 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   dot part, a backslash, a control character, or an escaped slash, dot or backslash. Case, underscores, dots and
   other escapes are kept, as in `/2019/My_Post/`.
 - **`redirectFrom` takes an old address without an extension, such as `/old-page`, and one ending in `.htm`.** The
-  first is written as a folder's `index.html`, the second as that file.
+  first is written as a folder's `index.html`, the second as that file. The front matter schema accepts both.
 - **An old address of another kind of file, such as `/Downloads/Guide.pdf`, is refused in `redirectFrom`.** A static
   host serves it as that file, never as a page that forwards. Forward it with the host's own redirect rules.
 - **A link in the pages, patterns, styles or themes that leads out of the project is left out.** Pattern Dump
@@ -89,7 +108,6 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **A fence's `title=` names its code block: ` ```html title="Button component" ` shows "HTML · Button component".**
   The label is the block's caption, its language's name before the title; see
   [Code blocks](docs/guide/authoring.md#code-blocks).
-
 - **Design tokens are data: the workbench lists them, the MCP tool `tokens` answers them.** Each token's value per
   theme comes from the CSS; a `design.tokens.json` beside the styles adds descriptions. See
   [Design tokens](docs/guide/authoring.md#design-tokens).
@@ -157,7 +175,6 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **A component page's layout gets its examples' themes as data, in `page.themes`.**
 - **A template's `style` attribute that sets more than custom properties is a warning.** `INLINE_STYLE` names the
   declarations; see [Custom properties](docs/guide/authoring.md#custom-properties).
-
 - **The graph now knows which custom properties each component uses, and who declares them.** A property
   nothing declares is a warning, silenced by `styles.allowProperties`; see
   [Custom properties](docs/guide/authoring.md#custom-properties).
@@ -172,10 +189,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   into `status:`; see [Status](docs/guide/authoring.md#status).
 - **Pattern Lab's `hidden: true` hides a component, as `visibility: private` does.** Pattern Dump says once that
   `visibility` is its name for it.
-
 - **`pd dev` starts on a clean screen with a `<pd> pattern-dump <version>` line.** Earlier output stays in the
   scrollback. `--no-clear-screen` or `dev.clearScreen: false` keeps it; see [`pd dev`](docs/guide/cli.md#pd-dev).
-
 - **Without `shell.start`, the workbench root shows the whole style guide.** The text of `src/patterns/index.md`
   comes first, then each top-level folder with its `index.md` text and a link to its folder page; see
   [Folders](docs/guide/authoring.md#folders-indexmd).
@@ -199,7 +214,6 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   its bar with focus, and a focused item that isn't current has none.
 - **The Nav Rail's dividers and the line under the variant bar are a neutral grey hairline.** They were pink in light
   and reddish brown in dark. A Console warning is marked by the warning triangle instead of a side stripe.
-
 - **The viewport buttons mark the chosen size with an edge, as the theme and colour-vision choices do.** The others are
   no longer dimmed, and only Disco turns red, while it is on.
 - **The Nav Rail is in three parts: Preview, Navigation, and Interface at the foot.** Theme, Accessibility and the
@@ -243,10 +257,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   line.
 - **Audit lists the style couplings as tables: component, classes, owner.** Its scope note is folded away, one
   click from the counts.
-
 - **The starter's folder texts say what belongs in each folder.** They are what readers see above the gallery; how
   the workbench shows a folder stays in the front matter. Only new projects get them.
-
 - **Each source's base layer reaches only the documents that show its components.** A skin's base no longer reaches
   the design system's examples. The design system's no longer reaches a component page, nor a regular page that
   renders none of its components.
@@ -254,7 +266,6 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **The examples' theme control is a radio group, each theme with its name and its swatch.**
 - **The component navigation's filters are kept across visits, like the workbench's.**
 - **The starter's page furniture moved out of the base layer into its `partials/document` stylesheet.**
-
 - **`pd dev` labels each line by its source, such as `[sass]` or `[components]`, not `[dev-server]`.** Four labels
   and `error:` and `warning:` are coloured where Node gives colour; see [What `pd dev` prints](docs/guide/cli.md#what-pd-dev-prints).
 - **On a terminal, a change line ends with 🔥 when the open pages reload.**
@@ -264,7 +275,6 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   for the commands that run it.
 - **A `var()` with a fallback no longer warns that its property is undeclared.** `var(--x, 30rem)` is an API
   property with a default; the graph keeps the fallback. See [Custom properties](docs/guide/authoring.md#custom-properties).
-
 - **The workbench's layout now follows the browser's text size.** With larger text, it switches to the narrow
   layout sooner, and the Inspector starts closed when it wouldn't fit.
 - **Pattern Dump now checks accessibility with axe-core 4.14.1.** A site can get findings it didn't have before, and
@@ -289,8 +299,6 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   stays the file name.
 - **A variant without a title is headed by its name as a label.** "icon-only" is now "Icon only"; a `title:` still
   wins, and the anchor is still made from the name as written.
-- **A pattern `.md` whose front matter is never closed stops `pd build`, naming its file and line.**
-  Its component page was empty without a word. A `.md` that starts with a `---` rule now needs front matter above it.
 - **The Docs tab and a folder's overview read front matter as the site does.** A byte-order mark no longer shows it
   as text, and `---` inside a value no longer cuts it short.
 - A preview in the workbench no longer waits on its crossfade: when the browser is slow to start the fade, the
@@ -334,7 +342,6 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   [Troubleshooting](docs/guide/static-build.md#troubleshooting).
 - **A folder page loaded with a trailing slash shows the folder.** A static host serves `/atoms` as `/atoms/`, and the
   workbench said there was no folder `atoms/`.
-
 - **`pd build` writes every theme a site's examples can switch to.** Only the default one was written, so the others
   lost their colours.
 - **The overview never shows a heading or raw Markdown as a description.** Nor a hard break's backslash or a source
@@ -347,7 +354,6 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   screen; now the button moves under the field. Only new projects get it.
 - **The site navigation marks the component pages as current.** Link them with an `href` entry for their path; see
   [Declared navigations](docs/guide/storefront.md#declared-navigations).
-
 - **A component opened while it changes now always shows the changed preview.** With motion on, the workbench
   could put the preview from before the change back over the new one.
 - **A quick second save on macOS is no longer lost.** When macOS reported a save twice, a save right after
@@ -362,6 +368,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   showed no error and was reported as `CSS updated`.
 - **A reload after a stylesheet fails to compile keeps its last good CSS.** The page also says the stylesheet is
   broken, until it compiles again.
+- **An open tag or category page now reloads when every page changes.** A base stylesheet or script saved, or a
+  component added or removed, never reached it.
 
 ## 0.10.1 (2026-11-26)
 
