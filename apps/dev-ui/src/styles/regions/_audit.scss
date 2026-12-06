@@ -16,7 +16,8 @@
 .audit-error,
 .audit-empty,
 .audit-undeclared-total,
-.audit-tokens-total {
+.audit-tokens-total,
+.audit-tokens-open {
   margin: 0;
   font-size: 0.8rem; // the tab's row text, below the headings (it was the 1rem body size, a heading's size)
   color: var(--pd-ink-muted);
@@ -172,12 +173,13 @@
   gap: 0.4rem;
 }
 
-.audit-link {
-  display: inline-flex; // a list entry, not a link in a sentence: the 24px target (WCAG 2.5.8)
+// A list entry, or an action on its own line, not a link in a sentence: the 24px target (WCAG 2.5.8).
+.audit-link,
+.audit-tokens-link {
+  display: inline-flex;
   align-items: center;
   min-block-size: 1.5rem;
   min-inline-size: 1.5rem;
-  font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.8rem;
   color: var(--pd-link);
   text-decoration: none;
@@ -186,6 +188,10 @@
   &:focus-visible {
     text-decoration: underline;
   }
+}
+
+.audit-link {
+  font-family: ui-monospace, Menlo, Consolas, monospace; // a component's id
 }
 
 .audit-render {

@@ -22,6 +22,7 @@ import { behindHeard, claim, fetchDetail, generationOf, loadDocument } from "../
 import { extractHighlightedPre } from "../core/html-util.js";
 import { routeFromPathname, routeHref } from "../core/runtime.js";
 import { session } from "../core/session.js";
+import { documentTitle } from "../core/title.js";
 import { store } from "../core/store.js";
 import { runRenderedA11yScan } from "../dock/a11y-scan.js";
 import { refreshDiagnostics } from "../dock/diagnostics.js";
@@ -193,8 +194,14 @@ export async function swapVariant(componentId: string, variant: string | null): 
   if (routeOf() !== componentId) return;
   // A pick changes the variant layer only: a navigation or refresh of this component still on its way applies its page.
   // A navigation elsewhere still on its way (Back to this component, or a pick in its select before the other view
-  // arrived) is older: the pick goes back to this component, as a navigation does (#264 review).
-  if (navTarget !== componentId) navigationClaim(componentId);
+  // arrived) is older: the pick goes back to this component, as a navigation does (#264 review). The component's own
+  // gallery is this component: it fetches nothing, so a refresh on its way still applies (#296).
+  if (navTarget !== componentId && navTarget !== `${componentId}/variants`) {
+    navigationClaim(componentId);
+    // The cancelled navigation's tab title and Tokens link go back to the component shown (#297).
+    document.title = documentTitle(session.brandTitle, session.current.title);
+    dom.tokensLink.removeAttribute("aria-current");
+  }
   const mine = variantClaim(true);
   session.currentVariant = variant;
   session.renderedHtmlCache = null;
@@ -415,23 +422,29 @@ export async function navigateOverview(folderPath: string): Promise<void> {
 
 // ---- Navigate: the Tokens view ----
 
+/** Each read of the tokens, a navigation's or a refresh's: only the latest draws the view or its error, so an older
+ *  answer never lands over a fresher one (#295). Apart from the page claim: a refresh still cancels no navigation. */
+let tokensSeq = 0;
+
 /** `refresh`: read the open Tokens view again (refreshTokens), without claiming the view: a navigation started
  *  meanwhile is newer, and one still on its way is never cancelled by it. */
 export async function navigateTokens(o: { refresh?: boolean } = {}): Promise<void> {
   const onTokens = (): boolean => `/${routeOf()}` === WORKBENCH_ROUTES.tokens;
   if (o.refresh && !onTokens()) return;
+  const read = ++tokensSeq;
+  const latest = (): boolean => read === tokensSeq;
   const claimed: ViewClaim = o.refresh
     ? (() => { const page = pageSeq; const p = (): boolean => page === pageSeq; return { page: p, variant: p, refresh: true }; })()
     : navigationClaim(WORKBENCH_ROUTES.tokens);
   try {
     const answer = await fetchTokens();
     // A navigation while the tokens were read has moved on: the view isn't drawn over it.
-    if (!claimed.page() || !onTokens()) return;
+    if (!claimed.page() || !onTokens() || !latest()) return;
     showFolderArea("");
     renderTokensView(dom.categoryOverview, answer);
     await renderPanel();
   } catch (e) {
-    if (!claimed.page()) return;
+    if (!claimed.page() || !latest()) return;
     console.error("[pd] Tokens error:", e);
     showStageMessage(`Could not load the tokens: ${e instanceof Error ? e.message : String(e)}`);
   }

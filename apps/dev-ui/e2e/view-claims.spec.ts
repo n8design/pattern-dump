@@ -8,7 +8,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PD_GENERATION_HEADER, generationBehind } from "@pattern-dump/contracts";
+import { PD_GENERATION_HEADER, PD_ROUTES, WORKBENCH_ROUTES, generationBehind } from "@pattern-dump/contracts";
 import { gotoComponent } from "./helpers.js";
 import { save } from "../../../test-support/save.js";
 
@@ -54,6 +54,66 @@ async function pastResponse(page: Page, match: string, n: number): Promise<void>
     .filter(e => new RegExp(m as string).test(e.name) && (e as PerformanceResourceTiming).responseEnd > 0).length >= (count as number),
   [match, n] as const);
   await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(() => requestAnimationFrame(r)))));
+}
+
+/** `promise`, or a failure that names `step` after `ms` (a held request's `asked` has no timeout of its own, so a hang
+ *  there would end in the test's timeout with no line). `state` says what the page had then. */
+async function within<T>(promise: Promise<T>, ms: number, step: string, state: () => Promise<unknown>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => {
+    void state().then(s => reject(new Error(`${step}: not within ${ms} ms; ${JSON.stringify(s)}`)),
+      (e: unknown) => reject(new Error(`${step}: not within ${ms} ms; state unreadable: ${String(e)}`)));
+  }, ms); });
+  try { return await Promise.race([promise, late]); } finally { clearTimeout(timer); }
+}
+
+// test-bench's own DTCG file: the specs save over it and restore it, so each save is a change, never a file made again
+// right after its removal (#313).
+const TOKENS_FILE = path.join(testBench, "src/styles/design.tokens.json");
+const firstToken = async (page: Page) =>
+  (await (await page.request.get(PD_ROUTES.tokens)).json() as { tokens: Array<{ name: string }> }).tokens[0]!.name;
+/** A DTCG file describing the token `name`, as tokens-view.spec.ts saves one. */
+const describing = (name: string, text: string) => JSON.stringify({ described: { $description: text,
+  $extensions: { "design.pattern-dump": { property: name } } } }, null, 2);
+
+/** The shell's socket, passed through but for the server's own tokens-changed: the test tells the shell of a tokens
+ *  save itself (`tell`), so what it tests is the view, not the dev server's watcher (#313). The server reads the file
+ *  on every /api/tokens, so each read the shell makes still answers with the saved file. `told`: the types the shell
+ *  was sent; `heard`: the server's own tokens-changed, held back. */
+async function tokensSocket(page: Page) {
+  const told: string[] = [];
+  let heard = 0;
+  let shell: { send(m: string): void } | null = null;
+  await page.routeWebSocket(/^ws:/, ws => {
+    shell = ws;
+    const server = ws.connectToServer();
+    server.onMessage(m => {
+      let type = "?";
+      try { type = (JSON.parse(String(m)) as { type?: string }).type ?? "?"; } catch { /* not JSON */ }
+      if (type === "tokens-changed") { heard++; return; }
+      told.push(type);
+      ws.send(m);
+    });
+  });
+  return {
+    told,
+    heard: () => heard,
+    /** Until the shell's socket is open and the server has said hello. */
+    open: () => expect.poll(() => told.includes("hello"), { timeout: 10_000 }).toBe(true),
+    tell: () => {
+      if (!shell) throw new Error("the shell's socket isn't open");
+      (shell as { send(m: string): void }).send(JSON.stringify({ type: "tokens-changed" }));
+      told.push("tokens-changed (the test's)");
+    },
+  };
+}
+
+/** Put the tokens file back. The server's own tokens-changed for it is held back by `tokensSocket`, and it may not
+ *  come at all while #313 is open: a short wait for it, so a late one doesn't reach the next spec's page. */
+async function restoreTokens(original: string, socket: { heard(): number }) {
+  const before = socket.heard();
+  await save(TOKENS_FILE, original);
+  await expect.poll(() => socket.heard() > before, { timeout: 5_000 }).toBe(true).catch(() => {});
 }
 
 const frameButton = (page: Page) => page.frameLocator("#preview-frame").locator("button");
@@ -169,6 +229,7 @@ test("Back while another component's detail is on its way: the component stays, 
 
 test("a variant picked in the shown component's select while another's detail is on its way: the pick stands", async ({ page }) => {
   await gotoComponent(page, "atoms/button");
+  const title = await page.title();
   const hold = await holdFirst(page, isBadgeDetail);
   await page.locator('.sidebar-tree a.tree-link[href="/atoms/badge"]').click();
   await hold.asked;
@@ -182,4 +243,136 @@ test("a variant picked in the shown component's select while another's detail is
   await expect(frameButton(page)).toHaveText("Cancel");
   await expect(page.locator(".variant-select")).toHaveValue("secondary");
   await expect(page.locator("#dock-panel-hbs .source-body")).toContainText("df-button");
+  // The tab names the component shown, not the one the cancelled navigation went to (#297).
+  await expect(page).toHaveTitle(title);
 });
+
+test("a variant picked while the Tokens view is on its way: the component stays, and the Tokens link isn't current (#297)", async ({ page }) => {
+  await gotoComponent(page, "atoms/button");
+  const title = await page.title();
+  const hold = await holdFirst(page, url => url.pathname === PD_ROUTES.tokens);
+  await page.locator(".rail-tokens-link").click();
+  await hold.asked;
+  await page.locator(".variant-select").selectOption("secondary");
+  await expect(frameButton(page)).toHaveText("Cancel");
+  hold.release();
+  await pastResponse(page, "/api/tokens", 1);
+
+  await expect(page).toHaveURL(/\/atoms\/button#secondary$/);
+  await expect(page.locator(".preview-caption")).toHaveText("atoms/button");
+  await expect(page.locator(".tokens-view")).toHaveCount(0);
+  await expect(page.locator(".rail-tokens-link")).not.toHaveAttribute("aria-current", "page");
+  await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveTitle(title);
+});
+
+test("a variant picked in the variants gallery while a refresh is on its way: the refresh still applies (#296)", async ({ page }) => {
+  // The socket is held until the change is saved, so the shell learns of it from the hello and refreshes the component.
+  let releaseSocket!: () => void;
+  const socketHeld = new Promise<void>(r => { releaseSocket = r; });
+  await page.routeWebSocket(/^ws:/, async ws => { await socketHeld; ws.connectToServer(); });
+  await page.goto("/atoms/button/variants");
+  await expect(page.locator("#variants-gallery")).toBeVisible();
+  const before = await serverGeneration(page);
+  await save(HBS, originals.get(HBS)!.replace("<button ", '<button data-changed="yes" '));
+  await expect.poll(async () => generationBehind(before, await serverGeneration(page)), { timeout: 10_000 }).toBe(true);
+
+  const hold = await holdFirst(page, url => isButtonDetail(url, null));
+  releaseSocket();
+  await hold.asked;
+  await page.locator(".variant-select").selectOption("secondary");
+  await expect(frameButton(page)).toHaveText("Cancel");
+  hold.release();
+  await pastResponse(page, "/api/component/atoms/button$", 2);
+
+  await expect(page).toHaveURL(/\/atoms\/button#secondary$/);
+  await expect(frameButton(page)).toHaveText("Cancel");
+  await expect(page.locator(".variant-select")).toHaveValue("secondary");
+  await expect(page.locator("#dock-panel-hbs .source-body")).toContainText('data-changed="yes"');
+});
+
+test("the Tokens view read again after saves, a component opened meanwhile: the component opens", async ({ page }) => {
+  // Two saves while the view's read is held: the second asks for one more read after it (refreshTokens). By then a
+  // component was opened, and that read must not cancel it. The test tells the shell of each save (tokensSocket).
+  const original = await readFile(TOKENS_FILE, "utf8");
+  const name = await firstToken(page);
+  const socket = await tokensSocket(page);
+  const told = socket.told;
+  const state = async () => ({ url: page.url(), told, reads: await page.evaluate(() => performance
+    .getEntriesByType("resource").filter(e => new URL(e.name).pathname === "/api/tokens")
+    .map(e => ({ at: Math.round(e.startTime), done: (e as PerformanceResourceTiming).responseEnd > 0 }))) });
+  await page.goto(WORKBENCH_ROUTES.tokens);
+  await expect(page.locator(".tokens-view[data-pd-ready]")).toBeVisible();
+  await socket.open();
+  const read = await holdFirst(page, url => url.pathname === PD_ROUTES.tokens);
+  try {
+    await save(TOKENS_FILE, describing(name, "First save."));
+    socket.tell();
+    await within(read.asked, 10_000, "the read after the first save", state);
+    await save(TOKENS_FILE, describing(name, "Second save."));
+    // The second save's tokens-changed, which queues the read after the held one.
+    socket.tell();
+    await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(r))));
+
+    const opening = await holdFirst(page, url => isButtonDetail(url, null));
+    // Opened by the shell's own routing, as a link does (the tree's atoms folder is closed on this view).
+    await page.evaluate(() => {
+      history.pushState({}, "", "/atoms/button");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await within(opening.asked, 10_000, "the button's detail", state);
+    read.release();
+    await pastResponse(page, "/api/tokens", 2);
+    opening.release();
+
+    await expect(page).toHaveURL(/\/atoms\/button$/);
+    await expect(page.locator(".preview-caption")).toHaveText("atoms/button");
+    await expect(page.locator("#single-preview")).toBeVisible();
+    await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).toHaveAttribute("aria-current", "page");
+  } finally {
+    await restoreTokens(original, socket);
+  }
+});
+
+for (const first of ["answers", "fails"] as const) {
+  test(`the Tokens view's first read ${first} after a save's read has drawn: the fresher view stays (#295)`, async ({ page }) => {
+    // The view's own read is held; a save meanwhile reads the tokens again, and that read draws first. The held read,
+    // older, then answers (as it was before the save) or fails: neither may draw over the fresher view.
+    const original = await readFile(TOKENS_FILE, "utf8");
+    const name = await firstToken(page);
+    const socket = await tokensSocket(page);
+    let release = (): void => {};
+    let asked = (): void => {};
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const wasAsked = new Promise<void>(resolve => { asked = resolve; });
+    let held = false;
+    await page.route(url => new URL(url).pathname === PD_ROUTES.tokens, async (route: Route) => {
+      if (held) return route.continue();
+      held = true;
+      const response = first === "answers" ? await route.fetch() : null;
+      asked();
+      await gate;
+      return response ? route.fulfill({ response }) : route.fulfill({ status: 500, body: "The held read failed." });
+    });
+    // From a component, as the socket connects once the first view is drawn.
+    await gotoComponent(page, "atoms/button");
+    await socket.open();
+    await page.locator(".rail-tokens-link").click();
+    await wasAsked;
+    await expect(page).toHaveURL(new RegExp(`${WORKBENCH_ROUTES.tokens}$`));
+    const text = "Saved while the view's first read is on its way.";
+    const description = page.locator(`tr.token-row[data-token="${name}"] .token-description-text`);
+    try {
+      await save(TOKENS_FILE, describing(name, text));
+      socket.tell();
+      await expect(description).toHaveText(text, { timeout: 10_000 });
+      release();
+      await pastResponse(page, "/api/tokens", 2);
+      await expect(description).toHaveText(text);
+      await expect(page.locator(".stage-message")).toHaveCount(0);
+    } finally {
+      release();
+      await restoreTokens(original, socket);
+    }
+  });
+}
