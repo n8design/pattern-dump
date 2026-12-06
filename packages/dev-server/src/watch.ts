@@ -20,7 +20,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { appendFile, readdir, readFile } from "node:fs/promises";
-import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import chokidar, { type FSWatcher } from "chokidar";
 import { componentCssUrl, type DiscoveryResult, type HmrMessage } from "@pattern-dump/contracts";
 import { compileSassFile } from "@pattern-dump/build";
@@ -304,6 +304,11 @@ const sourceWatcher = sourcePages.size
     ignored: (p: string) => !sourceFolders.has(resolve(p)) && !sourcePages.has(resolve(p)),
   })
   : null;
+// A side watcher's event, through the dispatchers of `on` below; under PD_DEBUG=1 said as received first.
+const relay = (name: string, event: "change" | "add" | "unlink") => (path: string): void => {
+  debugWatch?.(`${name} watcher received ${event} ${shown(path)}`);
+  dispatchers[event]?.(path);
+};
 // The DTCG files (tokens.ts), each style root's. One in a watched styles folder is seen by the main watcher; one the
 // config names elsewhere has a watcher of its own on its folder, as the site.pages files have (depth 0, only it).
 // The project's and linked packages' only, as every other watched folder: an installed package doesn't change.
@@ -318,9 +323,9 @@ const dtcgWatcher = dtcgOutside.length
     ignored: (p: string) => !dtcgFolders.has(resolve(p)) && !dtcgFiles.has(resolve(p)),
   })
   : null;
-dtcgWatcher?.on("change", path => dispatchers.change?.(path));
-dtcgWatcher?.on("add", path => dispatchers.add?.(path));
-dtcgWatcher?.on("unlink", path => dispatchers.unlink?.(path));
+dtcgWatcher?.on("change", relay("tokens", "change"));
+dtcgWatcher?.on("add", relay("tokens", "add"));
+dtcgWatcher?.on("unlink", relay("tokens", "unlink"));
 dtcgWatcher?.on("error", (e: unknown) => {
   const message = describeWatchError(e);
   hmr.push({ type: "error", scope: "build", message });
@@ -330,12 +335,12 @@ dtcgWatcher?.on("error", (e: unknown) => {
 const configReady = Promise.all([configWatcher, sourceWatcher, dtcgWatcher].map(w => w
   ? new Promise<void>(resolve => w.once("ready", () => resolve())) : Promise.resolve()));
 // The config file's events, through the dispatchers of `on` below (handleConfig is first in change and add).
-configWatcher?.on("change", path => dispatchers.change?.(path));
-configWatcher?.on("add", path => dispatchers.add?.(path));
+configWatcher?.on("change", relay("config", "change"));
+configWatcher?.on("add", relay("config", "add"));
 // A site.pages file's events, through the same dispatchers (handlePages is first after handleConfig).
-sourceWatcher?.on("change", path => dispatchers.change?.(path));
-sourceWatcher?.on("add", path => dispatchers.add?.(path));
-sourceWatcher?.on("unlink", path => dispatchers.unlink?.(path));
+sourceWatcher?.on("change", relay("site.pages", "change"));
+sourceWatcher?.on("add", relay("site.pages", "add"));
+sourceWatcher?.on("unlink", relay("site.pages", "unlink"));
 sourceWatcher?.on("error", (e: unknown) => {
   const message = describeWatchError(e);
   hmr.push({ type: "error", scope: "build", message });
@@ -346,13 +351,17 @@ configWatcher?.on("error", (e: unknown) => {
   hmr.push({ type: "error", scope: "build", message });
   say("reload", message, "error");
 });
-// PD_DEBUG=1: what each watcher receives, and what the system told chokidar (its raw events), so a save chokidar
-// never reports is told apart from one it reports and pd dev drops.
+// PD_DEBUG=1: what the system told chokidar (its raw events), so a save chokidar never reports is told apart from
+// one it reports and pd dev drops (each event received is said where it is listened for). A raw path is a file name
+// in the folder or file watched (Linux) or the whole path (macOS); said as every message names a file.
 if (debugWatch) {
+  const rawPath = (path: string, details: unknown): string => {
+    if (isAbsolute(path)) return path;
+    const watched = (details as { watchedPath?: string } | undefined)?.watchedPath ?? "";
+    return basename(watched) === path ? watched : join(watched, path);
+  };
   for (const [name, w] of [["main", watcher], ["config", configWatcher], ["site.pages", sourceWatcher], ["tokens", dtcgWatcher]] as const) {
-    w?.on("all", (event: string, path: string) => debugWatch(`${name} watcher received ${event} ${shown(path)}`));
-    w?.on("raw", (event: string, path: string, details: unknown) =>
-      debugWatch(`${name} watcher raw ${event} ${path} ${JSON.stringify(details)}`));
+    w?.on("raw", (event: string, path: string, details: unknown) => debugWatch(`${name} watcher raw ${event} ${shown(rawPath(path, details))}`));
   }
 }
 
@@ -638,6 +647,7 @@ function on(event: "add" | "addDir" | "change" | "unlink" | "unlinkDir", handler
   };
   if (event === "add" || event === "addDir" || event === "change" || event === "unlink") dispatchers[event] = path => dispatch(path);
   watcher.on(event, (path: string) => {
+    debugWatch?.(`main watcher received ${event} ${shown(path)}`);
     if ((globalThis as { __testOnly_dropEvent?: TestOnlyDropEvent }).__testOnly_dropEvent?.(event, path)) {
       debugWatch?.(`dropped ${event} ${shown(path)}: by a test`);
       return;
