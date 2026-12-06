@@ -106,7 +106,8 @@ export default defineConfig({
     // baseURL above, so they cannot drift apart.
     // No PD_TEST_HOOKS here: the one spec that waits on the settle route starts a pd dev of its own with it
     // (audit-facet.spec.ts).
-    env: { PD_PORT },
+    // DIAGNOSTIC (#313, never merged): the watcher's events in the log.
+    env: { PD_PORT, PD_DEBUG: "1" },
     timeout: 60_000,
   }, {
     // Built at the start of the run, BEFORE any spec mutates test-bench, then served as plain files.
