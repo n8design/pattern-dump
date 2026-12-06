@@ -178,3 +178,71 @@ describe("the stylesheets that fail, kept for every page that connects", () => {
     expect(scssErrors(await standing(b))).toEqual([]);
   }, 60_000);
 });
+
+// #272 and #266: the Sass tracker after a compile that fails, and a stylesheet folder moved away.
+const withBase = defineConfig({
+  sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
+  styles: { strategy: "parallel", dir: "./src/styles" },
+  documentBase: ["base"],
+});
+const css = async (b: Bench, path: string): Promise<string> => (await fetch(`${b.origin}${path}`)).text();
+const sent = (messages: string[]): string[] => messages.filter(m => m.includes('"type":"error"'));
+
+describe("a stylesheet that fails, and the saves around it (#272, #266)", () => {
+  it("a base partial saved while another stylesheet stays broken: the base reaches the preview", async () => {
+    const b = await bench("base-while-broken", [
+      btnFiles[0], ["src/styles/atoms/btn.scss", `@use "missing";\n.btn { color: red; }\n`],
+      ["src/styles/base/base.scss", `@use "tokens";\nbody { margin: 0; }\n`],
+      ["src/styles/base/_tokens.scss", `:root { --gap: 1rem; }\n`],
+    ], withBase);
+    expect(scssErrors(await standing(b))).toHaveLength(1);
+    await b.step(() => save(b.at("src/styles/base/_tokens.scss"), `:root { --gap: 2rem; }\n`),
+      [["change", "src/styles/base/_tokens.scss"]]);
+    expect(await css(b, "/_pd/base.css")).toContain("--gap: 2rem");
+    expect(scssErrors(await standing(b))).toHaveLength(1);
+  }, 60_000);
+
+  it("a bundle broken from the start by a partial, the partial fixed: the error goes and its CSS comes back", async () => {
+    const b = await bench("bundle-partial-start", [
+      ...bundleFiles.filter(([rel]) => rel !== "src/styles/atoms/_btn.scss"),
+      ["src/styles/atoms/_btn.scss", `.btn { color: ; }\n`],
+    ], bundle);
+    expect(scssErrors(await standing(b))).toHaveLength(1);
+    await b.step(() => save(b.at("src/styles/atoms/_btn.scss"), `.btn { color: purple; }\n`),
+      [["change", "src/styles/atoms/_btn.scss"]]);
+    expect(scssErrors(await standing(b))).toEqual([]);
+    expect(await reload(b, "atoms/btn")).toContain("color: purple");
+  }, 60_000);
+
+  it("a stylesheet folder moved away with no event for its files: a later save doesn't compile them", async () => {
+    const b = await bench("folder-moved", [
+      btnFiles[0],
+      ["src/patterns/molecules/card/card.hbs", `<div class="card">x</div>\n`],
+      ["src/styles/atoms/btn.scss", `@use "../shared/tokens";\n.btn { margin: tokens.$gap; }\n`],
+      ["src/styles/molecules/card.scss", `@use "../shared/tokens";\n.card { margin: tokens.$gap; }\n`],
+      ["src/styles/shared/_tokens.scss", `$gap: 1rem;\n`],
+    ], parallel, "molecules/card");
+    hooks.__testOnly_handler = (event, path) => (event === "unlink" && path.endsWith("btn.scss") ? Promise.resolve() : undefined);
+    await b.step(() => b.remove("src/styles/atoms"), [["unlinkDir", "src/styles/atoms"]]);
+    delete hooks.__testOnly_handler;
+    const { messages } = await b.step(() => save(b.at("src/styles/shared/_tokens.scss"), `$gap: 2rem;\n`),
+      [["change", "src/styles/shared/_tokens.scss"]]);
+    expect(sent(messages)).toEqual([]);
+    expect(scssErrors(await standing(b))).toEqual([]);
+    expect(await reload(b, "molecules/card")).toContain("margin: 2rem");
+  }, 60_000);
+
+  it("a stylesheet retried on an add that fails again: nothing new is said, and the add's restyle goes on", async () => {
+    const b = await bench("retry-fails-again", [
+      btnFiles[0], ["src/styles/atoms/btn.scss", `@use "missing";\n.btn { color: red; }\n`],
+      ["src/styles/base/base.scss", `body { margin: 0; }\n`],
+    ], withBase);
+    const before = scssErrors(await standing(b));
+    expect(before).toHaveLength(1);
+    const { messages } = await b.step(() => save(b.at("src/styles/base/extra.scss"), `body { padding: 0.5rem; }\n`),
+      [["add", "src/styles/base/extra.scss"]]);
+    expect(sent(messages)).toEqual([]);
+    expect(scssErrors(await standing(b))).toEqual(before);
+    expect(await css(b, "/_pd/base.css")).toContain("padding: 0.5rem");
+  }, 60_000);
+});

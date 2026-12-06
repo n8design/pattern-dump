@@ -824,14 +824,14 @@ function isPlainStylesheet(filePath: string): boolean {
   return extname(filePath) === ".css" && styleRootOf(resolve(filePath)) !== null && !themeDirOf(filePath);
 }
 
-async function handleComponentScss(filePath: string): Promise<void> {
+async function handleComponentScss(filePath: string, added = false): Promise<void> {
   // From here until the save is written into the style data, no full build is installed or started: one
   // in flight was built before the save (server-state.ts, hazard 5). Released stale unless a full restyle
   // below stored a complete build itself, so the next request's full build starts after this save.
   const release = state.style.fence();
   let stale = true;
   try {
-    stale = !(await patchStyles(filePath));
+    stale = !(await patchStyles(filePath, added));
   } finally {
     release({ stale });
   }
@@ -873,36 +873,44 @@ function retainStyleErrors(): void {
   )));
 }
 
-/** A stylesheet removed: the tracker drops it (a stylesheet that loaded it recompiles and shows its error), then
- *  the style data is rebuilt from disk, so its CSS leaves the preview as a change would update it. */
-async function handleRemovedScss(filePath: string): Promise<void> {
+/** Stylesheets removed: the tracker drops each (a stylesheet that loaded one recompiles and shows its error), then
+ *  the style data is rebuilt from disk once, so their CSS leaves the preview as a change would update it. More than
+ *  one when a folder went away with no unlink for its files (#266). */
+async function handleRemovedScss(...filePaths: string[]): Promise<void> {
   const release = state.style.fence();
   // Gone: a file created later at the same path starts with no last good CSS of its own.
-  state.lastGoodStyles.delete(resolve(filePath));
+  for (const filePath of filePaths) state.lastGoodStyles.delete(resolve(filePath));
   let stale = true;
   try {
-    let compileErrors: Array<{ file: string; message: string }>;
-    let recompiledFiles: string[];
+    const compileErrors: Array<{ file: string; message: string }> = [];
+    const recompiledFiles: string[] = [];
     try {
-      ({ errors: compileErrors, recompiledFiles } = await tracker.update(filePath));
+      for (const filePath of filePaths) {
+        const result = await tracker.update(filePath);
+        compileErrors.push(...result.errors.filter(e => !filePaths.includes(e.file)));
+        recompiledFiles.push(...result.recompiledFiles);
+      }
     } catch (e) {
       hmr.push({ type: "error", scope: "build", message: `SCSS error: ${String(e)}` });
       say("sass", "SCSS error:", "error", e);
       return;
     }
-    pushCompileErrors(compileErrors, recompiledFiles, filePath);
-    stale = !(await restyleAll(await currentDiscovery(state, patternRoots), Date.now(), [resolve(filePath)], compileErrors.length > 0));
+    for (const filePath of filePaths) standStyleErrors([], [], filePath);
+    pushCompileErrors(compileErrors, recompiledFiles);
+    stale = !(await restyleAll(await currentDiscovery(state, patternRoots), Date.now(), filePaths.map(f => resolve(f)), compileErrors.length > 0));
   } finally {
     release({ stale });
   }
 }
 
-/** The save's patch, or a full restyle; true when it stored a complete full build. */
-async function patchStyles(filePath: string): Promise<boolean> {
+/** The save's patch, or a full restyle; true when it stored a complete full build. `added`: a new file, which may be
+ *  the one a failing stylesheet couldn't find (the tracker retries those, apart from the save's own result, #272). */
+async function patchStyles(filePath: string, added = false): Promise<boolean> {
   let recompiledFiles: string[];
   let compileErrors: Array<{ file: string; message: string }>;
+  let retried: { fixed: string[]; failing: Array<{ file: string; message: string }> };
   try {
-    ({ recompiledFiles, errors: compileErrors } = await tracker.update(filePath));
+    ({ recompiledFiles, errors: compileErrors, retried } = await tracker.update(filePath, { added }));
   } catch (e) {
     // Reserved for a tracker-level failure (I/O, a bad dir). A per-file SCSS *syntax* error does NOT
     // land here — the tracker keeps going so one broken file cannot stop every other file's CSS
@@ -912,7 +920,10 @@ async function patchStyles(filePath: string): Promise<boolean> {
     return false;
   }
 
-  pushCompileErrors(compileErrors, recompiledFiles);
+  pushCompileErrors(compileErrors, [...recompiledFiles, ...retried.fixed]);
+  // A retry that fails again is no failure of this save's: said only when its error is not the one standing.
+  const news = retried.failing.filter(({ file, message }) => state.styleErrors.get(resolve(file)) !== message.split("\n")[0]);
+  if (news.length > 0) pushCompileErrors(news, []);
   const discovery = await currentDiscovery(state, patternRoots);
   const allIds = baseComponentIds(discovery);
   const timestamp = Date.now();
@@ -933,9 +944,10 @@ async function patchStyles(filePath: string): Promise<boolean> {
   // edited base partial) can change any component's CSS and the base layer, which the per-component
   // recompute below cannot see. So can an edit to a file documentBase lists, whose rules are base-layer
   // CSS even when it belongs to a component. Rebuild all style data instead and broadcast what changed.
-  if (inBase(resolve(filePath)) ||
+  // So can a stylesheet a retry fixed: its CSS comes back through the full build (#272).
+  if (inBase(resolve(filePath)) || retried.fixed.length > 0 ||
       effectiveFiles.some(f => inBase(resolve(f)) || !componentOfScss(resolve(f), allIds))) {
-    return restyleAll(discovery, timestamp, effectiveFiles, compileErrors.length > 0);
+    return restyleAll(discovery, timestamp, [...effectiveFiles, ...retried.fixed], compileErrors.length > 0);
   }
 
   const pending: Array<{ type: "css-link-swap"; componentId: string; href: string; cssBecameNonEmpty?: true }> = [];
@@ -1457,7 +1469,7 @@ on("add", async (filePath) => {
   if (addedTheme && filePath.endsWith(".theme.scss")) {
     await handleTheme(filePath, addedTheme, "added");
   } else if ((ext === ".scss" && !addedTheme) || isPlainStylesheet(filePath)) {
-    await handleComponentScss(filePath);
+    await handleComponentScss(filePath, true);
   } else if (ext === ".hbs" && patternRoot) {
     await rebuildAndSignalTree(`Pattern added: ${relative(patternRoot, filePath)}`);
   } else if (ext === ".md" && patternRoot) {
@@ -1531,6 +1543,10 @@ on("unlinkDir", async (dirPath) => {
     for (const file of gone) state.styleErrors.delete(file);
     retainStyleErrors();
   }
+  // And the stylesheets the tracker follows that went with it: removed as their unlink would (#266), so a later save
+  // compiles none of them and the combined CSS carries none of theirs.
+  const goneStyles = tracker.gone();
+  if (goneStyles.length > 0) await handleRemovedScss(...goneStyles);
   if (await handlePages(dirPath, "unlinkDir")) return;
   const patternRoot = patternRootOf(dirPath);
   if (patternRoot && dirPath !== patternRoot) {
