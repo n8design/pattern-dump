@@ -133,9 +133,10 @@ test("the overview describes a component in text, never a heading (FIX-KIOSK-REA
   await page.goto("/components/");
   const item = page.locator(".component-list li").filter({ has: page.getByRole("link", { name: "Old swatch" }) });
   await expect(item.locator(".component-description")).toHaveText("The first swatch, before it had a label.");
-  // hTWOo's shape: a bold label, a hard break and a package path. Text only: no backslash, no path.
+  // hTWOo's shape: a bold label, a hard break and a package path, an import note that is never the description
+  // (FEAT-META-DESCRIPTIONS issue 2; it was "Main Component"): the first prose after it is.
   const gone = page.locator(".component-list li").filter({ has: page.getByRole("link", { name: "Gone" }) });
-  await expect(gone.locator(".component-description")).toHaveText("Main Component");
+  await expect(gone.locator(".component-description")).toHaveText("No longer shipped.");
 });
 
 test("an example of a closed dialog says it shows nothing; Pattern Dump never opens it (FIX-KIOSK-REAL 6)", async ({ page }) => {

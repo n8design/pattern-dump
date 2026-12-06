@@ -49,6 +49,7 @@ import type { CompositionRegistry } from "../composition.js";
 import { readFile } from "node:fs/promises";
 import type { PageImage, PageImageCheck } from "./page-image.js";
 import { jsonLdScript } from "./json-ld.js";
+import { teaserOf } from "./teaser.js";
 import { DESCRIPTION_LENGTH, documentTitle, longDescription, metaDescription } from "./seo.js";
 import { authorOf } from "./authors.js";
 import type { SiteOrganization } from "@pattern-dump/config";
@@ -62,6 +63,7 @@ import { cardOf, checkEntries, readCard, withExtras } from "./cards.js";
 import { DEFAULT_VIEW_KEY, resolveView } from "./views.js";
 import { termOf, type Category, type Term } from "./categories.js";
 import type { GeneratedPage } from "./terms.js";
+import { cutDescription } from "./kiosk/describe.js";
 import { COMPONENT_FRAMES, componentPageScript, kioskBody, kioskNav, type ExampleThemes, type KioskPage } from "./kiosk/index.js";
 import type { ProjectGraph } from "../graph/build.js";
 import type { PatternDirs } from "../pattern-dirs.js";
@@ -997,8 +999,11 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // What search engines get (seo.ts): seo.title and seo.description over title and description, there only. A
   // component page's come from its component's .md, whatever its layout declares (kiosk/index.ts, KioskPage.meta).
   const seo = checked.build.seo ?? componentPage?.meta.seo;
+  // Without a description of its own, a page written as a file is described by its body's first paragraph of prose
+  // (teaser.ts, the one extractor), cut to what search results show; a component page by the kiosk (KioskPage.meta).
+  const ownWords = page.file !== "" ? teaserOf(frontmatterBody(source)) : null;
   const meta = metaDescription({ seo, description: componentPage ? componentPage.meta.description : description,
-    generated: componentPage?.meta.generated,
+    generated: componentPage ? componentPage.meta.generated : ownWords !== null ? cutDescription(ownWords) : undefined,
     siteDescription: typeof site.values["description"] === "string" ? site.values["description"] : undefined });
   // Only for a page written as a file: a generated page's or a component page's description is not in front matter,
   // and some (an index of tags, the components' overview) can't have one. And only for a page search engines see.
@@ -1008,8 +1013,9 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       if (text !== undefined && text.length > DESCRIPTION_LENGTH) say(longDescription(placeOf(page, key), key, text));
     }
     if (meta?.from === "site" && a.siteIndex !== false && checked.build.index !== false) {
-      const text = `${page.path}: no description of its own, so its meta description is the site's (site.globals.description), `
-        + `the same as every other such page: give it a description, or seo.description for search results only`;
+      const text = `${page.path}: no description of its own and no paragraph of prose, so its meta description is the site's `
+        + `(site.globals.description), the same as every other such page: give it a description, or seo.description for search `
+        + `results only`;
       // site.requireDescription makes it a stop in pd build; pd dev keeps it a note, so a page being written still shows.
       if (a.requireDescription && !a.live) return fail([`${text} (site.requireDescription)`]);
       say(text);

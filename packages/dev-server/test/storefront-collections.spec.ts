@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { readPages } from "../src/storefront/pages.js";
 import { collectionsRemoved, entriesOf } from "../src/storefront/collections.js";
-import { firstParagraph, teaserOf, teaserStats } from "../src/storefront/teaser.js";
+import { firstParagraph, STRUCTURAL, teaserOf, teaserStats } from "../src/storefront/teaser.js";
 import type { DatedPage, GitDates } from "../src/storefront/git-dates.js";
 import { save } from "../../../test-support/save.js";
 import type { RenderInput } from "@pattern-dump/contracts";
@@ -64,6 +64,76 @@ describe("firstParagraph", () => {
   it("is never shortened", () => {
     const long = "word ".repeat(400).trim();
     expect(firstParagraph(long)).toBe(long);
+  });
+});
+
+// FEAT-META-DESCRIPTIONS issue 2: what is never taken, the one list in teaser.ts (STRUCTURAL).
+describe("firstParagraph: structural blocks are never the text", () => {
+  it("lists each kind once", () => {
+    expect(STRUCTURAL.map(r => r.name)).toEqual([
+      "a definition list", "what only the workbench shows (<!-- pd:workbench -->)",
+      "an import note (a source path on a line of its own, under a label at most)", "a notice or an admonition",
+    ]);
+  });
+
+  it("skips an import note: a line that is only a source path, after a hard break or alone", () => {
+    expect(firstParagraph("**Main Component**\\\n@n8d/htwoo-core/components/base\n\nThe prose.")).toBe("The prose.");
+    expect(firstParagraph("Import\n`./button.scss`\n\nThe prose.")).toBe("The prose.");
+    // A path inside prose is taken off; the prose stays.
+    expect(firstParagraph("Styles for the button (./button.scss), as shipped.")).toBe("Styles for the button, as shipped.");
+  });
+
+  it("skips a notice or an admonition, in a quote or not, but not prose that starts with the same word", () => {
+    for (const notice of ["> [!WARNING]\n> Breaks in v3.", "::: tip\nA tip.\n:::", "**Status:** beta", "> **Note**\n> Read this.",
+      "Note: this page moves.", "Under construction", "Work in progress, come back soon.", "Deprecated - use the card."]) {
+      expect(firstParagraph(`${notice}\n\nThe prose.`), notice).toBe("The prose.");
+    }
+    expect(firstParagraph("Note that the button grows with its label.")).toBe("Note that the button grows with its label.");
+    expect(firstParagraph("**Status** bars show progress.")).toBe("Status bars show progress.");
+  });
+
+  it("skips what lies between the workbench markers, each on a line of its own; inside a code fence a marker is text", () => {
+    expect(firstParagraph("<!-- pd:workbench -->\nOpen it in the workbench.\n<!-- /pd:workbench -->\n\nThe prose.")).toBe("The prose.");
+    expect(firstParagraph("<!-- pd:workbench -->\n\nOne.\n\nTwo.\n\n<!-- /pd:workbench -->\nThe prose.")).toBe("The prose.");
+    // In a fence, the markers are the fence's text: the region never opens.
+    expect(firstParagraph("```html\n<!-- pd:workbench -->\n```\n\nThe prose.")).toBe("The prose.");
+    // Inside a line, a marker is no marker.
+    expect(firstParagraph("Before <!-- pd:workbench --> after.")).toBe("Before after.");
+  });
+
+  it("skips all of a notice over several paragraphs: a quote that starts with one, a ::: block to its close (review 1)", () => {
+    expect(firstParagraph("> [!NOTE]\n> First.\n>\n> Second.\n\nThe prose.")).toBe("The prose.");
+    expect(firstParagraph("> **Note**\n>\n> Read this first.\n\nThe prose.")).toBe("The prose.");
+    expect(firstParagraph("::: warning\n\nThe API changes in 2.0.\n\n:::\n\nThe prose.")).toBe("The prose.");
+    // A quote that starts with prose is prose.
+    expect(firstParagraph("> A quoted lead.\n>\n> Note: more.")).toBe("A quoted lead.");
+  });
+
+  it("reads a marker on a line of its own inside a larger HTML block (review 2)", () => {
+    expect(firstParagraph("<!-- pd:workbench -->\n<div>Only here</div>\n<!-- /pd:workbench -->\n\nThe prose.")).toBe("The prose.");
+    expect(firstParagraph("<div>Here</div>\n<!-- pd:workbench -->\n\nHidden.\n\n<!-- /pd:workbench -->\n\nThe prose.")).toBe("The prose.");
+  });
+
+  it("keeps prose that starts with a label word: hyphenated, or a phrase that runs on (review 3)", () => {
+    for (const prose of ["Todo-list items can be checked off.", "Status-bar colours follow the theme.", "Work in progress indicators show how far a task is.", "Coming soon labels mark new parts."]) {
+      expect(firstParagraph(prose), prose).toBe(prose);
+    }
+    expect(firstParagraph("Draft - not reviewed yet.\n\nThe prose.")).toBe("The prose.");
+  });
+
+  it("reads a paragraph written as HTML (review 4)", () => {
+    expect(firstParagraph(`<p class="lead">Buttons let users <em>act</em> &amp; go.</p>\n\nMore.`)).toBe("Buttons let users act & go.");
+    expect(firstParagraph("<div>Not a paragraph.</div>\n\nThe prose.")).toBe("The prose.");
+  });
+
+  it("keeps prose wrapped around a path on a line of its own (review 5)", () => {
+    expect(firstParagraph("Import the base styles from\n`@n8d/htwoo-core/components/base`\nbefore the component's own.")).toBe(
+      "Import the base styles from before the component's own.");
+    expect(firstParagraph("Styles:\n./button.scss\n\nThe prose.")).toBe("The prose.");
+  });
+
+  it("never a heading, code, a table or a pattern fence", () => {
+    expect(firstParagraph("# Title\n\n```hbs\n{{> atoms-button}}\n```\n\n    indented code\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n***\n\nThe prose.")).toBe("The prose.");
   });
 });
 
