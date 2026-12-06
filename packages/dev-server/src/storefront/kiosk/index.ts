@@ -21,6 +21,7 @@ export { firstSentence } from "./content.js";
 import { COMPONENT_LAYOUT, curate, DEFAULT_SECTION, OVERVIEW_LAYOUT, type CuratedComponent, type Curation } from "./curate.js";
 import { componentDescription, cutDescription, overviewDescription } from "./describe.js";
 import type { SeoOverrides } from "../seo.js";
+import { siteText } from "../../workbench-only.js";
 import { componentMarkup, overviewMarkup, type ExampleThemes, type RenderMarkdown } from "./markup.js";
 export type { ExampleThemes } from "./markup.js";
 
@@ -131,7 +132,7 @@ export async function kioskBody(page: KioskPage, kiosk: KioskModel, deps: BodyDe
         cov.variants++;
         if (ve.mdPath) cov.variantsWithMd++;
       }
-      const doc = docParts(frontmatterBody(entry?.mdPath ? await files.text(entry.mdPath).catch(() => "") : ""));
+      const doc = docParts(siteText(frontmatterBody(entry?.mdPath ? await files.text(entry.mdPath).catch(() => "") : "")));
       if (!doc.lead || doc.model["when to use"] === undefined || (doc.model["do"] === undefined && doc.model["don't"] === undefined)) undocumented.push(c.route);
       if (doc.other.length) outside.push(c.route);
     }

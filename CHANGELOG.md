@@ -113,6 +113,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **Component pages get a meta description of their own, never the site's.** It comes from the component's `.md`,
   else from a template worded by `site.kiosk.product` and `site.kiosk.descriptionSuffix`, with a warning. See
   [Meta descriptions of component pages](docs/guide/storefront.md#meta-descriptions-of-component-pages).
+- **A part of a `.md` between `<!-- pd:workbench -->` and `<!-- /pd:workbench -->` is shown in the workbench only.**
+  A marker without its pair stops `pd build` with its file and line, and is `WORKBENCH_MARKER` in `pd dev`. See
+  [For the workbench only](docs/guide/authoring.md#for-the-workbench-only).
 - **A page without a description gets its first paragraph of prose as its meta description.** It is cut at a word
   to 160 characters, and the site's description comes only after it. See
   [A page's first paragraph](docs/guide/storefront.md#a-pages-first-paragraph).

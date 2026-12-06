@@ -28,6 +28,7 @@ import { relationshipsOf } from "./graph/queries.js";
 import { aggregateRequires } from "./requires.js";
 import { frontmatterString, readFrontmatter } from "./frontmatter.js";
 import { statusOf } from "./component-meta.js";
+import { workbenchOnly } from "./workbench-only.js";
 
 /** A component's title as the Inspector shows it: its .md `title:`, else `name` (the last segment of its id). */
 export function titleFromMd(rawMd: string, name: string): string {
@@ -137,7 +138,9 @@ export async function buildComponentDetail(
     ...(rawMd ? { md: rawMd } : {}),
   };
 
-  const stripFrontmatter = rawMd.replace(/^---[\s\S]*?---\n?/, "").trim();
+  // What only the workbench shows (#286) stays here, its markers taken out; a marker without its pair is a diagnostic
+  // (routes.ts, workbenchMarkerDiagnostics).
+  const stripFrontmatter = workbenchOnly(rawMd.replace(/^---[\s\S]*?---\n?/, ""), "workbench").text.trim();
   const doc = stripFrontmatter
     ? await renderDoc(
         stripFrontmatter,

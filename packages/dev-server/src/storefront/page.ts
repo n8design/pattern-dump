@@ -50,6 +50,7 @@ import { readFile } from "node:fs/promises";
 import type { PageImage, PageImageCheck } from "./page-image.js";
 import { jsonLdScript } from "./json-ld.js";
 import { teaserOf } from "./teaser.js";
+import { workbenchOnly } from "../workbench-only.js";
 import { DESCRIPTION_LENGTH, documentTitle, longDescription, metaDescription } from "./seo.js";
 import { authorOf } from "./authors.js";
 import type { SiteOrganization } from "@pattern-dump/config";
@@ -610,6 +611,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const offered: ExampleThemes | undefined = !componentPage?.component || !a.kiosk || !a.themes ? undefined
     : a.kiosk.themesOf ? await a.kiosk.themesOf(componentPage.component.id, checked.layoutId)
     : a.kiosk.defaultTheme !== undefined ? { names: [...a.themes.names], default: a.kiosk.defaultTheme } : undefined;
+  // The body as the site shows it: without what only the workbench shows (#286), lines kept, so problems keep theirs.
+  const siteBody = workbenchOnly(frontmatterBody(source), "site");
   const renderBody = async (takenIds: string[] = []) => {
     if (componentPage && a.kiosk && model.components) {
       const docProblems: string[] = [];
@@ -660,7 +663,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       shown: a.shown,
     };
     const body = await renderDoc(
-      frontmatterBody(source),
+      siteBody.text,
       (id, variant) => a.render({ component: id, variant }).then(r => r.html),
       a.discoveryMap,
       {
@@ -694,6 +697,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       symbols: symbols?.used ?? [], regions };
   };
   const first = await renderBody();
+  // A workbench-only part's marker without its pair (workbench-only.ts): at its line in the file.
+  problems.push(...siteBody.problems.map(p => `${page.path}:${p.line + frontmatterBodyOffset(source)}: ${p.message}`));
   problems.push(...first.docProblems.map(p => `${page.path}: ${p}`));
   problems.push(...first.placedProblems.map(p => `${page.path}:${p.at.line}:${p.at.column}: ${p.message}`));
   problems.push(...first.imageProblems.map(p => `${page.path}:${p.line}: ${p.message}`));
@@ -994,7 +999,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const seo = checked.build.seo ?? componentPage?.meta.seo;
   // Without a description of its own, a page written as a file is described by its body's first paragraph of prose
   // (teaser.ts, the one extractor), cut to what search results show; a component page by the kiosk (KioskPage.meta).
-  const ownWords = page.file !== "" ? teaserOf(frontmatterBody(source)) : null;
+  const ownWords = page.file !== "" ? teaserOf(siteBody.text) : null;
   const meta = metaDescription({ seo, description: componentPage ? componentPage.meta.description : description,
     generated: componentPage ? componentPage.meta.generated : ownWords !== null ? cutDescription(ownWords) : undefined,
     siteDescription: typeof site.values["description"] === "string" ? site.values["description"] : undefined });

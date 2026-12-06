@@ -16,6 +16,7 @@ import { stripOrderPrefixes } from "@pattern-dump/discovery";
 import { FULL_CATEGORIES, previewModeOf } from "./layout-mode.js";
 import { buildComponentTree, buildSubtree, hasPublicComponent, publicComponents } from "./component-tree.js";
 import { renderDoc } from "./markdown.js";
+import { workbenchOnly } from "./workbench-only.js";
 
 type RenderFn = (input: { component: string; variant?: string }) => Promise<{ html: string }>;
 
@@ -66,7 +67,7 @@ async function folderDoc(
   const rawIndex = await readFolderFile(patternsDir, join(folderPath, "index.md"));
   if (rawIndex === null) return {};
   const preview = previewModeOf(rawIndex);
-  const stripped = rawIndex.replace(/^---[\s\S]*?---\n?/, "").trim();
+  const stripped = workbenchOnly(rawIndex.replace(/^---[\s\S]*?---\n?/, ""), "workbench").text.trim();
   if (!stripped) return { preview };
   try {
     const doc = await renderDoc(

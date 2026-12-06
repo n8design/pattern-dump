@@ -17,6 +17,7 @@ import type { PatternDirs } from "../../pattern-dirs.js";
 import { nameMatcher } from "../css-vocabulary.js";
 import { designFiles } from "../design-files.js";
 import { firstParagraph } from "../teaser.js";
+import { siteText } from "../../workbench-only.js";
 import { anatomyOf, type Anatomy, type AnatomyNode } from "./anatomy.js";
 import { dataOf, type ComponentData } from "./data-table.js";
 import type { CuratedComponent, Curation } from "./curate.js";
@@ -158,7 +159,7 @@ export async function componentContent(curated: CuratedComponent, deps: ContentD
       name: vid.slice(id.length + 1), id: vid,
       title: frontmatterString(fm, "title") ?? vid.slice(id.length + 1),
       status: vmd !== null && frontmatterString(fm, "status") !== undefined ? statusOf(fm) : null,
-      markdown: vmd !== null ? frontmatterBody(vmd).trim() : null,
+      markdown: vmd !== null ? siteText(frontmatterBody(vmd)).trim() : null,
     });
   }
 
@@ -187,7 +188,8 @@ export async function componentContent(curated: CuratedComponent, deps: ContentD
   return {
     curated,
     hasMd: Boolean(entry?.mdPath),
-    doc: docParts(frontmatterBody(mdText)),
+    // Without what only the workbench shows (#286): before the split, so a part across headings goes whole.
+    doc: docParts(siteText(frontmatterBody(mdText))),
     layout: await resolveLayoutMode(id, deps.patternDirs, discoveryMap),
     exampleHeight: height ?? null,
     variants,
