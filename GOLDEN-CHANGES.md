@@ -19,6 +19,17 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-06: The code block's header and footer
+
+- `api/component/atoms/md-specimen/index.json`: the specimen's docs write each code block as a figure with its
+  label (a language's name, and a title from the fence's `title=`) and the copy button in a header row; the specimen
+  gains a titled block and one with neither language nor title.
+- `_pd/code.css`: a code block's neutral layout (header row, code, footer row), in the `pd-code` layer.
+- `_pd/shiki.css`: the workbench's code block is one surface, its rows and code on the block's ground.
+- `_pd/main.css`: the workbench's label and copy button sit in the header row instead of over the code; the copy
+  status region is out of sight.
+- `_pd/main.js`: every copy button in the workbench says "Copied" in a status region as well as on the button.
+
 ## 2026-12-06: The workbench's polish
 
 - `_pd/main.js`: the panel buttons are named Inspector and Dock, as are the regions and their tab lists; the Dock's

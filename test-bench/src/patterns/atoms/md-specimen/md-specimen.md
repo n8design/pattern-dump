@@ -70,6 +70,16 @@ console.log(result); // Hello, world!
 {{/if}}
 ```
 
+## Fenced code — a title, and neither language nor title
+
+```css title="Badge states"
+.badge--active { font-weight: 600; }
+```
+
+```
+A plain block: no language, no title.
+```
+
 ## Pattern cross-links
 
 [Button component](pattern:atoms/button) — resolved link, navigates SPA.  

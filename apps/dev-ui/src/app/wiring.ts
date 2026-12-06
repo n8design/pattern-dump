@@ -16,6 +16,7 @@
 // applyRightPanelDom / applyConsoleDockDom toggle the Inspector and the dock respectively, so they
 // cannot belong to either region; bootstrap uses them too, to restore visibility before first paint.
 
+import { copyWithFeedback } from "../core/copy-feedback.js";
 import { dom, initDom } from "../core/dom.js";
 import { session } from "../core/session.js";
 import { routeHref } from "../core/runtime.js";
@@ -224,12 +225,7 @@ export function mount(): void {
   dom.panelContent.addEventListener("click", async (e) => {
     const btn = (e.target as HTMLElement).closest(".copy-btn") as HTMLElement | null;
     if (!btn) return;
-    const raw = btn.closest("[data-raw]")?.getAttribute("data-raw") ?? "";
-    try {
-      await navigator.clipboard.writeText(raw);
-      btn.textContent = "Copied!";
-      setTimeout(() => { btn.textContent = "Copy"; }, 1500);
-    } catch { btn.textContent = "Failed"; }
+    await copyWithFeedback(btn, btn.closest("[data-raw]")?.getAttribute("data-raw") ?? "");
   });
 
   // Relationship links — SPA navigation: intercept anchor click → pushState + route.

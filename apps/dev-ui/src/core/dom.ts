@@ -71,6 +71,7 @@ export interface Dom {
   diagnosticsEl: HTMLElement;
   dockDiagnosticsPanel: HTMLElement;
   dockCopyBtn: HTMLButtonElement;
+  copyStatus: HTMLElement;
   dockFacetsEl: HTMLElement;
   sourceFacetsEl: HTMLElement;
   dockFacetBtns: HTMLButtonElement[];
@@ -147,6 +148,7 @@ export function initDom(app: HTMLElement): void {
   dom.consoleEl         = dom.dockConsolePanel.querySelector(".console") as HTMLElement;
   dom.diagnosticsEl     = dom.dockDiagnosticsPanel.querySelector(".diagnostics") as HTMLElement;
   dom.dockCopyBtn       = app.querySelector(".dock-copy-btn") as HTMLButtonElement;
+  dom.copyStatus        = app.querySelector(".copy-status") as HTMLElement;
   dom.dockFacetsEl       = app.querySelector(".dock-facets") as HTMLElement;
   dom.dockFacetBtns      = Array.from(app.querySelectorAll(".dock-facet")) as HTMLButtonElement[];
   dom.dockFacetDataBtn   = document.getElementById("dock-facet-data") as HTMLButtonElement;

@@ -21,6 +21,47 @@ test.describe("a code block's copy button", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(CODE);
     await expect(button).toHaveText("Copy");
   });
+
+  test("a second copy within the moment is announced again", async ({ page }) => {
+    await page.goto("/guides/setup/");
+    const button = page.locator("main .shiki-container").filter({ hasText: "npm run dev" }).locator("button.copy-btn");
+    await expect(button).toBeVisible();
+    await page.evaluate(() => {
+      const region = document.querySelector('[role="status"][aria-live="polite"]')!;
+      (window as unknown as { spoken: string[] }).spoken = [];
+      new MutationObserver(() => { (window as unknown as { spoken: string[] }).spoken.push(region.textContent ?? ""); })
+        .observe(region, { childList: true, characterData: true, subtree: true });
+    });
+    await button.click();
+    await expect(button).toHaveText("Copied");
+    await button.click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)).toEqual(["Copied", "", "Copied"]); // emptied between: a change, not the same text set again
+    await expect(button).toHaveText("Copy", { timeout: 4000 });
+  });
+});
+
+// A code block is one figure (1.0): a header row with its label, "Shell" or "HTML · Save button", and the copy button;
+// the code; a footer row of padding. The label is the figure's caption, so it names the block.
+test.describe("a code block's header row", () => {
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+  test("names the block by its label, and holds the copy button at its end, outside the name", async ({ page }) => {
+    await page.goto("/guides/setup/");
+    await expect(page.getByRole("figure", { name: "HTML Save button", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("figure", { name: "Shell", exact: true })).toHaveCount(1);
+
+    const block = page.locator("main .shiki-container").filter({ hasText: "npm run dev" });
+    const place = await block.evaluate((fig) => {
+      const f = fig.getBoundingClientRect(), label = fig.querySelector("figcaption")!.getBoundingClientRect();
+      const button = fig.querySelector("button.copy-btn")!.getBoundingClientRect(), code = fig.querySelector("pre")!.getBoundingClientRect();
+      return { sameRow: Math.abs((label.top + label.bottom) / 2 - (button.top + button.bottom) / 2) < 1, labelFirst: label.left < button.left,
+        buttonAtEnd: f.right - button.right < 24, codeBelow: code.top >= button.bottom - 0.5, buttonH: button.height,
+        footer: f.bottom - code.bottom, inCaption: fig.querySelector("figcaption button") !== null };
+    });
+    expect(place).toMatchObject({ sameRow: true, labelFirst: true, buttonAtEnd: true, codeBelow: true, inCaption: false });
+    expect(place.buttonH).toBeGreaterThanOrEqual(24);
+    expect(place.footer).toBeGreaterThanOrEqual(24); // the footer row: the block's padding, the header row's height
+  });
 });
 
 /** A skin's own rule that would show a hidden copy button. */
@@ -34,8 +75,14 @@ test.describe("without a clipboard", () => {
   test("there is no button, not even one a skin's CSS forces visible", async ({ page }) => {
     await page.goto("/guides/setup/");
     await page.addStyleTag({ content: FORCE_VISIBLE });
-    await expect(page.locator("main .shiki-container").filter({ hasText: "npm run dev" })).toHaveCount(1);
+    const block = page.locator("main .shiki-container").filter({ hasText: "npm run dev" });
+    await expect(block).toHaveCount(1);
     await expect(page.locator("main button.copy-btn")).toHaveCount(0);
+    // The header row stays, with its label, the button's height: the code starts below it.
+    const row = await block.evaluate((fig) => ({ label: fig.querySelector("figcaption")!.textContent,
+      codeTop: fig.querySelector("pre")!.getBoundingClientRect().top - fig.getBoundingClientRect().top }));
+    expect(row.label).toBe("Shell");
+    expect(row.codeTop).toBeGreaterThanOrEqual(24);
   });
 });
 

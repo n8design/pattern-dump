@@ -10,6 +10,7 @@
 // and the two functions cannot be merged by parameterising them until that contract is unified.
 
 import { dataSourceUrl, renderedSourceUrl } from "@pattern-dump/contracts";
+import { copyWithFeedback } from "../core/copy-feedback.js";
 import { dom } from "../core/dom.js";
 import { extractHighlightedPre } from "../core/html-util.js";
 import { session } from "../core/session.js";
@@ -91,8 +92,6 @@ export function switchSourceFacet(facet: "hbs" | "data" | "schema"): void {
 
 // ---- Copy (active source tab) ----
 
-let copyFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
-
 export async function copyDockSource(): Promise<void> {
   const dock = store.local.dock;
   if (!session.current || dock.dockTab === "console") return;
@@ -108,16 +107,7 @@ export async function copyDockSource(): Promise<void> {
   } else {
     raw = session.current.source.schema ?? "";
   }
-  // The feedback word shows for 1.5s, then the button says "Copy" again: always the word, never what it showed before
-  // (a second click within the 1.5s would otherwise bring "Copied!" back for good).
-  clearTimeout(copyFeedbackTimer);
-  try {
-    await navigator.clipboard.writeText(raw);
-    dom.dockCopyBtn.textContent = "Copied!";
-  } catch {
-    dom.dockCopyBtn.textContent = "Failed";
-  }
-  copyFeedbackTimer = setTimeout(() => { dom.dockCopyBtn.textContent = "Copy"; }, 1500);
+  await copyWithFeedback(dom.dockCopyBtn, raw);
 }
 
 export function updateCopyLabel(): void {

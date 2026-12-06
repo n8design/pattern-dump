@@ -25,7 +25,7 @@ import { basename } from "node:path";
 import type MarkdownIt from "markdown-it";
 import type { DiscoveryMap, ImageLookup } from "@pattern-dump/contracts";
 import { imageTag, deepMerge, readExampleHeight, type ProseSlot } from "@pattern-dump/renderer";
-import { codeBlock, createMarkdown, fenceLanguage, placeOf } from "./code-blocks.js";
+import { codeBlock, createMarkdown, placeOf } from "./code-blocks.js";
 import { escapeAttr, escapeHtml } from "./http-utils.js";
 import { usePlacedTags, type PlacedBlock } from "./placed-tags.js";
 import { placeBlock, type PlacementDeps } from "./storefront/placed.js";
@@ -163,7 +163,7 @@ function createDocMarkdown(placing: boolean): MarkdownIt {
   // never mutates shared state during render, safe for parallel builds.
   md.renderer.rules["fence"] = (tokens, idx, _opts, env) => {
     const map = (env as { resolvedFences?: Map<number, string> }).resolvedFences;
-    return map?.get(idx) ?? `${codeBlock(tokens[idx]?.content ?? "", fenceLanguage(tokens[idx]?.info ?? ""), placeOf(env))}\n`;
+    return map?.get(idx) ?? `${codeBlock(tokens[idx]?.content ?? "", tokens[idx]?.info ?? "", placeOf(env))}\n`;
   };
 
   // A storefront page's image, written with its variants (proseImages), else as markdown writes it.

@@ -103,11 +103,50 @@ test.describe("the workbench's polish", () => {
     await gotoComponent(page, "atoms/button");
     const btn = page.locator(".dock-copy-btn");
     await btn.click();
-    await expect(btn).toHaveText("Copied!");
+    await expect(btn).toHaveText("Copied");
     await btn.click();
-    await expect(btn).toHaveText("Copied!");
+    await expect(btn).toHaveText("Copied");
     await expect(btn).toHaveText("Copy", { timeout: 4000 });
     await expect(btn).toHaveAccessibleName("Copy Handlebars");
+  });
+
+  // Every copy button says what happened to a screen reader too: the button keeps its name ("Copy Handlebars", "Copy
+  // source"), and a visually hidden status region says "Copied" (WCAG 4.1.3).
+  test("a copy is announced in a status region, the Dock's and a Docs code block's; the buttons keep their names", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await gotoComponent(page, "atoms/button");
+    const status = page.getByRole("status").filter({ hasText: /^Copied$/ });
+
+    const dockCopy = page.locator(".dock-copy-btn");
+    await dockCopy.click();
+    await expect(status).toHaveCount(1);
+    await expect(dockCopy).toHaveAccessibleName("Copy Handlebars");
+    // The region is out of sight: one pixel, clipped.
+    const box = await status.evaluate((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, clip: getComputedStyle(el).clipPath }; });
+    expect(box.w).toBeLessThanOrEqual(1);
+    expect(box.h).toBeLessThanOrEqual(1);
+    expect(box.clip).not.toBe("none");
+    await expect(status).toHaveCount(0, { timeout: 4000 }); // cleared again, so the next copy is announced anew
+
+    // Two presses within the moment: the region says "Copied" twice, each a change a screen reader announces.
+    await page.evaluate(() => {
+      const region = document.querySelector(".copy-status")!;
+      (window as unknown as { spoken: string[] }).spoken = [];
+      new MutationObserver(() => { (window as unknown as { spoken: string[] }).spoken.push(region.textContent ?? ""); })
+        .observe(region, { childList: true, characterData: true, subtree: true });
+    });
+    await dockCopy.click();
+    await expect(status).toHaveCount(1);
+    await dockCopy.click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)).toEqual(["Copied", "", "Copied"]); // emptied between: a change, not the same text set again
+
+    await gotoComponent(page, "atoms/md-specimen");
+    if (await page.locator(".panel-toggle-btn").getAttribute("aria-expanded") !== "true") await page.click(".panel-toggle-btn");
+    await page.locator('.panel-tabs [data-tab="docs"]').click();
+    const blockCopy = page.locator(".panel-content .shiki-container .copy-btn").first();
+    await blockCopy.click();
+    await expect(status).toHaveCount(1);
+    await expect(blockCopy).toHaveAccessibleName("Copy source");
   });
 
   test("a top-level row without a head keeps its 12px above; a section with a head shares it with the head's strip", async ({ page }) => {

@@ -127,8 +127,19 @@ const kindClasses: ShikiTransformer = {
   },
 };
 
+/** A code block's layout (codeFigure), neutral, in the same layer: a header row of the copy button's height (1.5rem)
+ *  with the label at the start and the button at the end (a long label wraps rather than running under the button), the
+ *  code under it across the block, scrolling sideways when it is wider, and a footer row of the same height that is
+ *  only the block's padding while it is empty. No colours, fonts or surface: a site sets those, and any rule of its
+ *  wins. */
+const CODE_BLOCK_LAYOUT = ".pd-codeblock{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(1.5rem,auto) auto;"
+  + "align-items:center;margin-inline:0;padding-block-end:1.5rem}"
+  + ".pd-codeblock>figcaption{grid-area:1/1;font-size:.875em;overflow-wrap:anywhere}"
+  + ".pd-codeblock>.copy-btn{grid-area:1/2;min-block-size:1.5rem}"
+  + ".pd-codeblock>pre{grid-area:2/1/3/3;margin:0;min-inline-size:0;overflow-x:auto}";
+
 /**
- * /_pd/code.css: every kind's colour. PD's defaults are custom properties on :root, light-dark() of the two themes'
+ * /_pd/code.css: every kind's colour, and a code block's neutral layout. PD's defaults are custom properties on :root, light-dark() of the two themes'
  * colours, so they follow the color-scheme of the element that shows them; they and the rules that apply them are in
  * the `pd-code` cascade layer, so any rule of a site's (unlayered, or in a layer declared before this sheet is
  * linked) wins. A site sets `--pd-code-string: var(--color-code-string)` and the like on :root.
@@ -139,7 +150,7 @@ export function getCodeCSS(): string {
     return `--pd-code-${kind}:light-dark(${hex(monokaiLightPalette[l])},${hex(mcmDarkPalette[d])});`;
   }).join("");
   const rules = CODE_KINDS.filter(k => k !== "text").map(k => `.pd-code-${k}{color:var(--pd-code-${k})}`).join("");
-  return `@layer pd-code{:root{${props}}.shiki{color:var(--pd-code-text)}${rules}}\n`;
+  return `@layer pd-code{:root{${props}}.shiki{color:var(--pd-code-text)}${rules}${CODE_BLOCK_LAYOUT}}\n`;
 }
 
 /**
@@ -151,6 +162,9 @@ export function getShikiCSS(): string {
   return [
     `.shiki{color-scheme:light dark;background-color:light-dark(${hex(monokaiLight.colors["editor.background"])},${hex(mcmDarkPalette.background)});overflow-x:auto}`,
     ".shiki code{display:block;padding:.75em 1em;font-family:monospace;font-size:1rem;line-height:1.6;white-space:pre;tab-size:2}",
+    // A code block (codeFigure) is one surface: header row, code and footer row on the block's ground.
+    `.pd-codeblock{color-scheme:light dark;background-color:light-dark(${hex(monokaiLight.colors["editor.background"])},${hex(mcmDarkPalette.background)})}`,
+    ".pd-codeblock>.shiki{background-color:transparent}",
   ].join("") + "\n";
 }
 
@@ -164,6 +178,51 @@ export function wrapWithCopyButton(highlightedHtml: string, rawCode: string, o: 
   const escaped = rawCode.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
   const button = o.button === false ? "" : `<button class="copy-btn" type="button" aria-label="Copy source">Copy</button>`;
   return `<div class="shiki-container" data-raw="${escaped}">${button}${highlightedHtml}</div>`;
+}
+
+/** A code block's language as its label shows it: the fence's id, named for the common ones ("ts" is "TypeScript");
+ *  any other id in capitals ("toml" is "TOML"). */
+const LANGUAGE_NAMES: Record<string, string> = {
+  html: "HTML", css: "CSS", scss: "SCSS",
+  js: "JavaScript", javascript: "JavaScript", ts: "TypeScript", typescript: "TypeScript",
+  json: "JSON", yaml: "YAML", yml: "YAML",
+  bash: "Shell", sh: "Shell", shell: "Shell", zsh: "Shell",
+  md: "Markdown", markdown: "Markdown", hbs: "Handlebars", handlebars: "Handlebars",
+  console: "Shell", "shell-session": "Shell", text: "Text", txt: "Text", plaintext: "Text",
+};
+export function languageName(id: string): string {
+  const key = id.toLowerCase();
+  // Own keys only: a fence named "constructor" or "toString" is a name in capitals, not Object's method.
+  return Object.hasOwn(LANGUAGE_NAMES, key) ? LANGUAGE_NAMES[key]! : id.toUpperCase();
+}
+
+const escapeText = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+export interface CodeFigure {
+  /** The fence's language id ("html"), shown by its name; "" for none. */
+  language?: string;
+  /** The fence's title= as written; "" for none. */
+  title?: string;
+  /** false: no copy button in the markup (a site page's script adds one where the browser can copy). */
+  button?: boolean;
+}
+
+/**
+ * A code block as one figure: a header row (its label, "HTML · Button component", at the start, the copy button at
+ * the end), the code, and a footer row (only padding, while it is empty). The label is the figure's caption, so it
+ * names the block; the language and the title are spans of their own, the dot between them hidden from screen readers.
+ * With neither, the caption is empty and the row stays. The copy button follows the caption, inside the figure but
+ * outside its caption, so it isn't part of the block's name. The raw code rides on data-raw for the copy button.
+ * Class `shiki-container` stays on the figure for the stylesheets written for the earlier markup.
+ */
+export function codeFigure(highlightedHtml: string, rawCode: string, o: CodeFigure = {}): string {
+  const raw = rawCode.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  const language = o.language ? `<span class="pd-codeblock-language">${escapeText(languageName(o.language))}</span>` : "";
+  const title = o.title ? `<span class="pd-codeblock-title">${escapeText(o.title)}</span>` : "";
+  // The spaces are outside the hidden dot, so the name reads "HTML Button component", not "HTMLButton component".
+  const sep = language && title ? ` <span class="pd-codeblock-sep" aria-hidden="true">·</span> ` : "";
+  const button = o.button === false ? "" : `<button class="copy-btn" type="button" aria-label="Copy source">Copy</button>`;
+  return `<figure class="shiki-container pd-codeblock" data-raw="${raw}"><figcaption class="pd-codeblock-label">${language}${sep}${title}</figcaption>${button}${highlightedHtml}</figure>`;
 }
 
 // ---- Internal ----
