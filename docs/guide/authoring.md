@@ -294,7 +294,7 @@ checked. Each message names the file and line:
 ```
 index.md:7: <!-- pd:workbench --> opens a workbench-only part that is never closed: add <!-- /pd:workbench --> where it ends
 atoms/button: button.md:8: <!-- /pd:workbench --> closes a workbench-only part, but none is open: add <!-- pd:workbench --> where the part starts, or remove this line
-<!-- pd:workbench --> opens a workbench-only part inside the one opened at line 3: close that one with <!-- /pd:workbench --> first
+index.md:7: <!-- pd:workbench --> opens a workbench-only part inside the one opened at line 5: close that one with <!-- /pd:workbench --> first
 ```
 
 ## Folders: `index.md`
