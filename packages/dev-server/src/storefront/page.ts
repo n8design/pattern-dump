@@ -1021,8 +1021,9 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       if (text !== undefined && text.length > DESCRIPTION_LENGTH) say(longDescription(placeOf(page, key), key, text));
     }
     // No title: its label from its address (label.ts) stands in, in <title>, the nav, the breadcrumbs and the JSON-LD. A
-    // layout that requires title has stopped the page already.
-    if (typeof checked.values["title"] !== "string" && a.siteIndex !== false && checked.build.index !== false) {
+    // layout that requires title has stopped the page already; one that doesn't declare it (or has no schema) refuses one.
+    const takesTitle = layoutDeclared.includes("title");
+    if (takesTitle && typeof checked.values["title"] !== "string" && a.siteIndex !== false && checked.build.index !== false) {
       say(`${page.path}: no title of its own, so it is labelled "${title}" from its address: give it a title`);
     }
     if (meta?.from === "site" && a.siteIndex !== false && checked.build.index !== false) {

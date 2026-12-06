@@ -141,6 +141,7 @@ describe("sitemapRoutes", () => {
       "tool/moved.html": page(`<meta name="robots" content="noindex">`),
       "tool/upper.html": page(`<META CONTENT='NoIndex, follow' NAME=Robots>`),
       "tool/none.html": page(`<meta name="robots" content="none">`),
+      "tool/google.html": page(`<meta name="googlebot" content="noindex">`),
       "tool/follow.html": page(`<meta name="robots" content="index, follow">`),
       // Not a robots tag: another tool's name, a comment, a script's text.
       "tool/other.html": page(`<meta name="description" content="noindex"><!-- <meta name="robots" content="noindex"> -->`

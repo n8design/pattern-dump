@@ -194,8 +194,11 @@ export async function curate(input: CurateInput): Promise<Curation> {
       seo = r.value;
     }
     // index: as a page's (frontmatter-contract.ts), and like seo: a site's alone.
+    // A list or a block under it is no value either.
     const index = frontmatterString(fm, "index");
-    if (index !== undefined && index !== "true" && index !== "false") problems.push(`${id}: index must be true or false`);
+    if ((fm["index"] !== undefined || maps["index"] !== undefined) && index !== "true" && index !== "false") {
+      problems.push(`${id}: index must be true or false`);
+    }
     const authored = frontmatterString(fm, "description") ?? null;
     byId.set(id, {
       id, title: frontmatterString(fm, "title") ?? slugLabel(id.split("/").pop()!), status: explicitStatusOf(fm), slug, route: `${path}${slug}/`, section,

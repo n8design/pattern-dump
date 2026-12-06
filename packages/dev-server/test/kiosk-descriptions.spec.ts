@@ -196,4 +196,9 @@ describe("a component page with index: false in its .md (FEAT-META-DESCRIPTIONS 
     const b = await built({}, {}, { "src/patterns/atoms/chip/chip.md": md(["title: Chip", "kiosk: true", "index: no"]) });
     await expect(b.report).rejects.toThrow("atoms/chip: index must be true or false");
   }, 90_000);
+
+  it("stops the build on an index that is a list, too", async () => {
+    const b = await built({}, {}, { "src/patterns/atoms/chip/chip.md": md(["title: Chip", "kiosk: true", "index: [false]"]) });
+    await expect(b.report).rejects.toThrow("atoms/chip: index must be true or false");
+  }, 90_000);
 });

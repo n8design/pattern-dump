@@ -146,6 +146,7 @@ Triggers an action. `variant` picks the emphasis.
 | `kiosk` | `true`, `false` | Gives the component a component page, or opts it out of its folder's, see [Component pages](storefront.md#component-pages) |
 | `kiosk-section` | text | The section its component page is listed in, when `site.kiosk.sections` doesn't place it, see [Component pages](storefront.md#component-pages) |
 | `slug` | lower-case letters, digits and dashes | Its component page's URL segment (default: its name) |
+| `index` | `true` (default), `false` | `false` gives its component page `noindex` and leaves it out of the sitemap, see [Meta descriptions of component pages](storefront.md#meta-descriptions-of-component-pages) |
 | `preview` | `centered`, `full` | How the Stage frames the preview, see [Preview layout](#preview-layout) |
 | `requireScript` | script id, or a list (`[toggle, menu]`) | Loads behaviour scripts, see [Behaviour scripts](#behaviour-scripts) |
 | `requireAssets` | asset id, or a list | Inlines SVG symbol sets, see [Assets](#assets) |

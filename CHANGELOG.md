@@ -289,7 +289,7 @@ Other changes that can need an edit:
   control's accessible name contains its visible label, with `--browser`.
 - **Experimental and deprecated axe rules no longer run, so a site may see fewer findings.** Among them are
   `landmark-complementary-is-top-level` and `aria-roledescription`. `target-size` stays: it is WCAG 2.2 AA 2.5.8.
-- **A mounted page whose robots meta tag says `noindex` is no longer in the sitemap.** That goes for a mount with
+- **A mounted page whose robots meta tag says `noindex` or `none` is no longer in the sitemap.** That goes for a mount with
   `sitemap: true`; see [Mounts](docs/guide/storefront.md#mounts).
 
 ### Fixed

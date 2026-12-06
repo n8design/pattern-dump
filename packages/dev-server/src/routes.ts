@@ -1071,10 +1071,10 @@ async function routeRequest(
       // The sitemap needs the site's address, and a site kept out of search engines has none.
       if (pathname === PD_ROUTES.sitemap && siteUrl !== undefined && cfg.storefront.index) {
         if (model.problems.length) { res.writeHead(500, { "Content-Type": "text/plain" }); res.end(model.problems.join("\n")); return; }
-        res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8" });
         // With sitemap: true, a mount's pages after the site's own (mounts.ts), without a date: the other tool's files say none.
-        // One with a robots noindex meta tag is left out.
+        // One with a robots noindex meta tag is left out. Read before the header, so a file that can't be read is a 500.
         const mounted = storefront.mounts.some(m => m.sitemap) ? await sitemapRoutes((await readMounts(storefront.mounts, cfg.cwd)).files) : [];
+        res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8" });
         res.end(sitemapXml([...sitemapEntries(model, siteUrl),
           ...mounted.sort().map(route => ({ url: new URL(route.slice(1), siteUrl).href, lastmod: null }))]));
         return;

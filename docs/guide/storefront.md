@@ -1797,14 +1797,15 @@ the same tags carry the address the browser is on. Every page has `<html lang>` 
 ([below](#social-images)), else `site.image`. Link previews show raster images only, so an image must be a PNG,
 JPEG, GIF or WebP file in the assets.
 
-**Keeping pages out.** `index: false` on a page gives it `noindex` and leaves it out of the sitemap.
+**Keeping pages out.** `index: false` on a page, or in a component's `.md`, gives its page `noindex` and leaves it out
+of the sitemap.
 `site.index: false` does that for the whole site, for a staging site: `robots.txt` then disallows
 everything and there is no sitemap. `sitemap: false` on a page only leaves it out of the sitemap (and `llms.txt`):
 search engines may still index it, as Hugo's `sitemap: { disable: true }` does (a page that still writes that
 form gets a message naming `sitemap: false`). `sitemap: true` with `index: false` is a problem.
 
 **`sitemap.xml`** lists every page in route order, except those with `index: false` or `sitemap: false`, the 404 page and the
-redirect pages, each with a `lastmod` of its `updated`, else its `date`, else none. Git is not read for it. From a
+redirect pages (and, from a mount, a page whose robots meta tag says `noindex` or `none`), each with a `lastmod` of its `updated`, else its `date`, else none. Git is not read for it. From a
 shallow clone, a `datePublished` git would give is left out of the JSON-LD and the build notes it once (in CI,
 check out with `fetch-depth: 0`). A layout that shows `page.created` still fails the build there.
 
@@ -2256,7 +2257,7 @@ tool builds it serves it, without a restart. A mounted file in the place of the 
 `pd dev` serves the site's file, and `pd build` stops on it.
 
 With `sitemap: true`, every `.html` file of a mount is in the site's sitemap, after the site's own pages, an
-`index.html` by its folder's URL; a file whose `<meta name="robots">` says `noindex` or `none` is not, as a page with
+`index.html` by its folder's URL; a file whose robots meta tag (`robots`, `googlebot` or `bingbot`) says `noindex` or `none` is not, as a page with
 `index: false` is not. Without `sitemap: true`, no mounted file is: another tool's sitemap stays its own. A page of the site can
 link to a mounted file like any other, and the link check counts it as written.
 

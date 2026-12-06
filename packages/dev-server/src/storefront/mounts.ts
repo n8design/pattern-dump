@@ -133,7 +133,7 @@ export async function mountProblems(mounts: readonly SiteMountConfig[], root: st
 }
 
 /** The sitemap's mounted pages: every .html file of each mount with `sitemap: true`, an index.html by its folder's
- *  URL, as a page's route is. A page with a robots meta tag that says `noindex` or `none` is left out: search
+ *  URL, as a page's route is. A page whose robots meta tag says `noindex` or `none` is left out: search
  *  engines are told not to index it, so a sitemap that lists it contradicts it. */
 export async function sitemapRoutes(files: readonly MountedFile[]): Promise<string[]> {
   const routes: string[] = [];
@@ -145,13 +145,14 @@ export async function sitemapRoutes(files: readonly MountedFile[]): Promise<stri
   return routes;
 }
 
-/** Whether a document carries `<meta name="robots">` whose content says `noindex` or `none` (any case, any order of
- *  its values or the tag's attributes). A tag inside a comment or a script doesn't count. */
+/** Whether a document carries a robots meta tag (`robots`, or Google's or Bing's own) whose content says `noindex` or
+ *  `none` (any case, any order of its values or the tag's attributes). A tag inside a comment or a script doesn't count. */
+const ROBOTS = new Set(["robots", "googlebot", "bingbot"]);
 export function keepsOutOfSearch(html: string): boolean {
   return startTags(html).some(tag => {
     if (tag.name.toLowerCase() !== "meta") return false;
     const attrs = attributesOf(tag);
-    if (attrs.find(a => a.name === "name")?.value?.trim().toLowerCase() !== "robots") return false;
+    if (!ROBOTS.has(attrs.find(a => a.name === "name")?.value?.trim().toLowerCase() ?? "")) return false;
     const content = attrs.find(a => a.name === "content")?.value ?? "";
     return content.toLowerCase().split(/[\s,]+/).some(v => v === "noindex" || v === "none");
   });

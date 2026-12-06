@@ -109,6 +109,14 @@ describe("pd build — a page with no title of its own (#281)", () => {
     expect(await readFile(join(root, ".out", "site", "quick-links", "index.html"), "utf8")).toContain("<title>Quick links");
   }, 60_000);
 
+  it("says nothing when the layout doesn't declare title, which would refuse one", async () => {
+    const root = await project({ ...pages, "index.md": md(["description: The start."]) }, {
+      "src/patterns/layouts/page/page.schema.json": json({ type: "object",
+        properties: { description: { type: "string" } } }) });
+    const report = await build(root, withSite());
+    expect(untitled(report.notes)).toEqual([]);
+  }, 60_000);
+
   it("says nothing on a site kept out of search engines", async () => {
     const root = await project(pages, OPTIONAL_TITLE);
     const report = await build(root, withSite({ index: false }));
