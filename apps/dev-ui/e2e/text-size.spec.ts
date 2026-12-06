@@ -10,7 +10,7 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { save } from "../../../test-support/save.js";
-import { footRow, gotoComponent, pinRailFont } from "./helpers.js";
+import { aboveThePinnedHead, copyPlace, cvdRows, firstLine, footRow, gotoComponent, pinRailFont } from "./helpers.js";
 
 const profiles: string[] = [];
 
@@ -232,4 +232,74 @@ test.describe("text size", () => {
       await context.close();
     }
   });
+
+  // The inventory's 200% findings (items 5, 7 and 13, and the rows above the pinned head; workbench-polish.spec.ts
+  // has the same at 100%): the Copy button fits beside the facets, in one place in Source and HTML; the Console's
+  // text follows the text size, as the Source view's does; the colour-vision types stay 3 + 2; no tree row shows
+  // above a pinned folder head, where the strip it covers is twice as tall.
+  test("at 32px text: the Dock's Copy button, the Console, the colour-vision rows, the pinned folder head", async ({}, testInfo) => {
+    const { context, page } = await openWithTextSize(testInfo.project.use.baseURL!, 32, 1280);
+    try {
+      await gotoComponent(page, "atoms/button");
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
+
+      // The Inspector stays as the first load sets it: at this size it starts collapsed, an overlay when open.
+      await page.locator("#dock-tab-source").click();
+      const source = await copyPlace(page);
+      const facet = (await page.locator(".dock-facet").first().boundingBox())!;
+      await page.locator("#dock-tab-html").click();
+      const html = await copyPlace(page);
+      expect(source.inside).toBe(true);
+      expect(source.rowH).toBeLessThan(facet.height * 1.5); // one line: the button didn't wrap
+      expect(html.top).toBeCloseTo(source.top, 1);
+      expect(html.right).toBeCloseTo(source.right, 1);
+
+      await page.locator("#dock-tab-source").click();
+      const code = await firstLine(page, "#dock-panel-hbs .source-body code");
+      await page.locator("#dock-tab-console").click();
+      await expect(page.locator(".console p").first()).toBeVisible();
+      expect((await firstLine(page, ".console p")).size).toBe(code.size);
+
+      await page.locator(".a11y-picker-summary").click();
+      expect(await cvdRows(page)).toEqual([["None", "Protanopia", "Deuteranopia"], ["Tritanopia", "Achromatopsia"]]);
+      await page.locator(".a11y-picker-summary").click();
+
+      expect(await aboveThePinnedHead(page)).toEqual({ strip: 0, rows: [], pinned: true });
+    } finally {
+      await context.close();
+    }
+  });
+
+  // Forced colours drop the slider's drawn track and thumb; the browser's own slider, tried first, draws no track
+  // at large text. Its painted pixels show the track: across the middle row, most of the slider is not the ground.
+  for (const fontSize of [16, 32]) {
+    test(`at ${fontSize}px text in forced colours, the severity slider paints its track`, async ({}, testInfo) => {
+      const { context, page } = await openWithTextSize(testInfo.project.use.baseURL!, fontSize, 1280);
+      try {
+        await page.emulateMedia({ forcedColors: "active" });
+        await gotoComponent(page, "atoms/button");
+        expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(`${fontSize}px`);
+        await page.locator(".a11y-picker-summary").click();
+        const slider = page.locator(".cvd-severity-slider");
+        await slider.scrollIntoViewIfNeeded();
+        const png = await slider.screenshot({ animations: "disabled" });
+        const painted = await page.evaluate(async (b64) => {
+          const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+          const c = new OffscreenCanvas(img.width, img.height);
+          const x = c.getContext("2d")!;
+          x.drawImage(img, 0, 0);
+          const row = x.getImageData(0, Math.floor(img.height / 2), img.width, 1).data;
+          const ground = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number);
+          let ink = 0;
+          for (let i = 0; i < row.length; i += 4) {
+            if (Math.abs(row[i] - ground[0]) + Math.abs(row[i + 1] - ground[1]) + Math.abs(row[i + 2] - ground[2]) > 96) ink++;
+          }
+          return ink / (row.length / 4);
+        }, png.toString("base64"));
+        expect(painted).toBeGreaterThan(0.8);
+      } finally {
+        await context.close();
+      }
+    });
+  }
 });

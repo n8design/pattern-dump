@@ -99,7 +99,7 @@
 
 // Code blocks (/_pd/shiki.css, shared with site pages) set their own `color-scheme: light dark`, which reads the
 // system. With a choice made, the workbench's blocks take the frame's scheme instead.
-:root[data-pd-scheme] .shiki { color-scheme: inherit; }
+:root[data-pd-scheme] :is(.shiki, .pd-codeblock) { color-scheme: inherit; }
 
 // Global reset + root structural shell.
 *,

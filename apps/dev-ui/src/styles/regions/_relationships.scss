@@ -94,6 +94,10 @@
 // --pd-link (oklch(53% 0.14 255deg), ~4.94:1 on the surface) — a bluer sibling of the ink, NOT the
 // severity red. :visited pinned to the same so a followed component link never goes UA-purple.
 .rel-link {
+  display: inline-flex; // a list entry, not a link in a sentence: the 24px target (WCAG 2.5.8)
+  align-items: center;
+  min-block-size: 1.5rem;
+  min-inline-size: 1.5rem;
   font-size: 0.875rem; // 14px — a content leaf; must not inherit a heading size
   color: var(--pd-link);
   text-decoration: underline;

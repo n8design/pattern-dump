@@ -149,6 +149,13 @@
   color: var(--pd-ink-muted);
 }
 
+// Rules by blast radius: the rule on its own line, its counts and tags on the next, so every row has the same two lines
+// at any width, and the tags line up under each other (the inventory's item 9: they wrapped on some rules only).
+.audit-blast > .audit-rule > .audit-rule-id {
+  flex-basis: 100%;
+  overflow-wrap: anywhere; // a long id (html-validate:element-permitted-content) breaks in a narrow Inspector
+}
+
 // ---- Component → rules pivot ----
 .audit-component {
   padding: 0.3rem 0;
@@ -166,6 +173,10 @@
 }
 
 .audit-link {
+  display: inline-flex; // a list entry, not a link in a sentence: the 24px target (WCAG 2.5.8)
+  align-items: center;
+  min-block-size: 1.5rem;
+  min-inline-size: 1.5rem;
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.8rem;
   color: var(--pd-link);

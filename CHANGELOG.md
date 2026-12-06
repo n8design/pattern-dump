@@ -80,8 +80,15 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   presentation attributes do. Anything else its root `<svg>` loses is named in the warning.
 - **A `childDefaults` value that is wrong on its own is reported once, on the folder's `index.md`.** Its pages no
   longer repeat it; a page reports a defaulted value only where it conflicts with its own keys.
+- **A code block is a `figure.shiki-container.pd-codeblock` now, not a `div`, with its label in a `figcaption`.** A
+  skin's rules for `figure`, `figcaption` or `pre` reach it now; `.copy-btn` over the code can go. See
+  [Code blocks](docs/guide/storefront.md#code-blocks).
 
 ### Added
+
+- **A fence's `title=` names its code block: ` ```html title="Button component" ` shows "HTML · Button component".**
+  The label is the block's caption, its language's name before the title; see
+  [Code blocks](docs/guide/authoring.md#code-blocks).
 
 - **Design tokens are data: the workbench lists them, the MCP tool `tokens` answers them.** Each token's value per
   theme comes from the CSS; a `design.tokens.json` beside the styles adds descriptions. See
@@ -110,6 +117,12 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **`site.requireDescription: true` stops `pd build` on a page that has the site's description as its own.** Off by
   default, when each such page is a warning; see
   [Titles and descriptions for search engines](docs/guide/storefront.md#titles-and-descriptions-for-search-engines).
+- **Component pages get a meta description of their own, never the site's.** It comes from the component's `.md`,
+  else from a template worded by `site.kiosk.product` and `site.kiosk.descriptionSuffix`, with a warning. See
+  [Meta descriptions of component pages](docs/guide/storefront.md#meta-descriptions-of-component-pages).
+- **A page without a description gets its first paragraph of prose as its meta description.** It is cut at a word
+  to 160 characters, and the site's description comes only after it. See
+  [A page's first paragraph](docs/guide/storefront.md#a-pages-first-paragraph).
 - **The package ships a JSON Schema of a page's front matter, for editors.** It is
   `pattern-dump/schemas/page-frontmatter.schema.json`; see [Frontmatter](docs/guide/storefront.md#frontmatter).
 - **`sitemap: false` leaves a page out of the sitemap and `llms.txt` and keeps it indexed.** `index: false` keeps its
@@ -168,6 +181,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Changed
 
+- **A teaser, and a component's description in the overview, skip import notes and notices.**
+  hTWOo's `**Main Component**` over a package path was a component's description; now its first prose is.
 - **A project made by `pd init` links to pattern-dump.design, not to the repository's guide.**
 - **A failed command prints its message alone, in every command.** Set `PD_DEBUG=1` to see the stack as well; it is
   listed under Environment in `pd help`.
@@ -189,6 +204,26 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   connection.
 - **The Nav Rail scrolls above its foot when it runs out of height.** Open lines or large text no longer draw over
   the Interface row, and the tree keeps room for about seven rows.
+- **Every workbench button and link is at least 24px high and wide at 100% text.** The Filter checkboxes grow with
+  the text; links inside your own Docs text keep their line height.
+- **The Interface buttons are named Inspector and Dock, after the right and bottom panels.** They were "Docs panel"
+  and "Source dock"; the Dock region, announced as "Console", and both tab lists use the same names.
+- **Every code block has a header row with its label and the copy button, and a footer row.** The button no longer
+  covers the code; `/_pd/code.css` lays the rows out, neutral, for a skin to restyle.
+- **Every copy button in the workbench says "Copied" to a screen reader too.** A status region says it; the button
+  keeps its name.
+- **The Dock's Copy button says "Copy" and sits in one place in Source and HTML.** Its name still says what it copies;
+  at 200% text it no longer runs past the Dock's edge.
+- **The Console follows the text size, in the Source view's code size, inset like Diagnostics.** It stayed at 11px.
+- **A code block's Copy button in Docs no longer covers its first line.**
+- **Smaller layout fixes:**
+  - Audit lists each rule above its counts and tags.
+  - The theme's name shows once.
+  - The colour-vision types lay out 3 + 2.
+  - The root overview spaces every row the same.
+  - At 200% text no tree row shows above a pinned folder head.
+- **Forced colours keep the current tree item's mark and the chosen viewport button's edge.** The severity slider,
+  which disappeared there, is drawn in system colours.
 - **The Nav Rail's filters fold into a Filter line under the search field, like Theme and Accessibility.** Its closed
   line says how many differ from the defaults. All four say "Show": **Hide packages** is now **Show packages**,
   checked by default.

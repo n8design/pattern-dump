@@ -10,6 +10,7 @@
 // and the two functions cannot be merged by parameterising them until that contract is unified.
 
 import { dataSourceUrl, renderedSourceUrl } from "@pattern-dump/contracts";
+import { copyWithFeedback } from "../core/copy-feedback.js";
 import { dom } from "../core/dom.js";
 import { extractHighlightedPre } from "../core/html-util.js";
 import { session } from "../core/session.js";
@@ -106,15 +107,7 @@ export async function copyDockSource(): Promise<void> {
   } else {
     raw = session.current.source.schema ?? "";
   }
-  const prevLabel = dom.dockCopyBtn.textContent ?? "";
-  try {
-    await navigator.clipboard.writeText(raw);
-    dom.dockCopyBtn.textContent = "Copied!";
-    setTimeout(() => { dom.dockCopyBtn.textContent = prevLabel; }, 1500);
-  } catch {
-    dom.dockCopyBtn.textContent = "Failed";
-    setTimeout(() => { dom.dockCopyBtn.textContent = prevLabel; }, 1500);
-  }
+  await copyWithFeedback(dom.dockCopyBtn, raw);
 }
 
 export function updateCopyLabel(): void {
@@ -129,8 +122,11 @@ export function updateCopyLabel(): void {
   } else {
     label = "Copy schema";
   }
+  // The visible word is "Copy" in every view: the selected tab or facet says what (Stefan, 1.0), and the button then fits
+  // beside the facets at 200% text, in the same place in Source and HTML. The name says what it copies and starts with
+  // the visible word, so a speech user's "click Copy" finds it.
   dom.dockCopyBtn.setAttribute("aria-label", label);
-  dom.dockCopyBtn.textContent = label;
+  dom.dockCopyBtn.textContent = "Copy";
 }
 
 

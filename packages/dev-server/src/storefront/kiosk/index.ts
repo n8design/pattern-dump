@@ -18,7 +18,9 @@ import type { PageModel } from "../pages.js";
 import { claimsOf, collisionOf, describeClaim } from "../site-output.js";
 import { componentContent, docParts } from "./content.js";
 export { firstSentence } from "./content.js";
-import { COMPONENT_LAYOUT, curate, OVERVIEW_LAYOUT, type CuratedComponent, type Curation } from "./curate.js";
+import { COMPONENT_LAYOUT, curate, DEFAULT_SECTION, OVERVIEW_LAYOUT, type CuratedComponent, type Curation } from "./curate.js";
+import { componentDescription, cutDescription, overviewDescription } from "./describe.js";
+import type { SeoOverrides } from "../seo.js";
 import { componentMarkup, overviewMarkup, type ExampleThemes, type RenderMarkdown } from "./markup.js";
 export type { ExampleThemes } from "./markup.js";
 
@@ -32,6 +34,10 @@ export interface KioskPage {
   title: string;
   description: string | null;
   component?: CuratedComponent;
+  /** What its meta description is made from (seo.ts, metaDescription): an author's `seo:` and `description:` from the
+   *  component's .md, and Pattern Dump's own text below them (describe.ts): the lead's first sentence, else the
+   *  template (`template`). The overview's is always the template: no file can give it one. */
+  meta: { seo?: SeoOverrides; description?: string; generated: string; template: boolean };
 }
 
 export interface KioskModel {
@@ -63,9 +69,19 @@ export async function kioskModel(input: {
     }
   }
   const pages = new Map<string, KioskPage>();
-  pages.set(curation.path, { route: curation.path, role: "overview", layout: OVERVIEW_LAYOUT, title: OVERVIEW_TITLE, description: null });
+  const { product, descriptionSuffix: suffix } = input.config;
+  const count = curation.sections.reduce((n, s) => n + s.components.length, 0);
+  // The sections' titles, but not the default group's: "Components" names no section of its own.
+  const firsts = curation.flat ? (curation.sections[0]?.components ?? []).map(c => c.title)
+    : curation.sections.filter(s => s.title !== DEFAULT_SECTION).map(s => s.title);
+  pages.set(curation.path, { route: curation.path, role: "overview", layout: OVERVIEW_LAYOUT, title: OVERVIEW_TITLE, description: null,
+    meta: { generated: overviewDescription({ count, product, firsts, suffix }), template: true } });
   for (const s of curation.sections) for (const c of s.components) {
-    pages.set(c.route, { route: c.route, role: "component", layout: COMPONENT_LAYOUT, title: c.title, description: c.description, component: c });
+    const sentence = c.authored === null ? c.description : null;
+    const generated = sentence !== null ? cutDescription(sentence)
+      : componentDescription({ title: c.title, count, product, section: curation.flat || s.title === DEFAULT_SECTION ? undefined : s.title, suffix });
+    pages.set(c.route, { route: c.route, role: "component", layout: COMPONENT_LAYOUT, title: c.title, description: c.description, component: c,
+      meta: { ...(c.seo ? { seo: c.seo } : {}), ...(c.authored !== null ? { description: c.authored } : {}), generated, template: sentence === null } });
   }
   return { kiosk: { curation, pages }, problems };
 }

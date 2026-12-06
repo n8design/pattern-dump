@@ -43,8 +43,9 @@ const withSite = (site: Partial<SiteConfig> = {}) => validateConfig(defineConfig
 const build = (root: string, config: ReturnType<typeof withSite>) =>
   buildStaticSite(config, root, { outDir: join(root, ".out", "workbench"), pdVersion: "0.0.0-test", audit: false });
 
-const ABOUT_SITE_DESCRIPTION = "about.md: no description of its own, so its meta description is the site's (site.globals.description), "
-  + "the same as every other such page: give it a description, or seo.description for search results only";
+const ABOUT_SITE_DESCRIPTION = "about.md: no description of its own and no paragraph of prose, so its meta description is the site's "
+  + "(site.globals.description), the same as every other such page: give it a description, or seo.description for search "
+  + "results only";
 
 describe("pd build — seo: in the workbench and in the site", () => {
   it("the workbench build reads no seo:, so a wrong one there is neither an error nor a warning", async () => {
@@ -65,12 +66,13 @@ describe("pd build — seo: in the workbench and in the site", () => {
 });
 
 describe("pd build — a page on the site's description", () => {
-  const pages = { "index.md": md(["title: Home", "description: The start."]), "about.md": md(["title: About"]) };
+  // A body with no prose: no description can be made of it.
+  const pages = { "index.md": md(["title: Home", "description: The start."]), "about.md": md(["title: About"], "## Only a heading") };
 
   it("is one warning per page, and the page is written with the site's description", async () => {
     const root = await project(pages);
     const report = await build(root, withSite());
-    expect(report.notes.filter(s => s.includes("no description of its own"))).toEqual([`warning: ${ABOUT_SITE_DESCRIPTION}`]);
+    expect(report.notes.filter(s => s.includes("no description of its own and no paragraph of prose"))).toEqual([`warning: ${ABOUT_SITE_DESCRIPTION}`]);
     expect(existsSync(join(root, ".out", "site", "about", "index.html"))).toBe(true);
   }, 60_000);
 

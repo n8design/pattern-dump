@@ -49,6 +49,7 @@ import type { CompositionRegistry } from "../composition.js";
 import { readFile } from "node:fs/promises";
 import type { PageImage, PageImageCheck } from "./page-image.js";
 import { jsonLdScript } from "./json-ld.js";
+import { teaserOf } from "./teaser.js";
 import { DESCRIPTION_LENGTH, documentTitle, longDescription, metaDescription } from "./seo.js";
 import { authorOf } from "./authors.js";
 import type { SiteOrganization } from "@pattern-dump/config";
@@ -62,6 +63,7 @@ import { cardOf, checkEntries, readCard, withExtras } from "./cards.js";
 import { DEFAULT_VIEW_KEY, resolveView } from "./views.js";
 import { termOf, type Category, type Term } from "./categories.js";
 import type { GeneratedPage } from "./terms.js";
+import { cutDescription } from "./kiosk/describe.js";
 import { COMPONENT_FRAMES, componentPageScript, kioskBody, kioskNav, type ExampleThemes, type KioskPage } from "./kiosk/index.js";
 import type { ProjectGraph } from "../graph/build.js";
 import type { PatternDirs } from "../pattern-dirs.js";
@@ -202,21 +204,28 @@ function themeSync(a: PageAssembly, html: string): string {
   return script ? `\n${script}` : "";
 }
 
+/** Whether a page's HTML has a code block (code-blocks.ts: a figure whose classes start with shiki-container). */
+const showsCode = (html: string): boolean => html.includes(`class="shiki-container`);
+
 /** The copy buttons' script, on a page that has a code block (code-blocks.ts writes it without a button). Only where the
- *  browser can write to the clipboard, it puts a button in front of each block that copies the block's code (its
- *  data-raw), says "Copied" on the button for a moment, and says it in a polite live region too, since the button's
- *  name ("Copy source") doesn't change. Without scripting, or without a clipboard, the page has no button at all: no
- *  focus stop that does nothing, and none a skin's CSS could show. The block itself stays focusable. */
+ *  browser can write to the clipboard, it puts a button into each block's header row, after its label, that copies
+ *  the block's code (its data-raw), says "Copied" on the button for a moment, and says it in a polite live region
+ *  too, since the button's name ("Copy source") doesn't change. The region is emptied first and spoken a frame later,
+ *  so a second copy within the moment is announced again. Without scripting, or without a clipboard, the page has no
+ *  button at all: no focus stop that does nothing, and none a skin's CSS could show. The block itself stays
+ *  focusable. */
 export function copyScript(): string {
   return `<script>(function(){if(!(navigator.clipboard&&navigator.clipboard.writeText))return;`
     + `var status=document.createElement("div");status.setAttribute("role","status");status.setAttribute("aria-live","polite");`
     + `status.style.cssText="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";`
-    + `document.body.appendChild(status);`
+    + `document.body.appendChild(status);var st;`
     + `document.querySelectorAll(".shiki-container[data-raw]").forEach(function(c){`
     + `var b=document.createElement("button");b.type="button";b.className="copy-btn";b.setAttribute("aria-label","Copy source");b.textContent="Copy";`
-    + `b.addEventListener("click",function(){var say=function(t){b.textContent=t;status.textContent=t;setTimeout(function(){b.textContent="Copy";status.textContent="";},1500);};`
+    + `var bt;var say=function(t){clearTimeout(bt);b.textContent=t;bt=setTimeout(function(){b.textContent="Copy";},1500);`
+    + `clearTimeout(st);status.textContent="";requestAnimationFrame(function(){status.textContent=t;});st=setTimeout(function(){status.textContent="";},1500);};`
+    + `b.addEventListener("click",function(){`
     + `navigator.clipboard.writeText(c.getAttribute("data-raw")||"").then(function(){say("Copied");},function(){say("Not copied");});});`
-    + `c.insertBefore(b,c.firstChild);});`
+    + `var label=c.querySelector(":scope>figcaption");c.insertBefore(b,label?label.nextSibling:c.firstChild);});`
     + `})();</script>`;
 }
 
@@ -987,9 +996,14 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const title = typeof checked.values["title"] === "string" ? checked.values["title"] : isNotFound ? "Page not found" : routeLabel(route);
   const siteTitle = typeof site.values["title"] === "string" ? site.values["title"] : undefined;
   const description = typeof checked.values["description"] === "string" ? checked.values["description"] : undefined;
-  // What search engines get (seo.ts): seo.title and seo.description over title and description, there only.
-  const seo = checked.build.seo;
-  const meta = metaDescription({ seo, description,
+  // What search engines get (seo.ts): seo.title and seo.description over title and description, there only. A
+  // component page's come from its component's .md, whatever its layout declares (kiosk/index.ts, KioskPage.meta).
+  const seo = checked.build.seo ?? componentPage?.meta.seo;
+  // Without a description of its own, a page written as a file is described by its body's first paragraph of prose
+  // (teaser.ts, the one extractor), cut to what search results show; a component page by the kiosk (KioskPage.meta).
+  const ownWords = page.file !== "" ? teaserOf(frontmatterBody(source)) : null;
+  const meta = metaDescription({ seo, description: componentPage ? componentPage.meta.description : description,
+    generated: componentPage ? componentPage.meta.generated : ownWords !== null ? cutDescription(ownWords) : undefined,
     siteDescription: typeof site.values["description"] === "string" ? site.values["description"] : undefined });
   // Only for a page written as a file: a generated page's or a component page's description is not in front matter,
   // and some (an index of tags, the components' overview) can't have one. And only for a page search engines see.
@@ -999,9 +1013,26 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       if (text !== undefined && text.length > DESCRIPTION_LENGTH) say(longDescription(placeOf(page, key), key, text));
     }
     if (meta?.from === "site" && a.siteIndex !== false && checked.build.index !== false) {
-      const text = `${page.path}: no description of its own, so its meta description is the site's (site.globals.description), `
-        + `the same as every other such page: give it a description, or seo.description for search results only`;
+      const text = `${page.path}: no description of its own and no paragraph of prose, so its meta description is the site's `
+        + `(site.globals.description), the same as every other such page: give it a description, or seo.description for search `
+        + `results only`;
       // site.requireDescription makes it a stop in pd build; pd dev keeps it a note, so a page being written still shows.
+      if (a.requireDescription && !a.live) return fail([`${text} (site.requireDescription)`]);
+      say(text);
+    }
+  }
+  // A component page's, from its .md: too long for search results, or none at all, so the template wrote it.
+  if (componentPage?.component && a.siteIndex !== false) {
+    const say = (text: string) => notes.push(a.live ? text : `warning: ${text}`);
+    const id = componentPage.component.id;
+    for (const [key, text] of [["description", componentPage.meta.description], ["seo.description", componentPage.meta.seo?.description]] as const) {
+      if (text !== undefined && text.length > DESCRIPTION_LENGTH) say(longDescription(id, key, text));
+    }
+    if (meta?.from === "generated" && componentPage.meta.template) {
+      const hasMd = a.discoveryMap.get(id)?.mdPath !== undefined;
+      const text = `${id}: ${hasMd ? "its .md has no description, seo.description or lead paragraph" : "it has no .md"}, so the meta `
+        + `description of its page ${route} is made up from site.kiosk ("${meta.text}"): `
+        + `${hasMd ? "give it a description or a lead" : "give it a .md with a description or a lead"}`;
       if (a.requireDescription && !a.live) return fail([`${text} (site.requireDescription)`]);
       say(text);
     }
@@ -1067,7 +1098,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       : []),
     // Code token colours, before every stylesheet of the site's: the pd-code layer is then declared first, so any rule
     // of the site's wins, layered or not (code.css, highlight.ts getCodeCSS).
-    ...(html.includes(`class="shiki-container"`) ? [`<link rel="stylesheet" href="${PD_ROUTES.codeCss}">`] : []),
+    ...(showsCode(html) ? [`<link rel="stylesheet" href="${PD_ROUTES.codeCss}">`] : []),
     ...(headExtra ? [headExtra] : []),
     ...(siteHead ? [siteHead] : []),
     await a.head(checked.layoutId, html, pageComponents, componentPage !== undefined),
@@ -1139,7 +1170,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     route, title, body: finalBody, section: collectionOf(route, model), tags: (entry?.tags ?? []).map(t => t.label),
     categories: (entry?.categories ?? []).map(c => c.label), teaser: entry?.description ?? null, lang: a.lang ?? "en",
   };
-  return { status: isNotFound ? 404 : 200, html: document(head, `${sprite}${html}\n${fitterScript()}${themeSync(a, html)}${componentScript(a, html)}${html.includes(`class="shiki-container"`) ? `\n${copyScript()}` : ""}`, a.live, a.lang, a.basePath ?? "/",
+  return { status: isNotFound ? 404 : 200, html: document(head, `${sprite}${html}\n${fitterScript()}${themeSync(a, html)}${componentScript(a, html)}${showsCode(html) ? `\n${copyScript()}` : ""}`, a.live, a.lang, a.basePath ?? "/",
     regionDecl.regions.length ? regionDecl.regions.filter(r => currentRegions.get(r)?.length) : undefined), problems: [], notes,
     ...(search ? { search } : {}) };
 }

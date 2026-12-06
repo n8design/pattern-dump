@@ -835,7 +835,7 @@ has the same fixed shape:
 | Entry | |
 |---|---|
 | `route`, `title` | The page's route and title |
-| `description` | The page's `description`; without one, the first paragraph of its body as plain text (links keep their text, markup and images are left out, a paragraph that is only an image or a placed component is skipped), or `null` |
+| `description` | The page's `description`; without one, its first paragraph of prose as plain text, never shortened (see [A page's first paragraph](#a-pages-first-paragraph)), or `null` |
 | `date` | The page's `date`, else the day git first saw it, else `null` |
 | `dateText` | `date` as the site writes it for readers, or `null` (see [Dates as text](#dates-as-text)) |
 | `updated` | The page's `updated`, or `null` |
@@ -1258,8 +1258,8 @@ wins over it, in a layer or not. A site sets the kinds from its own tokens, with
 }
 ```
 
-A kind it leaves alone keeps Pattern Dump's colour. The file colours tokens only: the block's background, padding
-and font are the skin's (`pre.shiki`, `.shiki-container`).
+A kind it leaves alone keeps Pattern Dump's colour. The file colours tokens only, and lays a block out (below): the
+block's background, padding and font are the skin's.
 
 **Light and dark follow the page's `color-scheme`.** The defaults are `light-dark()` pairs, so they take the dark
 colours where the page, or the block, has `color-scheme: dark`, and the light ones otherwise. A `color-scheme: light
@@ -1267,6 +1267,44 @@ dark` theme follows the viewer's setting. A light and dark toggle must set `colo
 attribute (`[data-theme="dark"] { color-scheme: dark; }`); a toggle that only switches the skin's colours leaves the
 code in the colours of the page's `color-scheme`. A site whose code blocks are dark in both modes gives them
 `color-scheme: dark` (`pre.shiki { color-scheme: dark; }`), or sets the properties from its dark tokens.
+
+### Code blocks
+
+Each code block is one figure: a header row with its label and the copy button, the code, and a footer row:
+
+```html
+<figure class="shiki-container pd-codeblock" data-raw="…">
+  <figcaption class="pd-codeblock-label">
+    <span class="pd-codeblock-language">HTML</span>
+    <span class="pd-codeblock-sep" aria-hidden="true">·</span>
+    <span class="pd-codeblock-title">Button component</span>
+  </figcaption>
+  <button class="copy-btn" type="button" aria-label="Copy source">Copy</button>
+  <pre class="shiki" tabindex="0"><code>…</code></pre>
+</figure>
+```
+
+The label's parts come from the fence ([Code blocks](authoring.md#code-blocks)); a block without a title has no dot
+or title, and one without a language either has an empty caption. The page's script puts the button after the
+caption, and only where the browser can copy.
+
+`/_pd/code.css` lays the block out, in its `pd-code` layer, with no colours, fonts or surface: a grid whose first row
+is the header, at least the button's height (1.5rem), the label at its start and the button at its end; the code
+under it across the block; and a footer row of the same height, the block's bottom padding while it is empty. The
+skin gives the block its surface, on the figure, so the rows and the code sit on one ground:
+
+```scss
+.pd-codeblock {
+  background: var(--color-code-surface);
+}
+.pd-codeblock > figcaption { padding-inline: 1rem; color: var(--color-text-muted); }
+.pd-codeblock > .copy-btn { margin-inline-end: 1rem; }
+.pd-codeblock > pre.shiki { background: none; }
+```
+
+Any rule of the skin's wins over the layer's, so a skin changes the rows as it likes. That holds for its general rules
+too: a `figure` margin, a centred or italic `figcaption`, a `pre` margin now reach a code block, so a skin that has
+them sets `.pd-codeblock` and its parts back where it wants them.
 
 ---
 
@@ -1355,6 +1393,35 @@ the folder, and a component's own `kiosk: false` opts it out. A private componen
 `site.kiosk.slugs`
 : A slug per component id, for a component whose `.md` can't carry `slug:`. A slug is one URL segment of lower-case
   letters, digits and dashes.
+
+`site.kiosk.product`
+: The design system's name in the meta descriptions Pattern Dump writes for the component pages. Default:
+  `site.globals.title`.
+
+`site.kiosk.descriptionSuffix`
+: What follows those descriptions after a colon, as written, such as `"pure HTML and CSS components for
+  SharePoint."`. Left out, they end with a full stop.
+
+### Meta descriptions of component pages
+
+A component page's meta description and `og:description` come from its component's `.md`, whatever its layout
+declares: `seo.description`, then `description`, then the first sentence of its lead's first paragraph of prose
+(see [A page's first paragraph](#a-pages-first-paragraph)), cut at a word to 160 characters. With none of them, Pattern Dump writes one from a template, and `pd build` names the page in a warning,
+or stops on it with `site.requireDescription: true`:
+
+```
+Card, one of 42 Acme components in Patterns: pure HTML and CSS components for SharePoint.
+```
+
+The overview's is always the template: no file can give it one. It names the first three sections (never the
+"Components" group of the pages in none), or the first three components when "Components" is the only group:
+
+```
+Browse 42 Acme components, including Basics, Patterns and Layouts: pure HTML and CSS components for SharePoint.
+```
+
+`seo:` in a component's `.md` is read as a page's is, and only by the site: a wrong key stops `pd build`, naming the
+component. A component page never gets the site's description.
 
 ### What a component page shows
 
@@ -2008,11 +2075,13 @@ seo:
 
 - **`<title>`:** `seo.title`, the whole title as written; else `title` with the site's title after it
   (`Setup · Bench`, from `site.globals.title`).
-- **Meta description and `og:description`:** `seo.description`, then `description`, then the site's
-  (`site.globals.description`, when the skin's `partials/document` declares it). A page on the site's description
-  is named in a warning in `pd build` and a note in `pd dev`, since every such page then shares it: a page in the
-  pages folder that search engines see (not one with `index: false`; generated tag, category and component pages are
-  not named). With `site.requireDescription: true`, such a page stops `pd build` instead; `pd dev` still notes it.
+- **Meta description and `og:description`:** `seo.description`, then `description`, then the page's first
+  paragraph of prose (see [A page's first paragraph](#a-pages-first-paragraph)), cut at a word to 160 characters with
+  "…". Then the site's (`site.globals.description`, when the skin's `partials/document` declares it). A page on the
+  site's description is named in a warning in `pd build` and a note in `pd dev`, since every such page then shares
+  it: a page in the pages folder that search engines see (not one with `index: false`; generated tag and category
+  pages are not named). With `site.requireDescription: true`, such a page stops `pd build` instead; `pd dev` still notes it. A
+  component page never has the site's: see [Meta descriptions of component pages](#meta-descriptions-of-component-pages).
 - **Everything else keeps `title` and `description`:** `og:title`, the JSON-LD, the social image, a listing's
   teaser and what the layout shows. A page may have only `seo.description`: no lead on the page, no teaser, but a
   meta description.
@@ -2023,6 +2092,24 @@ its own or its `seo.description`, is a warning in `pd build` and a note in `pd d
 there; it is never cut. `seo:` can't come from a
 folder's `childDefaults`: a folder-wide text would be every page's. The workbench never reads `seo:`: there it is neither a problem
 nor a note.
+
+### A page's first paragraph
+
+Without a description, a page is described by the first paragraph of its body that is prose. The same paragraph is
+a listing's teaser, the meta description (cut to 160 characters), and a component's description in the overview
+(its first sentence). It is plain text: links keep their text, markup and images go, and so do source paths such as
+`@n8d/htwoo-core/components/base` or `./button.scss`.
+
+These are never that paragraph, however much text they hold:
+
+- Headings, code blocks (pattern fences too), tables, thematic breaks and HTML other than a `<p>`.
+- A paragraph that is only an image or a placed component.
+- A definition list.
+- An import note: a source path on a line of its own, under a short label at most, such as `**Main Component**`
+  over the package path. Prose wrapped around a path is prose.
+- A notice or an admonition, quoted or not: `> [!NOTE]` and the rest of its quote, or a `:::` block to its close.
+  So is a paragraph that starts with a label such as `Note:`, `**Status:**`, or `**Warning**` on a line of its own.
+  So is "Under construction" alone or before punctuation. "Note that the button grows" is prose.
 
 ## Hosts in `pd dev`
 
