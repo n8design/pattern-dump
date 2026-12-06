@@ -1,6 +1,7 @@
 // seo: on a page (seo.ts): seo.title is the whole <title>, seo.description the meta description and og:description,
-// and nothing else changes. The meta description falls back from seo.description to description to the site's
-// (site.globals.description), and a page on the site's is named. A description over 160 characters is a warning.
+// and nothing else changes. The meta description falls back from seo.description to description to the body's first
+// paragraph of prose (teaser.ts, cut to 160 characters) to the site's (site.globals.description), and a page on the
+// site's is named. A description over 160 characters is a warning.
 import { afterAll, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -98,15 +99,41 @@ describe("the meta description", () => {
     expect(p.notes).toEqual([]);
   });
 
+  it("then the body's first paragraph of prose, as plain text, past an import note and a status notice (acceptance 5)", async () => {
+    const body = "## SCSS Imports\n\n**Main Component**\\\n@n8d/htwoo-core/components/base\n\n> **Status:** under construction\n\n"
+      + "Quick links show **tiles** and [buttons](/x/) in `pure` CSS.\n\nMore.";
+    const p = await assemble("/about/", site(md(["title: About"], body)));
+    expect(p.problems).toEqual([]);
+    expect(p.description).toBe("Quick links show tiles and buttons in pure CSS.");
+    expect(p.ogDescription).toBe("Quick links show tiles and buttons in pure CSS.");
+    // Not a warning: the page's own words. And only the search engines' description: the page keeps none.
+    expect(p.notes).toEqual([]);
+    expect(p.html).toContain(`<p class="lead"></p>`);
+    expect(p.ldPage?.["description"]).toBeUndefined();
+  });
+
+  it("cut at a word to 160 characters with an ellipsis, only when it is longer", async () => {
+    const long = `${"Every word here is prose. ".repeat(8)}The end.`;
+    const p = await assemble("/about/", site(md(["title: About"], long)));
+    expect(p.description!.length).toBeLessThanOrEqual(160);
+    expect(p.description!.endsWith("…")).toBe(true);
+    expect(long.startsWith(p.description!.slice(0, -1))).toBe(true);
+    expect(p.notes).toEqual([]);
+    expect((await assemble("/about/", site(md(["title: About"], "Short and whole.")))).description).toBe("Short and whole.");
+  });
+
   it("then the site's, with a warning naming the page in pd build and a note in pd dev", async () => {
-    const text = "about.md: no description of its own, so its meta description is the site's (site.globals.description), the same "
-      + "as every other such page: give it a description, or seo.description for search results only";
-    const built = await assemble("/about/", site(md(["title: About"])));
+    const text = "about.md: no description of its own and no paragraph of prose, so its meta description is the site's "
+      + "(site.globals.description), the same as every other such page: give it a description, or seo.description for search "
+      + "results only";
+    // Nothing a description can be made of: a heading, code, a notice.
+    const bare = md(["title: About"], "## Only headings\n\n```css\na { }\n```\n\n> [!NOTE]\n> Work on this page goes on.");
+    const built = await assemble("/about/", site(bare));
     expect(built.problems).toEqual([]);
     expect(built.description).toBe("The site's own line.");
     expect(built.ogDescription).toBe("The site's own line.");
     expect(built.notes).toEqual([`warning: ${text}`]);
-    expect((await assemble("/about/", site(md(["title: About"])), { live: true })).notes).toEqual([text]);
+    expect((await assemble("/about/", site(bare), { live: true })).notes).toEqual([text]);
   });
 
   it("no warning where it can't be acted on, or nobody sees it: a generated page, a page or site with index: false", async () => {
@@ -122,7 +149,7 @@ describe("the meta description", () => {
   });
 
   it("none at all without any of them", async () => {
-    const p = await assemble("/about/", site(md(["title: About"])), { site: { title: "Bench" } });
+    const p = await assemble("/about/", site(md(["title: About"], "## Only a heading")), { site: { title: "Bench" } });
     expect(p.description).toBeNull();
     expect(p.notes).toEqual([]);
   });

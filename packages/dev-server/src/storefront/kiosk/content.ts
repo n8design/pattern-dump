@@ -16,6 +16,7 @@ import { resolveLayoutMode } from "../../layout-mode.js";
 import type { PatternDirs } from "../../pattern-dirs.js";
 import { nameMatcher } from "../css-vocabulary.js";
 import { designFiles } from "../design-files.js";
+import { firstParagraph } from "../teaser.js";
 import { anatomyOf, type Anatomy, type AnatomyNode } from "./anatomy.js";
 import { dataOf, type ComponentData } from "./data-table.js";
 import type { CuratedComponent, Curation } from "./curate.js";
@@ -64,88 +65,14 @@ export function docParts(body: string): DocParts {
   return out;
 }
 
-/** Markdown inline syntax taken off a line of text: images go, links and autolinks keep their text, code spans,
- *  emphasis, strikethrough and HTML tags their content, escapes their character. */
-function plainInline(line: string): string {
-  return line
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<((?:https?|mailto):[^>\s]+)>/g, "$1")
-    .replace(/<\/?[a-zA-Z][^>]*>/g, "")
-    .replace(/`+([^`]*)`+/g, "$1")
-    .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "$2")
-    .replace(/(^|[^\w*])[*_](?=\S)(.+?)(?<=\S)[*_](?![\w*])/g, "$1$2")
-    .replace(/~~(.+?)~~/g, "$1")
-    .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, "$1");
-}
-
-/** A source path in a lead: a package path (`@n8d/htwoo-core/components/base`), a relative one (`./x.scss`), or a path to
- *  a style, template or data file (`atoms/button.scss`). A reader's description never shows one. Prose with slashes
- *  ("small/medium/large", "React/Vue.js", a web address) is no source path (review finding 1). */
-const SOURCE_PATH = /^(?:@[\w.-]+\/\S+|\.{1,2}\/\S*|[\w.-]+(?:\/[\w.-]+)+\.(?:s?css|sass|less|hbs|json|md))$/;
-function withoutSourcePaths(text: string): string {
-  const words: string[] = [];
-  for (const word of text.split(" ")) {
-    // A path in brackets or quotes is a path too (#177): `(./x.scss)`, `"@scope/pkg/x"`.
-    const [, open, bare, end] = /^([(["'“‘]*)(.*?)([)\]"'”’.,;:!?]*)$/.exec(word)!;
-    if (bare!.includes("://") || !SOURCE_PATH.test(bare!)) words.push(word);
-    // The path goes, with what wraps it on this word; a closer whose opener is on a word before stays, as does a
-    // sentence's end, on the word before: "(from ./x.scss)." is "(from).".
-    else {
-      let wraps = open!.length;
-      let rest = "";
-      for (const c of end!) {
-        if (wraps > 0 && /[)\]"'”’]/.test(c)) wraps--;
-        else rest += c;
-      }
-      if (rest && words.length) words[words.length - 1] += rest;
-    }
-  }
-  return words.join(" ");
-}
-
-/** A paragraph's lines as plain text, its source paths taken off; empty when nothing is left. A backslash at the very
- *  end of a line with another line after it is a hard break (CommonMark), not text; at the paragraph's last line, or
- *  before trailing spaces, it is text (#177). An escaped backslash, `\\`, stays. */
-const paragraphText = (lines: readonly string[]): string =>
-  withoutSourcePaths(plainInline(lines.map((l, i) => (i < lines.length - 1 ? l.replace(/(?<!\\)((?:\\\\)*)\\$/, "$1") : l)).join(" "))
-    .replace(/\s+/g, " ").trim()).trim();
-
 /**
  * The first sentence of a lead, as plain text: the overview's description of a component without one (decision 19).
- * Headings (ATX and setext), fenced code, tables and thematic breaks are skipped, never read as the description;
- * the first paragraph with text left is taken, with list and quote markers, hard breaks, inline Markdown and source
- * paths taken off (hTWOo's `**Main Component**\` over a package path).
+ * Its paragraph is the one every reader takes (teaser.ts firstParagraph): headings, code, tables, import notes,
+ * notices and what only the workbench shows are never it, and its inline Markdown and source paths are gone.
  */
 export function firstSentence(markdown: string): string | null {
-  // A file saved with CRLF keeps no \r on a line: a hard break's backslash must end the line it is on.
-  const lines = markdown.split(/\r?\n/);
-  let fence: string | null = null;
-  let paragraph: string[] = [];
-  let text = "";
-  for (let i = 0; i < lines.length && !text; i++) {
-    const line = lines[i]!;
-    const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-    if (f) {
-      // A code block ends the paragraph, as a heading does.
-      if (fence === null && paragraph.length) { text = paragraphText(paragraph); paragraph = []; if (text) break; }
-      fence = fence === null ? f[1]![0]! : fence === f[1]![0] ? null : fence;
-      continue;
-    }
-    if (fence !== null) continue;
-    const blank = !line.trim();
-    const skipped = /^\s{0,3}#{1,6}(\s|$)/.test(line) || /^\s{0,3}(=+|-+|\*{3,}|_{3,})\s*$/.test(line) || /^\s*\|/.test(line)
-      // A setext heading's text: the line before its underline.
-      || (i + 1 < lines.length && /^\s{0,3}(=+|-+)\s*$/.test(lines[i + 1]!) && !blank);
-    if (blank || skipped) {
-      // A paragraph that is only a path (review finding 2) gives way to the next one.
-      if (paragraph.length) { text = paragraphText(paragraph); paragraph = []; }
-      continue;
-    }
-    paragraph.push(line.replace(/^\s*(?:>\s?)+/, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ""));
-  }
-  if (!text && paragraph.length) text = paragraphText(paragraph);
-  if (!text) return null;
+  const text = firstParagraph(markdown);
+  if (text === null) return null;
   const m = /^(.+?[.!?])(\s|$)/.exec(text);
   return m ? m[1]! : text;
 }

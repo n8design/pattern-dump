@@ -88,13 +88,14 @@ describe("assemblePage — the head partial", () => {
     for (const route of ["/", "/about/"]) {
       const p = await page(files, route);
       expect(p.problems).toEqual([]);
-      expect(headOf(p.html)).toMatch(/<\/title>\n<meta name="application-name" content="Bench">\n<link rel="stylesheet" href="\/_pd\/x.css">/);
+      // Pattern Dump's tags end with the meta description, from the page's first paragraph.
+      expect(headOf(p.html)).toMatch(/<\/title>\n<meta name="description" content="[^"]+">\n<meta name="application-name" content="Bench">\n<link rel="stylesheet" href="\/_pd\/x.css">/);
     }
   });
 
   it("without one, the head is as before", async () => {
     const p = await page({});
-    expect(headOf(p.html)).toMatch(/<\/title>\n<link rel="stylesheet" href="\/_pd\/x.css">\n$/);
+    expect(headOf(p.html)).toMatch(/<\/title>\n<meta name="description" content="Hi.">\n<link rel="stylesheet" href="\/_pd\/x.css">\n$/);
   });
 
   it("fails every page on markup that is not its to write, listed once for the whole site", async () => {

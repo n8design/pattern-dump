@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { readPages } from "../src/storefront/pages.js";
 import { collectionsRemoved, entriesOf } from "../src/storefront/collections.js";
-import { firstParagraph, teaserOf, teaserStats } from "../src/storefront/teaser.js";
+import { firstParagraph, STRUCTURAL, teaserOf, teaserStats } from "../src/storefront/teaser.js";
 import type { DatedPage, GitDates } from "../src/storefront/git-dates.js";
 import { save } from "../../../test-support/save.js";
 import type { RenderInput } from "@pattern-dump/contracts";
@@ -64,6 +64,45 @@ describe("firstParagraph", () => {
   it("is never shortened", () => {
     const long = "word ".repeat(400).trim();
     expect(firstParagraph(long)).toBe(long);
+  });
+});
+
+// FEAT-META-DESCRIPTIONS issue 2: what is never taken, the one list in teaser.ts (STRUCTURAL).
+describe("firstParagraph: structural blocks are never the text", () => {
+  it("lists each kind once", () => {
+    expect(STRUCTURAL.map(r => r.name)).toEqual([
+      "a definition list", "what only the workbench shows (<!-- pd:workbench -->)",
+      "an import note (a line that is only a source path)", "a notice or an admonition",
+    ]);
+  });
+
+  it("skips an import note: a line that is only a source path, after a hard break or alone", () => {
+    expect(firstParagraph("**Main Component**\\\n@n8d/htwoo-core/components/base\n\nThe prose.")).toBe("The prose.");
+    expect(firstParagraph("Import\n`./button.scss`\n\nThe prose.")).toBe("The prose.");
+    // A path inside prose is taken off; the prose stays.
+    expect(firstParagraph("Styles for the button (./button.scss), as shipped.")).toBe("Styles for the button, as shipped.");
+  });
+
+  it("skips a notice or an admonition, in a quote or not, but not prose that starts with the same word", () => {
+    for (const notice of ["> [!WARNING]\n> Breaks in v3.", "::: tip\nA tip.\n:::", "**Status:** beta", "> **Note**\n> Read this.",
+      "Note: this page moves.", "Under construction", "Work in progress, come back soon.", "Deprecated - use the card."]) {
+      expect(firstParagraph(`${notice}\n\nThe prose.`), notice).toBe("The prose.");
+    }
+    expect(firstParagraph("Note that the button grows with its label.")).toBe("Note that the button grows with its label.");
+    expect(firstParagraph("**Status** bars show progress.")).toBe("Status bars show progress.");
+  });
+
+  it("skips what lies between the workbench markers, each on a line of its own; inside a code fence a marker is text", () => {
+    expect(firstParagraph("<!-- pd:workbench -->\nOpen it in the workbench.\n<!-- /pd:workbench -->\n\nThe prose.")).toBe("The prose.");
+    expect(firstParagraph("<!-- pd:workbench -->\n\nOne.\n\nTwo.\n\n<!-- /pd:workbench -->\nThe prose.")).toBe("The prose.");
+    // In a fence, the markers are the fence's text: the region never opens.
+    expect(firstParagraph("```html\n<!-- pd:workbench -->\n```\n\nThe prose.")).toBe("The prose.");
+    // Inside a line, a marker is no marker.
+    expect(firstParagraph("Before <!-- pd:workbench --> after.")).toBe("Before after.");
+  });
+
+  it("never a heading, code, a table or a pattern fence", () => {
+    expect(firstParagraph("# Title\n\n```hbs\n{{> atoms-button}}\n```\n\n    indented code\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n***\n\nThe prose.")).toBe("The prose.");
   });
 });
 
