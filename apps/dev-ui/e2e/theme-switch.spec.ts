@@ -52,7 +52,7 @@ test.describe("a theme switch", () => {
     await expect.poll(async () => (await state(page)).theme).toBe("brand-red");
     const after = await state(page);
     expect(after).toMatchObject({ marker: "still here", dialogOpen: true, typed: "typed before the switch", scrollY: before.scrollY });
-    await expect(page.locator(".theme-picker-current-name")).toHaveText("brand-red");
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("Brand red");
     // Stylesheet switching: exactly one theme sheet, the picked one.
     if (stylesheetMode(info.project.name)) expect(after.themeLinks).toEqual(["brand-red"]);
   });

@@ -143,7 +143,7 @@ test.describe("M4.11 — rendered a11y tier (axe in iframe)", () => {
     await selectTheme(page, "brand-blue");
 
     // The switch really happened.
-    await expect(page.locator(".theme-picker-current-name")).toHaveText("brand-blue");
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("Brand blue");
 
     // THE assertion this test is named for: the theme change invalidated the rendered-a11y results
     // and kicked a fresh scan. Nothing else in the app produces this pending state, so it is the
