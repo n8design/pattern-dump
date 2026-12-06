@@ -91,12 +91,31 @@ describe("the pass", () => {
   });
 
   it("names a marker an unclosed code fence swallows, with the fence's line (#301)", () => {
-    // A list item's fence that never closes: in Markdown the list ends it, here it would run on over the markers.
-    const text = `- item\n  \`\`\`js\n  code\n\nProse.\n\n${OPEN}\nsecret\n${CLOSE}\n`;
-    expect(workbenchOnly(text, "site", 4).problems).toEqual([{ line: 11, message: `${OPEN} is inside the code fence opened at line 6, `
+    // A fence that never closes runs to the end of the file in Markdown too: the part would be shown as code.
+    const text = `Prose.\n\n\`\`\`js\ncode\n\n${OPEN}\nsecret\n${CLOSE}\n`;
+    expect(workbenchOnly(text, "site", 4).problems).toEqual([{ line: 10, message: `${OPEN} is inside the code fence opened at line 7, `
       + "which is never closed, so it is read as code, not as a marker: close the fence with a line of ```" }]);
+    // A list item's fence that never closes ends with the item, as in Markdown: the markers after it work.
+    const inList = `- item\n  \`\`\`js\n  code\n\nProse.\n\n${OPEN}\nsecret\n${CLOSE}\n`;
+    expect(workbenchOnly(inList, "site").problems).toEqual([]);
+    expect(workbenchOnly(inList, "site").text).not.toContain("secret");
     // A fence that never closes with no marker after it: nothing to say.
     expect(workbenchOnly("```js\ncode\n", "site").problems).toEqual([]);
+  });
+
+  it("ends a list item's or a quote's fence where Markdown ends it, so a later code block can't hide a marker (#301 review 1)", () => {
+    const text = `- item\n  \`\`\`js\n  code\n\nProse.\n\n${OPEN}\nsecret\n${CLOSE}\n\n\`\`\`sh\nnpm i\n\`\`\`\n`;
+    const site = workbenchOnly(text, "site");
+    expect(site.problems).toEqual([]);
+    expect(site.text).not.toMatch(/secret|pd:workbench/);
+    expect(site.text).toContain("npm i");
+    const quoted = `> \`\`\`js\n> code\n\n${OPEN}\nsecret\n${CLOSE}\n`;
+    expect(workbenchOnly(quoted, "site")).toEqual({ text: "> ```js\n> code\n\n\n\n\n", problems: [] });
+  });
+
+  it("reads a fence in a quote, so a marker shown in one is its text (#301 review 2)", () => {
+    const text = `> \`\`\`md\n> ${OPEN}\n> \`\`\`\n\nShown.\n`;
+    expect(workbenchOnly(text, "site")).toEqual({ text, problems: [] });
   });
 
   it("sees a fence that opens on its list item's line, so its closing line opens nothing (review 1)", () => {

@@ -49,7 +49,7 @@ import { NOT_FOUND_FILE, routeFor, type PageModel } from "./storefront/pages.js"
 import { whereKeys } from "./storefront/query.js";
 import { readGlobalData, readHelperRegistrars, type LoadProblem } from "./project-loaders.js";
 import { createDisplayPath } from "./display-path.js";
-import { mdProblemLines } from "./md-problems.js";
+import { folderMdFiles, mdProblemLines } from "./md-problems.js";
 import type { HelperRegistrar, RenderingHandle } from "./rendering.js";
 import { flame, say, terminal, type Source } from "@pattern-dump/config/console";
 
@@ -1081,7 +1081,10 @@ async function closureHrefs(discovery: DiscoveryResult, timestamp: number): Prom
 async function handleMarkdown(filePath: string, event: "change" | "add" | "unlink"): Promise<void> {
   const abs = resolve(filePath);
   // A folder's index.md: its problems again, as pd build would stop on them, since its overview has none to show (#305).
-  if (event !== "unlink" && basename(filePath) === "index.md") {
+  // Only one pd build checks: a folder above a component discovery found, the project's own or a linked package's.
+  const editable = (source: string | undefined) => source === undefined || cfg.packages.some(p => p.name === source && p.linked);
+  if (event !== "unlink" && basename(filePath) === "index.md"
+    && folderMdFiles((await currentDiscovery(state, patternRoots)).discoveryMap, editable).some(f => resolve(f) === abs)) {
     const text = await readFile(filePath, "utf8").catch(() => null);
     if (text !== null) for (const line of mdProblemLines(text, shown(filePath))) say("components", line, "warn");
   }

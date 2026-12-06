@@ -291,7 +291,8 @@ Open the variants below in the workbench to compare their states.
 - The site never shows it: not on a page or a component page, not in search, `llms.txt` or a description.
 - Each marker is a line of its own, indented three spaces at most. Inside a line, or in a code fence, it is text.
 - A line that holds only a marker but is indented more, or sits in a list item or a quote, is a problem: the site
-  would show it as text. So is a marker after a code fence that is never closed.
+  would show it as text. So is a marker after a code fence that is never closed. To show a marker as an example, put
+  it in a code fence, in a quote too, not in indented code.
 - A part stands between blocks: around a table, a list or a code block, not inside one.
 - The same holds in a site page, a component's `.md`, a variant's `.md` and a folder's `index.md`.
 

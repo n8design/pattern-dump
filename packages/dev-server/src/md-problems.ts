@@ -56,6 +56,10 @@ function ownMdFiles(discoveryMap: DiscoveryMap, editable: (source: string | unde
   return [...files].sort();
 }
 
+/** The folders' index.md files pd build checks (and pd dev says in the terminal), by path. */
+export const folderMdFiles = (discoveryMap: DiscoveryMap, editable: (source: string | undefined) => boolean): string[] =>
+  ownMdFiles(discoveryMap, editable, true);
+
 /** Every editable pattern .md's problems, each as `<file as shown>:<line>: <message>`, files in path order: pd build's
  *  list. A folder without an index.md has nothing to say. `folders`: the folders' index.md only, which pd dev prints
  *  in the terminal, since a folder's overview has no Diagnostics tab (#305). */

@@ -14,7 +14,7 @@ const CLOSE = /^ {0,3}<!--\s*\/pd:workbench\s*-->\s*$/;
 /** A code fence's opening line: three or more backticks or tildes, after any indent and any list markers (a fence can
  *  open on its list item's line, `- ```sh`, and close indented, under the item's text). Read wide on purpose: a fence
  *  missed would turn its closing line into an opening one, and a part after it would reach the site. */
-const FENCE = /^\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)*(`{3,}|~{3,})(.*)$/;
+const FENCE = /^([\s>]*(?:(?:[-*+]|\d{1,9}[.)])\s+)*)(`{3,}|~{3,})(.*)$/;
 
 /** A line that holds a marker and nothing else, but behind more indent, or a list or quote marker: it looks like a
  *  marker and is text (#301). The marker, as written, is its first group. */
@@ -37,14 +37,20 @@ export function workbenchOnly(text: string, reader: "site" | "workbench", lineOf
   const at = (index: number): number => index + 1 + lineOffset;
   const lines = text.split("\n");
   const problems: MarkerProblem[] = [];
-  // An open fence: its character, its length, the line it opened on, and the first marker-like line inside it.
-  let fence: { char: string; length: number; at: number; marker: { index: number; text: string } | null } | null = null;
+  // An open fence: its character, its length, the line it opened on, the first marker-like line inside it, and where it
+  // sits: in a quote, or how far in its fence characters start (a list item's fence ends with the item).
+  let fence: { char: string; length: number; at: number; marker: { index: number; text: string } | null; quote: boolean; indent: number } | null = null;
   let openedAt: number | null = null;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!.replace(/\r$/, "");
+    // A fence in a list item or a quote ends where Markdown ends its container, closed or not: at a line, not blank,
+    // indented less than the fence, or outside the quote. That line is read again, outside the fence. (A fence indented
+    // at the top level, with code indented less than it, ends early here too: then a marker after it is said, never
+    // missed.)
+    if (fence && line.trim() !== "" && (fence.quote ? !/^\s*>/.test(line) : /^\s*/.exec(line)![0].length < fence.indent)) fence = null;
     if (fence) {
       // A fence closes with at least as many of its character, and nothing after them.
-      const close = /^\s*(`{3,}|~{3,})\s*$/.exec(line);
+      const close = /^[\s>]*(`{3,}|~{3,})\s*$/.exec(line);
       if (close && close[1]![0] === fence.char && close[1]!.length >= fence.length) fence = null;
       else if (!fence.marker) {
         const m = LOOKS_LIKE.exec(line);
@@ -55,8 +61,8 @@ export function workbenchOnly(text: string, reader: "site" | "workbench", lineOf
     }
     const f = FENCE.exec(line);
     // A backtick fence's info string has no backtick (CommonMark): "```a```" is code inline, no fence.
-    if (f && !(f[1]![0] === "`" && f[2]!.includes("`"))) {
-      fence = { char: f[1]![0]!, length: f[1]!.length, at: i, marker: null };
+    if (f && !(f[2]![0] === "`" && f[3]!.includes("`"))) {
+      fence = { char: f[2]![0]!, length: f[2]!.length, at: i, marker: null, quote: f[1]!.includes(">"), indent: f[1]!.length };
       if (openedAt !== null && reader === "site") lines[i] = "";
       continue;
     }
