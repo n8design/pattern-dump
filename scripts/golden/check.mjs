@@ -1,4 +1,5 @@
 // usage: node scripts/golden/check.mjs <base golden> <head golden> <base commit> <head commit>
+//        node scripts/golden/check.mjs --base-of <merge commit>   (prints the base to build and diff against)
 //
 // The golden check of a pull request: test-bench's workbench built at the base and at the head (build.mjs) must be the
 // same, or every file that differs must be named in what the pull request adds to GOLDEN-CHANGES.md. A name is the
@@ -17,6 +18,18 @@ export function addedLines(base, head, file = CHANGES, cwd = process.cwd()) {
   return diff.split("\n").filter(l => l.startsWith("+") && !l.startsWith("+++")).map(l => l.slice(1));
 }
 
+/**
+ * The base of a pull request's merge ref: its first parent, main's tip the ref was built on. Base and head then differ
+ * by exactly the pull request. The event's `pull_request.base.sha` is fixed by the pull request's last event, so once
+ * main moves on it is older than the ref, and what other pull requests merged meanwhile counts as this one's (#293).
+ */
+export function baseOf(merge, cwd = process.cwd()) {
+  const line = execFileSync("git", ["rev-list", "--parents", "-n", "1", merge], { cwd, encoding: "utf8" });
+  const parents = line.trim().split(" ").slice(1);
+  if (parents.length !== 2) throw new Error(`golden check: ${merge} is not a merge of the pull request into main`);
+  return parents[0];
+}
+
 /** The file paths named in backticks in `lines`. */
 export const namedIn = lines => new Set(lines.flatMap(l => [...l.matchAll(/`([^`\s]+)`/g)].map(m => m[1])));
 
@@ -33,7 +46,9 @@ export function verdict(changed, added) {
   };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href && process.argv[2] === "--base-of") {
+  console.log(baseOf(process.argv[3] ?? "HEAD"));
+} else if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [baseOut, headOut, base, head] = process.argv.slice(2);
   if (!baseOut || !headOut || !base || !head) {
     console.error("usage: node scripts/golden/check.mjs <base golden> <head golden> <base commit> <head commit>");

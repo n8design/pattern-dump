@@ -30,8 +30,9 @@ jobs:
     runs-on: ubuntu-24.04
     # Raised from 20: this job now also runs lint, typecheck and unit tests on top of installing
     # browsers and running the serial E2E suites (workers:1, required while HMR specs mutate
-    # test-bench in place).
-    timeout-minutes: 30
+    # test-bench in place). Raised from 30 to 45 when a slow runner hit 30 with every test passing
+    # (#294, Node 22: 29 min on its rerun).
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
