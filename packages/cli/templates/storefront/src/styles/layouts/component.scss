@@ -30,6 +30,7 @@ $measure: 44rem;
 // The checkbox's state is a condition, not a weight: :where() keeps the id out of the specificity.
 :where(.component-layout:has(#show-deprecated:not(:checked))) .component-nav li:has(> a[data-status="deprecated"]:not([aria-current])) { display: none; }
 :where(.component-layout:has(#show-removed:not(:checked))) .component-nav li:has(> a[data-status="removed"]:not([aria-current])) { display: none; }
+
 // Only a component whose .md says status: draft is a draft; one without a status is always shown.
 :where(.component-layout:has(#show-drafts:not(:checked))) .component-nav li:has(> a[data-status="draft"]:not([aria-current])) { display: none; }
 
