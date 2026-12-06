@@ -5,7 +5,7 @@
 // Inspector's Tokens tab (inspector/tokens-tab.ts) lists the open component's tokens. Waits for the view's own ready
 // signal (data-pd-ready), as for the Stage's frame (#274).
 import { chromium, expect, test, type Page } from "@playwright/test";
-import { mkdtemp, mkdir, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -45,7 +45,7 @@ test.describe("the Tokens view", () => {
       // Each resolved value is there as text, a swatch never alone.
       for (const v of t.values.filter(x => x.value !== null)) await expect(row).toContainText(v.value!);
     }
-    // Without a DTCG file, every token says it has no description: words in the normal ink, the glyph marks it.
+    // test-bench's DTCG file describes no token: each says it has no description, words in the normal ink, the glyph marks it.
     const missing = page.locator(".token-undescribed").first();
     await expect(missing).toContainText("No description");
     const [text, glyph] = await missing.evaluate(el => [getComputedStyle(el).color,
@@ -91,8 +91,8 @@ test.describe("the Tokens view", () => {
     await page.click(".panel-tabs button[data-tab='audit']");
     const heading = page.getByRole("heading", { name: /^Design tokens \(TOKEN_UNDESCRIBED/ });
     await expect(heading).toBeVisible();
-    // test-bench has no DTCG file: one note for its undescribed tokens, no finding each.
-    await expect(page.locator(".audit-tokens")).toContainText("tokens have no description; describe them in src/styles/design.tokens.json");
+    // test-bench's DTCG file describes no token yet: a finding each.
+    await expect(page.locator(".audit-tokens")).toContainText("has no description in src/styles/design.tokens.json");
     await page.locator("a.audit-tokens-link").click();
     await expect(ready(page)).toBeVisible();
   });
@@ -155,8 +155,9 @@ test.describe("the Inspector's Tokens tab", () => {
 
 test.describe("the Tokens view after a save", () => {
   test.describe.configure({ retries: 2 });
-  test("a design.tokens.json saved, then removed, shows and drops its description without a reload", async ({ page }) => {
+  test("a design.tokens.json saved, then restored, shows and drops its description without a reload", async ({ page }) => {
     const file = path.join(testBench, "src/styles/design.tokens.json");
+    const original = await readFile(file, "utf8");
     const answer = await (await page.request.get(PD_ROUTES.tokens)).json() as TokensAnswer;
     const name = answer.tokens[0]!.name;
     await openTokens(page);
@@ -169,8 +170,8 @@ test.describe("the Tokens view after a save", () => {
       await expect(row.locator(".token-description-text")).toHaveText("Saved while the view is open.", { timeout: 10_000 });
       expect(await page.evaluate(() => (window as Window & { __noReload?: boolean }).__noReload)).toBe(true);
     } finally {
-      await rm(file, { force: true });
-      // The removal's own refresh, so it doesn't land in the next spec.
+      await save(file, original);
+      // The restore's own refresh, so it doesn't land in the next spec.
       await expect(row.locator(".token-undescribed")).toBeVisible({ timeout: 10_000 }).catch(() => {});
     }
   });

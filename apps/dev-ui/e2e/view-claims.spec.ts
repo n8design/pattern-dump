@@ -5,7 +5,7 @@
 // the pick is kept, and the page layer still arrives. Each response is held in the route, so the order is certain.
 // The spec writes into test-bench and restores it after each test.
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { readFile, rm } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PD_GENERATION_HEADER, PD_ROUTES, WORKBENCH_ROUTES, generationBehind } from "@pattern-dump/contracts";
@@ -200,7 +200,9 @@ test("the Tokens view read again after saves, a component opened meanwhile: the 
   // component was opened, and that read must not cancel it. The socket is passed through, so the test knows when
   // the shell has been told of each save (a tokens file moves no generation): it counts tokens-changed, as a save
   // can bring other messages too.
+  // test-bench's own DTCG file, so each save is a change, never a file made again right after its removal (#313).
   const file = path.join(testBench, "src/styles/design.tokens.json");
+  const original = await readFile(file, "utf8");
   const name = (await (await page.request.get(PD_ROUTES.tokens)).json() as { tokens: Array<{ name: string }> }).tokens[0]!.name;
   // A description for a token the view lists, as tokens-view.spec.ts saves one.
   const tokenFile = (text: string) => JSON.stringify({ described: { $description: text,
@@ -249,8 +251,8 @@ test("the Tokens view read again after saves, a component opened meanwhile: the 
     await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).toHaveAttribute("aria-current", "page");
   } finally {
     const before = tokensChanged;
-    await rm(file, { force: true });
-    // The removal's own refresh, so it doesn't land in the next spec; a wait that ends without one hides nothing.
-    await expect.poll(() => tokensChanged > before, { timeout: 5_000 }).toBe(true).catch(() => {});
+    await save(file, original);
+    // The restore's own refresh, so it doesn't land in the next spec.
+    await expect.poll(() => tokensChanged > before, { timeout: 10_000 }).toBe(true);
   }
 });
