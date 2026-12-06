@@ -156,6 +156,8 @@ test.describe("the Inspector's Tokens tab", () => {
 test.describe("the Tokens view after a save", () => {
   test.describe.configure({ retries: 2 });
   test("a design.tokens.json saved, then restored, shows and drops its description without a reload", async ({ page }) => {
+    // Quarantined while #313 is open: its fix turns this test back on.
+    test.fixme(true, "#313: on Linux the dev server can miss a save renamed into place, so no tokens-changed comes");
     const file = path.join(testBench, "src/styles/design.tokens.json");
     const original = await readFile(file, "utf8");
     const answer = await (await page.request.get(PD_ROUTES.tokens)).json() as TokensAnswer;

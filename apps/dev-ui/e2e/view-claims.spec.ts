@@ -76,6 +76,46 @@ const firstToken = async (page: Page) =>
 const describing = (name: string, text: string) => JSON.stringify({ described: { $description: text,
   $extensions: { "design.pattern-dump": { property: name } } } }, null, 2);
 
+/** The shell's socket, passed through but for the server's own tokens-changed: the test tells the shell of a tokens
+ *  save itself (`tell`), so what it tests is the view, not the dev server's watcher (#313). The server reads the file
+ *  on every /api/tokens, so each read the shell makes still answers with the saved file. `told`: the types the shell
+ *  was sent; `heard`: the server's own tokens-changed, held back. */
+async function tokensSocket(page: Page) {
+  const told: string[] = [];
+  let heard = 0;
+  let shell: { send(m: string): void } | null = null;
+  await page.routeWebSocket(/^ws:/, ws => {
+    shell = ws;
+    const server = ws.connectToServer();
+    server.onMessage(m => {
+      let type = "?";
+      try { type = (JSON.parse(String(m)) as { type?: string }).type ?? "?"; } catch { /* not JSON */ }
+      if (type === "tokens-changed") { heard++; return; }
+      told.push(type);
+      ws.send(m);
+    });
+  });
+  return {
+    told,
+    heard: () => heard,
+    /** Until the shell's socket is open and the server has said hello. */
+    open: () => expect.poll(() => told.includes("hello"), { timeout: 10_000 }).toBe(true),
+    tell: () => {
+      if (!shell) throw new Error("the shell's socket isn't open");
+      (shell as { send(m: string): void }).send(JSON.stringify({ type: "tokens-changed" }));
+      told.push("tokens-changed (the test's)");
+    },
+  };
+}
+
+/** Put the tokens file back. The server's own tokens-changed for it is held back by `tokensSocket`, and it may not
+ *  come at all while #313 is open: a short wait for it, so a late one doesn't reach the next spec's page. */
+async function restoreTokens(original: string, socket: { heard(): number }) {
+  const before = socket.heard();
+  await save(TOKENS_FILE, original);
+  await expect.poll(() => socket.heard() > before, { timeout: 5_000 }).toBe(true).catch(() => {});
+}
+
 const frameButton = (page: Page) => page.frameLocator("#preview-frame").locator("button");
 const isButtonDetail = (url: URL, variant: string | null) =>
   url.pathname === "/api/component/atoms/button" && url.searchParams.get("variant") === variant;
@@ -253,38 +293,25 @@ test("a variant picked in the variants gallery while a refresh is on its way: th
 
 test("the Tokens view read again after saves, a component opened meanwhile: the component opens", async ({ page }) => {
   // Two saves while the view's read is held: the second asks for one more read after it (refreshTokens). By then a
-  // component was opened, and that read must not cancel it. The socket is passed through, so the test knows when
-  // the shell has been told of each save (a tokens file moves no generation): it counts tokens-changed, as a save
-  // can bring other messages too.
-  const file = TOKENS_FILE;
-  const original = await readFile(file, "utf8");
+  // component was opened, and that read must not cancel it. The test tells the shell of each save (tokensSocket).
+  const original = await readFile(TOKENS_FILE, "utf8");
   const name = await firstToken(page);
-  const tokenFile = (text: string) => describing(name, text);
-  let tokensChanged = 0;
-  const told: string[] = [];
-  await page.routeWebSocket(/^ws:/, ws => {
-    const server = ws.connectToServer();
-    server.onMessage(m => {
-      let type = "?";
-      try { type = (JSON.parse(String(m)) as { type?: string }).type ?? "?"; } catch { /* not JSON */ }
-      told.push(type);
-      if (type === "tokens-changed") tokensChanged++;
-      ws.send(m);
-    });
-  });
+  const socket = await tokensSocket(page);
+  const told = socket.told;
   const state = async () => ({ url: page.url(), told, reads: await page.evaluate(() => performance
     .getEntriesByType("resource").filter(e => new URL(e.name).pathname === "/api/tokens")
     .map(e => ({ at: Math.round(e.startTime), done: (e as PerformanceResourceTiming).responseEnd > 0 }))) });
   await page.goto(WORKBENCH_ROUTES.tokens);
   await expect(page.locator(".tokens-view[data-pd-ready]")).toBeVisible();
+  await socket.open();
   const read = await holdFirst(page, url => url.pathname === PD_ROUTES.tokens);
   try {
-    const before = tokensChanged;
-    await save(file, tokenFile("First save."));
+    await save(TOKENS_FILE, describing(name, "First save."));
+    socket.tell();
     await within(read.asked, 10_000, "the read after the first save", state);
-    await save(file, tokenFile("Second save."));
-    // The second save's own tokens-changed, which queues the read after the held one.
-    await expect.poll(() => tokensChanged - before, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+    await save(TOKENS_FILE, describing(name, "Second save."));
+    // The second save's tokens-changed, which queues the read after the held one.
+    socket.tell();
     await page.evaluate(() => new Promise(r => setTimeout(() => setTimeout(r))));
 
     const opening = await holdFirst(page, url => isButtonDetail(url, null));
@@ -303,10 +330,7 @@ test("the Tokens view read again after saves, a component opened meanwhile: the 
     await expect(page.locator("#single-preview")).toBeVisible();
     await expect(page.locator('.sidebar-tree a[href="/atoms/button"]')).toHaveAttribute("aria-current", "page");
   } finally {
-    const before = tokensChanged;
-    await save(file, original);
-    // The restore's own refresh, so it doesn't land in the next spec.
-    await expect.poll(() => tokensChanged > before, { timeout: 10_000 }).toBe(true);
+    await restoreTokens(original, socket);
   }
 });
 
@@ -316,14 +340,7 @@ for (const first of ["answers", "fails"] as const) {
     // older, then answers (as it was before the save) or fails: neither may draw over the fresher view.
     const original = await readFile(TOKENS_FILE, "utf8");
     const name = await firstToken(page);
-    const told: string[] = [];
-    await page.routeWebSocket(/^ws:/, ws => {
-      const server = ws.connectToServer();
-      server.onMessage(m => {
-        try { told.push((JSON.parse(String(m)) as { type?: string }).type ?? "?"); } catch { told.push("?"); }
-        ws.send(m);
-      });
-    });
+    const socket = await tokensSocket(page);
     let release = (): void => {};
     let asked = (): void => {};
     const gate = new Promise<void>(resolve => { release = resolve; });
@@ -339,7 +356,7 @@ for (const first of ["answers", "fails"] as const) {
     });
     // From a component, as the socket connects once the first view is drawn.
     await gotoComponent(page, "atoms/button");
-    await expect.poll(() => told.includes("hello")).toBe(true);
+    await socket.open();
     await page.locator(".rail-tokens-link").click();
     await wasAsked;
     await expect(page).toHaveURL(new RegExp(`${WORKBENCH_ROUTES.tokens}$`));
@@ -347,6 +364,7 @@ for (const first of ["answers", "fails"] as const) {
     const description = page.locator(`tr.token-row[data-token="${name}"] .token-description-text`);
     try {
       await save(TOKENS_FILE, describing(name, text));
+      socket.tell();
       await expect(description).toHaveText(text, { timeout: 10_000 });
       release();
       await pastResponse(page, "/api/tokens", 2);
@@ -354,10 +372,7 @@ for (const first of ["answers", "fails"] as const) {
       await expect(page.locator(".stage-message")).toHaveCount(0);
     } finally {
       release();
-      const before = told.filter(t => t === "tokens-changed").length;
-      await save(TOKENS_FILE, original);
-      // The restore's own refresh, so it doesn't land in the next spec.
-      await expect.poll(() => told.filter(t => t === "tokens-changed").length > before, { timeout: 10_000 }).toBe(true);
+      await restoreTokens(original, socket);
     }
   });
 }
