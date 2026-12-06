@@ -26,7 +26,7 @@ import { hasInlineStyles } from "./css-closure.js";
 import type { ProjectGraph } from "./graph/build.js";
 import { relationshipsOf } from "./graph/queries.js";
 import { aggregateRequires } from "./requires.js";
-import { frontmatterString, readFrontmatter } from "./frontmatter.js";
+import { frontmatterBody, frontmatterString, readFrontmatter } from "./frontmatter.js";
 import { statusOf } from "./component-meta.js";
 import { workbenchOnly } from "./workbench-only.js";
 
@@ -139,8 +139,9 @@ export async function buildComponentDetail(
   };
 
   // What only the workbench shows (#286) stays here, its markers taken out; a marker without its pair is a diagnostic
-  // (routes.ts, workbenchMarkerDiagnostics).
-  const stripFrontmatter = workbenchOnly(rawMd.replace(/^---[\s\S]*?---\n?/, ""), "workbench").text.trim();
+  // (routes.ts, md-problems.ts).
+  // The main reading of its front matter (frontmatter.ts), as everywhere else (#304).
+  const stripFrontmatter = workbenchOnly(frontmatterBody(rawMd), "workbench").text.trim();
   const doc = stripFrontmatter
     ? await renderDoc(
         stripFrontmatter,

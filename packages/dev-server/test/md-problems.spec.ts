@@ -1,0 +1,104 @@
+// One reading of a pattern .md's front matter (#304): the workbench's Docs tab and a folder's overview read it as
+// everything else does (frontmatter.ts), so a byte-order mark, `---` inside a value and front matter that is never
+// closed come out the same; and front matter that is never closed is a problem with its file and line, as is a stray
+// workbench-only marker (#286): pd build stops on either, with or without a site, and pd dev shows a component's on its
+// Diagnostics tab.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { defineConfig, validateConfig } from "@pattern-dump/config";
+import type { ComponentDetailResponse } from "@pattern-dump/contracts";
+import { buildStaticSite, startDevServer, type DevServer } from "../src/index.js";
+import { save } from "../../../test-support/save.js";
+
+let tmp = "";
+beforeAll(async () => { tmp = await mkdtemp(join(tmpdir(), "pd-md-problems-")); });
+afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: true }); });
+
+const BOM = "﻿";
+const UNCLOSED = "the frontmatter block opened here is never closed: end it with a line holding only ---";
+const config = () => validateConfig(defineConfig({ sourceDir: "./src", patternsDir: "./src/patterns", styles: { dir: "./src/styles" },
+  outDir: "./.out/workbench" }), "test");
+
+let n = 0;
+async function project(files: Record<string, string>): Promise<string> {
+  const root = join(tmp, `p${n++}`);
+  for (const [rel, text] of Object.entries({ "src/styles/.keep": "", "src/patterns/atoms/chip/chip.hbs": "<span>c</span>\n", ...files })) {
+    await save(join(root, rel), text);
+  }
+  return root;
+}
+
+async function served(root: string, run: (get: (path: string) => Promise<unknown>) => Promise<void>): Promise<void> {
+  const server: DevServer = await startDevServer(config(), root, { port: 0, live: false });
+  try { await run(async path => (await fetch(`http://127.0.0.1:${server.port}${path}`)).json()); } finally { await server.close(); }
+}
+const detailOf = (get: (path: string) => Promise<unknown>, id: string) => get(`/api/component/${id}`) as Promise<ComponentDetailResponse>;
+
+describe("the Docs tab reads front matter as everything else does", () => {
+  it("a byte-order mark before the front matter: the body alone, no front matter shown as text", async () => {
+    const root = await project({ "src/patterns/atoms/chip/chip.md": `${BOM}---\ntitle: Chip\n---\n\nA small tag.\n` });
+    await served(root, async get => {
+      const d = await detailOf(get, "atoms/chip");
+      expect(d.title).toBe("Chip");
+      expect(d.doc).toContain("A small tag.");
+      expect(d.doc).not.toContain("title:");
+    });
+  }, 60_000);
+
+  it("`---` inside a value: the body alone, never cut inside the value", async () => {
+    const root = await project({ "src/patterns/atoms/chip/chip.md": "---\ntitle: Chip---large\n---\n\nA small tag.\n" });
+    await served(root, async get => {
+      const d = await detailOf(get, "atoms/chip");
+      expect(d.doc).toContain("A small tag.");
+      expect(d.doc).not.toContain("large");
+    });
+  }, 60_000);
+
+  it("front matter never closed: no body, and an error naming the file and line, not an empty tab without a word", async () => {
+    const root = await project({ "src/patterns/atoms/chip/chip.md": "---\ntitle: Chip\n\nA small tag.\n" });
+    await served(root, async get => {
+      const d = await detailOf(get, "atoms/chip");
+      expect(d.doc ?? "").not.toContain("title:");
+      expect((d.diagnostics ?? []).filter(x => x.kind === "FRONTMATTER_INVALID")).toEqual([{ kind: "FRONTMATTER_INVALID", severity: "error",
+        source: "render", message: UNCLOSED, location: { file: "src/patterns/atoms/chip/chip.md", line: 1 } }]);
+    });
+  }, 60_000);
+
+  it("a folder's overview: a byte-order mark before the front matter, the body alone", async () => {
+    const root = await project({ "src/patterns/atoms/index.md": `${BOM}---\ntitle: Atoms\n---\n\nThe smallest parts.\n` });
+    await served(root, async get => {
+      const o = await get("/api/overview/atoms") as { doc?: string };
+      expect(o.doc).toContain("The smallest parts.");
+      expect(o.doc).not.toContain("title:");
+    });
+  }, 60_000);
+});
+
+describe("pd build stops on a pattern .md's problem, with or without a site", () => {
+  const build = (root: string) => buildStaticSite(config(), root, { outDir: join(root, ".out", "workbench"), pdVersion: "0.0.0-test", audit: false });
+
+  it("front matter never closed, in a component's, a variant's or a folder's .md: each file and line named, nothing written", async () => {
+    const root = await project({
+      "src/patterns/atoms/chip/chip.md": "---\ntitle: Chip\n\nA small tag.\n",
+      "src/patterns/atoms/chip/chip~big.hbs": "<span>C</span>\n",
+      "src/patterns/atoms/chip/chip~big.md": "---\ntitle: Big\n",
+      "src/patterns/atoms/index.md": "---\ntitle: Atoms\n",
+    });
+    const built = build(root);
+    await expect(built).rejects.toThrow("pd build: a pattern .md has problems, so nothing was written:");
+    for (const file of ["src/patterns/atoms/chip/chip.md", "src/patterns/atoms/chip/chip~big.md", "src/patterns/atoms/index.md"]) {
+      await expect(built).rejects.toThrow(`${file}:1: ${UNCLOSED}`);
+    }
+    expect(existsSync(join(root, ".out", "workbench"))).toBe(false);
+  }, 120_000);
+
+  it("a workbench-only marker without its pair, in a project without a site", async () => {
+    // Front matter: 3 lines, then a blank one; the marker is the file's 7th line.
+    const root = await project({ "src/patterns/atoms/chip/chip.md": "---\ntitle: Chip\n---\n\nA small tag.\n\n<!-- pd:workbench -->\nA note.\n" });
+    await expect(build(root)).rejects.toThrow("src/patterns/atoms/chip/chip.md:7: <!-- pd:workbench --> opens a workbench-only part "
+      + "that is never closed: add <!-- /pd:workbench --> where it ends");
+  }, 120_000);
+});

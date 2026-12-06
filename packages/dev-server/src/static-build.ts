@@ -348,6 +348,12 @@ async function buildOnce(
     if (brokenSchemas.length) {
       throw new Error(`pd build: a component schema isn't valid JSON, so nothing was written:\n${brokenSchemas.map(p => `  - ${p}`).join("\n")}`);
     }
+    // A pattern .md whose front matter is never closed has no body anywhere, and a stray workbench-only marker shows
+    // what it should hide, or hides what it shouldn't: no build, with or without a site (md-problems.ts).
+    const mdProblems = await server.mdProblems();
+    if (mdProblems.length) {
+      throw new Error(`pd build: a pattern .md has problems, so nothing was written:\n${mdProblems.map(p => `  - ${p}`).join("\n")}`);
+    }
 
     // Symbol images: each one's standalone file (/_pd/symbols/<stem>.svg), read before anything is written. A source
     // that can't be used, or that uses a token the base layer lacks, stops the build; each is written into every output.

@@ -35,7 +35,7 @@ import { sameHostWorkbenchPath } from "@pattern-dump/config";
 import type { ResolvedConfig } from "./server-config.js";
 import { compositionFor, currentDiscovery, type ServerState } from "./server-state.js";
 import { createDisplayPath } from "./display-path.js";
-import { workbenchMarkerDiagnostics } from "./workbench-only.js";
+import { mdDiagnostics } from "./md-problems.js";
 import { buildGraph, graphJson, type ProjectGraph } from "./graph/build.js";
 import { gatherGraphInputs, graphThemes } from "./graph/inputs.js";
 import { auditStyleOf, layoutPagesOf } from "./graph/queries.js";
@@ -851,13 +851,13 @@ async function routeRequest(
           }
         }
 
-        // Its .md (a variant without one: its base's, which its docs show): a workbench-only part's marker without its
-        // pair (workbench-only.ts), at its file and line.
+        // Its .md (a variant without one: its base's, which its docs show): front matter never closed, or a workbench-only
+        // part's marker without its pair (md-problems.ts), at its file and line.
         const mdPath = discovery.discoveryMap.get(componentId)?.mdPath ?? (componentId.includes("~")
           ? discovery.discoveryMap.get(componentId.split("~")[0]!)?.mdPath : undefined);
         if (mdPath) {
           const mdText = await readFile(mdPath, "utf8").catch(() => "");
-          diagnostics.push(...workbenchMarkerDiagnostics(mdText, createDisplayPath(cwd, cfg.packages)(mdPath)));
+          diagnostics.push(...mdDiagnostics(mdText, createDisplayPath(cwd, cfg.packages)(mdPath)));
         }
 
         const themeNames = themesDir ? [...state.themeCss.keys()] : [];

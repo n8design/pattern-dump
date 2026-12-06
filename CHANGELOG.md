@@ -277,6 +277,10 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Fixed
 
+- **A pattern `.md` whose front matter is never closed stops `pd build`, naming its file and line.**
+  Its component page was empty without a word; `pd dev` now shows `FRONTMATTER_INVALID`.
+- **The Docs tab and a folder's overview read front matter as the site does.** A byte-order mark no longer shows it
+  as text, and `---` inside a value no longer cuts it short.
 - A preview in the workbench no longer waits on its crossfade: when the browser is slow to start the fade, the
   preview shows without it.
 - A preview's height in the workbench is the component's own: a height reported late by the component shown before

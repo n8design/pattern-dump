@@ -6,10 +6,7 @@
 // indented by three spaces at most, and never one inside a code fence (there it is the fence's text). Every line the
 // pass takes out becomes an empty line, so a line keeps its number and a problem found later still points into the
 // file. A marker without its pair, or one inside another part, is a problem with its line: pd build stops on it, and
-// pd dev shows it (the page's problems on the site, a diagnostic in the workbench).
-
-import type { GeneralDiagnostic } from "@pattern-dump/contracts";
-import { frontmatterBody, frontmatterBodyOffset } from "./frontmatter.js";
+// pd dev shows it (the page's problems on the site, a diagnostic in the workbench: md-problems.ts).
 
 /** The opening marker, as a line: three spaces before it at most, any space inside the comment. */
 const OPEN = /^ {0,3}<!--\s*pd:workbench\s*-->\s*$/;
@@ -82,11 +79,3 @@ export function workbenchOnly(text: string, reader: "site" | "workbench", lineOf
 
 /** The site's text, problems aside: for readers that report nothing themselves (a teaser, a description). */
 export const siteText = (text: string): string => workbenchOnly(text, "site").text;
-
-/** A .md's marker problems as workbench diagnostics (pd dev): an error each, at its file (as shown) and line. `text` is
- *  the whole file, frontmatter and all. */
-export function workbenchMarkerDiagnostics(text: string, file: string): GeneralDiagnostic[] {
-  return workbenchOnly(frontmatterBody(text), "workbench", frontmatterBodyOffset(text)).problems.map(p => ({
-    kind: "WORKBENCH_MARKER", severity: "error", source: "render", message: p.message, location: { file, line: p.line },
-  }));
-}

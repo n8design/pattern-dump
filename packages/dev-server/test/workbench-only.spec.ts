@@ -208,14 +208,14 @@ describe("a component page", () => {
     expect(/<meta name="description" content="([^"]*)">/.exec(html)?.[1]).toBe("Starts an action.");
   }, 120_000);
 
-  it("stops pd build on a marker without its pair, naming the component, the file and the line, in a variant's .md too", async () => {
+  it("stops pd build on a marker without its pair, naming the file and the line, in a variant's .md too", async () => {
     const root = await project({
       "src/patterns/atoms/button/button.md": md(["title: Button", "kiosk: true"], `Starts an action.\n\n${CLOSE}\n`),
       "src/patterns/atoms/button/button~primary.md": md(["title: Primary"], `${OPEN}\nA note.\n`),
     });
     const built = build(root);
-    await expect(built).rejects.toThrow(`atoms/button: button.md:8: ${UNOPENED}`);
-    await expect(built).rejects.toThrow(`atoms/button~primary: button~primary.md:5: ${UNCLOSED}`);
+    await expect(built).rejects.toThrow(`src/patterns/atoms/button/button.md:8: ${UNOPENED}`);
+    await expect(built).rejects.toThrow(`src/patterns/atoms/button/button~primary.md:5: ${UNCLOSED}`);
     expect(existsSync(join(root, ".out", "site"))).toBe(false);
   }, 120_000);
 
@@ -226,7 +226,7 @@ describe("a component page", () => {
       "src/patterns/atoms/button/button.md": md(["title: Button", "kiosk: true", "status: ready", "description: Starts an action."],
         `Starts an action.\n\n${OPEN}\nA.\n${OPEN}\nB.\n${CLOSE}\n`),
     });
-    await expect(build(root)).rejects.toThrow(`atoms/button: button.md:12: ${NESTED(10)}`);
+    await expect(build(root)).rejects.toThrow(`src/patterns/atoms/button/button.md:12: ${NESTED(10)}`);
     expect(existsSync(join(root, ".out", "site"))).toBe(false);
   }, 120_000);
 });
