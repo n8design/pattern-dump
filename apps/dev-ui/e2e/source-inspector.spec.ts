@@ -79,7 +79,7 @@ test.describe("source inspector — Source tab facets", () => {
     await expect(page.locator("#dock-panel-data .source-body")).toContainText("Action");
 
     await page.click(".dock-copy-btn");
-    await expect(page.locator(".dock-copy-btn")).toHaveText("Copied!");
+    await expect(page.locator(".dock-copy-btn")).toHaveText("Copied");
 
     const clipText = await page.evaluate(() => navigator.clipboard.readText());
     expect(clipText).toContain("Action");
@@ -94,7 +94,7 @@ test.describe("source inspector — Source tab facets", () => {
     await expect(page.locator("#dock-panel-schema .source-body")).toContainText("Button");
 
     await page.click(".dock-copy-btn");
-    await expect(page.locator(".dock-copy-btn")).toHaveText("Copied!");
+    await expect(page.locator(".dock-copy-btn")).toHaveText("Copied");
 
     const clipText = await page.evaluate(() => navigator.clipboard.readText());
     expect(clipText).toContain("$schema");

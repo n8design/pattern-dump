@@ -222,18 +222,46 @@ line or on the first line inside it:
 | ` ```src-data atoms/button~secondary ` | Its data; for a variant, merged with the base |
 | ` ```src-html atoms/button ` | Its rendered HTML |
 
+### Code blocks
+
 Any other fence is syntax-highlighted when its language is one of `handlebars` (`hbs`), `html`, `css`, `scss`,
 `json`, `javascript` (`js`), `typescript` (`ts`), `markdown` (`md`), shell code as `bash`, `sh`, `shell` or `zsh`,
 and a prompt with its output as `console` or `shell-session`. Any other language, `text` included, is a plain
-block. Every code block is written the same way wherever its markdown is (a
-component's docs, a site page, the content of a component placed on a page), a fence and an indented block
-alike: highlighted where its language is one of these, with a copy button, and focusable (`tabindex="0"`), so a block that scrolls sideways can be
-scrolled from the keyboard. Style it with `overflow-x: auto` rather than wrapping its lines. Each token's class
-names its kind (`pd-code-keyword`), coloured by a custom property a site can set from its own tokens
-(`--pd-code-keyword`, see [Code colours](storefront.md#code-colours)). On a site page the
-copy button is added by a small script of the page's own, and only where the browser can copy: with scripting off,
-or without a clipboard, the page has no button at all, so a skin's CSS can't show one that does nothing. "Copied"
-is also said in a polite live region, for screen readers.
+block. Every code block is written the same way wherever its markdown is (a component's docs, a site page, the
+content of a component placed on a page), a fence and an indented block alike: highlighted where its language is one
+of these, focusable (`tabindex="0"`), so a block that scrolls sideways can be scrolled from the keyboard, and with a
+header row that holds its label and the copy button. Style it with `overflow-x: auto` rather than wrapping its lines.
+Each token's class names its kind (`pd-code-keyword`), coloured by a custom property a site can set from its own
+tokens (`--pd-code-keyword`, see [Code colours](storefront.md#code-colours)).
+
+A fence can give its block a title after the language, `title="…"`:
+
+````md
+```html title="Button component"
+<button class="button">Save</button>
+```
+````
+
+The label shows the language's name, then the title: "HTML · Button component". Without a title it is the language
+alone, "HTML"; without either it is empty, and the header row stays. A file name is a title too
+(`title="button.hbs"` shows "Handlebars · button.hbs"). The names:
+
+| Fence | Label |
+|---|---|
+| `html`, `css`, `scss`, `json`, `yaml` | HTML, CSS, SCSS, JSON, YAML |
+| `js`, `javascript` · `ts`, `typescript` | JavaScript · TypeScript |
+| `bash`, `sh`, `shell`, `zsh` | Shell |
+| `md`, `markdown` · `hbs`, `handlebars` | Markdown · Handlebars |
+| any other | its name in capitals: `toml` is TOML |
+
+The title is text: quotes and angle brackets show as written. Write a `"` inside it as `\"`, or quote the title with
+`'…'`; a title of one word needs no quotes (`title=button.hbs`). The label is the block's caption, so a screen reader
+names the block by it: "HTML Button component".
+
+The copy button copies the block's code as written. On a site page it is added by a small script of the page's own,
+and only where the browser can copy: with scripting off, or without a clipboard, the page has no button at all, so a
+skin's CSS can't show one that does nothing; the header row stays. Every copy button, the workbench's too, shows
+"Copied" for a moment and says it in a status region for screen readers, while its name ("Copy source") stays.
 
 Link to another component with a `pattern:` link, which becomes an in-app link: `[the button](pattern:atoms/button)`
 or `[secondary](pattern:atoms/button~secondary)`. A link to a component that doesn't exist is marked as

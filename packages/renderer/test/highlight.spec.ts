@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { initHighlighter, highlight, getShikiCSS, getCodeCSS, codeKindOf, CODE_KINDS, wrapWithCopyButton } from "../src/highlight";
+import { initHighlighter, highlight, getShikiCSS, getCodeCSS, codeKindOf, CODE_KINDS, wrapWithCopyButton, codeFigure, languageName } from "../src/highlight";
 import { monokaiLightPalette } from "../src/themes/monokai-light";
 import { mcmDarkPalette } from "../src/themes/mcm-dark";
 import { wcagContrast } from "culori";
@@ -164,7 +164,7 @@ describe("getShikiCSS: the workbench's code-block frame", () => {
 
   it("holds no token colour: those are code.css's", () => {
     expect(css).not.toContain("--shiki");
-    expect(css).not.toContain("pd-code");
+    expect(css).not.toContain("pd-code-"); // the token kinds' classes and properties; .pd-codeblock is the block's
     expect(css).not.toContain("prefers-color-scheme");
   });
 });
@@ -198,3 +198,53 @@ describe("wrapWithCopyButton", () => {
     expect(wrapped).toContain(highlighted);
   });
 });
+
+// A code block as one figure (option A, 1.0): a header row with the label and the copy button, the code, a footer row.
+describe("codeFigure", () => {
+  const label = (html: string) => /<figcaption class="pd-codeblock-label">(.*?)<\/figcaption>/s.exec(html)?.[1];
+
+  it("labels a block with a title: the language's name, a dot hidden from screen readers, the title as written", () => {
+    const html = codeFigure("<pre>x</pre>", "x", { language: "html", title: "Button component" });
+    expect(html).toMatch(/^<figure class="shiki-container pd-codeblock" data-raw="x"><figcaption/);
+    expect(label(html)).toBe('<span class="pd-codeblock-language">HTML</span> <span class="pd-codeblock-sep" aria-hidden="true">·</span> <span class="pd-codeblock-title">Button component</span>');
+    // A file name as the title still shows the language too.
+    expect(label(codeFigure("<pre></pre>", "", { language: "hbs", title: "button.hbs" }))).toContain(">Handlebars<");
+  });
+
+  it("labels a block with its language only: the name, no dot", () => {
+    expect(label(codeFigure("<pre></pre>", "", { language: "ts" }))).toBe('<span class="pd-codeblock-language">TypeScript</span>');
+  });
+
+  it("keeps an empty label without either, and the row with it", () => {
+    expect(label(codeFigure("<pre></pre>", "", {}))).toBe("");
+  });
+
+  it("escapes a title's quotes and angle brackets", () => {
+    const html = codeFigure("<pre></pre>", "", { language: "html", title: 'The "<button>" & its <slot>' });
+    expect(label(html)).toContain('<span class="pd-codeblock-title">The &quot;&lt;button&gt;&quot; &amp; its &lt;slot&gt;</span>');
+    expect(html).not.toContain("<button>\"");
+  });
+
+  it("puts the copy button after the caption, outside it (not part of the block's name), before the code", () => {
+    const html = codeFigure("<pre>x</pre>", "x", { language: "css" });
+    expect(html).toMatch(/<\/figcaption><button class="copy-btn" type="button" aria-label="Copy source">Copy<\/button><pre>x<\/pre><\/figure>$/);
+    expect(codeFigure("<pre>x</pre>", "x", { language: "css", button: false })).toMatch(/<\/figcaption><pre>x<\/pre><\/figure>$/);
+  });
+
+  it("names the common languages, and any other id in capitals", () => {
+    expect([["html", "HTML"], ["css", "CSS"], ["scss", "SCSS"], ["js", "JavaScript"], ["ts", "TypeScript"], ["json", "JSON"],
+      ["yaml", "YAML"], ["bash", "Shell"], ["sh", "Shell"], ["md", "Markdown"], ["toml", "TOML"], ["text", "TEXT"]]
+      .map(([id]) => [id, languageName(id!)])).toEqual([["html", "HTML"], ["css", "CSS"], ["scss", "SCSS"], ["js", "JavaScript"],
+      ["ts", "TypeScript"], ["json", "JSON"], ["yaml", "YAML"], ["bash", "Shell"], ["sh", "Shell"], ["md", "Markdown"], ["toml", "TOML"], ["text", "TEXT"]]);
+  });
+
+  it("lays the block out in code.css, neutral: the header row 1.5rem, the footer the same as padding, no colours", () => {
+    const css = getCodeCSS();
+    const layout = css.slice(css.indexOf(".pd-codeblock{"));
+    expect(layout).toContain("grid-template-rows:minmax(1.5rem,auto) auto");
+    expect(layout).toContain("padding-block-end:1.5rem");
+    expect(layout).not.toMatch(/color|background|font-family/);
+    expect(css.startsWith("@layer pd-code{")).toBe(true);
+  });
+});
+

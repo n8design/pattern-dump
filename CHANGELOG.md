@@ -80,8 +80,15 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   presentation attributes do. Anything else its root `<svg>` loses is named in the warning.
 - **A `childDefaults` value that is wrong on its own is reported once, on the folder's `index.md`.** Its pages no
   longer repeat it; a page reports a defaulted value only where it conflicts with its own keys.
+- **A code block is a `figure.shiki-container.pd-codeblock` now, not a `div`, with its label in a `figcaption`.** The
+  copy button follows the caption, in the block's header row. Skin CSS that placed `.copy-btn` over the code can go:
+  see [Code blocks](docs/guide/storefront.md#code-blocks).
 
 ### Added
+
+- **A fence's `title=` names its code block: ` ```html title="Button component" ` shows "HTML · Button component".**
+  The label is the block's caption, its language's name before the title; see
+  [Code blocks](docs/guide/authoring.md#code-blocks).
 
 - **Design tokens are data: the workbench lists them, the MCP tool `tokens` answers them.** Each token's value per
   theme comes from the CSS; a `design.tokens.json` beside the styles adds descriptions. See
@@ -196,6 +203,10 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
   the text; links inside your own Docs text keep their line height.
 - **The Interface buttons are named Inspector and Dock, after the right and bottom panels.** They were "Docs panel"
   and "Source dock"; the Dock region, announced as "Console", and both tab lists use the same names.
+- **Every code block has a header row with its label and the copy button, and a footer row.** The button no longer
+  covers the code; `/_pd/code.css` lays the rows out, neutral, for a skin to restyle.
+- **Every copy button in the workbench says "Copied" to a screen reader too.** A status region says it; the button
+  keeps its name.
 - **The Dock's Copy button says "Copy" and sits in one place in Source and HTML.** Its name still says what it copies;
   at 200% text it no longer runs past the Dock's edge.
 - **The Console follows the text size, in the Source view's code size, inset like Diagnostics.** It stayed at 11px.

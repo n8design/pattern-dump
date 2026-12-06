@@ -112,7 +112,7 @@ describe("docs rendering — characterisation", () => {
     });
 
     it("carries raw source in data-raw with quotes escaped", () => {
-      expect(specimen).toContain('<div class="shiki-container" data-raw="');
+      expect(specimen).toContain('<figure class="shiki-container pd-codeblock" data-raw="');
       expect(specimen).toContain("&quot;");
     });
   });

@@ -48,3 +48,9 @@ To start the bench's own server:
 ```bash
 npm run dev --workspace storefront-bench
 ```
+
+The bench's button, as a page writes it:
+
+```html title="Save button"
+<button class="button" type="submit">Save</button>
+```

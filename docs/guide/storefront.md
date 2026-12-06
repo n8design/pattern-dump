@@ -1258,8 +1258,8 @@ wins over it, in a layer or not. A site sets the kinds from its own tokens, with
 }
 ```
 
-A kind it leaves alone keeps Pattern Dump's colour. The file colours tokens only: the block's background, padding
-and font are the skin's (`pre.shiki`, `.shiki-container`).
+A kind it leaves alone keeps Pattern Dump's colour. The file colours tokens only, and lays a block out (below): the
+block's background, padding and font are the skin's.
 
 **Light and dark follow the page's `color-scheme`.** The defaults are `light-dark()` pairs, so they take the dark
 colours where the page, or the block, has `color-scheme: dark`, and the light ones otherwise. A `color-scheme: light
@@ -1267,6 +1267,42 @@ dark` theme follows the viewer's setting. A light and dark toggle must set `colo
 attribute (`[data-theme="dark"] { color-scheme: dark; }`); a toggle that only switches the skin's colours leaves the
 code in the colours of the page's `color-scheme`. A site whose code blocks are dark in both modes gives them
 `color-scheme: dark` (`pre.shiki { color-scheme: dark; }`), or sets the properties from its dark tokens.
+
+### Code blocks
+
+Each code block is one figure: a header row with its label and the copy button, the code, and a footer row:
+
+```html
+<figure class="shiki-container pd-codeblock" data-raw="…">
+  <figcaption class="pd-codeblock-label">
+    <span class="pd-codeblock-language">HTML</span>
+    <span class="pd-codeblock-sep" aria-hidden="true">·</span>
+    <span class="pd-codeblock-title">Button component</span>
+  </figcaption>
+  <button class="copy-btn" type="button" aria-label="Copy source">Copy</button>
+  <pre class="shiki" tabindex="0"><code>…</code></pre>
+</figure>
+```
+
+The label's parts come from the fence ([Code blocks](authoring.md#code-blocks)); a block without a title has no dot
+or title, and one without a language either has an empty caption. The page's script puts the button after the
+caption, and only where the browser can copy.
+
+`/_pd/code.css` lays the block out, in its `pd-code` layer, with no colours, fonts or surface: a grid whose first row
+is the header, at least the button's height (1.5rem), the label at its start and the button at its end; the code
+under it across the block; and a footer row of the same height, the block's bottom padding while it is empty. The
+skin gives the block its surface, on the figure, so the rows and the code sit on one ground:
+
+```scss
+.pd-codeblock {
+  background: var(--color-code-surface);
+}
+.pd-codeblock > figcaption { padding-inline: 1rem; color: var(--color-text-muted); }
+.pd-codeblock > .copy-btn { margin-inline-end: 1rem; }
+.pd-codeblock > pre.shiki { background: none; }
+```
+
+Any rule of the skin's wins over the layer's, so a skin changes the rows as it likes.
 
 ---
 
