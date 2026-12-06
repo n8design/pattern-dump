@@ -19,7 +19,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { appendFile, readdir } from "node:fs/promises";
+import { appendFile, readdir, readFile } from "node:fs/promises";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import chokidar, { type FSWatcher } from "chokidar";
 import { componentCssUrl, type DiscoveryResult, type HmrMessage } from "@pattern-dump/contracts";
@@ -49,6 +49,7 @@ import { NOT_FOUND_FILE, routeFor, type PageModel } from "./storefront/pages.js"
 import { whereKeys } from "./storefront/query.js";
 import { readGlobalData, readHelperRegistrars, type LoadProblem } from "./project-loaders.js";
 import { createDisplayPath } from "./display-path.js";
+import { mdProblemLines } from "./md-problems.js";
 import type { HelperRegistrar, RenderingHandle } from "./rendering.js";
 import { flame, say, terminal, type Source } from "@pattern-dump/config/console";
 
@@ -1079,6 +1080,11 @@ async function closureHrefs(discovery: DiscoveryResult, timestamp: number): Prom
 // changes discovery (mdPath), so those rebuild it first.
 async function handleMarkdown(filePath: string, event: "change" | "add" | "unlink"): Promise<void> {
   const abs = resolve(filePath);
+  // A folder's index.md: its problems again, as pd build would stop on them, since its overview has none to show (#305).
+  if (event !== "unlink" && basename(filePath) === "index.md") {
+    const text = await readFile(filePath, "utf8").catch(() => null);
+    if (text !== null) for (const line of mdProblemLines(text, shown(filePath))) say("components", line, "warn");
+  }
   /** The base component documented by this file, if any — looked up by discovery's mdPath. */
   const ownerIn = (dr: DiscoveryResult | null): string | undefined => {
     for (const [id, entry] of dr?.discoveryMap ?? []) {

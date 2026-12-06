@@ -25,6 +25,9 @@ export function mdProblems(text: string): MdProblem[] {
   return workbenchOnly(frontmatterBody(text), "workbench", offset).problems.map(p => ({ kind: "WORKBENCH_MARKER" as const, ...p }));
 }
 
+/** One .md's problems as pd build words them: `<file as shown>:<line>: <message>`. */
+export const mdProblemLines = (text: string, file: string): string[] => mdProblems(text).map(p => `${file}:${p.line}: ${p.message}`);
+
 /** A .md's problems as workbench diagnostics (pd dev): an error each, at its file (as shown) and line. */
 export function mdDiagnostics(text: string, file: string): GeneralDiagnostic[] {
   return mdProblems(text).map(p => ({ kind: p.kind, severity: "error", source: "render", message: p.message, location: { file, line: p.line } }));
@@ -35,11 +38,11 @@ export function mdDiagnostics(text: string, file: string): GeneralDiagnostic[] {
  * above them (the folders the tree shows: discovery's exclude globs and dot folders hold none). Only the project's own
  * and a linked package's: an installed package's files are its author's (packages.ts, `linked`).
  */
-function ownMdFiles(discoveryMap: DiscoveryMap, editable: (source: string | undefined) => boolean): string[] {
+function ownMdFiles(discoveryMap: DiscoveryMap, editable: (source: string | undefined) => boolean, folders = false): string[] {
   const files = new Set<string>();
   for (const [id, entry] of discoveryMap) {
     if (!editable(entry.source)) continue;
-    if (entry.mdPath) files.add(entry.mdPath);
+    if (entry.mdPath && !folders) files.add(entry.mdPath);
     // The component's own folder is the last segment of its id; each folder above it, up to the pattern root, may
     // have an index.md.
     const own = entry.hbsPath || entry.mdPath;
@@ -54,14 +57,15 @@ function ownMdFiles(discoveryMap: DiscoveryMap, editable: (source: string | unde
 }
 
 /** Every editable pattern .md's problems, each as `<file as shown>:<line>: <message>`, files in path order: pd build's
- *  list. A folder without an index.md has nothing to say. */
+ *  list. A folder without an index.md has nothing to say. `folders`: the folders' index.md only, which pd dev prints
+ *  in the terminal, since a folder's overview has no Diagnostics tab (#305). */
 export async function patternMdProblems(discoveryMap: DiscoveryMap, editable: (source: string | undefined) => boolean,
-  shown: (path: string) => string): Promise<string[]> {
+  shown: (path: string) => string, folders = false): Promise<string[]> {
   const out: string[] = [];
-  for (const file of ownMdFiles(discoveryMap, editable)) {
+  for (const file of ownMdFiles(discoveryMap, editable, folders)) {
     const text = await readFile(file, "utf8").catch(() => null);
     if (text === null) continue;
-    out.push(...mdProblems(text).map(p => `${shown(file)}:${p.line}: ${p.message}`));
+    out.push(...mdProblemLines(text, shown(file)));
   }
   return out;
 }

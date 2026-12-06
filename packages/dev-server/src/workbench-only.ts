@@ -16,6 +16,10 @@ const CLOSE = /^ {0,3}<!--\s*\/pd:workbench\s*-->\s*$/;
  *  missed would turn its closing line into an opening one, and a part after it would reach the site. */
 const FENCE = /^\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)*(`{3,}|~{3,})(.*)$/;
 
+/** A line that holds a marker and nothing else, but behind more indent, or a list or quote marker: it looks like a
+ *  marker and is text (#301). The marker, as written, is its first group. */
+const LOOKS_LIKE = /^[\s>]*(?:(?:[-*+]|\d{1,9}[.)])\s+)*[\s>]*(<!--\s*\/?pd:workbench\s*-->)\s*$/;
+
 export const WORKBENCH_OPEN_MARKER = "<!-- pd:workbench -->";
 export const WORKBENCH_CLOSE_MARKER = "<!-- /pd:workbench -->";
 
@@ -33,7 +37,8 @@ export function workbenchOnly(text: string, reader: "site" | "workbench", lineOf
   const at = (index: number): number => index + 1 + lineOffset;
   const lines = text.split("\n");
   const problems: MarkerProblem[] = [];
-  let fence: { char: string; length: number } | null = null;
+  // An open fence: its character, its length, the line it opened on, and the first marker-like line inside it.
+  let fence: { char: string; length: number; at: number; marker: { index: number; text: string } | null } | null = null;
   let openedAt: number | null = null;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!.replace(/\r$/, "");
@@ -41,13 +46,17 @@ export function workbenchOnly(text: string, reader: "site" | "workbench", lineOf
       // A fence closes with at least as many of its character, and nothing after them.
       const close = /^\s*(`{3,}|~{3,})\s*$/.exec(line);
       if (close && close[1]![0] === fence.char && close[1]!.length >= fence.length) fence = null;
+      else if (!fence.marker) {
+        const m = LOOKS_LIKE.exec(line);
+        if (m) fence.marker = { index: i, text: m[1]! };
+      }
       if (openedAt !== null && reader === "site") lines[i] = "";
       continue;
     }
     const f = FENCE.exec(line);
     // A backtick fence's info string has no backtick (CommonMark): "```a```" is code inline, no fence.
     if (f && !(f[1]![0] === "`" && f[2]!.includes("`"))) {
-      fence = { char: f[1]![0]!, length: f[1]!.length };
+      fence = { char: f[1]![0]!, length: f[1]!.length, at: i, marker: null };
       if (openedAt !== null && reader === "site") lines[i] = "";
       continue;
     }
@@ -68,7 +77,20 @@ export function workbenchOnly(text: string, reader: "site" | "workbench", lineOf
       lines[i] = "";
       continue;
     }
+    // A marker it doesn't read as one (indented, or in a list item or a quote): the site would show it as text.
+    const looks = LOOKS_LIKE.exec(line);
+    if (looks) {
+      problems.push({ line: at(i), message: `${looks[1]} here is indented or inside a list or quote, so it is text the site shows, `
+        + `not a marker: start it at the beginning of a line of its own, three spaces in at most` });
+    }
     if (openedAt !== null && reader === "site") lines[i] = "";
+  }
+  // A fence that never closes runs to the end here, but a list or quote around it ends it in Markdown: a marker after it
+  // would be read as code here and shown as text on the site.
+  if (fence?.marker) {
+    const ch = fence.char.repeat(fence.length);
+    problems.push({ line: at(fence.marker.index), message: `${fence.marker.text} is inside the code fence opened at line `
+      + `${at(fence.at)}, which is never closed, so it is read as code, not as a marker: close the fence with a line of ${ch}` });
   }
   if (openedAt !== null) {
     problems.push({ line: at(openedAt), message: `${WORKBENCH_OPEN_MARKER} opens a workbench-only part that is never closed: `
