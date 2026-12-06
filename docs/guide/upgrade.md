@@ -1,7 +1,8 @@
 # Upgrading to 1.0
 
-1.0 removes the names that changed before it. Each old name below stops working in 1.0: Pattern Dump fails with a
-message naming the new one, so nothing changes silently. Rename them, and the project runs as before.
+1.0 removes the names that changed before it. Each old name below stops working in 1.0. An old config key, `pd init`
+flag or `partials/base` file fails with a message naming the new one. The old type names are gone, so TypeScript
+reports them as missing. Rename them, and the project runs as before.
 
 ## Every rename
 

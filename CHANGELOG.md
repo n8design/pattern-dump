@@ -6,13 +6,15 @@ From 1.0.0 on, a breaking change waits for 2.0. So every rename that was still d
 
 ### Upgrading from 0.10.1
 
-1.0 removes the names that changed before it. Each old name fails with a message naming the new one, so nothing
-changes silently; see [Upgrading to 1.0](docs/guide/upgrade.md).
+1.0 removes the names that changed before it. An old config key, `pd init` flag or `partials/base` file fails with a
+message naming the new one. The old type names are gone, so TypeScript reports them as missing, and an old
+`{{#> partials-base}}` is a missing partial. See [Upgrading to 1.0](docs/guide/upgrade.md).
 
 | Where | Old name | New name |
 |---|---|---|
 | Config | `storefront` | `site` |
 | Config | `storefront.site` | `site.globals` |
+| Config | `site.feeds.author.uri` | `site.feeds.author.url` |
 | Config type | `PatternDumpConfig["storefront"]` | `PatternDumpConfig["site"]` |
 | Config type | `StorefrontConfig` | `SiteConfig` |
 | Config type | `StorefrontNavEntry` | `SiteNavEntry` |
@@ -28,7 +30,8 @@ changes silently; see [Upgrading to 1.0](docs/guide/upgrade.md).
 
 `--site` without a value fails too: a website beside a new design system is `--with-site`. The base layer,
 `documentBase`, `src/styles/base/` and the base path keep their names. The starter names the frame's stylesheet
-`partials/document.scss`; Pattern Dump doesn't check that name.
+`partials/document.scss`; Pattern Dump doesn't check that name. Atom feeds still write the author's `url` in their
+`<uri>` element.
 
 Other changes that can need an edit:
 
@@ -52,8 +55,6 @@ Other changes that can need an edit:
   - `localhost`, `pd.localhost`
   - `127.0.0.1`, `::1`, `[::1]`
 - **`DiagnosticKind` no longer lists `CASCADE_WARNING` and `HIGHLIGHT_FALLBACK`.** Nothing produced them.
-- **`site.feeds.author.uri` is now `site.feeds.author.url`, as everywhere else in the config.** The old name fails
-  with the new one named. Atom feeds still write it in their `<uri>` element.
 - **`pd build --out` is relative to the folder you run it in, as `pd export --out` is.** `pd build --root x --out y`
   now writes to `./y`, not `x/y`. The config's `build.outDir` and `outDir` stay relative to the root.
 - **The MCP `checks` answer says `from: "last-audit"`, not `"last audit"`.**
@@ -64,8 +65,6 @@ Other changes that can need an edit:
 - **`redirectFrom` refuses an old address that could name another file than it reads as.** That is an empty or a
   dot part, a backslash, a control character, or an escaped slash, dot or backslash. Case, underscores, dots and
   other escapes are kept, as in `/2019/My_Post/`.
-- **`redirectFrom` takes an old address without an extension, such as `/old-page`, and one ending in `.htm`.** The
-  first is written as a folder's `index.html`, the second as that file. The front matter schema accepts both.
 - **An old address of another kind of file, such as `/Downloads/Guide.pdf`, is refused in `redirectFrom`.** A static
   host serves it as that file, never as a page that forwards. Forward it with the host's own redirect rules.
 - **A link in the pages, patterns, styles or themes that leads out of the project is left out.** Pattern Dump
@@ -180,6 +179,8 @@ Other changes that can need an edit:
   [Custom properties](docs/guide/authoring.md#custom-properties).
 - **Old `.html` addresses can now forward to a page with `redirectFrom`.** Write the file's path, such as
   `/how-to/old.html`; see [Redirects](docs/guide/storefront.md#redirects).
+- **`redirectFrom` takes an old address without an extension, such as `/old-page`, and one ending in `.htm`.** The
+  first is written as a folder's `index.html`, the second as that file. The front matter schema accepts both.
 - **A navigation entry can be a page and a parent at once.** `children: "folder"` on a folder's `index.md` lists its
   pages, so a new one appears with no config edit; see
   [Declared navigations](docs/guide/storefront.md#declared-navigations).
