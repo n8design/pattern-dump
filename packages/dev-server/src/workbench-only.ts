@@ -41,8 +41,19 @@ export function workbenchOnly(text: string, reader: "site" | "workbench", lineOf
   // sits: in a quote, or how far in its fence characters start (a list item's fence ends with the item).
   let fence: { char: string; length: number; at: number; marker: { index: number; text: string } | null; quote: boolean; indent: number } | null = null;
   let openedAt: number | null = null;
+  // Indented code (four spaces in, after a blank line, outside a list): its lines are code, a marker in it too. A list
+  // runs from an item to a paragraph that starts at the margin after a blank line.
+  let inList = false, inIndentedCode = false, prevBlank = true;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!.replace(/\r$/, "");
+    const blank = line.trim() === "";
+    if (!blank && !fence) {
+      const indent = /^ */.exec(line)![0].length;
+      if (/^ {0,3}(?:[-*+]|\d{1,9}[.)])(?:\s|$)/.test(line)) inList = true;
+      else if (indent === 0 && prevBlank) inList = false;
+      inIndentedCode = indent >= 4 && !inList && (prevBlank || inIndentedCode);
+    }
+    prevBlank = blank;
     // A fence in a list item or a quote ends where Markdown ends its container, closed or not: at a line, not blank,
     // indented less than the fence, or outside the quote. That line is read again, outside the fence. (A fence indented
     // at the top level, with code indented less than it, ends early here too: then a marker after it is said, never
@@ -84,7 +95,7 @@ export function workbenchOnly(text: string, reader: "site" | "workbench", lineOf
       continue;
     }
     // A marker it doesn't read as one (indented, or in a list item or a quote): the site would show it as text.
-    const looks = LOOKS_LIKE.exec(line);
+    const looks = inIndentedCode ? null : LOOKS_LIKE.exec(line);
     if (looks) {
       problems.push({ line: at(i), message: `${looks[1]} here is indented or inside a list or quote, so it is text the site shows, `
         + `not a marker: start it at the beginning of a line of its own, three spaces in at most` });
