@@ -22,7 +22,7 @@ afterAll(async () => {
   if (tmp) await rm(tmp, { recursive: true, force: true });
 });
 
-async function project(name: string, tokensFile?: string): Promise<Bench> {
+async function project(name: string, tokensFile?: string, inStyles?: string): Promise<Bench> {
   const root = join(tmp, name);
   roots.push(root);
   for (const [rel, text] of Object.entries({
@@ -34,6 +34,8 @@ async function project(name: string, tokensFile?: string): Promise<Bench> {
   })) await save(join(root, rel), text);
   // A file styles.tokens names is there before pd dev starts.
   if (tokensFile) await save(join(root, tokensFile), `{}\n`);
+  // The styles folder's own DTCG file, there before pd dev starts, as test-bench's is.
+  if (inStyles !== undefined) await save(join(root, "src/styles/design.tokens.json"), inStyles);
   const b = new Bench(root, null);
   await b.start(defineConfig({
     sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
@@ -76,6 +78,45 @@ describe("tokens-changed", () => {
     expect(theme.messages).toContain(TOKENS);
     const own = await b.step(() => b.create("src/styles/atoms/_chip.scss", `.tk-chip {\n  color: var(--color-text);\n  padding: 0;\n}\n`));
     expect(own.messages).not.toContain(TOKENS);
+    await b.close();
+  }, 60_000);
+});
+
+// A save by rename (test-support save(), and how vim and other editors save) replaces the file's inode; a file
+// removed and made again at once (git checkout, git stash pop) does too. Each must reach the workbench (#313).
+describe("tokens-changed after a DTCG file is replaced (#313)", () => {
+  const described = (text: string) => `{"color":{"text":{"$description":"${text}"}}}\n`;
+  const description = async (b: Bench) => (await tokensOf(b)).tokens.find(t => t.name === "--color-text")?.description;
+
+  it("is sent for each save by rename of a file there when pd dev starts", async () => {
+    const b = await project("renamed", undefined, "{}\n");
+    for (const text of ["First.", "Second.", "Third.", "Fourth.", "Fifth."]) {
+      const { messages } = await b.step(() => b.create("src/styles/design.tokens.json", described(text)));
+      expect(messages, text).toEqual([TOKENS]);
+      expect(await description(b), text).toBe(text);
+    }
+    await b.close();
+  }, 120_000);
+
+  it("is sent for a file removed and made again at once", async () => {
+    const b = await project("remade", undefined, described("Before."));
+    const { messages } = await b.step(async () => {
+      await b.remove("src/styles/design.tokens.json");
+      await b.create("src/styles/design.tokens.json", described("Made again."));
+    });
+    expect(messages).toContain(TOKENS);
+    expect(await description(b)).toBe("Made again.");
+    await b.close();
+  }, 60_000);
+
+  it("is sent for a file removed, then made again in a later save", async () => {
+    const b = await project("removed", undefined, described("Before."));
+    const removed = await b.step(() => b.remove("src/styles/design.tokens.json"));
+    expect(removed.messages).toEqual([TOKENS]);
+    expect(await description(b)).toBe(null);
+    const made = await b.step(() => b.create("src/styles/design.tokens.json", described("Made again.")));
+    expect(made.messages).toEqual([TOKENS]);
+    expect(await description(b)).toBe("Made again.");
     await b.close();
   }, 60_000);
 });
