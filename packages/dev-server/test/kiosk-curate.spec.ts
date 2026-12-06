@@ -221,7 +221,9 @@ describe("the documentation model in a .md", () => {
   });
 
   it("never describes a component by a hard break's backslash or a source path (hTWOo's blockquote.md)", () => {
-    expect(firstSentence("### SCSS Imports\n\n**Main Component**\\\n@n8d/htwoo-core/components/base\n\n***")).toBe("Main Component");
+    // An import note is never the description (FEAT-META-DESCRIPTIONS issue 2): it was "Main Component" before.
+    expect(firstSentence("### SCSS Imports\n\n**Main Component**\\\n@n8d/htwoo-core/components/base\n\n***")).toBeNull();
+    expect(firstSentence("**Main Component**\\\n@n8d/htwoo-core/components/base\n\nA quote set apart.")).toBe("A quote set apart.");
     // A paragraph that is only a path gives way to the next one (review finding 2).
     expect(firstSentence("@n8d/htwoo-core/components/button\n\nA button that acts.")).toBe("A button that acts.");
     expect(firstSentence("./button.scss\n\n### Usage\n\n```scss\n@use 'x';\n```\n\nA button that acts.")).toBe("A button that acts.");
@@ -245,7 +247,7 @@ describe("the documentation model in a .md", () => {
     expect(firstSentence("Paths use a backslash \\ \nhere.")).toBe("Paths use a backslash \\ here.");
     expect(firstSentence("Breaks here\\\nthen goes on.")).toBe("Breaks here then goes on.");
     // CRLF line endings: the same hard break (#267 review).
-    expect(firstSentence("**Main Component**\\\r\n@n8d/htwoo-core/components/base\r\n")).toBe("Main Component");
+    expect(firstSentence("**Main Component**\\\r\n@n8d/htwoo-core/components/base\r\n\r\nThe base.\r\n")).toBe("The base.");
     // A closer whose opener is on a word before stays (#267 review).
     expect(firstSentence("Wraps the base (from ./base.scss).")).toBe("Wraps the base (from).");
   });

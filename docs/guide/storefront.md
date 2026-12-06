@@ -835,7 +835,7 @@ has the same fixed shape:
 | Entry | |
 |---|---|
 | `route`, `title` | The page's route and title |
-| `description` | The page's `description`; without one, the first paragraph of its body as plain text (links keep their text, markup and images are left out, a paragraph that is only an image or a placed component is skipped), or `null` |
+| `description` | The page's `description`; without one, its first paragraph of prose as plain text, never shortened (see [A page's first paragraph](#a-pages-first-paragraph)), or `null` |
 | `date` | The page's `date`, else the day git first saw it, else `null` |
 | `dateText` | `date` as the site writes it for readers, or `null` (see [Dates as text](#dates-as-text)) |
 | `updated` | The page's `updated`, or `null` |
@@ -1367,8 +1367,8 @@ the folder, and a component's own `kiosk: false` opts it out. A private componen
 ### Meta descriptions of component pages
 
 A component page's meta description and `og:description` come from its component's `.md`, whatever its layout
-declares: `seo.description`, then `description`, then the first sentence of its lead (cut at a word to 160
-characters). With none of them, Pattern Dump writes one from a template, and `pd build` names the page in a warning,
+declares: `seo.description`, then `description`, then the first sentence of its lead's first paragraph of prose
+(see [A page's first paragraph](#a-pages-first-paragraph)), cut at a word to 160 characters. With none of them, Pattern Dump writes one from a template, and `pd build` names the page in a warning,
 or stops on it with `site.requireDescription: true`:
 
 ```
@@ -2037,11 +2037,12 @@ seo:
 
 - **`<title>`:** `seo.title`, the whole title as written; else `title` with the site's title after it
   (`Setup · Bench`, from `site.globals.title`).
-- **Meta description and `og:description`:** `seo.description`, then `description`, then the site's
-  (`site.globals.description`, when the skin's `partials/document` declares it). A page on the site's description
-  is named in a warning in `pd build` and a note in `pd dev`, since every such page then shares it: a page in the
-  pages folder that search engines see (not one with `index: false`; generated tag and category pages are not
-  named). With `site.requireDescription: true`, such a page stops `pd build` instead; `pd dev` still notes it. A
+- **Meta description and `og:description`:** `seo.description`, then `description`, then the page's first
+  paragraph of prose (see [A page's first paragraph](#a-pages-first-paragraph)), cut at a word to 160 characters with
+  "…". Then the site's (`site.globals.description`, when the skin's `partials/document` declares it). A page on the
+  site's description is named in a warning in `pd build` and a note in `pd dev`, since every such page then shares
+  it: a page in the pages folder that search engines see (not one with `index: false`; generated tag and category
+  pages are not named). With `site.requireDescription: true`, such a page stops `pd build` instead; `pd dev` still notes it. A
   component page never has the site's: see [Meta descriptions of component pages](#meta-descriptions-of-component-pages).
 - **Everything else keeps `title` and `description`:** `og:title`, the JSON-LD, the social image, a listing's
   teaser and what the layout shows. A page may have only `seo.description`: no lead on the page, no teaser, but a
@@ -2053,6 +2054,24 @@ its own or its `seo.description`, is a warning in `pd build` and a note in `pd d
 there; it is never cut. `seo:` can't come from a
 folder's `childDefaults`: a folder-wide text would be every page's. The workbench never reads `seo:`: there it is neither a problem
 nor a note.
+
+### A page's first paragraph
+
+Without a description, a page is described by the first paragraph of its body that is prose. The same paragraph is
+a listing's teaser, the meta description (cut to 160 characters), and a component's description in the overview
+(its first sentence). It is plain text: links keep their text, markup and images go, and so do source paths such as
+`@n8d/htwoo-core/components/base` or `./button.scss`.
+
+These are never that paragraph, however much text they hold:
+
+- Headings, code blocks (pattern fences too), tables, thematic breaks and HTML other than a `<p>`.
+- A paragraph that is only an image or a placed component.
+- A definition list.
+- An import note: a source path on a line of its own, under a short label at most, such as `**Main Component**`
+  over the package path. Prose wrapped around a path is prose.
+- A notice or an admonition, quoted or not: `> [!NOTE]` and the rest of its quote, or a `:::` block to its close.
+  So is a paragraph that starts with a label such as `Note:`, `**Status:**`, or `**Warning**` on a line of its own.
+  So is "Under construction" alone or before punctuation. "Note that the button grows" is prose.
 
 ## Hosts in `pd dev`
 

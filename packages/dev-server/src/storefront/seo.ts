@@ -9,8 +9,9 @@
 // can't declare it, and a folder's childDefaults can't set it, since each page's are its own).
 //
 //   - <title>: `seo.title`, the whole title as written; else the page's `title` with the site's (`title · site`).
-//   - meta description and og:description: `seo.description`, then `description`, then (a slot, FEAT-META-DESCRIPTIONS)
-//     a description generated from the page, then `site.globals.description`. A page whose description is the site's
+//   - meta description and og:description: `seo.description`, then `description`, then one generated from the page
+//     (a page written as a file: its first paragraph of prose, teaser.ts, cut to 160 characters; a component page: the
+//     kiosk's, kiosk/describe.ts), then `site.globals.description`. A page whose description is the site's
 //     is named in a warning (pd build) or a note (pd dev), so pages sharing one description show: a page written as a
 //     file that search engines see (not one with index: false, nor a generated page or a component page). With
 //     site.requireDescription it stops pd build instead (page.ts).
@@ -61,8 +62,8 @@ export function documentTitle(p: { seo?: SeoOverrides | undefined; title: string
   return p.siteTitle && p.siteTitle !== p.title ? `${p.title} · ${p.siteTitle}` : p.title;
 }
 
-/** Where a page's meta description came from: its seo.description, its description, Pattern Dump's own text (a
- *  component page's, kiosk/describe.ts), or the site's. */
+/** Where a page's meta description came from: its seo.description, its description, Pattern Dump's own text (from
+ *  the page's body, or a component page's, kiosk/describe.ts), or the site's. */
 export type DescriptionSource = "seo" | "page" | "generated" | "site";
 
 /** The page's meta description (and og:description), and where it came from; undefined when there is none. */
@@ -70,7 +71,6 @@ export function metaDescription(p: { seo?: SeoOverrides | undefined; description
   { text: string; from: DescriptionSource } | undefined {
   if (p.seo?.description !== undefined) return { text: p.seo.description, from: "seo" };
   if (p.description !== undefined && p.description.trim() !== "") return { text: p.description, from: "page" };
-  // FEAT-META-DESCRIPTIONS: a content page's description generated from its body goes here too (issue 2).
   if (p.generated !== undefined && p.generated.trim() !== "") return { text: p.generated, from: "generated" };
   if (p.siteDescription !== undefined && p.siteDescription.trim() !== "") return { text: p.siteDescription, from: "site" };
   return undefined;

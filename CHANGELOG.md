@@ -113,6 +113,9 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 - **Component pages get a meta description of their own, never the site's.** It comes from the component's `.md`,
   else from a template worded by `site.kiosk.product` and `site.kiosk.descriptionSuffix`, with a warning. See
   [Meta descriptions of component pages](docs/guide/storefront.md#meta-descriptions-of-component-pages).
+- **A page without a description gets its first paragraph of prose as its meta description.** It is cut at a word
+  to 160 characters, and the site's description comes only after it. See
+  [A page's first paragraph](docs/guide/storefront.md#a-pages-first-paragraph).
 - **The package ships a JSON Schema of a page's front matter, for editors.** It is
   `pattern-dump/schemas/page-frontmatter.schema.json`; see [Frontmatter](docs/guide/storefront.md#frontmatter).
 - **`sitemap: false` leaves a page out of the sitemap and `llms.txt` and keeps it indexed.** `index: false` keeps its
@@ -171,6 +174,8 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Changed
 
+- **A teaser, and a component's description in the overview, skip import notes and notices.**
+  hTWOo's `**Main Component**` over a package path was a component's description; now its first prose is.
 - **A project made by `pd init` links to pattern-dump.design, not to the repository's guide.**
 - **A failed command prints its message alone, in every command.** Set `PD_DEBUG=1` to see the stack as well; it is
   listed under Environment in `pd help`.
