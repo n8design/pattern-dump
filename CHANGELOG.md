@@ -174,7 +174,7 @@ Each old name fails with a message naming the new one; see [Upgrading to 1.0](do
 
 ### Changed
 
-- **A teaser, and a component's description in the overview, skip import notes, notices and workbench-only text.**
+- **A teaser, and a component's description in the overview, skip import notes and notices.**
   hTWOo's `**Main Component**` over a package path was a component's description; now its first prose is.
 - **A project made by `pd init` links to pattern-dump.design, not to the repository's guide.**
 - **A failed command prints its message alone, in every command.** Set `PD_DEBUG=1` to see the stack as well; it is

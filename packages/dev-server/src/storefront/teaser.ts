@@ -33,14 +33,18 @@ export const WORKBENCH_CLOSE = /^<!--\s*\/pd:workbench\s*-->$/;
 const SOURCE_PATH = /^(?:@[\w.-]+\/\S+|\.{1,2}\/\S*|[\w.-]+(?:\/[\w.-]+)+\.(?:s?css|sass|less|hbs|json|md))$/;
 
 /** The words of a notice: a GitHub alert (`[!NOTE]`), a container fence (`::: warning`), or a label such as "Note:",
- *  "Status: beta" or "Under construction" at the start. "Note that…" is prose: a label needs its colon (or "!", or a
- *  dash) unless it is one of the phrases that say the page isn't ready. */
+ *  "Status: beta" or "Under construction" at the start. "Note that…", "Todo-list items" and "Work in progress
+ *  indicators show…" are prose: a label needs a colon or "!" after it, or a dash set apart by a space; a phrase that
+ *  says the page isn't ready is the whole paragraph, or punctuation follows it. */
 const NOTICE = new RegExp(
   "^(?:\\[!\\w+\\]|:::"
-  + "|(?:note|tip|info|hint|important|warning|caution|danger|attention|status|deprecated|draft|todo|wip)\\s*[:!\\u2013\\u2014-]"
-  + "|(?:under construction|work in progress|coming soon)\\b)",
+  + "|(?:note|tip|info|hint|important|warning|caution|danger|attention|status|deprecated|draft|todo|wip)(?:\\s*[:!]|\\s+[\\u2013\\u2014-]\\s)"
+  + "|(?:under construction|work in progress|coming soon)(?:$|\\s*[.!:,;\\u2013\\u2014-]))",
   "i",
 );
+/** A line that labels an import note: up to three words, or any words ending in a colon ("Main Component",
+ *  "Styles:"). "Import the base styles from" is prose. */
+const IMPORT_LABEL = /^(?:\S+(?:\s+\S+){0,2}|.+:)$/;
 const NOTICE_LABEL = /^(?:note|tip|info|hint|important|warning|caution|danger|attention|status|deprecated|draft|todo|wip|under construction|work in progress|coming soon):?$/i;
 
 /** A paragraph as the rules below see it. */
@@ -55,20 +59,26 @@ interface Candidate {
   inWorkbenchOnly: boolean;
 }
 
+const NOTICE_RULE = { name: "a notice or an admonition", is: (c: Candidate) =>
+  NOTICE.test(c.text) || (c.leadingLabel !== null && NOTICE_LABEL.test(c.leadingLabel)) };
+
 /**
  * What is never a page's description or teaser, whatever text it has: the one list (FEAT-META-DESCRIPTIONS issue 2).
  * Headings, code (fenced or indented, so a pattern fence too), tables, thematic breaks and HTML blocks give markdown-it
- * no paragraph, so they are never read in the first place; a paragraph left with no text (only an image, a placed
- * component, a source path) is skipped too.
+ * no paragraph, so they are never read in the first place (an HTML block that is one `<p>` is read as a paragraph); a
+ * paragraph left with no text (only an image, a placed component, a source path) is skipped too.
  */
 export const STRUCTURAL: ReadonlyArray<{ name: string; is: (c: Candidate) => boolean }> = [
   // A definition without its term describes nothing: nothing inside a definition list counts, tight or loose.
   { name: "a definition list", is: c => c.inDefinitionList },
   { name: "what only the workbench shows (<!-- pd:workbench -->)", is: c => c.inWorkbenchOnly },
-  // hTWOo's `**Main Component**\` over `@n8d/htwoo-core/components/base`: a label and the path to import.
-  { name: "an import note (a line that is only a source path)", is: c => c.lines.some(l => SOURCE_PATH.test(l)) },
-  // A status or "under construction" notice, an admonition: in a quote or not.
-  { name: "a notice or an admonition", is: c => NOTICE.test(c.text) || (c.leadingLabel !== null && NOTICE_LABEL.test(c.leadingLabel)) },
+  // hTWOo's `**Main Component**\` over `@n8d/htwoo-core/components/base`: a label and the path to import. Prose
+  // wrapped around a path on a line of its own is no note: each other line is a path too, or a short label.
+  { name: "an import note (a source path on a line of its own, under a label at most)", is: c =>
+    c.lines.some(l => SOURCE_PATH.test(l)) && c.lines.every(l => SOURCE_PATH.test(l) || IMPORT_LABEL.test(l)) },
+  // A status or "under construction" notice, an admonition: in a quote (all of the quote) or not; a `:::` block to its
+  // closing `:::`.
+  NOTICE_RULE,
 ];
 
 /** The inline tokens' text: text and code, line breaks as "\n"; images and what a pd- tag holds left out. */
@@ -128,31 +138,63 @@ function withoutSourcePaths(text: string): string {
   return words.join(" ");
 }
 
+/** A paragraph's candidate, from its inline tokens. */
+function candidateOf(children: Token[], inDefinitionList: boolean, inWorkbenchOnly: boolean): Candidate {
+  const raw = inlineText(children);
+  return { text: collapse(raw), lines: raw.split("\n").map(collapse).filter(l => l !== ""), leadingLabel: leadingLabel(children),
+    inDefinitionList, inWorkbenchOnly };
+}
+
+/** A paragraph written as HTML, `<p>…</p>` and nothing else in its block: its text, tags taken off and entities
+ *  decoded, line breaks kept; else null. */
+function htmlParagraph(html: string): string | null {
+  const m = /^<p(?:\s[^>]*)?>([\s\S]*)<\/p>$/i.exec(html.trim());
+  if (!m || /<\/?p[\s>]/i.test(m[1]!)) return null;
+  return md.utils.unescapeAll(m[1]!.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, ""));
+}
+
 /** The first paragraph of `body` (markdown, without its frontmatter) that has text and is prose, as plain text; null
  *  when there is none. */
 export function firstParagraph(body: string): string | null {
   const tokens = md.parse(body, {});
   let inList = 0;
   let inWorkbench = false;
+  // Inside a `:::` block: markdown-it has no container plugin here, so its lines are paragraphs, the last `:::`.
+  let inContainer = false;
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i]!;
     if (t.type === "dl_open") inList++;
     else if (t.type === "dl_close") inList--;
-    else if (t.type === "html_block") {
-      const html = t.content.trim();
-      if (WORKBENCH_OPEN.test(html)) inWorkbench = true;
-      else if (WORKBENCH_CLOSE.test(html)) inWorkbench = false;
+    // A marker on a line of its own: an HTML block can hold more lines than the marker (a <div> up to the next blank
+    // line), so each line is read.
+    if (t.type === "html_block") {
+      for (const line of t.content.split("\n")) {
+        if (WORKBENCH_OPEN.test(line.trim())) inWorkbench = true;
+        else if (WORKBENCH_CLOSE.test(line.trim())) inWorkbench = false;
+      }
     }
-    if (t.type !== "paragraph_open") continue;
-    const children = tokens[i + 1]?.children ?? [];
-    const raw = inlineText(children);
-    const candidate: Candidate = {
-      text: collapse(raw),
-      lines: raw.split("\n").map(collapse).filter(l => l !== ""),
-      leadingLabel: leadingLabel(children),
-      inDefinitionList: inList > 0,
-      inWorkbenchOnly: inWorkbench,
-    };
+    // A quote that starts with a notice is one, all of it: `> [!NOTE]` and every paragraph under it.
+    if (t.type === "blockquote_open" && tokens[i + 1]?.type === "paragraph_open") {
+      const first = candidateOf(tokens[i + 2]?.children ?? [], inList > 0, inWorkbench);
+      if (NOTICE_RULE.is(first)) {
+        const close = tokens.findIndex((u, j) => j > i && u.type === "blockquote_close" && u.level === t.level);
+        i = close < 0 ? tokens.length : close;
+        continue;
+      }
+    }
+    let candidate: Candidate;
+    if (t.type === "paragraph_open") candidate = candidateOf(tokens[i + 1]?.children ?? [], inList > 0, inWorkbench);
+    else if (t.type === "html_block" && htmlParagraph(t.content) !== null) {
+      const raw = htmlParagraph(t.content)!;
+      candidate = { text: collapse(raw), lines: raw.split("\n").map(collapse).filter(l => l !== ""), leadingLabel: null,
+        inDefinitionList: inList > 0, inWorkbenchOnly: inWorkbench };
+    } else continue;
+    if (inContainer || candidate.text.startsWith(":::")) {
+      // The block ends at a paragraph whose last line is `:::` (the opening one's own, when it is all one paragraph).
+      const last = candidate.lines[candidate.lines.length - 1];
+      inContainer = !(last === ":::" && (inContainer || candidate.lines.length > 1));
+      continue;
+    }
     if (candidate.text === "" || STRUCTURAL.some(rule => rule.is(candidate))) continue;
     const text = collapse(withoutSourcePaths(candidate.text));
     if (text !== "") return text;

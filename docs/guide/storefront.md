@@ -2064,15 +2064,14 @@ a listing's teaser, the meta description (cut to 160 characters), and a componen
 
 These are never that paragraph, however much text they hold:
 
-- Headings, code blocks (pattern fences too), tables and thematic breaks.
+- Headings, code blocks (pattern fences too), tables, thematic breaks and HTML other than a `<p>`.
 - A paragraph that is only an image or a placed component.
 - A definition list.
-- An import note: a paragraph with a line that is only a source path, such as `**Main Component**` over the
-  package path.
-- A notice or an admonition, quoted or not: `> [!NOTE]`, a `:::` block, or a paragraph that starts with a label
-  such as `Note:`, `**Status:**`, `**Warning**` on a line of its own, or "Under construction". "Note that the
-  button grows" is prose.
-- What lies between `<!-- pd:workbench -->` and `<!-- /pd:workbench -->`, each marker on a line of its own.
+- An import note: a source path on a line of its own, under a short label at most, such as `**Main Component**`
+  over the package path. Prose wrapped around a path is prose.
+- A notice or an admonition, quoted or not: `> [!NOTE]` and the rest of its quote, or a `:::` block to its close.
+  So is a paragraph that starts with a label such as `Note:`, `**Status:**`, or `**Warning**` on a line of its own.
+  So is "Under construction" alone or before punctuation. "Note that the button grows" is prose.
 
 ## Hosts in `pd dev`
 
