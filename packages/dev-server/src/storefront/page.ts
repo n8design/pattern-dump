@@ -467,7 +467,8 @@ async function generatedFile(g: GeneratedPage, discoveryMap: DiscoveryMap): Prom
 }
 
 /** A component page (kiosk/) as a page file: its layout, its title (a layout that doesn't declare one is a problem) and
- *  description when the layout declares them, and no body: the body is Pattern Dump's (kioskBody). */
+ *  description when the layout declares them, `index: false` when its .md says so, and no body: the body is Pattern
+ *  Dump's (kioskBody). */
 async function componentPageFile(k: KioskPage, discoveryMap: DiscoveryMap): Promise<{ page: PageFile; problems: string[] }> {
   const layoutId = (await layoutIndex(discoveryMap)).idOf(k.layout) ?? `layouts/${k.layout}`;
   const declared = (await readSchema(discoveryMap.get(layoutId)?.schemaPath, designFiles(discoveryMap))).schema?.properties ?? {};
@@ -476,6 +477,8 @@ async function componentPageFile(k: KioskPage, discoveryMap: DiscoveryMap): Prom
   if (Object.hasOwn(declared, "title")) values["title"] = k.title;
   else problems.push(`${layoutId}: a component page's title is the component's, so the layout declares "title"`);
   if (k.description !== null && Object.hasOwn(declared, "description")) values["description"] = k.description;
+  // index: false in the component's .md: noindex, as a page's.
+  if (k.component?.index === false) values["index"] = "false";
   return { page: { route: k.route, file: "", path: `${k.route.slice(1, -1)} (component page)`, frontmatter: { values, maps: {}, errors: [], lines: {} } }, problems };
 }
 
@@ -1010,12 +1013,18 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const meta = metaDescription({ seo, description: componentPage ? componentPage.meta.description : description,
     generated: componentPage ? componentPage.meta.generated : ownWords !== null ? cutDescription(ownWords) : undefined,
     siteDescription: typeof site.values["description"] === "string" ? site.values["description"] : undefined });
-  // Only for a page written as a file: a generated page's or a component page's description is not in front matter,
-  // and some (an index of tags, the components' overview) can't have one. And only for a page search engines see.
+  // Only for a page written as a file: a generated page's or a component page's title and description are not in front
+  // matter, and some (an index of tags, the components' overview) can't have one. And only for a page search engines see.
   if (!isNotFound && page && page.file !== "") {
     const say = (text: string) => notes.push(a.live ? text : `warning: ${text}`);
     for (const [key, text] of [["description", description], ["seo.description", seo?.description]] as const) {
       if (text !== undefined && text.length > DESCRIPTION_LENGTH) say(longDescription(placeOf(page, key), key, text));
+    }
+    // No title: its label from its address (label.ts) stands in, in <title>, the nav, the breadcrumbs and the JSON-LD. A
+    // layout that requires title has stopped the page already; one that doesn't declare it (or has no schema) refuses one.
+    const takesTitle = layoutDeclared.includes("title");
+    if (takesTitle && typeof checked.values["title"] !== "string" && a.siteIndex !== false && checked.build.index !== false) {
+      say(`${page.path}: no title of its own, so it is labelled "${title}" from its address: give it a title`);
     }
     if (meta?.from === "site" && a.siteIndex !== false && checked.build.index !== false) {
       const text = `${page.path}: no description of its own and no paragraph of prose, so its meta description is the site's `
@@ -1026,8 +1035,9 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       say(text);
     }
   }
-  // A component page's, from its .md: too long for search results, or none at all, so the template wrote it.
-  if (componentPage?.component && a.siteIndex !== false) {
+  // A component page's, from its .md: too long for search results, or none at all, so the template wrote it. Only for a
+  // page search engines see.
+  if (componentPage?.component && a.siteIndex !== false && componentPage.component.index) {
     const say = (text: string) => notes.push(a.live ? text : `warning: ${text}`);
     const id = componentPage.component.id;
     for (const [key, text] of [["description", componentPage.meta.description], ["seo.description", componentPage.meta.seo?.description]] as const) {

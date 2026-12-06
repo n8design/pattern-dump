@@ -1,6 +1,7 @@
 // Site mounts (site.mounts): folders of another tool's finished files, each published at a route of the site,
-// byte for byte. Nothing here reads a file's content: a mount is a list of where each file goes and where it comes
-// from, checked against what the site writes (site-output.ts) and against the other mounts.
+// byte for byte. A mount is a list of where each file goes and where it comes from, checked against what the site
+// writes (site-output.ts) and against the other mounts. Only the sitemap reads a file's content: a mounted page
+// that keeps itself out of search engines is left out of it.
 //
 //   { from: "../docs/htwoo-core", to: "/htwoo-core/" }   ../docs/htwoo-core/index.html -> /htwoo-core/index.html
 //   { from: "./root", to: "/" }                          ./root/favicon.ico            -> /favicon.ico
@@ -8,13 +9,14 @@
 // A link inside a mount is published as the file it points to, when that is inside the mount; one that points
 // outside it, or nowhere, is a problem. So nothing published is a link.
 
-import { lstat, readdir, realpath, stat } from "node:fs/promises";
+import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { PD_ROUTE_PREFIX } from "@pattern-dump/contracts";
 import { assetFile } from "../asset-file.js";
 import { containedFile } from "../contained-file.js";
 import type { SiteMountConfig } from "../server-config.js";
 import { collisionOf, describeClaim, forMounts, type Claim } from "./site-output.js";
+import { attributesOf, startTags } from "./html-tags.js";
 
 /** A file a mount publishes: its path in the site (/htwoo-core/index.html), the file it is read from (links
  *  followed), and its path in the mount's folder, with "/" (index.html). */
@@ -131,9 +133,30 @@ export async function mountProblems(mounts: readonly SiteMountConfig[], root: st
 }
 
 /** The sitemap's mounted pages: every .html file of each mount with `sitemap: true`, an index.html by its folder's
- *  URL, as a page's route is. */
-export const sitemapRoutes = (files: readonly MountedFile[]): string[] =>
-  files.filter(f => f.mount.sitemap && f.path.endsWith(".html")).map(f => f.path.replace(/(^|\/)index\.html$/, "$1"));
+ *  URL, as a page's route is. A page whose robots meta tag says `noindex` or `none` is left out: search
+ *  engines are told not to index it, so a sitemap that lists it contradicts it. */
+export async function sitemapRoutes(files: readonly MountedFile[]): Promise<string[]> {
+  const routes: string[] = [];
+  for (const f of files) {
+    if (!f.mount.sitemap || !f.path.endsWith(".html")) continue;
+    if (keepsOutOfSearch(await readFile(f.file, "utf8"))) continue;
+    routes.push(f.path.replace(/(^|\/)index\.html$/, "$1"));
+  }
+  return routes;
+}
+
+/** Whether a document carries a robots meta tag (`robots`, or Google's or Bing's own) whose content says `noindex` or
+ *  `none` (any case, any order of its values or the tag's attributes). A tag inside a comment or a script doesn't count. */
+const ROBOTS = new Set(["robots", "googlebot", "bingbot"]);
+export function keepsOutOfSearch(html: string): boolean {
+  return startTags(html).some(tag => {
+    if (tag.name.toLowerCase() !== "meta") return false;
+    const attrs = attributesOf(tag);
+    if (!ROBOTS.has(attrs.find(a => a.name === "name")?.value?.trim().toLowerCase() ?? "")) return false;
+    const content = attrs.find(a => a.name === "content")?.value ?? "";
+    return content.toLowerCase().split(/[\s,]+/).some(v => v === "noindex" || v === "none");
+  });
+}
 
 /** What a request for a site path finds in the mounts (pd dev): the file of the first mount that has it, in the
  *  config's order, with the later mounts that have it too; or a folder of a mount that wants its "/" (a static host

@@ -137,6 +137,10 @@ Other changes that can need an edit:
 - **Component pages get a meta description of their own, never the site's.** It comes from the component's `.md`,
   else from a template worded by `site.kiosk.product` and `site.kiosk.descriptionSuffix`, with a warning. See
   [Meta descriptions of component pages](docs/guide/storefront.md#meta-descriptions-of-component-pages).
+- **A component's `.md` takes `index: false`, as a page does.** Its page gets `noindex` and stays out of the sitemap;
+  see [Meta descriptions of component pages](docs/guide/storefront.md#meta-descriptions-of-component-pages).
+- **An untitled page search engines see is a warning in `pd build` and a note in `pd dev`.** It names the label
+  the page gets from its address; see [Frontmatter](docs/guide/storefront.md#frontmatter).
 - **A part of a `.md` between `<!-- pd:workbench -->` and `<!-- /pd:workbench -->` is shown in the workbench only.**
   A marker without its pair stops `pd build` with its file and line, and is `WORKBENCH_MARKER` in `pd dev`. See
   [For the workbench only](docs/guide/authoring.md#for-the-workbench-only).
@@ -285,6 +289,8 @@ Other changes that can need an edit:
   control's accessible name contains its visible label, with `--browser`.
 - **Experimental and deprecated axe rules no longer run, so a site may see fewer findings.** Among them are
   `landmark-complementary-is-top-level` and `aria-roledescription`. `target-size` stays: it is WCAG 2.2 AA 2.5.8.
+- **A mounted page whose robots meta tag says `noindex` or `none` is no longer in the sitemap.** That goes for a mount with
+  `sitemap: true`; see [Mounts](docs/guide/storefront.md#mounts).
 
 ### Fixed
 

@@ -177,3 +177,28 @@ describe("a component page's meta description", () => {
     await expect(b.report).rejects.toThrow(`atoms/chip: seo.descripton is not an SEO override: seo takes title and description: did you mean "description"?`);
   }, 90_000);
 });
+
+describe("a component page with index: false in its .md (FEAT-META-DESCRIPTIONS issue 3)", () => {
+  it("carries noindex, stays out of the sitemap, and is no concern of the description warnings", async () => {
+    // Panel is left to the template: with index: false, nothing warns about it.
+    const b = await built({}, {}, { "src/patterns/organisms/panel/panel.md": md(["title: Panel", "kiosk: true", "index: false"], "## When to use\n\n- Often.\n") });
+    const report = await b.report;
+    expect(await b.page("components/panel")).toContain(`<meta name="robots" content="noindex">`);
+    expect(await b.page("components/button")).not.toContain(`content="noindex"`);
+    const sitemap = await readFile(join(b.root, ".out", "site", "sitemap.xml"), "utf8");
+    expect(sitemap).not.toContain("/components/panel/");
+    expect(sitemap).toContain("<loc>https://kiosk.test/components/button/</loc>");
+    expect(sitemap).toContain("<loc>https://kiosk.test/components/</loc>");
+    expect(report.notes.filter(s => s.includes("organisms/panel"))).toEqual([]);
+  }, 90_000);
+
+  it("stops the build on an index that is neither true nor false, naming the component", async () => {
+    const b = await built({}, {}, { "src/patterns/atoms/chip/chip.md": md(["title: Chip", "kiosk: true", "index: no"]) });
+    await expect(b.report).rejects.toThrow("atoms/chip: index must be true or false");
+  }, 90_000);
+
+  it("stops the build on an index that is a list, too", async () => {
+    const b = await built({}, {}, { "src/patterns/atoms/chip/chip.md": md(["title: Chip", "kiosk: true", "index: [false]"]) });
+    await expect(b.report).rejects.toThrow("atoms/chip: index must be true or false");
+  }, 90_000);
+});

@@ -50,6 +50,8 @@ export interface CuratedComponent {
   authored: string | null;
   /** `seo:` from its .md (seo.ts), for search engines only; undefined without one. */
   seo?: SeoOverrides;
+  /** `index:` from its .md, as a page's: false keeps its page out of search engines (noindex) and the sitemap. */
+  index: boolean;
   /** `deprecated-use:` from its .md. */
   deprecatedUse: string | null;
 }
@@ -191,10 +193,17 @@ export async function curate(input: CurateInput): Promise<Curation> {
       problems.push(...r.problems.map(p => `${id}: ${p.message}`));
       seo = r.value;
     }
+    // index: as a page's (frontmatter-contract.ts), and like seo: a site's alone.
+    // A list or a block under it is no value either.
+    const index = frontmatterString(fm, "index");
+    if ((fm["index"] !== undefined || maps["index"] !== undefined) && index !== "true" && index !== "false") {
+      problems.push(`${id}: index must be true or false`);
+    }
     const authored = frontmatterString(fm, "description") ?? null;
     byId.set(id, {
       id, title: frontmatterString(fm, "title") ?? slugLabel(id.split("/").pop()!), status: explicitStatusOf(fm), slug, route: `${path}${slug}/`, section,
       description: authored ?? firstSentence(docParts(siteText(frontmatterBody(text))).lead), authored, ...(seo ? { seo } : {}),
+      index: index !== "false",
       deprecatedUse: frontmatterString(fm, "deprecated-use") ?? null,
     });
   }

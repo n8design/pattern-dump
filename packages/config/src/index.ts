@@ -449,7 +449,8 @@ export interface SiteMount {
   /** The route it is published at, before the site's path: starts and ends with "/", such as "/htwoo-core/"; "/"
    *  publishes the folder's files at the site's root. */
   to: string;
-  /** `true`: every .html file of the folder is in the sitemap, an index.html by its folder's URL. Default: false. */
+  /** `true`: every .html file of the folder is in the sitemap, an index.html by its folder's URL, but for one whose
+   *  robots meta tag says `noindex` or `none`. Default: false. */
   sitemap?: boolean;
 }
 
