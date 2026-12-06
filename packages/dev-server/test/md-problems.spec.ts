@@ -19,8 +19,8 @@ afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: true });
 
 const BOM = "﻿";
 const UNCLOSED = "the frontmatter block opened here is never closed: end it with a line holding only ---";
-const config = () => validateConfig(defineConfig({ sourceDir: "./src", patternsDir: "./src/patterns", styles: { dir: "./src/styles" },
-  outDir: "./.out/workbench" }), "test");
+const config = (more: { packages?: string[]; exclude?: string[] } = {}) => validateConfig(defineConfig({ sourceDir: "./src",
+  patternsDir: "./src/patterns", styles: { dir: "./src/styles" }, outDir: "./.out/workbench", ...more }), "test");
 
 let n = 0;
 async function project(files: Record<string, string>): Promise<string> {
@@ -78,7 +78,8 @@ describe("the Docs tab reads front matter as everything else does", () => {
 });
 
 describe("pd build stops on a pattern .md's problem, with or without a site", () => {
-  const build = (root: string) => buildStaticSite(config(), root, { outDir: join(root, ".out", "workbench"), pdVersion: "0.0.0-test", audit: false });
+  const build = (root: string, more: Parameters<typeof config>[0] = {}) =>
+    buildStaticSite(config(more), root, { outDir: join(root, ".out", "workbench"), pdVersion: "0.0.0-test", audit: false });
 
   it("front matter never closed, in a component's, a variant's or a folder's .md: each file and line named, nothing written", async () => {
     const root = await project({
@@ -93,6 +94,29 @@ describe("pd build stops on a pattern .md's problem, with or without a site", ()
       await expect(built).rejects.toThrow(`${file}:1: ${UNCLOSED}`);
     }
     expect(existsSync(join(root, ".out", "workbench"))).toBe(false);
+  }, 120_000);
+
+  it("not on an installed package's .md: its author's to fix, not the project's (review 1)", async () => {
+    const ui = "node_modules/@acme/ui";
+    const root = await project({
+      [`${ui}/package.json`]: JSON.stringify({ name: "@acme/ui", version: "1.0.0", patternDump: { patterns: "patterns" } }),
+      [`${ui}/patterns/atoms/tag/tag.hbs`]: "<span>t</span>\n",
+      [`${ui}/patterns/atoms/tag/tag.md`]: "---\ntitle: Tag\n",
+      [`${ui}/patterns/atoms/index.md`]: "---\ntitle: Atoms\n",
+    });
+    const report = await build(root, { packages: ["@acme/ui"] });
+    expect(report.components).toBeGreaterThan(1);
+  }, 120_000);
+
+  it("not on a folder discovery leaves out: one the project excludes, or a dot folder (review 2)", async () => {
+    const root = await project({
+      "src/patterns/legacy/old/old.hbs": "<p>old</p>\n",
+      "src/patterns/legacy/index.md": "---\ntitle: Old\n",
+      "src/patterns/.drafts/next/next.hbs": "<p>next</p>\n",
+      "src/patterns/.drafts/index.md": "---\ntitle: Drafts\n",
+    });
+    const report = await build(root, { exclude: ["**/legacy/**"] });
+    expect(report.components).toBeGreaterThan(0);
   }, 120_000);
 
   it("a workbench-only marker without its pair, in a project without a site", async () => {

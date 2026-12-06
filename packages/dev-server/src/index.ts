@@ -546,7 +546,9 @@ export async function startDevServer(
       return unreadableSchemas((await currentDiscovery(state, patternRoots)).discoveryMap, displayPath);
     },
     async mdProblems() {
-      return patternMdProblems((await currentDiscovery(state, patternRoots)).discoveryMap, cfg.patternDirs, displayPath);
+      // An installed package's files are its author's: only the project's own and a linked package's are checked.
+      const editable = (source: string | undefined) => source === undefined || cfg.packages.some(p => p.name === source && p.linked);
+      return patternMdProblems((await currentDiscovery(state, patternRoots)).discoveryMap, editable, displayPath);
     },
     async close() {
       await watcher?.close();
