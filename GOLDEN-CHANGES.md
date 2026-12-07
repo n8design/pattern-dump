@@ -19,6 +19,12 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-07: A template's compile error names its file
+
+- `api/component/atoms/broken-template/index.json`, `api/audit.json`: test-bench's broken template's RENDER_ERROR
+  starts with the template's file, line and 1-based column, and the detail gives that location too (#327).
+- `_pd/main.js`: the Diagnostics tab adds no location to a RENDER_ERROR, whose message already says where.
+
 ## 2026-12-07: One preview address in pd dev and the build
 
 - `preview/atoms/badge/~info.html`, `preview/atoms/badge/~warning.html`, `preview/atoms/button/~disabled.html`,
