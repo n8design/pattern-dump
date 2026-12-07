@@ -72,6 +72,12 @@ describe("URL builders — query parameters", () => {
     expect(dataSourceUrl("a", "a&b")).toBe("/source/a/data?variant=a%26b");
   });
 
+  it("encodes a preview's variant name, and staticPathFor writes the decoded name a static host looks for (review 1)", () => {
+    expect(previewUrl("atoms/chip", "with space")).toBe("/preview/atoms/chip~with%20space/");
+    expect(previewUrl("atoms/chip", "a#b")).toBe("/preview/atoms/chip~a%23b/");
+    expect(staticPathFor(previewUrl("atoms/chip", "with space"))).toBe("preview/atoms/chip~with space/index.html");
+  });
+
   it("carries variant and theme together: the variant in the path, the theme as its one parameter", () => {
     expect(previewUrl("a", "v", "dark")).toBe("/preview/a~v/?theme=dark");
   });

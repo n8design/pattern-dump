@@ -709,8 +709,9 @@ export interface FolderOverviewItem {
  *   /preview/<id>/             a component
  *   /preview/<id>~<variant>/   a variant: its own id, as the graph names it
  *
- * A build writes each as that folder's index.html, so any static host serves it without a rewrite rule. The id and
- * the variant stay raw: the server reads the path with no decode, so "/" and "~" must arrive as they are.
+ * A build writes each as that folder's index.html, so any static host serves it without a rewrite rule. The id stays
+ * raw: the server reads the path with no decode, so "/" and "~" must arrive as they are. A variant's name is encoded
+ * (a space, `#`, `?`), and the server and staticPathFor decode the part after the `~`.
  *
  * Parameters (the contract; a later one adds without breaking):
  *   theme=<name>       pd dev bakes that theme's `data-theme` into <body> pre-paint; an unknown name gives the
@@ -723,7 +724,7 @@ export interface FolderOverviewItem {
  */
 export function previewUrl(id: ComponentId, variant?: string, theme?: string): string {
   const q = theme ? `?${new URLSearchParams({ theme }).toString()}` : "";
-  return `${PD_ROUTE_PREFIX.preview}${variant ? `${id}~${variant}` : id}/${q}`;
+  return `${PD_ROUTE_PREFIX.preview}${variant ? `${id}~${encodeURIComponent(variant)}` : id}/${q}`;
 }
 
 /**
@@ -1118,8 +1119,11 @@ export function staticPathFor(liveUrl: string): string {
   // A preview is its path's folder (previewUrl): /preview/<id>/ and /preview/<id>~<variant>/, with or without the slash;
   // pd dev's ?variant= alias is the variant's folder too.
   if (path.startsWith(PD_ROUTE_PREFIX.preview)) {
-    const id = under(PD_ROUTE_PREFIX.preview).replace(/\/+$/, "");
-    return `preview/${id}${variant ? `~${variant}` : ""}/index.html`;
+    // The variant's name decoded (previewUrl encodes it): the folder a static host decodes the address to.
+    const path = under(PD_ROUTE_PREFIX.preview).replace(/\/+$/, "");
+    const tilde = path.indexOf("~");
+    const id = tilde > 0 ? `${path.slice(0, tilde)}~${decodeURIComponent(path.slice(tilde + 1))}` : path;
+    return `preview/${id}${variant && tilde < 0 ? `~${variant}` : ""}/index.html`;
   }
   if (path.startsWith(PD_ROUTE_PREFIX.source)) {
     const rest = under(PD_ROUTE_PREFIX.source);

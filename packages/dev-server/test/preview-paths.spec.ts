@@ -14,7 +14,8 @@ import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@pattern-dump/config";
-import type { ProjectGraphJson } from "@pattern-dump/contracts";
+import { save } from "../../../test-support/save.js";
+import { previewUrl, type ProjectGraphJson } from "@pattern-dump/contracts";
 import { buildStaticSite, startDevServer, type DevServer } from "@pattern-dump/dev-server";
 
 const testBench = fileURLToPath(new URL("../../../test-bench/", import.meta.url));
@@ -108,3 +109,33 @@ describe("the parameter contract", () => {
     }
   });
 });
+
+// A variant's name is its file name after `~`, which may hold a space or a character a URL encodes (review 1).
+describe("a variant whose name a URL encodes", () => {
+  it("pd dev serves it at previewUrl's address, and the build writes it where a static host decodes that to", async () => {
+    const root = join(tmp, "encoded");
+    for (const [rel, text] of Object.entries({
+      "src/styles/.keep": "", "src/patterns/atoms/chip/chip.hbs": "<span>{{label}}</span>\n",
+      "src/patterns/atoms/chip/chip.json": '{"label":"base"}', "src/patterns/atoms/chip/chip~with space.json": '{"label":"spaced"}',
+    })) await save(join(root, rel), text);
+    const cfg = defineConfig({ sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist", styles: { dir: "./src/styles" } });
+    const out = join(root, "out");
+    await buildStaticSite(cfg, root, { outDir: out, pdVersion: "0.0.0-test", audit: false });
+    const built = await readFile(join(out, "preview", "atoms", "chip~with space", "index.html"), "utf8");
+    const server = await startDevServer(cfg, root, { port: 0, wsPort: 0, live: false });
+    try {
+      const live = await get(server.port, previewUrl("atoms/chip", "with space"));
+      expect(live.status).toBe(200);
+      expect(live.text).toContain("spaced");
+      expect(live.text).toContain('data-component-id="atoms/chip~with space"');
+      expect(live.text).toBe(built);
+    } finally { await server.close(); }
+  }, 120_000);
+});
+
+describe("pd dev's ?variant= alias", () => {
+  it("is ignored on a variant's own path: the path names the preview", async () => {
+    expect((await get(dev.port, "/preview/atoms/chip~danger/?variant=save")).text).toBe((await get(dev.port, "/preview/atoms/chip~danger/")).text);
+  });
+});
+

@@ -58,7 +58,7 @@ Other changes that can need an edit:
 - **`pd build --out` is relative to the folder you run it in, as `pd export --out` is.** `pd build --root x --out y`
   now writes to `./y`, not `x/y`. The config's `build.outDir` and `outDir` stay relative to the root.
 - **A built variant preview moved from `preview/<id>/~<variant>.html` to `preview/<id>~<variant>/index.html`.** It
-  now has the address `pd dev` serves; update links to the old file. See
+  now has the address `pd dev` serves, and its `data-component-id` is the variant's own id (`atoms/chip~danger`). See
   [Preview addresses](docs/guide/authoring.md#preview-addresses).
 - **The MCP `checks` answer says `from: "last-audit"`, not `"last audit"`.**
 - **In `api/graph.json`, a `uses-property` edge's boolean `context` is now `inContext`.** A `declares` edge keeps

@@ -22,7 +22,8 @@ for (const list of document.querySelectorAll<HTMLUListElement>("figure.doc-examp
   for (const button of buttons) {
     button.addEventListener("click", () => {
       const src = button.dataset["src"]!;
-      const shown = decodeURIComponent(src.replace(/^\/preview\//, "").replace(/\/$/, ""));
+      // The id after /preview/, under a base path too (/pd/preview/...), without the trailing slash.
+      const shown = decodeURIComponent(src.replace(/^.*?\/preview\//, "").replace(/\/$/, ""));
       frame.src = src;
       frame.title = shown;
       if (id) id.textContent = shown;

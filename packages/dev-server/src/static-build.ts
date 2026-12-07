@@ -639,7 +639,7 @@ async function buildOnce(
           const detailText = variant ? await capture(componentUrl(id, variant)) : baseText;
           if (detailText) {
             // The detail response carries the complete preview document — byte-identical to what
-            // /preview/:id serves for the default theme — so write it rather than render it twice.
+            // its preview address serves for the default theme — so write it rather than render it twice.
             const { document, doc } = JSON.parse(detailText) as ComponentDetailResponse;
             // Under a base path the robots.txt rule for /preview/ is never read, so each preview says noindex itself.
             await store(previewUrl(id, variant), basePath === "/" ? document : withNoindex(document));
