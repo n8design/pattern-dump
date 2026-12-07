@@ -39,8 +39,8 @@ Other changes that can need an edit:
   Its component page was empty without a word. A `.md` that starts with a `---` rule now needs front matter above it.
 - **`site.collections` is gone.** A skin that lists folders under `site.properties.collections` in
   `partials/document`'s schema gets a problem; declare a query (`x-pd-query`) on the layouts that show the list.
-- **`pattern-dump`'s types declare `defineConfig` and the config types only.** A project that imported
-  `validateConfig`, `ConfigError` or another internal name as a type must drop it.
+- **`pattern-dump`'s types declare `defineConfig`, the config types and the answers' types only.** A project that
+  imported `validateConfig`, `ConfigError` or another internal name as a type must drop it.
 - **`pd graph`, `pd describe` and `pd affected` read the site as `pd build` does, drafts and scheduled pages out.**
   So `pd graph --json` is the build's `api/graph.json`. `pd dev`'s graph still shows them.
 - **`{{getLastNumericId}}` counts the ids a render has minted: 1, 2, 3.** It answered `0` for almost every id, so the
@@ -342,6 +342,8 @@ Other changes that can need an edit:
   back.
 - A stylesheet that fails on a file it can't find compiles again once that file is added.
 - A stylesheet folder moved away no longer leaves its stylesheets compiled on later saves.
+- A layout's template that doesn't compile is named at its own file, line and column, with the page it was rendering.
+  It named the page's `.md`, with the template's position.
 - A refused `redirectFrom` now names a percent-escape that doesn't decode, such as `/old%zz/`, among what an old route
   may not have.
 - The Tokens view shows the latest read of the tokens: an older answer, or its error, no longer replaces a fresher
