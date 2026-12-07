@@ -96,8 +96,10 @@ const CONFIG = {
 const out = (route: string): Promise<string> => readFile(join(root, "site", route, "index.html"), "utf8");
 const exists = (path: string): Promise<boolean> => stat(path).then(() => true, () => false);
 
+/** The build's notes, for what it says once about the pages (decision 19). */
+let notes: string[] = [];
 async function build(): Promise<void> {
-  await buildStaticSite(validateConfig(CONFIG, "kiosk-build"), root, { outDir: join(dirname(root), "wb"), pdVersion: "0.0.0-test", audit: false });
+  ({ notes } = await buildStaticSite(validateConfig(CONFIG, "kiosk-build"), root, { outDir: join(dirname(root), "wb"), pdVersion: "0.0.0-test", audit: false }));
 }
 
 beforeAll(async () => {
@@ -114,12 +116,21 @@ describe("component pages in pd build", () => {
   it("writes the overview, by section, with the coverage line", async () => {
     const html = await out("components");
     expect(html).toContain(`<h1>Components</h1>`);
-    expect(html).toMatch(/8 components have a page: 4 with documentation, 1 with a schema\. 2 of 7 variants have a text of their own\./);
+    expect(html).toMatch(/8 components have a page: \d+ documented, 4 with a text of their own, 1 with a schema\. 2 of 7 variants have a text of their own\./);
     const order = ["Basics", "Patterns"].map(t => html.indexOf(`>${t}</h2>`));
     expect(order.every(i => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     // A description falls back to the lead's first sentence.
     expect(html).toContain(`Triggers an action.`);
+  });
+
+  it("the overview and the build count the same documentation: the model's parts, not a .md (#329)", async () => {
+    const html = await out("components");
+    const documented = Number(/: (\d+) documented,/.exec(html)?.[1]);
+    const note = notes.find(n => n.includes("no documentation yet"));
+    const undocumented = Number(/(\d+) component pages? (?:has|have) no documentation yet/.exec(note ?? "")?.[1] ?? 0);
+    expect(documented + undocumented).toBe(8);
+    expect(html).not.toContain("with documentation");
   });
 
   it("curates by folder, by the config's list, and never a private, hidden or opted-out component", async () => {

@@ -292,15 +292,17 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
 }
 
 /** What the overview's coverage line counts (decision 4, FEAT-KIOSK "Overview"). */
-export interface Coverage { components: number; withMd: number; withSchema: number; variants: number; variantsWithMd: number }
+export interface Coverage { components: number; documented: number; withMd: number; withSchema: number; variants: number; variantsWithMd: number }
 
 /** The overview: its h1, the coverage line, then each group with its components (FINDINGS-kiosk-1.0 item 10); with only
  *  the default group, its list without a heading. */
 export function overviewMarkup(curation: Curation, coverage: Coverage, describe: (c: CuratedComponent) => string | null): { html: string; headings: PageHeading[] } {
   const headings: PageHeading[] = [];
   const n = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
-  const line = `${n(coverage.components, "component has a page", "components have a page")}: ${coverage.withMd} with documentation, `
-    + `${coverage.withSchema} with a schema. ${coverage.variantsWithMd} of ${n(coverage.variants, "variant has", "variants have")} a text of their own.`;
+  // "Documented" is the documentation model's parts (what it is, when to use it, do's and don'ts), as the build's note
+  // and each page's notice count it; a .md is a text of its own, as the variants' count says (#329).
+  const line = `${n(coverage.components, "component has a page", "components have a page")}: ${coverage.documented} documented, `
+    + `${coverage.withMd} with a text of their own, ${coverage.withSchema} with a schema. ${coverage.variantsWithMd} of ${n(coverage.variants, "variant has", "variants have")} a text of their own.`;
   const groups = curation.sections.map(s => {
     const anchor = s.anchor;
     if (!curation.flat) headings.push({ level: 2, text: s.title, anchor });

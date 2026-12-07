@@ -120,7 +120,7 @@ export interface BodyDeps {
 export async function kioskBody(page: KioskPage, kiosk: KioskModel, deps: BodyDeps): Promise<{ html: string; headings: PageHeading[]; notes: string[] }> {
   const files = designFiles(deps.discoveryMap);
   if (page.role === "overview") {
-    const cov = { components: 0, withMd: 0, withSchema: 0, variants: 0, variantsWithMd: 0 };
+    const cov = { components: 0, documented: 0, withMd: 0, withSchema: 0, variants: 0, variantsWithMd: 0 };
     const undocumented: string[] = [], outside: string[] = [];
     for (const s of kiosk.curation.sections) for (const c of s.components) {
       const entry = deps.discoveryMap.get(c.id);
@@ -133,7 +133,10 @@ export async function kioskBody(page: KioskPage, kiosk: KioskModel, deps: BodyDe
         if (ve.mdPath) cov.variantsWithMd++;
       }
       const doc = docParts(siteText(frontmatterBody(entry?.mdPath ? await files.text(entry.mdPath).catch(() => "") : "")));
+      // Documented: the documentation model's parts, as each page's "No documentation yet" notice counts them; the
+      // overview's count and the build's note are the same test (#329).
       if (!doc.lead || doc.model["when to use"] === undefined || (doc.model["do"] === undefined && doc.model["don't"] === undefined)) undocumented.push(c.route);
+      else cov.documented++;
       if (doc.other.length) outside.push(c.route);
     }
     // Missing docs never block (decision 12); the build says it once, with the pages (decision 19).
