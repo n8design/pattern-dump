@@ -703,31 +703,27 @@ export interface FolderOverviewItem {
 }
 
 /**
- * Returns the URL for a component's standalone preview document.
+ * The URL of a component's or variant's standalone preview document: one path for `pd dev` and `pd build`
+ * (FEAT-PREVIEW-URLS-1.0), promised by the public API.
  *
- * Used for:
- *   - On-demand fetch of non-default variant documents (`fetch(previewUrl(id, v)).then(r=>r.text())`)
- *   - HMR content-swap re-fetch
- *   - Open-in-new-tab links
+ *   /preview/<id>/             a component
+ *   /preview/<id>~<variant>/   a variant: its own id, as the graph names it
  *
- * The single-preview iframe is driven by `srcdoc`, NOT `src` — this URL is never assigned
- * to `iframe.src`. Keeping the route active for the use cases above.
+ * A build writes each as that folder's index.html, so any static host serves it without a rewrite rule. The id and
+ * the variant stay raw: the server reads the path with no decode, so "/" and "~" must arrive as they are.
  *
- * `theme` bakes `data-theme` into the served `<body>` pre-paint, fixing the one-frame flash
- * on non-default themes. Pass the current user theme so the iframe renders correctly without
- * waiting for the `iframe.load` handler. An empty string or absent value uses the config default.
+ * Parameters (the contract; a later one adds without breaking):
+ *   theme=<name>       pd dev bakes that theme's `data-theme` into <body> pre-paint; an unknown name gives the
+ *                      config default. A built file shows the default theme and ignores it (until 1.0.x).
+ *   scheme=light|dark  reserved: the name and its values, no behaviour yet.
+ *   anything else      ignored, in pd dev and on a built file; never an error.
  *
- * GET /preview/:id                       → default-data, config-default theme
- * GET /preview/:id?variant=x             → variant document
- * GET /preview/:id?theme=dark            → config-default variant, dark theme pre-baked
- * GET /preview/:id?variant=x&theme=dark  → variant + theme
+ * `pd dev` also answers without the trailing slash, and `?variant=<name>` as an alias of the variant's path; neither
+ * is promised. Used for the on-demand fetch of variant documents, the HMR re-fetch and the overview gallery's frames.
  */
 export function previewUrl(id: ComponentId, variant?: string, theme?: string): string {
-  const params = new URLSearchParams();
-  if (variant) params.set("variant", variant);
-  if (theme)   params.set("theme", theme);
-  const q = params.toString() ? `?${params.toString()}` : "";
-  return `${PD_ROUTE_PREFIX.preview}${id}${q}`;
+  const q = theme ? `?${new URLSearchParams({ theme }).toString()}` : "";
+  return `${PD_ROUTE_PREFIX.preview}${variant ? `${id}~${variant}` : id}/${q}`;
 }
 
 /**
@@ -1067,7 +1063,7 @@ export type ComponentDetailResponse = ComponentDetail & { document: string };
 //   /api/component/atoms/button?variant=ghost  → api/component/atoms/button/~ghost.json
 //   /api/overview/atoms/input                  → api/overview/atoms/input/index.json
 //   /api/overview/  (the style guide's)        → api/overview/index.json
-//   /preview/atoms/button?variant=ghost&theme=x → preview/atoms/button/~ghost.html   (theme: see below)
+//   /preview/atoms/button~ghost/?theme=x       → preview/atoms/button~ghost/index.html   (theme: see below)
 //   /source/atoms/button/rendered?variant=ghost → source/atoms/button/rendered~ghost.html (also data)
 //   /_pd/components/atoms/button.css?v=123     → _pd/components/atoms/button.css      (cache-busters dropped)
 //   /assets/images/logo.svg                    → assets/images/logo.svg
@@ -1119,7 +1115,12 @@ export function staticPathFor(liveUrl: string): string {
     return folder ? `api/overview/${folder}/index.json` : "api/overview/index.json";
   }
   if (path.startsWith("/api/")) return `${path.slice(1)}.json`;
-  if (path.startsWith(PD_ROUTE_PREFIX.preview)) return `preview/${under(PD_ROUTE_PREFIX.preview)}/${suffix(".html")}`;
+  // A preview is its path's folder (previewUrl): /preview/<id>/ and /preview/<id>~<variant>/, with or without the slash;
+  // pd dev's ?variant= alias is the variant's folder too.
+  if (path.startsWith(PD_ROUTE_PREFIX.preview)) {
+    const id = under(PD_ROUTE_PREFIX.preview).replace(/\/+$/, "");
+    return `preview/${id}${variant ? `~${variant}` : ""}/index.html`;
+  }
   if (path.startsWith(PD_ROUTE_PREFIX.source)) {
     const rest = under(PD_ROUTE_PREFIX.source);
     const facet = rest.endsWith("/rendered") ? "rendered" : rest.endsWith("/data") ? "data" : null;

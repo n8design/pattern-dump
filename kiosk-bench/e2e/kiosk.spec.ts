@@ -18,18 +18,18 @@ test("the theme control changes every example, never the page, and the next page
   await expect(control.getByRole("radio", { name: "light" })).toBeChecked();
   const pageBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await control.getByRole("radio", { name: "dark" }).check();
-  for (const src of ["/preview/atoms/swatch", "/preview/atoms/swatch~large"]) {
+  for (const src of ["/preview/atoms/swatch/", "/preview/atoms/swatch~large/"]) {
     await expect(frameTheme(page, src)).toHaveAttribute("data-pd-theme", "dark");
   }
   // The example paints with the dark theme's surface, which pd build wrote (FIX-KIOSK-REAL 1); the page keeps its own.
-  const swatch = page.frameLocator(`iframe[src="/preview/atoms/swatch"]`).locator(".swatch");
+  const swatch = page.frameLocator(`iframe[src="/preview/atoms/swatch/"]`).locator(".swatch");
   await expect.poll(() => swatch.evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(22, 24, 29)");
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(pageBackground);
 
   await page.goto("/components/old-swatch/");
   await expect(page.getByRole("radio", { name: "dark" })).toBeChecked();
-  await expect(frameTheme(page, "/preview/atoms/old-swatch")).toHaveAttribute("data-pd-theme", "dark");
-  await expect(page.locator(`iframe[src="/preview/atoms/old-swatch"]`)).toBeVisible();
+  await expect(frameTheme(page, "/preview/atoms/old-swatch/")).toHaveAttribute("data-pd-theme", "dark");
+  await expect(page.locator(`iframe[src="/preview/atoms/old-swatch/"]`)).toBeVisible();
 });
 
 test("offers the design system's themes for the examples, never the skin's (FIX-KIOSK-REAL 3)", async ({ page }) => {
@@ -51,10 +51,10 @@ test("the theme control is a radio group of swatches, each named, chosen with th
   await page.keyboard.press("ArrowUp");
   await expect(group.getByRole("radio", { name: "dark" })).toBeChecked();
   await expect(group.getByRole("radio", { name: "dark" })).toBeFocused();
-  await expect(frameTheme(page, "/preview/atoms/swatch")).toHaveAttribute("data-pd-theme", "dark");
+  await expect(frameTheme(page, "/preview/atoms/swatch/")).toHaveAttribute("data-pd-theme", "dark");
   await page.keyboard.press("ArrowDown");
   await expect(group.getByRole("radio", { name: "light" })).toBeChecked();
-  await expect(frameTheme(page, "/preview/atoms/swatch")).toHaveAttribute("data-pd-theme", "light");
+  await expect(frameTheme(page, "/preview/atoms/swatch/")).toHaveAttribute("data-pd-theme", "light");
 });
 
 test("a swatch shows its theme's colour with no CSS from the skin at all; the skin only restyles it", async ({ page }) => {
@@ -113,8 +113,8 @@ test("a regular page that renders a design-system component links its base, the 
 test("an example is the design system alone, on its own ground; the page is the skin alone (FIX-KIOSK-REAL 2)", async ({ page }) => {
   await page.goto("/components/swatch/");
   await page.getByRole("radio", { name: "dark" }).check();
-  const frame = page.frameLocator(`iframe[src="/preview/atoms/swatch"]`);
-  await expect(frameTheme(page, "/preview/atoms/swatch")).toHaveAttribute("data-pd-theme", "dark");
+  const frame = page.frameLocator(`iframe[src="/preview/atoms/swatch/"]`);
+  await expect(frameTheme(page, "/preview/atoms/swatch/")).toHaveAttribute("data-pd-theme", "dark");
   // The design system's ground under its dark theme: its own font, surface and text, nothing of the skin's.
   await expect.poll(() => frame.locator("body").evaluate(b => {
     const cs = getComputedStyle(b);
@@ -142,9 +142,9 @@ test("the overview describes a component in text, never a heading (FIX-KIOSK-REA
 
 test("an example of a closed dialog says it shows nothing; Pattern Dump never opens it (FIX-KIOSK-REAL 6)", async ({ page }) => {
   await page.goto("/components/sheet/");
-  const example = page.locator("figure.component-example").filter({ has: page.locator(`iframe[src="/preview/atoms/sheet"]`) });
+  const example = page.locator("figure.component-example").filter({ has: page.locator(`iframe[src="/preview/atoms/sheet/"]`) });
   await expect(example.locator("figcaption")).toHaveText("This example is a closed dialog, so it shows nothing until it is opened.");
-  await expect(page.frameLocator(`iframe[src="/preview/atoms/sheet"]`).locator("dialog")).not.toHaveAttribute("open", /.*/);
+  await expect(page.frameLocator(`iframe[src="/preview/atoms/sheet/"]`).locator("dialog")).not.toHaveAttribute("open", /.*/);
   // The swatch's examples show something, and say nothing of the kind.
   await page.goto("/components/swatch/");
   await expect(page.locator(".component-example-closed")).toHaveCount(0);
@@ -159,9 +159,9 @@ test("a new visit starts with the default theme", async ({ browser }) => {
 
 test("the examples fit their content", async ({ page }) => {
   await page.goto("/components/swatch/");
-  const frame = page.locator(`iframe[src="/preview/atoms/swatch~large"]`);
+  const frame = page.locator(`iframe[src="/preview/atoms/swatch~large/"]`);
   await frame.scrollIntoViewIfNeeded();
-  const content = await page.frameLocator(`iframe[src="/preview/atoms/swatch~large"]`).locator("html").evaluate(el => el.scrollHeight);
+  const content = await page.frameLocator(`iframe[src="/preview/atoms/swatch~large/"]`).locator("html").evaluate(el => el.scrollHeight);
   await expect.poll(async () => Math.round((await frame.boundingBox())!.height)).toBe(content);
 });
 
@@ -263,7 +263,7 @@ test("a full-width component is drawn at desktop width and scaled to its column"
     const off = Math.abs(f.parentElement!.getBoundingClientRect().height - f.getBoundingClientRect().height);
     return off <= 1 ? "stage as tall as the scaled frame" : `stage off by ${off}`;
   })).toBe("stage as tall as the scaled frame");
-  await expect(page.getByRole("link", { name: "Open full width" }).first()).toHaveAttribute("href", "/preview/templates/frame");
+  await expect(page.getByRole("link", { name: "Open full width" }).first()).toHaveAttribute("href", "/preview/templates/frame/");
 });
 
 test("a full-width example is opaque on a dark page: the design system's ground, never the page's (FIX-KIOSK-REAL 10)", async ({ browser }) => {
@@ -313,7 +313,7 @@ test("light and dark follow the site's skin, never the examples' theme (FEAT-KIO
       scheme: matchMedia("(prefers-color-scheme: dark)").matches, color: getComputedStyle(document.body).color,
     }));
     // The example keeps the design system's default theme, whatever the viewer asks of the page.
-    const example = await page.frameLocator(`iframe[src="/preview/atoms/swatch"]`).locator(".swatch").evaluate(el => getComputedStyle(el).backgroundColor);
+    const example = await page.frameLocator(`iframe[src="/preview/atoms/swatch/"]`).locator(".swatch").evaluate(el => getComputedStyle(el).backgroundColor);
     await context.close();
     return { ...painted, example };
   };
@@ -361,3 +361,20 @@ test.describe("accessibility of the pages in light and dark: axe in Chromium, WC
     await context.close();
   });
 });
+
+test("a component page's preview links load from the built site, at the address pd dev serves (FEAT-PREVIEW-URLS-1.0)", async ({ page, request }) => {
+  await page.goto("/components/swatch/");
+  // A variant's example: its frame at /preview/<id>~<variant>/, a folder's index.html on this plain static host.
+  await expect(page.locator(`figure.component-example iframe[src="/preview/atoms/swatch~large/"]`)).toHaveCount(1);
+  const res = await request.get("/preview/atoms/swatch~large/");
+  expect(res.status()).toBe(200);
+  expect(await res.text()).toContain('data-component-id="atoms/swatch~large"');
+  // "Open full width" on a full-width example opens that preview.
+  await page.goto("/components/frame/");
+  const open = page.getByRole("link", { name: "Open full width" }).first();
+  await expect(open).toHaveAttribute("href", "/preview/templates/frame/");
+  await open.click();
+  await expect(page).toHaveURL(/\/preview\/templates\/frame\/$/);
+  await expect(page.locator("body")).toHaveAttribute("data-component-id", "templates/frame");
+});
+

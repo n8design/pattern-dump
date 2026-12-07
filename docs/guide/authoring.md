@@ -540,6 +540,33 @@ Every preview is a complete HTML document built by the server, in this order:
 The markup sits directly in `<body>`, with no wrapper around it. The workbench never adds anything to
 the document, so what you see in the Stage is what your markup and CSS produce.
 
+### Preview addresses
+
+Every preview has one address, the same in `pd dev` and in a built site:
+
+| Preview | Address | File in the build |
+|---|---|---|
+| A component | `/preview/<id>/` | `preview/<id>/index.html` |
+| A variant | `/preview/<id>~<variant>/` | `preview/<id>~<variant>/index.html` |
+
+`<id>` is the component's folder path, such as `atoms/chip`, and `<variant>` the part of the variant's file name
+after `~`: `/preview/atoms/chip~danger/`. A static host serves each built preview as its folder's `index.html`, with no
+rewrite rule. The document's `<body>` carries the same id in `data-component-id`. Previews sit under the base path
+when the site has one.
+
+An address takes these parameters:
+
+`theme=<name>`
+: In `pd dev`, the preview renders with that theme; a name the project has no theme for gives the default theme. A
+  built preview always shows the default theme for now.
+
+`scheme=light` or `scheme=dark`
+: Reserved, with no effect yet. It will set the document's `color-scheme`, so designs written with `light-dark()`
+  follow it; a design written with `@media (prefers-color-scheme)` on a preview opened on its own follows the
+  browser's setting instead.
+
+A parameter Pattern Dump doesn't know is ignored, in `pd dev` and on a built file.
+
 ## Behaviour scripts
 
 A script is a TypeScript module in the scripts folder (`scriptsDir`), for example

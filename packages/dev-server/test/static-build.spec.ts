@@ -67,7 +67,7 @@ describe("pd build — test-bench under /pd/", () => {
       "api/tree.json", "api/themes.json", "api/config.json", "api/audit.json",
       "api/component/atoms/button/index.json", "api/component/atoms/button/~secondary.json",
       "api/overview/atoms/index.json",
-      "preview/atoms/button/index.html", "preview/atoms/button/~secondary.html",
+      "preview/atoms/button/index.html", "preview/atoms/button~secondary/index.html",
       "source/atoms/button/rendered.html", "source/atoms/button/data.html",
       "_pd/main.js", "_pd/main.css", "_pd/axe-core.js", "_pd/base.css", "_pd/themes/light.css",
       "_pd/components/atoms/button.css",

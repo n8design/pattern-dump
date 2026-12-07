@@ -19,6 +19,25 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-07: One preview address in pd dev and the build
+
+- `preview/atoms/badge/~info.html`, `preview/atoms/badge/~warning.html`, `preview/atoms/button/~disabled.html`,
+  `preview/atoms/button/~secondary.html`, `preview/atoms/chip/~danger.html`, `preview/atoms/chip/~save.html`,
+  `preview/atoms/input/~email.html`, `preview/atoms/input/~text.html`, `preview/atoms/toggle-demo/~alt.html`: gone. Each
+  variant's preview is now at the address pd dev serves it, `/preview/<id>~<variant>/`.
+- `preview/atoms/badge~info/index.html`, `preview/atoms/badge~warning/index.html`,
+  `preview/atoms/button~disabled/index.html`, `preview/atoms/button~secondary/index.html`,
+  `preview/atoms/chip~danger/index.html`, `preview/atoms/chip~save/index.html`, `preview/atoms/input~email/index.html`,
+  `preview/atoms/input~text/index.html`, `preview/atoms/toggle-demo~alt/index.html`: new, the same documents except
+  that `data-component-id` names the variant (`atoms/chip~danger`), as its address and the graph do.
+- `api/component/atoms/badge/~info.json`, `api/component/atoms/badge/~warning.json`,
+  `api/component/atoms/button/~disabled.json`, `api/component/atoms/button/~secondary.json`,
+  `api/component/atoms/chip/~danger.json`, `api/component/atoms/chip/~save.json`,
+  `api/component/atoms/input/~email.json`, `api/component/atoms/input/~text.json`,
+  `api/component/atoms/toggle-demo/~alt.json`: the `document` names the variant in `data-component-id` too.
+- `_pd/main.js`: `previewUrl` writes the path form (`/preview/<id>~<variant>/`, `?theme=` its one parameter), and
+  `staticPathFor` maps a preview to its folder's `index.html`.
+
 ## 2026-12-06: Theme values shared, theme names labelled
 
 - `_pd/main.js`: the Tokens view and the Inspector's Tokens tab show a value several themes share once, under all

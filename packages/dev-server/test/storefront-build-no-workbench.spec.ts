@@ -89,7 +89,7 @@ describe("pd build without site.workbenchUrl", () => {
     expect(await readFile(join(site, "robots.txt"), "utf8")).toBe("User-agent: *\nDisallow: /preview/\n\nSitemap: https://bench.example.test/sitemap.xml\n");
     // An example is the site's own preview, and its caption names the component without a link into a workbench.
     const home = await readFile(join(site, "index.html"), "utf8");
-    expect(home).toContain('<iframe src="/preview/components/callout"');
+    expect(home).toContain('<iframe src="/preview/components/callout/"');
     expect(home).toContain('<figcaption><span class="doc-example-id">components/callout</span></figcaption>');
     expect(home).not.toContain("in the workbench");
     // The build's own server is never an address in the site.

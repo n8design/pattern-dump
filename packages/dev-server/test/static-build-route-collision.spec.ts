@@ -32,7 +32,7 @@ afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: true });
 describe("pd build — a shell route whose file is already written", () => {
   it("warns, naming the route, the file and what wrote it", () => {
     expect(report.warnings).toEqual([
-      "shell page for route /preview/thing not written: preview/thing/index.html already holds the server's response to /preview/thing",
+      "shell page for route /preview/thing not written: preview/thing/index.html already holds the server's response to /preview/thing/",
     ]);
   });
 

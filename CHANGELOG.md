@@ -57,6 +57,9 @@ Other changes that can need an edit:
 - **`DiagnosticKind` no longer lists `CASCADE_WARNING` and `HIGHLIGHT_FALLBACK`.** Nothing produced them.
 - **`pd build --out` is relative to the folder you run it in, as `pd export --out` is.** `pd build --root x --out y`
   now writes to `./y`, not `x/y`. The config's `build.outDir` and `outDir` stay relative to the root.
+- **A built variant preview moved from `preview/<id>/~<variant>.html` to `preview/<id>~<variant>/index.html`.** It
+  now has the address `pd dev` serves; update links to the old file. See
+  [Preview addresses](docs/guide/authoring.md#preview-addresses).
 - **The MCP `checks` answer says `from: "last-audit"`, not `"last audit"`.**
 - **In `api/graph.json`, a `uses-property` edge's boolean `context` is now `inContext`.** A `declares` edge keeps
   `context`, the at-rule it is declared in.
@@ -208,6 +211,9 @@ Other changes that can need an edit:
 
 ### Changed
 
+- **A preview has one address in `pd dev` and a built site: `/preview/<id>/`, a variant's `/preview/<id>~<variant>/`.**
+  `theme=` works in `pd dev`, `scheme=` is reserved, and other parameters are ignored. See
+  [Preview addresses](docs/guide/authoring.md#preview-addresses).
 - **The Tokens view and the Inspector's Tokens tab show a value two themes share once.** Its label names both, such as
   "Light, System (light)"; the API and the MCP tool keep a value per theme.
 - **The workbench names each theme by the label rule, as the site does.** "high-contrast" is "High contrast" in the
