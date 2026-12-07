@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0
+## 1.0.0 (2026-12-07)
 
 From 1.0.0 on, a breaking change waits for 2.0. So every rename that was still due is in this release.
 
