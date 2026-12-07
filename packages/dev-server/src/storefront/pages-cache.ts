@@ -13,6 +13,7 @@
 
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { TemplateCompileError } from "@pattern-dump/renderer";
 import type { PageModel } from "./pages.js";
 
 export interface PagesCache {
@@ -79,6 +80,14 @@ export function renderError(e: unknown): string {
   const at = /\n\s+at (.+)/.exec(e.stack ?? "")?.[1];
   return `${e.message}. The site's page data is shared by every page, so it is read-only: copy a value before `
     + `changing it${at ? ` (changed at ${at})` : ""}`;
+}
+
+/**
+ * A render that failed while `what` (a page's file, a view's id) was being rendered, as a problem line: a template that
+ * doesn't compile at its own file, line and column, with `what` after it (#327); anything else after `what`, as before.
+ */
+export function renderProblem(e: unknown, what: string): string {
+  return e instanceof TemplateCompileError ? `${e.message} (rendering ${what})` : `${what}: ${renderError(e)}`;
 }
 
 /** `sources`: the files of site.pages, absolute: a change to one is a change to the pages. */
