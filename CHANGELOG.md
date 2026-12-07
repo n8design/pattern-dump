@@ -346,6 +346,7 @@ Other changes that can need an edit:
   It named the page's `.md`, with the template's position.
 - The component overview counts a component as documented as the build's note does: by the documentation model's
   parts. "A text of its own" is a `.md` with text the site shows.
+- A site whose project has no base rules of its own no longer links an empty `/_pd/base.css`, nor writes it.
 - A refused `redirectFrom` now names a percent-escape that doesn't decode, such as `/old%zz/`, among what an old route
   may not have.
 - The Tokens view shows the latest read of the tokens: an older answer, or its error, no longer replaces a fresher

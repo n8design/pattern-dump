@@ -220,15 +220,16 @@ export function pageBaseRoots(
   // base, as a token name the skin shares never brings the skin's base to an example (review finding 1).
   const roots = renderedBaseRoots(ids, discoveryMap, bySource, context.tokens, context.skin);
   const skin = context.skin;
-  if (skin === undefined || !(skin === "" || (bySource.get(skin) ?? "") !== "")) return roots;
+  // The skin's base when it has rules, the project's too (#328): an empty one is never linked.
+  if (skin === undefined || (bySource.get(skin) ?? "") === "") return roots;
   return [...roots.filter(source => source !== skin), skin];
 }
 
 /**
  * The base roots of what a document renders (`ids`): each closureBaseRoots gives (the roots the components come from,
  * and roots with no components), plus every root whose base layer declares a custom property their stylesheets read,
- * unless `provider`'s base (one the document links anyway) declares it. In the cascade order of `bySource`, a package's
- * only when it has base rules.
+ * unless `provider`'s base (one the document links anyway) declares it. In the cascade order of `bySource`, each only
+ * when it has base rules.
  */
 function renderedBaseRoots(
   ids: readonly string[], discoveryMap: DiscoveryMap, bySource: ReadonlyMap<string, string>, tokens: TokenIndex, provider?: string,
@@ -244,15 +245,15 @@ function renderedBaseRoots(
   const roots = new Set(closureBaseRoots(ids, discoveryMap, bySource));
   const order = [...bySource.keys()];
   if (!order.includes("")) order.push("");
-  return order.filter(source => roots.has(source) || (fromTokens.has(source) && (source === "" || (bySource.get(source) ?? "") !== "")));
+  return order.filter(source => roots.has(source) || (fromTokens.has(source) && (bySource.get(source) ?? "") !== ""));
 }
 
 /**
  * The style roots whose base layer a document links, in the cascade order of `bySource` (packages first, the project
  * last): each root that one of `ids` (a component and its CSS closure) comes from, and every root that brings no
  * components at all (a package of tokens and resets, a project that only styles), which is shared by every document as
- * the one base layer was. The project's is linked whenever it qualifies, as /_pd/base.css always was; a package's only
- * when it has base rules. So a site page whose layout is a skin package's links the skin's base and no design system's,
+ * the one base layer was. Each only when it has base rules, the project's too: a project whose base comes from a skin
+ * package links no empty /_pd/base.css (#328). So a site page whose layout is a skin package's links the skin's base and no design system's,
  * and an example of the design system's links its own and no skin's.
  */
 export function closureBaseRoots(ids: readonly string[], discoveryMap: DiscoveryMap, bySource: ReadonlyMap<string, string>): string[] {
@@ -260,6 +261,5 @@ export function closureBaseRoots(ids: readonly string[], discoveryMap: Discovery
   const withComponents = new Set([...discoveryMap.values()].map(e => e.source ?? ""));
   const order = [...bySource.keys()];
   if (!order.includes("")) order.push("");
-  return order.filter(source => (from.has(source) || !withComponents.has(source))
-    && (source === "" || (bySource.get(source) ?? "") !== ""));
+  return order.filter(source => (from.has(source) || !withComponents.has(source)) && (bySource.get(source) ?? "") !== "");
 }

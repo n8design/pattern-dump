@@ -51,7 +51,9 @@ describe("the package bench in the workbench", () => {
   it("renders a component with its package's helper, styles, base layer, theme and script", async () => {
     const html = await (await fetch(`${origin}/preview/atoms/chip`)).text();
     expect(html).toContain(`<span class="ds-chip">DS:Chip</span>`);
-    for (const href of ["/_pd/base.css", "/_pd/themes/light.css", "/_pd/components/atoms/chip.css"]) expect(html).toContain(`href="${href}`);
+    // The package's base layer: the project has no styles of its own, so no empty /_pd/base.css (#328).
+    for (const href of ["/_pd/base/pd-fixture-ds.css", "/_pd/themes/light.css", "/_pd/components/atoms/chip.css"]) expect(html).toContain(`href="${href}`);
+    expect(html).not.toContain(`href="/_pd/base.css`);
     expect(html).toMatch(/src="\/_pd\/scripts\/chip\.js/);
     const css = await (await fetch(`${origin}/_pd/components/atoms/chip.css`)).text();
     expect(css).toContain(`url("/assets/pd-fixture-ds/dot.svg")`);
