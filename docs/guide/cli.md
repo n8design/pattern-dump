@@ -15,7 +15,8 @@ The reference for every command and option is
 What a script can rely on: the exit codes, `--format json` and `--json`, the `<pd>` start line and `[pd] Ready in`.
 The `--json` answers are versioned (`version: 1`): within 1.x fields are only added, and a removal or rename raises
 the version. A line's label (`[ts]`, `[sass]`, `[reload]`, `[components]`, `[site]`, `[images]`, `[audit]`, `[mcp]`,
-`[pd]`) and its place at the line's start are covered, not the text after it. Every other line quoted here is an
+`[pd]`) and its place at the line's start are covered, not the text after it; so are the command prefixes
+`[pd audit]`, `[pd build]`, `[pd export]` and `[pd social]`. Every other line quoted here is an
 example, and its wording may change.
 
 ## Global or local
