@@ -117,9 +117,10 @@ export interface SassDependencyTracker {
   /**
    * Recompile CSS for a changed path and return updated combined CSS + which files
    * were actually recompiled. Only files that depend on the changed partial are
-   * recompiled; unrelated files are untouched.
+   * recompiled; unrelated files are untouched. `added`: the path is new, so a stylesheet that fails on a file it
+   * can't find is retried (`retried`), apart from this update's own result (#272).
    */
-  update(changedFile: string): Promise<{
+  update(changedFile: string, o?: { added?: boolean }): Promise<{
     css: string;
     recompiledFiles: string[];
     /** Files that FAILED to compile on this pass, with a legible message.
@@ -129,7 +130,27 @@ export interface SassDependencyTracker {
      *  could not tell a failure from a no-op and the dev server had nothing to report. The result
      *  now carries them so the watcher can push them to the client. */
     errors: Array<{ file: string; message: string }>;
+    /** The failing stylesheets an add retried (#272): those that compile now, and those that still fail. Not this
+     *  update's errors: the save didn't touch them, and a retry that fails again is no failure of the save's. */
+    retried: { fixed: string[]; failing: Array<{ file: string; message: string }> };
   }>;
+  /** The tracked stylesheets no longer on disk: a folder moved away may send no unlink for each (#266). */
+  gone(): string[];
+}
+
+/**
+ * The files a failed compile went through (#272): the file its error is in (`span.url`) and every file of its
+ * stack (`sassStack`, one a line, `<path> <line>:<column>  <what>`), as `loadedUrls` would have named them.
+ */
+function failureChain(e: unknown): string[] {
+  const files: string[] = [];
+  const err = e as { span?: { url?: URL }; sassStack?: string };
+  if (err.span?.url?.protocol === "file:") files.push(fileURLToPath(err.span.url));
+  for (const line of (err.sassStack ?? "").split("\n")) {
+    const m = /^(.+?) \d+:\d+\s/.exec(line);
+    if (m && m[1] !== "-") files.push(resolve(m[1]!));
+  }
+  return files;
 }
 
 export async function createSassDependencyTracker(
@@ -174,15 +195,37 @@ export async function createSassDependencyTracker(
     }
   }
 
-  // Initial compilation.
-  const startErrors: Array<{ file: string; message: string }> = [];
-  for (const file of sourceFiles) {
+  // The stylesheets whose last compile failed, with the message: the start's and every update's.
+  const failing = new Map<string, string>();
+  // Each stylesheet's files as its last good compile loaded them: a failure's edges are these and its own chain, so
+  // a later failure replaces an earlier one's chain instead of piling edges up.
+  const goodDeps = new Map<string, string[]>();
+  /** Compile `file`: its CSS and edges on success; on a failure, the edges of its last good compile and of this
+   *  failure's chain (#272), so fixing a file in that chain recompiles it. */
+  async function compile(file: string): Promise<{ ok: true } | { ok: false; message: string }> {
     try {
       const { css, deps } = await compileSassFileWithDeps(file);
       perFileCss.set(file, css);
+      removeDeps(file);
       addDeps(file, deps);
+      goodDeps.set(file, deps);
+      failing.delete(file);
+      return { ok: true };
     } catch (e) {
-      startErrors.push({ file, message: e instanceof Error ? e.message : String(e) });
+      const message = e instanceof Error ? e.message : String(e);
+      removeDeps(file);
+      addDeps(file, [...goodDeps.get(file) ?? [], ...failureChain(e).filter(f => resolve(f) !== resolve(file))]);
+      failing.set(file, message);
+      return { ok: false, message };
+    }
+  }
+
+  // Initial compilation.
+  const startErrors: Array<{ file: string; message: string }> = [];
+  for (const file of sourceFiles) {
+    const result = await compile(file);
+    if (!result.ok) {
+      startErrors.push({ file, message: result.message });
       perFileCss.set(file, "");
     }
   }
@@ -204,7 +247,13 @@ export async function createSassDependencyTracker(
     },
     startErrors,
 
-    async update(changedFile: string) {
+    gone() {
+      // The stylesheets, and the partials under a tracked folder that one loads: removing a partial recompiles those.
+      const partials = [...reverseDeps].filter(([p, by]) => by.size > 0 && !existsSync(p) && inTrackedDir(p)).map(([p]) => p);
+      return [...sourceFiles.filter(f => !existsSync(f)), ...partials];
+    },
+
+    async update(changedFile: string, o: { added?: boolean } = {}) {
       const abs = resolve(changedFile);
       const filesToRecompile = new Set<string>();
 
@@ -214,6 +263,8 @@ export async function createSassDependencyTracker(
         perFileCss.delete(abs);
         sourceFiles.splice(sourceFiles.indexOf(abs), 1);
         removeDeps(abs);
+        goodDeps.delete(abs);
+        failing.delete(abs);
       }
 
       // A stylesheet created after the start, under a tracked folder: tracked from its first save, as the start
@@ -235,20 +286,25 @@ export async function createSassDependencyTracker(
       const recompiledFiles: string[] = [];
       const errors: Array<{ file: string; message: string }> = [];
       for (const file of filesToRecompile) {
-        try {
-          const { css, deps } = await compileSassFileWithDeps(file);
-          perFileCss.set(file, css);
-          removeDeps(file);
-          addDeps(file, deps);
-          recompiledFiles.push(file);
-        } catch (e) {
-          // Passed up, not printed: the caller says it, in the terminal and on the Console. Logging alone
-          // meant the caller saw a successful update with one file quietly missing.
-          errors.push({ file, message: e instanceof Error ? e.message : String(e) });
+        const result = await compile(file);
+        // A failure is passed up, not printed: the caller says it, in the terminal and on the Console. Logging alone
+        // meant the caller saw a successful update with one file quietly missing.
+        if (result.ok) recompiledFiles.push(file);
+        else errors.push({ file, message: result.message });
+      }
+
+      // A new file may be the one a failing stylesheet couldn't find: its error doesn't name it, so no edge leads
+      // here. Each failing stylesheet the save didn't recompile is tried again, kept apart from the save's result.
+      const retried: { fixed: string[]; failing: Array<{ file: string; message: string }> } = { fixed: [], failing: [] };
+      if (o.added && existsSync(abs)) {
+        for (const file of [...failing.keys()].filter(f => !filesToRecompile.has(f) && existsSync(f))) {
+          const result = await compile(file);
+          if (result.ok) retried.fixed.push(file);
+          else retried.failing.push({ file, message: result.message });
         }
       }
 
-      return { css: combineCss(), recompiledFiles, errors };
+      return { css: combineCss(), recompiledFiles, errors, retried };
     },
   };
 }

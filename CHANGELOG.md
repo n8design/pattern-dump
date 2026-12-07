@@ -321,6 +321,10 @@ Other changes that can need an edit:
 - A preview's height in the workbench is the component's own: a height reported late by the component shown before
   no longer sizes the next one.
 - The workbench never shows a view the address no longer names: a slow answer for an earlier click is dropped.
+- A stylesheet that fails through a partial compiles again once that partial is fixed. Its error goes and its CSS comes
+  back.
+- A stylesheet that fails on a file it can't find compiles again once that file is added.
+- A stylesheet folder moved away no longer leaves its stylesheets compiled on later saves.
 - The Tokens view shows the latest read of the tokens: an older answer, or its error, no longer replaces a fresher
   view.
 - A variant picked while another view is on its way keeps the component's tab title, and the Tokens link isn't
