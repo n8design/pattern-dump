@@ -39,7 +39,7 @@ const repo = fileURLToPath(new URL("..", import.meta.url));
  *  and the answers of the machine-readable output (`pd graph --json`, describe, affected, components, checks, and
  *  `pd audit --format json`). */
 const PUBLISHED_NAMES = [
-  "AffectedAnswer", "AssetsConfig", "AuditRollup", "ChecksAnswer", "ComponentsAnswer", "DescribeAnswer", "FeedPath",
+  "AffectedAnswer", "AssetsConfig", "AuditJson", "ChecksAnswer", "ComponentsAnswer", "DescribeAnswer", "FeedPath",
   "ImageSettings", "PackageReference", "PatternDumpConfig", "PatternDumpConfigInput", "ProjectGraphJson",
   "ShellBrandConfig", "ShellConfig", "SiteAuthor", "SiteCategory", "SiteChecks", "SiteConfig", "SiteDates",
   "SiteFeeds", "SiteKiosk", "SiteKioskSection", "SiteMount", "SiteNavEntry", "SiteOrganization", "SitePage",
@@ -124,16 +124,18 @@ try {
   const dir = await mkdtemp(join(project, ".pd-schema-key-"));
   try {
     const file = join(dir, "schema-key.mts");
-    await writeFile(file, `import type { PatternDumpConfig } from "pattern-dump";\nconst key: keyof PatternDumpConfig = "$schema";\nvoid key;\n`);
+    // And `pd audit --format json`'s type is what it prints, its version included (decision 2: AuditJson).
+    await writeFile(file, `import type { AuditJson, PatternDumpConfig } from "pattern-dump";\nconst key: keyof PatternDumpConfig = "$schema";\n`
+      + `const version: AuditJson["version"] = 1;\nvoid key; void version;\n`);
     const program = ts.createProgram([file], { module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
       target: ts.ScriptTarget.ES2022, noEmit: true, skipLibCheck: true, types: [] });
     const errors = ts.getPreEmitDiagnostics(program).filter(d => d.file?.fileName === file);
-    check(errors.length === 0, "a config's $schema type-checks", errors.map(d => ts.flattenDiagnosticMessageText(d.messageText, " ")).join("; "));
+    check(errors.length === 0, "a config's $schema type-checks, and AuditJson has its version", errors.map(d => ts.flattenDiagnosticMessageText(d.messageText, " ")).join("; "));
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 } catch (e) {
-  check(false, "a config's $schema type-checks", String(e).slice(0, 500));
+  check(false, "a config's $schema type-checks, and AuditJson has its version", String(e).slice(0, 500));
 }
 const photo = join(repo, "packages/build/test/fixtures/images/photo.jpg");
 await mkdir(join(project, "assets", "images"), { recursive: true });

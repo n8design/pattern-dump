@@ -17,5 +17,5 @@ export type {
 // The answers of the machine-readable output, by type (PUBLIC-API, decision 2): `pd graph --json`, `pd describe`,
 // `pd affected`, the MCP tools `components` and `checks`, and `pd audit --format json`. pack.mjs copies this list too.
 export type {
-  AffectedAnswer, AuditRollup, ChecksAnswer, ComponentsAnswer, DescribeAnswer, ProjectGraphJson
+  AffectedAnswer, AuditJson, ChecksAnswer, ComponentsAnswer, DescribeAnswer, ProjectGraphJson
 } from "@pattern-dump/contracts";
