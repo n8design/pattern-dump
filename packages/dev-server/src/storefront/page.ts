@@ -843,7 +843,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     try {
       listing.listing = (await a.render({ component: view.id, data: { entries: view.entries }, sampleData: false })).html;
     } catch (e) {
-      return fail([renderProblem(e, view.id)]);
+      return fail([renderProblem(e, page.path, view.id)]);
     }
   } else if (declares("listing")) listing.listing = null;
   // Each query's pages, and the same through its view: rendered once, and not at all when no page matched.
@@ -854,7 +854,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       try {
         html = (await a.render({ component: q.view.id, data: { entries: q.entries }, sampleData: false })).html;
       } catch (e) {
-        return fail([renderProblem(e, q.view.id)]);
+        return fail([renderProblem(e, page.path, q.view.id)]);
       }
     }
     queryValues[q.name] = { entries: q.entries, listing: html };

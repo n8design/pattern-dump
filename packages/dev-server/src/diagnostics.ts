@@ -18,7 +18,6 @@
 // stays in index.ts with the other orchestration, following the export.ts precedent: pure shaping
 // moves out, I/O orchestration stays.
 
-import { TemplateCompileError } from "@pattern-dump/renderer";
 import { closedDialogOnly } from "./closed-dialog.js";
 import { checkCodeDigest } from "./check-code.js";
 import { createHash, randomUUID } from "node:crypto";
@@ -94,8 +93,9 @@ export async function checkComponent(
         kind: "RENDER_ERROR",
         severity: "error",
         source: "render",
-        // A template that doesn't compile: its reason alone, the location says where (the dock adds it, #327).
-        message: e instanceof TemplateCompileError ? e.reason : e instanceof Error ? e.message : String(e),
+        // A template that doesn't compile says where in its message (file:line:column: reason, #327), as pd audit and
+        // the MCP findings show it; the workbench's dock shows a RENDER_ERROR's message as it is.
+        message: e instanceof Error ? e.message : String(e),
         ...(location && Object.keys(location).length ? { location } : {}),
       }],
     };

@@ -83,11 +83,12 @@ export function renderError(e: unknown): string {
 }
 
 /**
- * A render that failed while `what` (a page's file, a view's id) was being rendered, as a problem line: a template that
- * doesn't compile at its own file, line and column, with `what` after it (#327); anything else after `what`, as before.
+ * A render that failed while the page `page` was being rendered, as a problem line: a template that doesn't compile
+ * at its own file, line and column, with the page after it (#327; the build lists it once, crawl.ts); anything else
+ * after `what`, the page or the view that was rendering, as before.
  */
-export function renderProblem(e: unknown, what: string): string {
-  return e instanceof TemplateCompileError ? `${e.message} (rendering ${what})` : `${what}: ${renderError(e)}`;
+export function renderProblem(e: unknown, page: string, what: string = page): string {
+  return e instanceof TemplateCompileError ? `${e.message} (rendering ${page})` : `${what}: ${renderError(e)}`;
 }
 
 /** `sources`: the files of site.pages, absolute: a change to one is a change to the pages. */

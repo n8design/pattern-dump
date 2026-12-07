@@ -331,7 +331,7 @@ export class TemplateCompileError extends Error {
 function compileError(e: unknown, template: string, file: string | undefined): unknown {
   if (!(e instanceof Error) || e instanceof TemplateCompileError || e instanceof MissingHelperError) return e;
   const at = e as Error & { lineNumber?: number; column?: number };
-  const parsed = /^(?:Parse|Lexical) error on line (\d+)[:.]\s*(.*)/.exec(e.message);
+  const parsed = /^(?:Parse|Lexical) error on line (\d+)[:.][ \t]*(.*)/.exec(e.message);
   if (at.lineNumber === undefined && !parsed) return e;
   let reason = e.message.replace(/ - \d+:\d+$/, "");
   if (parsed) {

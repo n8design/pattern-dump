@@ -117,7 +117,9 @@ export async function crawlStorefront(get: (liveUrl: string) => Promise<Response
         if (!i.site && cut > 0 && i.text.endsWith(")")) {
           const at = i.text.slice(0, cut);
           if (!templateProblems.has(at)) { templateProblems.set(at, []); problems.push(at); }
-          templateProblems.get(at)!.push(i.text.slice(cut + " (rendering ".length, -1));
+          const pages = templateProblems.get(at)!;
+          const name = i.text.slice(cut + " (rendering ".length, -1);
+          if (!pages.includes(name)) pages.push(name);
           continue;
         }
         if (!i.site) problems.push(`${url}: ${i.text}`);
