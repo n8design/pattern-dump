@@ -24,6 +24,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, lstatSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
+import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -34,14 +35,20 @@ import WebSocket from "ws";
 import { publishedValues } from "./published-values.mjs";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
-/** What `import … from "pattern-dump"` offers, by name, sorted: the public API of 1.0 (PUBLIC-API, #231). */
+/** What `import … from "pattern-dump"` offers, by name, sorted: the public API of 1.0 (PUBLIC-API, #231), the config
+ *  and the answers of the machine-readable output (`pd graph --json`, describe, affected, components, checks, and
+ *  `pd audit --format json`). */
 const PUBLISHED_NAMES = [
-  "AssetsConfig", "FeedPath", "ImageSettings", "PackageReference", "PatternDumpConfig", "PatternDumpConfigInput",
+  "AffectedAnswer", "AssetsConfig", "AuditJson", "ChecksAnswer", "ComponentsAnswer", "DescribeAnswer", "FeedPath",
+  "ImageSettings", "PackageReference", "PatternDumpConfig", "PatternDumpConfigInput", "ProjectGraphJson",
   "ShellBrandConfig", "ShellConfig", "SiteAuthor", "SiteCategory", "SiteChecks", "SiteConfig", "SiteDates",
   "SiteFeeds", "SiteKiosk", "SiteKioskSection", "SiteMount", "SiteNavEntry", "SiteOrganization", "SitePage",
   "SiteTag", "SiteTermPages", "SkippableCheck", "StylesConfig", "SwatchSlots", "SymbolsConfig", "ThemeSwitch",
   "ThemesConfig", "defineConfig",
 ];
+/** The dependencies whose results can decide whether a run passes or fails: pinned exactly (PUBLIC-API, decision 9),
+ *  raised only on purpose (CONTRIBUTING.md). */
+const DECIDING = ["axe-core", "esbuild", "html-validate", "jsdom", "node-html-parser", "sass"];
 
 const { values } = parseArgs({ options: { keep: { type: "boolean" }, project: { type: "string" } } });
 
@@ -107,6 +114,29 @@ const sharpPkg = JSON.parse(await readFile(join(project, "node_modules/sharp/pac
 const pdPkg = JSON.parse(await readFile(join(project, "node_modules/pattern-dump/package.json"), "utf8").catch(() => "{}"));
 check(sharpPkg.version === SHARP_VERSION && pdPkg.dependencies?.sharp === SHARP_VERSION,
   `sharp ${SHARP_VERSION} is installed, pinned exactly`, `installed ${sharpPkg.version}, pattern-dump asks for ${pdPkg.dependencies?.sharp}`);
+// Every dependency that can decide pass or fail, pinned exactly: a fresh install can't fail a run another passed.
+const ranged = DECIDING.filter(dep => !/^\d+\.\d+\.\d+$/.test(pdPkg.dependencies?.[dep] ?? ""));
+check(ranged.length === 0, `${DECIDING.join(", ")} are pinned exactly`,
+  ranged.map(dep => `${dep}: ${pdPkg.dependencies?.[dep] ?? "missing"}`).join(", "));
+// "$schema" is a key of the config's type, as the validator takes it: a .ts config that sets it type-checks.
+try {
+  const ts = createRequire(import.meta.url)("typescript");
+  const dir = await mkdtemp(join(project, ".pd-schema-key-"));
+  try {
+    const file = join(dir, "schema-key.mts");
+    // And `pd audit --format json`'s type is what it prints, its version included (decision 2: AuditJson).
+    await writeFile(file, `import type { AuditJson, PatternDumpConfig } from "pattern-dump";\nconst key: keyof PatternDumpConfig = "$schema";\n`
+      + `const version: AuditJson["version"] = 1;\nvoid key; void version;\n`);
+    const program = ts.createProgram([file], { module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
+      target: ts.ScriptTarget.ES2022, noEmit: true, skipLibCheck: true, types: [] });
+    const errors = ts.getPreEmitDiagnostics(program).filter(d => d.file?.fileName === file);
+    check(errors.length === 0, "a config's $schema type-checks, and AuditJson has its version", errors.map(d => ts.flattenDiagnosticMessageText(d.messageText, " ")).join("; "));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+} catch (e) {
+  check(false, "a config's $schema type-checks, and AuditJson has its version", String(e).slice(0, 500));
+}
 const photo = join(repo, "packages/build/test/fixtures/images/photo.jpg");
 await mkdir(join(project, "assets", "images"), { recursive: true });
 await cp(photo, join(project, "assets", "images", "verify.jpg"));

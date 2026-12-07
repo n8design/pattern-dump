@@ -124,6 +124,8 @@ export const SKIPPABLE_CHECKS = ["a11y", "html"] as const;
 export type SkippableCheck = (typeof SKIPPABLE_CHECKS)[number];
 
 export interface PatternDumpConfig {
+  /** A JSON Schema for editors, as a JSON config may name one. Read by no part of Pattern Dump. */
+  $schema?: string;
   sourceDir: string;
   patternsDir: string;
   outDir: string;

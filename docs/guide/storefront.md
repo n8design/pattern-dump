@@ -387,7 +387,8 @@ childLayout: article
 
 **Which layout a page got:** in the workbench, a layout's Relationships tab lists its **Pages**, each with where its
 layout came from ("its own layout", "childLayout of articles/index.md", "the default layout"). `/api/pages` on the
-website's host gives each page's `layout`, and `layoutFrom` when it came from a folder.
+website's host gives each page's `layout`, and `layoutFrom` when it came from a folder: a debugging aid, whose shape
+may change.
 
 ### A folder's defaults
 
@@ -442,7 +443,8 @@ options for its `related` query, without writing them.
   ```
 
 `/api/pages` on the website's host gives each page `defaultsFrom`: the keys it took from a folder, each with that
-folder's `index.md` (a query's options one by one, `"related.limit"`).
+folder's `index.md` (a query's options one by one, `"related.limit"`). Like the rest of `/api/pages`, it is a
+debugging aid whose shape may change.
 
 ### Problems
 
