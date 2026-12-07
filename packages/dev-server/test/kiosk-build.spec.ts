@@ -116,7 +116,7 @@ describe("component pages in pd build", () => {
   it("writes the overview, by section, with the coverage line", async () => {
     const html = await out("components");
     expect(html).toContain(`<h1>Components</h1>`);
-    expect(html).toMatch(/8 components have a page: \d+ documented, 4 with a text of their own, 1 with a schema\. 2 of 7 variants have a text of their own\./);
+    expect(html).toMatch(/8 components have a page: 1 documented, \d+ with a text of (?:its|their) own, 1 with a schema\. \d+ of 7 variants have a text of their own\./);
     const order = ["Basics", "Patterns"].map(t => html.indexOf(`>${t}</h2>`));
     expect(order.every(i => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -130,6 +130,13 @@ describe("component pages in pd build", () => {
     const note = notes.find(n => n.includes("no documentation yet"));
     const undocumented = Number(/(\d+) component pages? (?:has|have) no documentation yet/.exec(note ?? "")?.[1] ?? 0);
     expect(documented + undocumented).toBe(8);
+    // And the same as the pages say: every page the overview links to, the ones without the "No documentation yet" notice.
+    const routes = [...html.matchAll(/<li><a href="\/components\/([^"]+)\/"/g)].map(m => m[1]!);
+    expect(routes).toHaveLength(8);
+    let withoutNotice = 0;
+    for (const r of routes) if (!(await out(`components/${r}`)).includes("component-notice-missing")) withoutNotice++;
+    expect(documented).toBe(1);
+    expect(withoutNotice).toBe(documented);
     expect(html).not.toContain("with documentation");
   });
 

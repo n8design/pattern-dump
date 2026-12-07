@@ -120,17 +120,20 @@ export interface BodyDeps {
 export async function kioskBody(page: KioskPage, kiosk: KioskModel, deps: BodyDeps): Promise<{ html: string; headings: PageHeading[]; notes: string[] }> {
   const files = designFiles(deps.discoveryMap);
   if (page.role === "overview") {
-    const cov = { components: 0, documented: 0, withMd: 0, withSchema: 0, variants: 0, variantsWithMd: 0 };
+    const cov = { components: 0, documented: 0, withText: 0, withSchema: 0, variants: 0, variantsWithText: 0 };
+    // A text of its own: a .md with something after its front matter, not one that only sets a title or status.
+    const hasText = async (path: string | undefined): Promise<boolean> =>
+      !!path && frontmatterBody(await files.text(path).catch(() => "")).trim() !== "";
     const undocumented: string[] = [], outside: string[] = [];
     for (const s of kiosk.curation.sections) for (const c of s.components) {
       const entry = deps.discoveryMap.get(c.id);
       cov.components++;
-      if (entry?.mdPath) cov.withMd++;
+      if (await hasText(entry?.mdPath)) cov.withText++;
       if (entry?.schemaPath) cov.withSchema++;
       for (const [vid, ve] of deps.discoveryMap) {
         if (!vid.startsWith(`${c.id}~`)) continue;
         cov.variants++;
-        if (ve.mdPath) cov.variantsWithMd++;
+        if (await hasText(ve.mdPath)) cov.variantsWithText++;
       }
       const doc = docParts(siteText(frontmatterBody(entry?.mdPath ? await files.text(entry.mdPath).catch(() => "") : "")));
       // Documented: the documentation model's parts, as each page's "No documentation yet" notice counts them; the
