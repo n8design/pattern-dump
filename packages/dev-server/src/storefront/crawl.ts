@@ -73,6 +73,8 @@ export interface StorefrontCrawl {
 export async function crawlStorefront(get: (liveUrl: string) => Promise<Response>, files: readonly string[] = [], basePath = "/",
   mounted: ReadonlySet<string> = new Set(), themes: readonly string[] = []): Promise<StorefrontCrawl> {
   const problems: string[] = [];
+  // The template errors met so far (renderProblem's lines), each with the pages it was rendering.
+  const templateProblems = new Map<string, string[]>();
   const siteProblems = new Set<string>();
   const list = await get(PD_ROUTES.pages);
   if (list.status !== 200) {
@@ -108,6 +110,16 @@ export async function crawlStorefront(get: (liveUrl: string) => Promise<Response
       // A problem of the whole site (data-pd-site) is on every page: listed once, without a page's URL.
       const items = [...body.matchAll(/<li( data-pd-site)?>([\s\S]*?)<\/li>/g)].map(m => ({ site: !!m[1], text: unescapeHtml(m[2]) }));
       for (const i of items) {
+        // A template that doesn't compile (renderProblem, pages-cache.ts) is the same error on every page that renders
+        // it: listed once, at the template, with the pages after it (#327).
+        // The page's name can hold parentheses of its own ("404.md (built in)"): split at the last " (rendering ".
+        const cut = i.text.lastIndexOf(" (rendering ");
+        if (!i.site && cut > 0 && i.text.endsWith(")")) {
+          const at = i.text.slice(0, cut);
+          if (!templateProblems.has(at)) { templateProblems.set(at, []); problems.push(at); }
+          templateProblems.get(at)!.push(i.text.slice(cut + " (rendering ".length, -1));
+          continue;
+        }
         if (!i.site) problems.push(`${url}: ${i.text}`);
         else if (!siteProblems.has(i.text)) { siteProblems.add(i.text); problems.push(i.text); }
       }
@@ -127,5 +139,13 @@ export async function crawlStorefront(get: (liveUrl: string) => Promise<Response
       for (const ref of cssRefs(css, basePath)) add(ref);
     }
   }
-  return { urls, problems, documents, stylesheets };
+  // Each template's line, with the pages that rendered it: one named, more counted with the first few.
+  const named = problems.map(p => {
+    const pages = templateProblems.get(p);
+    if (!pages) return p;
+    if (pages.length === 1) return `${p} (rendering ${pages[0]})`;
+    const shown = pages.slice(0, 3).join(", ");
+    return `${p} (rendering ${pages.length} pages: ${shown}${pages.length > 3 ? ` and ${pages.length - 3} more` : ""})`;
+  });
+  return { urls, problems: named, documents, stylesheets };
 }

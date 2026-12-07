@@ -325,15 +325,22 @@ export class TemplateCompileError extends Error {
 }
 
 /** `e`, thrown compiling `template` (at `file`), as a TemplateCompileError: Handlebars' own position (` - 1:5`, its
- *  column 0-based) moved from the message to the error's fields; a parser error (`Parse error on line 2: …`) keeps
- *  its last line, the expectation. */
+ *  column 0-based) moved from the message to the error's fields. The parser's and the lexer's errors (`Parse error on
+ *  line 2:` / `Lexical error on line 2.`, then the source around it and a caret) name only a line: the reason is
+ *  their last words (what was expected, or "Unrecognized text."), with that source. */
 function compileError(e: unknown, template: string, file: string | undefined): unknown {
   if (!(e instanceof Error) || e instanceof TemplateCompileError || e instanceof MissingHelperError) return e;
   const at = e as Error & { lineNumber?: number; column?: number };
-  const parse = /^Parse error on line (\d+):/.exec(e.message);
-  if (at.lineNumber === undefined && !parse) return e;
-  const reason = parse ? e.message.split("\n").pop()!.trim() : e.message.replace(/ - \d+:\d+$/, "");
-  return new TemplateCompileError(reason, template, file, at.lineNumber ?? Number(parse![1]),
+  const parsed = /^(?:Parse|Lexical) error on line (\d+)[:.]\s*(.*)/.exec(e.message);
+  if (at.lineNumber === undefined && !parsed) return e;
+  let reason = e.message.replace(/ - \d+:\d+$/, "");
+  if (parsed) {
+    const lines = e.message.split("\n").map(l => l.trim());
+    const source = lines.find((l, i) => i > 0 && l !== "" && !/^-*\^$/.test(l) && !/^Expecting /.test(l));
+    const what = /^Expecting /.test(lines.at(-1) ?? "") ? lines.at(-1)! : parsed[2]!.trim() || "the template can't be read";
+    reason = `${what}${source ? ` (near: ${source})` : ""}`;
+  }
+  return new TemplateCompileError(reason, template, file, at.lineNumber ?? Number(parsed![1]),
     at.column !== undefined ? at.column + 1 : undefined, { cause: e });
 }
 
