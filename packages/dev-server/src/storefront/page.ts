@@ -35,7 +35,7 @@ import { readSchema, unreadableSchemas, type ObjectSchema, type PlacedProblem } 
 import { ASSEMBLY_KEYS, checkPageFrontmatter, RESERVED_KEYS } from "./frontmatter-contract.js";
 import { CARD, cardDocument, cardValues, checkSocialComponent, missingFields, missingFieldMessage, sectionOf, variantData } from "./social-images.js";
 import { DEFAULT_LAYOUT, NOT_FOUND_FILE, type PageFile, type PageModel } from "./pages.js";
-import { renderError } from "./pages-cache.js";
+import { renderError, renderProblem } from "./pages-cache.js";
 import { designFiles } from "./design-files.js";
 import { checkSite, SITE_SCHEMA_OWNER } from "./site.js";
 import { resolveNavigations } from "./navigations.js";
@@ -843,7 +843,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     try {
       listing.listing = (await a.render({ component: view.id, data: { entries: view.entries }, sampleData: false })).html;
     } catch (e) {
-      return fail([`${view.id}: ${renderError(e)}`]);
+      return fail([renderProblem(e, page.path, view.id)]);
     }
   } else if (declares("listing")) listing.listing = null;
   // Each query's pages, and the same through its view: rendered once, and not at all when no page matched.
@@ -854,7 +854,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       try {
         html = (await a.render({ component: q.view.id, data: { entries: q.entries }, sampleData: false })).html;
       } catch (e) {
-        return fail([`${q.view.id}: ${renderError(e)}`]);
+        return fail([renderProblem(e, page.path, q.view.id)]);
       }
     }
     queryValues[q.name] = { entries: q.entries, listing: html };
@@ -892,7 +892,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     try {
       return await a.render({ component: checked.layoutId, data: dataFor(body, headings), sampleData: false });
     } catch (e) {
-      return fail([`${page.path}: ${renderError(e)}`]);
+      return fail([renderProblem(e, page.path)]);
     }
   };
   const isFailed = (r: Awaited<ReturnType<Render>> | AssembledPage): r is AssembledPage => "status" in r;

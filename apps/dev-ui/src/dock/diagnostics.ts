@@ -163,7 +163,9 @@ export function renderDiagnostics(diagnostics: Diagnostic[]): void {
         li.appendChild(diagSep());
         let text = d.message;
         if (d.path) text += ` (path: ${d.path})`;
-        if (d.location) {
+        // A RENDER_ERROR's message already says where (a template's file:line:column, a missing helper's template and
+        // line): its location is not added again (#327).
+        if (d.location && d.kind !== "RENDER_ERROR") {
           // The file as the server names it: project-relative, or `<package name>/<path>` for a
           // package's file; never an absolute path (Diagnostic.location in contracts).
           const loc = [d.location.file, d.location.line, d.location.column]
