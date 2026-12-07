@@ -130,7 +130,7 @@ test.describe("with View Transitions", () => {
 // The refetch above is of the default variant's document. A variant picked while it is in flight is what the frame
 // shows, and the default arriving after it never replaces it.
 test("a variant picked while the default preview is fetched again stays: the default arrives after it, and is dropped", async ({ page }) => {
-  const isDefault = (url: URL) => url.pathname === "/preview/atoms/chip" && !url.searchParams.has("variant");
+  const isDefault = (url: URL) => url.pathname === "/preview/atoms/chip/";
   // Set once the shell has read the default refetch's body and acted on it: the flag is set in a task after the
   // body's promise resolves, so the shell's own continuation of it has run by then.
   await page.addInitScript(() => {
@@ -138,7 +138,7 @@ test("a variant picked while the default preview is fetched again stays: the def
     Response.prototype.text = function (this: Response) {
       const body = text.call(this);
       const url = new URL(this.url);
-      if (url.pathname === "/preview/atoms/chip" && !url.searchParams.has("variant")) {
+      if (url.pathname === "/preview/atoms/chip/") {
         void body.then(() => setTimeout(() => { (window as unknown as { pdDefaultHandled: boolean }).pdDefaultHandled = true; }, 0));
       }
       return body;
@@ -171,7 +171,7 @@ test("an older preview response never replaces a newer one: two quick saves, the
   await gotoComponent(page, "atoms/button");
   const data = JSON.parse(originals.get(BUTTON)!) as Record<string, unknown>;
   // The first save's preview is produced, then held.
-  const hold = await holdFirst(page, "**/preview/atoms/button*");
+  const hold = await holdFirst(page, url => new URL(url).pathname === "/preview/atoms/button/");
   await save(BUTTON, JSON.stringify({ ...data, label: "First save" }));
   await hold.fetched;
 

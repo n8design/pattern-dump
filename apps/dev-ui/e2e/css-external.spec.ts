@@ -208,7 +208,8 @@ test.describe("CSS externalisation — HMR link-swap: variants overview", () => 
     await page.waitForFunction(() => {
       const tiles = Array.from(document.querySelectorAll<HTMLIFrameElement>(".gallery-item iframe"));
       return tiles.length >= 1 && tiles.every(f => {
-        if (!f.contentDocument?.querySelector("body[data-component-id='atoms/button']")) return false;
+        // A tile names what it shows: the base, or a variant by its own id (atoms/button~secondary).
+        if (!f.contentDocument?.querySelector("body[data-component-id='atoms/button'], body[data-component-id^='atoms/button~']")) return false;
         const link = f.contentDocument.querySelector<HTMLLinkElement>("link[data-pd-comp='atoms/button']");
         return link?.sheet !== null;
       });
