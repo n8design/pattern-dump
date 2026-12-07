@@ -302,11 +302,11 @@ test.describe("a live example's variants", () => {
       workbench: fig.querySelector<HTMLAnchorElement>("figcaption a")!.href,
     }));
     const before = await state();
-    expect(before).toMatchObject({ buttons: [["default", "true"], ["warning", "false"]], links: 0, src: "/preview/components/callout", id: "components/callout" });
+    expect(before).toMatchObject({ buttons: [["default", "true"], ["warning", "false"]], links: 0, src: "/preview/components/callout/", id: "components/callout" });
     const url = page.url();
     await plate.getByRole("button", { name: "warning" }).click();
     const after = await state();
-    expect(after).toMatchObject({ buttons: [["default", "false"], ["warning", "true"]], src: "/preview/components/callout~warning", id: "components/callout~warning" });
+    expect(after).toMatchObject({ buttons: [["default", "false"], ["warning", "true"]], src: "/preview/components/callout~warning/", id: "components/callout~warning" });
     expect(after.workbench).toBe(`${before.workbench}#warning`);
     expect(page.url()).toBe(url);
     await expect(page.frameLocator("figure.doc-example iframe").locator(".callout-title")).toHaveText("Careful");

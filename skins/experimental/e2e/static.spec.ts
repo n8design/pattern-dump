@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 const NO_CACHE = { "Cache-Control": "no-cache", Pragma: "no-cache" };
 
 test.describe("the built storefront on a static host", () => {
-  for (const path of ["/", "/about/", "/guides/", "/guides/setup/", "/preview/components/callout", "/preview/components/callout~warning"]) {
+  for (const path of ["/", "/about/", "/guides/", "/guides/setup/", "/preview/components/callout/", "/preview/components/callout~warning/"]) {
     test(`serves ${path}`, async ({ request }) => {
       const res = await request.get(path, { headers: NO_CACHE });
       expect(res.status()).toBe(200);

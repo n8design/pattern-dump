@@ -49,7 +49,7 @@ test.describe("pd dev's check of a live example's declared height", () => {
 
   test("says nothing when the content fills its frame, so its own height can't be told", async ({ page }) => {
     await declare(page, 200);
-    await page.route(url => url.pathname === "/preview/components/callout", async route => {
+    await page.route(url => url.pathname === "/preview/components/callout/", async route => {
       const res = await route.fetch();
       const body = (await res.text()).replace("</head>", "<style>html { height: 100%; }</style></head>");
       await route.fulfill({ response: res, body });
