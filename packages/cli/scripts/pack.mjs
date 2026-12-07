@@ -29,12 +29,15 @@ const VERSION = cliPkg.version;
 
 // Packages loaded by name at runtime rather than imported statically, so the metafile cannot see them.
 const RUNTIME_RESOLVED = ["axe-core"];
-// Pinned to the exact version locked here, not a caret range: sharp's version is part of every image variant's
-// key, so another release could encode other bytes under the same URL. markdown-it-deflist is the syntax of every
-// page's markdown: another release could render the same markdown differently. axe-core is the release the
-// accessibility rule tiers were proven on (the check stops on any other), and jsdom's cascade is part of every
-// result the check gives.
-const EXACT = new Set(["axe-core", "jsdom", "markdown-it-deflist", "sharp"]);
+// Pinned to the exact version locked here, not a caret range. Every dependency whose results can decide whether a run
+// passes or fails (PUBLIC-API, decision 9; CONTRIBUTING.md, "Pinned dependencies"): axe-core, the release the
+// accessibility rule tiers were proven on (the check stops on any other), and jsdom, whose cascade is part of every
+// result it gives; html-validate, whose findings decide `pd audit`; sass, where a deprecation can become an error;
+// esbuild, which compiles the project's scripts and its config; node-html-parser, which reads the markup some
+// findings come from. And two for their output: sharp's version is part of every image variant's key, so another
+// release could encode other bytes under the same URL, and markdown-it-deflist is the syntax of every page's markdown.
+// The rest only shape output and take a caret: the golden check catches what a release changes.
+const EXACT = new Set(["axe-core", "esbuild", "html-validate", "jsdom", "markdown-it-deflist", "node-html-parser", "sass", "sharp"]);
 
 await rm(outRoot, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
@@ -48,7 +51,8 @@ const result = await build({
   bundle: true,
   platform: "node",
   format: "esm",
-  target: "node20",
+  // The oldest Node the package's engines take (>=22.22).
+  target: "node22",
   splitting: true,
   // Beside the entries, not in a folder of their own: the CLI imports core when a command runs, so the dev server's
   // code is a chunk, and it finds the dev-ui bundle next to its own module (dev-server/src/assets.ts, `./dev-ui/`).
@@ -130,13 +134,17 @@ const runtimeExports = [...entry.exports].sort();
 // The types it declares are the list the library entry names (lib.ts), never `export type *` (#231).
 const libSource = await readFile(join(repo, "packages/cli/src/lib.ts"), "utf8");
 // Every such block, comments taken out: a second block or a comment inside the braces never drops or invents a name.
-const typeList = [...libSource.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "")
-  .matchAll(/export type \{([^}]+)\} from "@pattern-dump\/config"/g)]
+const libTypes = from => [...libSource.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "")
+  .matchAll(new RegExp(`export type \\{([^}]+)\\} from "@pattern-dump/${from}"`, "g"))]
   .flatMap(m => m[1].split(",").map(n => n.trim()).filter(Boolean));
+const typeList = libTypes("config");
 if (!typeList.length) throw new Error("pack: packages/cli/src/lib.ts names no config types (export type { … } from \"@pattern-dump/config\")");
+// The answers' types (decision 2), from the contracts the package ships beside the config's.
+const answerTypes = libTypes("contracts");
 await writeFile(join(dist, "index.d.ts"),
   `export { ${runtimeExports.join(", ")} } from "./types/config/index.js";\n` +
-  `export type { ${typeList.join(", ")} } from "./types/config/index.js";\n`);
+  `export type { ${typeList.join(", ")} } from "./types/config/index.js";\n` +
+  (answerTypes.length ? `export type { ${answerTypes.join(", ")} } from "./types/contracts/index.js";\n` : ""));
 await rm(dtsTmp, { recursive: true, force: true });
 
 // ---- 5. package.json, README, LICENSE, notices, CHANGELOG -----------------------------------------

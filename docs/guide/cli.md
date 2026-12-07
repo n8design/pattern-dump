@@ -6,6 +6,15 @@ pd <command> [options]
 
 Run it through npm scripts (`npm run dev`) or `npx pd` inside a project. `pd help` prints the built-in help.
 
+The reference for every command and option is
+[pattern-dump.design/reference/cli](https://pattern-dump.design/reference/cli/): `pd graph`,
+[`pd describe`](https://pattern-dump.design/reference/cli/#pd-describe),
+[`pd affected`](https://pattern-dump.design/reference/cli/#pd-affected) and
+[`pd mcp`](https://pattern-dump.design/reference/cli/#pd-mcp) are described there only. This page is the guide.
+
+What a script can rely on: the exit codes, `--format json` and `--json`, the `<pd>` start line and `[pd] Ready in`.
+Every other line quoted here is an example, and its wording may change.
+
 ## Global or local
 
 `pd` is installed per project: `pd init` adds `pattern-dump` as a development dependency, and the
@@ -171,6 +180,8 @@ last line says why it failed:
 ```
 [pd audit] failed: 2 errors found (warnings alone don't fail it; --strict makes them fail it too).
 ```
+
+The exit code, not this line, is what a script reads; the line is an example.
 
 The workbench's **Audit** tab shows the same results. Rendered-page accessibility checks that need layout
 (such as colour contrast) run in the browser, in the Console's **Diagnostics** tab.

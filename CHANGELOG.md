@@ -107,6 +107,9 @@ Other changes that can need an edit:
 
 ### Added
 
+- **`pattern-dump` exports the types of its machine-readable answers.** `ProjectGraphJson`, `DescribeAnswer`,
+  `AffectedAnswer`, `ComponentsAnswer`, `ChecksAnswer` and `AuditRollup`, as types only.
+- **A config may set `$schema`.** The validator always took it; the config's type now has it too.
 - **`PD_DEBUG=1` makes `pd dev` say each file watcher event it receives, handles or drops, with the reason.**
   A save that doesn't show up in the workbench can then be followed in the terminal.
 - **A fence's `title=` names its code block: ` ```html title="Button component" ` shows "HTML · Button component".**
@@ -214,6 +217,9 @@ Other changes that can need an edit:
 - **A preview has one address in `pd dev` and a built site: `/preview/<id>/`, a variant's `/preview/<id>~<variant>/`.**
   `theme=` works in `pd dev`, `scheme=` is reserved, and other parameters are ignored. See
   [Preview addresses](docs/guide/authoring.md#preview-addresses).
+- **Every dependency that can decide whether a check passes is pinned exactly.** esbuild, html-validate,
+  node-html-parser and sass join axe-core and jsdom; see [Pinned dependencies](CONTRIBUTING.md#pinned-dependencies).
+- **The package is built for Node 22,** the oldest version its `engines` take, instead of Node 20.
 - **The Tokens view and the Inspector's Tokens tab show a value two themes share once.** Its label names both, such as
   "Light, System (light)"; the API and the MCP tool keep a value per theme.
 - **The workbench names each theme by the label rule, as the site does.** "high-contrast" is "High contrast" in the

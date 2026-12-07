@@ -116,6 +116,16 @@ npm publish .pd-pack/pattern-dump-<version>.tgz
 If your shell exports `NX_WORKSPACE_ROOT_PATH`, unset it in the release folder first: it points Nx at another
 checkout. npm makes the version available a few minutes after it accepts the upload.
 
+### Pinned dependencies
+
+A dependency whose results can decide whether a run passes or fails is pinned to an exact version in the package:
+axe-core, esbuild, html-validate, jsdom, node-html-parser and sass (`EXACT` in `packages/cli/scripts/pack.mjs`). A
+fresh install then never fails a check that passed before. sharp and markdown-it-deflist are exact for their output's
+sake. The others, which only shape output, take a caret range: the golden check catches what a release changes.
+
+- **A pinned version is raised on purpose, in a minor release,** with a full test run, and named in the changelog.
+- **A security fix of a pinned dependency goes out as a patch release** with that change alone.
+
 ## Rules the code base depends on
 
 ### Workspace
