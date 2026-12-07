@@ -7,7 +7,7 @@ pd <command> [options]
 Run it through npm scripts (`npm run dev`) or `npx pd` inside a project. `pd help` prints the built-in help.
 
 The reference for every command and option is
-[pattern-dump.design/reference/cli](https://pattern-dump.design/reference/cli/): `pd graph`,
+[pattern-dump.design/reference/cli](https://pattern-dump.design/reference/cli/): [`pd graph`](https://pattern-dump.design/reference/cli/#pd-graph),
 [`pd describe`](https://pattern-dump.design/reference/cli/#pd-describe),
 [`pd affected`](https://pattern-dump.design/reference/cli/#pd-affected) and
 [`pd mcp`](https://pattern-dump.design/reference/cli/#pd-mcp) are described there only. This page is the guide.

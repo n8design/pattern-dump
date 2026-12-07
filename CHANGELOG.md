@@ -107,8 +107,13 @@ Other changes that can need an edit:
 
 ### Added
 
-- **`pattern-dump` exports the types of its machine-readable answers.** `ProjectGraphJson`, `DescribeAnswer`,
-  `AffectedAnswer`, `ComponentsAnswer`, `ChecksAnswer` and `AuditRollup`, as types only.
+- **`pattern-dump` exports the types of its machine-readable answers,** as types only:
+  - `ProjectGraphJson`
+  - `DescribeAnswer`
+  - `AffectedAnswer`
+  - `ComponentsAnswer`
+  - `ChecksAnswer`
+  - `AuditRollup`
 - **A config may set `$schema`.** The validator always took it; the config's type now has it too.
 - **`PD_DEBUG=1` makes `pd dev` say each file watcher event it receives, handles or drops, with the reason.**
   A save that doesn't show up in the workbench can then be followed in the terminal.
