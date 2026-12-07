@@ -93,6 +93,8 @@ export async function checkComponent(
         kind: "RENDER_ERROR",
         severity: "error",
         source: "render",
+        // A template that doesn't compile says where in its message (file:line:column: reason, #327), as pd audit and
+        // the MCP findings show it; the workbench's dock shows a RENDER_ERROR's message as it is.
         message: e instanceof Error ? e.message : String(e),
         ...(location && Object.keys(location).length ? { location } : {}),
       }],

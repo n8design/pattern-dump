@@ -309,6 +309,42 @@ export class MissingHelperError extends Error {
 }
 
 /**
+ * A template that doesn't compile (a block closed with another name, a mustache never closed): Handlebars says the
+ * line and column, never the file. This names the template's file, the one being compiled when it failed, with that
+ * line and a 1-based column: a layout's error is the layout's, not the page's that was rendering it (#327).
+ */
+export class TemplateCompileError extends Error {
+  constructor(readonly reason: string, readonly template: string, readonly file: string | undefined,
+    readonly line?: number, readonly column?: number, options?: { cause?: unknown }) {
+    super(`${file ?? template}${line !== undefined ? `:${line}${column !== undefined ? `:${column}` : ""}` : ""}: ${reason}`, options);
+    this.name = "TemplateCompileError";
+  }
+  get location(): { file?: string; line?: number; column?: number } {
+    return { ...(this.file ? { file: this.file } : {}), ...(this.line !== undefined ? { line: this.line } : {}), ...(this.column !== undefined ? { column: this.column } : {}) };
+  }
+}
+
+/** `e`, thrown compiling `template` (at `file`), as a TemplateCompileError: Handlebars' own position (` - 1:5`, its
+ *  column 0-based) moved from the message to the error's fields. The parser's and the lexer's errors (`Parse error on
+ *  line 2:` / `Lexical error on line 2.`, then the source around it and a caret) name only a line: the reason is
+ *  their last words (what was expected, or "Unrecognized text."), with that source. */
+function compileError(e: unknown, template: string, file: string | undefined): unknown {
+  if (!(e instanceof Error) || e instanceof TemplateCompileError || e instanceof MissingHelperError) return e;
+  const at = e as Error & { lineNumber?: number; column?: number };
+  const parsed = /^(?:Parse|Lexical) error on line (\d+)[:.][ \t]*(.*)/.exec(e.message);
+  if (at.lineNumber === undefined && !parsed) return e;
+  let reason = e.message.replace(/ - \d+:\d+$/, "");
+  if (parsed) {
+    const lines = e.message.split("\n").map(l => l.trim());
+    const source = lines.find((l, i) => i > 0 && l !== "" && !/^-*\^$/.test(l) && !/^Expecting /.test(l));
+    const what = /^Expecting /.test(lines.at(-1) ?? "") ? lines.at(-1)! : parsed[2]!.trim() || "the template can't be read";
+    reason = `${what}${source ? ` (near: ${source})` : ""}`;
+  }
+  return new TemplateCompileError(reason, template, file, at.lineNumber ?? Number(parsed![1]),
+    at.column !== undefined ? at.column + 1 : undefined, { cause: e });
+}
+
+/**
  * How a diagnostic names a file: the caller's `displayPath`, else the path relative to the pattern root
  * that holds it, else its base name. Never an absolute path: one the caller returns falls back too.
  */
@@ -575,7 +611,11 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
               : { data };
             let result: string;
             try {
-              childTemplate ??= env.template(templateSpec(compile.key, compile.input, COMPILE));
+              if (!childTemplate) {
+                try { childTemplate = env.template(templateSpec(compile.key, compile.input, COMPILE)); } catch (e) {
+                  throw compileError(e, compId, display(hbsPath));
+                }
+              }
               result = childTemplate(merged, runtime);
             } catch (e) {
               if (e instanceof MissingHelperError) e.stamp(compId, display(hbsPath));
@@ -594,8 +634,14 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     // render an empty block rather than throw. Block invocations override this with the real body.
     let html: string;
     try {
-      const main = await compileInput(templateSrc, componentId);
-      html = env.template(templateSpec(main.key, main.input, COMPILE))(data, {
+      let template: Handlebars.TemplateDelegate;
+      try {
+        const main = await compileInput(templateSrc, componentId);
+        template = env.template(templateSpec(main.key, main.input, COMPILE));
+      } catch (e) {
+        throw compileError(e, input.component, templateHbsPath ? display(templateHbsPath) : undefined);
+      }
+      html = template(data, {
         partials: { ...env.partials, "@partial-block": () => "" },
         // The render's image settings, for {{pd-image}} here and in every partial (data frames pass on).
         data: { pdImages: input.images },

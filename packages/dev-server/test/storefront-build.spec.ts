@@ -385,6 +385,30 @@ describe("pd build — a storefront with problems writes nothing", () => {
     await save(file, (await readFile(file, "utf8")).replace("title: Storefront bench", "title: Storefront bench\nbogus: 1"));
   };
 
+  it("names a layout's template error at the layout's file, line and column, and the page it was rendering (#327)", async () => {
+    const root = await benchCopy();
+    // A block partial closed with another name: what every upgrade from partials-base hits.
+    const home = join(root, "src/patterns/layouts/home/home.hbs");
+    await save(home, (await readFile(home, "utf8")).replace("{{/partials-document}}", "{{/partials-base}}"));
+    const out = join(root, "..", "wb-layout-error");
+    const failed = await build(root, out).then(() => null, (e: unknown) => String(e));
+    // Handlebars' column 5 (0-based, at the opening's name) is column 6.
+    expect(failed).toMatch(/^ {2}- src\/patterns\/layouts\/home\/home\.hbs:1:6: partials-document doesn't match partials-base \(rendering index\.md\)$/m);
+    // The template's position is said once, at the template, never as the page's own.
+    expect(failed).not.toMatch(/index\.md: partials-document/);
+  }, 120_000);
+
+  it("lists a layout's template error once, with the pages that render it counted (#327)", async () => {
+    const root = await benchCopy();
+    const page = join(root, "src/patterns/layouts/page/page.hbs");
+    await save(page, (await readFile(page, "utf8")).replace("{{/partials-document}}", "{{/partials-base}}"));
+    const out = join(root, "..", "wb-layout-error-many");
+    const failed = await build(root, out).then(() => null, (e: unknown) => String(e));
+    const lines = (failed ?? "").split("\n").filter(l => l.includes("partials-document doesn't match partials-base"));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^ {2}- src\/patterns\/layouts\/page\/page\.hbs:1:6: partials-document doesn't match partials-base \(rendering \d+ pages: [^,]+\.md, [^,]+\.md/);
+  }, 120_000);
+
   it("fails, listing every problem, and leaves no output root behind", async () => {
     const root = await benchCopy();
     await breakPage(root);
