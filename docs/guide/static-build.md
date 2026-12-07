@@ -185,6 +185,7 @@ dist/
   atoms/index.html                    a folder gallery
   atoms/button/index.html             a component
   atoms/button/variants/index.html    the variants gallery
+  api/graph.json                      the project graph, as `pd graph --json` gives it
   api/tree.json  themes.json  config.json  version.json  audit.json
   api/component/<id>/index.json       component details (default variant)
   api/component/<id>/~<variant>.json  … per variant
@@ -197,6 +198,10 @@ dist/
   assets/                             the project's asset folders, as served by pd dev
   .nojekyll
 ```
+
+`api/graph.json` is the one file in `api/` that a script can rely on, path included: versioned (`version: 1`), its
+fields only added to within 1.x, and a removal or rename raises the version. The other `api/` files feed the
+workbench, and their shapes may change.
 
 When the build finishes it prints a summary:
 

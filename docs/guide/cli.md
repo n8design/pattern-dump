@@ -13,7 +13,10 @@ The reference for every command and option is
 [`pd mcp`](https://pattern-dump.design/reference/cli/#pd-mcp) are described there only. This page is the guide.
 
 What a script can rely on: the exit codes, `--format json` and `--json`, the `<pd>` start line and `[pd] Ready in`.
-Every other line quoted here is an example, and its wording may change.
+The `--json` answers are versioned (`version: 1`): within 1.x fields are only added, and a removal or rename raises
+the version. A line's label (`[ts]`, `[sass]`, `[reload]`, `[components]`, `[site]`, `[images]`, `[audit]`, `[mcp]`,
+`[pd]`) and its place at the line's start are covered, not the text after it. Every other line quoted here is an
+example, and its wording may change.
 
 ## Global or local
 
