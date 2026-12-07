@@ -220,7 +220,8 @@ export function pageBaseRoots(
   // base, as a token name the skin shares never brings the skin's base to an example (review finding 1).
   const roots = renderedBaseRoots(ids, discoveryMap, bySource, context.tokens, context.skin);
   const skin = context.skin;
-  if (skin === undefined || !(skin === "" || (bySource.get(skin) ?? "") !== "")) return roots;
+  // The skin's base when it has rules, the project's too (#328): an empty one is never linked.
+  if (skin === undefined || (bySource.get(skin) ?? "") === "") return roots;
   return [...roots.filter(source => source !== skin), skin];
 }
 
