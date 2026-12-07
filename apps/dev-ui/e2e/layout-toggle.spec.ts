@@ -32,6 +32,7 @@ async function expectContentHeight(page: Page): Promise<void> {
       return r.vpH !== "" && r.h < r.stageH - 200;
     }).toBe(true);
   } catch (e) {
+    // A failing evaluate (the page closed or navigating) is said in the message, never in place of the timeout's own.
     const stage = await page.evaluate(() => {
       const f = document.getElementById("preview-frame") as HTMLIFrameElement;
       return {
@@ -46,7 +47,7 @@ async function expectContentHeight(page: Page): Promise<void> {
         frameReady: f.contentDocument?.readyState ?? null,
         frameBodyH: f.contentDocument?.body?.scrollHeight ?? null,
       };
-    });
+    }).catch((err: unknown) => ({ evaluateFailed: String(err) }));
     throw new Error(`${e instanceof Error ? e.message : String(e)}\nStage at the timeout (#265): ${JSON.stringify(stage)}`, { cause: e });
   }
 }
