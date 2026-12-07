@@ -304,7 +304,7 @@ export function overviewMarkup(curation: Curation, coverage: Coverage, describe:
   // (#329).
   const line = `${n(coverage.components, "component has a page", "components have a page")}: ${coverage.documented} documented, `
     + `${n(coverage.withText, "with a text of its own", "with a text of their own")}, ${coverage.withSchema} with a schema. `
-    + `${coverage.variantsWithText} of ${n(coverage.variants, "variant has", "variants have")} a text of their own.`;
+    + `${coverage.variantsWithText} of ${coverage.variants} ${coverage.variants === 1 ? "variant has a text of its own" : "variants have a text of their own"}.`;
   const groups = curation.sections.map(s => {
     const anchor = s.anchor;
     if (!curation.flat) headings.push({ level: 2, text: s.title, anchor });

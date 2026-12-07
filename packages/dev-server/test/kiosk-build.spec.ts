@@ -116,7 +116,8 @@ describe("component pages in pd build", () => {
   it("writes the overview, by section, with the coverage line", async () => {
     const html = await out("components");
     expect(html).toContain(`<h1>Components</h1>`);
-    expect(html).toMatch(/8 components have a page: 1 documented, \d+ with a text of (?:its|their) own, 1 with a schema\. \d+ of 7 variants have a text of their own\./);
+    // gone.md is front matter only: no text of its own.
+    expect(html).toMatch(/8 components have a page: 1 documented, 3 with a text of their own, 1 with a schema\. 2 of 7 variants have a text of their own\./);
     const order = ["Basics", "Patterns"].map(t => html.indexOf(`>${t}</h2>`));
     expect(order.every(i => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));

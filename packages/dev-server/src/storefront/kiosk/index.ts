@@ -16,7 +16,7 @@ import type { PageHeading } from "../derived.js";
 import { designFiles } from "../design-files.js";
 import type { PageModel } from "../pages.js";
 import { claimsOf, collisionOf, describeClaim } from "../site-output.js";
-import { componentContent, docParts } from "./content.js";
+import { componentContent, docParts, ownText } from "./content.js";
 export { firstSentence } from "./content.js";
 import { COMPONENT_LAYOUT, curate, DEFAULT_SECTION, OVERVIEW_LAYOUT, type CuratedComponent, type Curation } from "./curate.js";
 import { componentDescription, cutDescription, overviewDescription } from "./describe.js";
@@ -121,9 +121,10 @@ export async function kioskBody(page: KioskPage, kiosk: KioskModel, deps: BodyDe
   const files = designFiles(deps.discoveryMap);
   if (page.role === "overview") {
     const cov = { components: 0, documented: 0, withText: 0, withSchema: 0, variants: 0, variantsWithText: 0 };
-    // A text of its own: a .md with something after its front matter, not one that only sets a title or status.
+    // A text of its own, as a variant's page decides it (ownText): not a .md that only sets a title or status, nor one
+    // whose text is all for the workbench.
     const hasText = async (path: string | undefined): Promise<boolean> =>
-      !!path && frontmatterBody(await files.text(path).catch(() => "")).trim() !== "";
+      !!path && ownText(await files.text(path).catch(() => "")) !== "";
     const undocumented: string[] = [], outside: string[] = [];
     for (const s of kiosk.curation.sections) for (const c of s.components) {
       const entry = deps.discoveryMap.get(c.id);
