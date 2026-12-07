@@ -344,6 +344,8 @@ Other changes that can need an edit:
 - A stylesheet folder moved away no longer leaves its stylesheets compiled on later saves.
 - A layout's template that doesn't compile is named at its own file, line and column, with the page it was rendering.
   It named the page's `.md`, with the template's position.
+- The component overview counts a component as documented as the build's note does: by the documentation model's
+  parts. "A text of its own" is a `.md` with text the site shows.
 - A refused `redirectFrom` now names a percent-escape that doesn't decode, such as `/old%zz/`, among what an old route
   may not have.
 - The Tokens view shows the latest read of the tokens: an older answer, or its error, no longer replaces a fresher
