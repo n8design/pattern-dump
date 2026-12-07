@@ -53,7 +53,7 @@ test.afterAll(async () => {
 
 /** The card as each open page shows it: the workbench's preview, and the storefront page's frame. */
 const workbenchCard = (page: Page): FrameLocator => page.frameLocator("#preview-frame");
-const storefrontCard = (page: Page): FrameLocator => page.frameLocator(`figure.doc-example iframe[src="/preview/molecules/card"]`);
+const storefrontCard = (page: Page): FrameLocator => page.frameLocator(`figure.doc-example iframe[src="/preview/molecules/card/"]`);
 
 test("edits to linked packages reach the open workbench and storefront page, with no restart", async ({ browser }) => {
   test.setTimeout(180_000);
@@ -112,11 +112,11 @@ test("edits to linked packages reach the open workbench and storefront page, wit
     // The storefront page embeds a component that is not there yet: a listed problem, until it arrives.
     await edit("pages/index.md", "```pattern molecules/card\n```\n", "```pattern molecules/card\n```\n\n```pattern atoms/tag\n```\n");
     await expect(storefront.locator("body")).toContainText("atoms/tag");
-    await expect(storefront.locator(`iframe[src="/preview/atoms/tag"]`)).toHaveCount(0);
+    await expect(storefront.locator(`iframe[src="/preview/atoms/tag/"]`)).toHaveCount(0);
     await create("vendor/fixture-ds/patterns/atoms/tag/tag.hbs", `<b class="ds-tag">new tag</b>\n`);
     // The workbench's tree lists it (inside the atoms folder, collapsed or not).
     await expect(workbench.locator(`.sidebar-tree a.tree-link[href="/atoms/tag"]`)).toBeAttached();
-    await expect(storefront.frameLocator(`iframe[src="/preview/atoms/tag"]`).locator(".ds-tag")).toHaveText("new tag");
+    await expect(storefront.frameLocator(`iframe[src="/preview/atoms/tag/"]`).locator(".ds-tag")).toHaveText("new tag");
   });
 
   await test.step("a skin layout", async () => {

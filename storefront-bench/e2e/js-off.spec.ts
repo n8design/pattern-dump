@@ -10,7 +10,7 @@ test.describe("storefront pages with JavaScript off", () => {
     await expect(page.locator("h1")).toHaveText("Storefront bench");
     await expect(page.locator(".page-body")).toContainText("Every markdown file in pages/ is a page");
     const frame = page.locator("figure.doc-example iframe");
-    await expect(frame).toHaveAttribute("src", "/preview/components/callout");
+    await expect(frame).toHaveAttribute("src", "/preview/components/callout/");
     // The frame has the height its component declares (x-pd-example-height, as its height attribute): it is not
     // fitted without script, and still shows the component, at the height it would start at with script.
     expect(Math.round(await frame.evaluate((f: HTMLIFrameElement) => f.clientHeight))).toBe(112);
@@ -22,7 +22,7 @@ test.describe("storefront pages with JavaScript off", () => {
     await page.goto("/");
     const variants = page.locator("figure.doc-example .doc-example-variants a");
     expect(await variants.evaluateAll(as => as.map(a => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")])))
-      .toEqual([["default", "/preview/components/callout", "true"], ["warning", "/preview/components/callout~warning", null]]);
+      .toEqual([["default", "/preview/components/callout/", "true"], ["warning", "/preview/components/callout~warning/", null]]);
     await variants.filter({ hasText: "warning" }).click();
     await expect(page).toHaveURL(/\/preview\/components\/callout~warning(\/|\.html)?$/);
     await expect(page.locator("body")).toContainText("Careful");

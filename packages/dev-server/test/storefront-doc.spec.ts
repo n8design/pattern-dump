@@ -35,10 +35,10 @@ describe("renderDoc frame mode — pattern fences", () => {
     const html = await renderDoc("```pattern components/callout\n```\n", renderComponent, map, frame(problems));
     expect(html).toBe(
       `<figure class="doc-example">\n`
-      + `<iframe src="/preview/components/callout" title="components/callout" loading="lazy" height="112"></iframe>\n`
+      + `<iframe src="/preview/components/callout/" title="components/callout" loading="lazy" height="112"></iframe>\n`
       + `<ul class="doc-example-variants" aria-label="Variants of components/callout">\n`
-      + `<li><a href="/preview/components/callout" aria-current="true">default</a></li>\n`
-      + `<li><a href="/preview/components/callout~warning">warning</a></li>\n`
+      + `<li><a href="/preview/components/callout/" aria-current="true">default</a></li>\n`
+      + `<li><a href="/preview/components/callout~warning/">warning</a></li>\n`
       + `</ul>\n`
       + `<figcaption><span class="doc-example-id">components/callout</span> <a href="https://workbench.example.test/components/callout">Open components/callout in the workbench</a></figcaption>\n`
       + `</figure>\n`,
@@ -49,7 +49,7 @@ describe("renderDoc frame mode — pattern fences", () => {
 
   it("addresses a variant by its id, and links to it in the workbench", async () => {
     const html = await renderDoc("```pattern components/callout~warning\n```\n", renderComponent, map, frame());
-    expect(html).toContain(`<iframe src="/preview/components/callout~warning" title="components/callout~warning" loading="lazy" height="112"></iframe>`);
+    expect(html).toContain(`<iframe src="/preview/components/callout~warning/" title="components/callout~warning" loading="lazy" height="112"></iframe>`);
     expect(html).toContain(`<a href="https://workbench.example.test/components/callout#warning">Open components/callout~warning in the workbench</a>`);
   });
 
@@ -71,7 +71,7 @@ describe("renderDoc frame mode — pattern fences", () => {
     const evilMap = new Map([[evil, { hbsPath: "/x.hbs", ownMarkup: true }]]) as DiscoveryMap;
     const html = await renderDoc("```pattern " + evil + "\n```\n", renderComponent, evilMap, frame());
     expect(html).not.toContain("<script>");
-    expect(html).toContain(`src="/preview/x/a&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"`);
+    expect(html).toContain(`src="/preview/x/a&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;/"`);
   });
 });
 
@@ -80,8 +80,8 @@ describe("renderDoc frame mode — a component's variants", () => {
     const html = await renderDoc("```pattern components/callout~warning\n```\n", renderComponent, map, frame());
     expect(html).toContain(
       `<ul class="doc-example-variants" aria-label="Variants of components/callout">\n`
-      + `<li><a href="/preview/components/callout">default</a></li>\n`
-      + `<li><a href="/preview/components/callout~warning" aria-current="true">warning</a></li>\n`
+      + `<li><a href="/preview/components/callout/">default</a></li>\n`
+      + `<li><a href="/preview/components/callout~warning/" aria-current="true">warning</a></li>\n`
       + `</ul>\n`);
   });
 
@@ -95,7 +95,7 @@ describe("renderDoc frame mode — a component's variants", () => {
     const html = await renderDoc("```pattern components/callout\n```\n", renderComponent, noVariants, frame());
     expect(html).toBe(
       `<figure class="doc-example">\n`
-      + `<iframe src="/preview/components/callout" title="components/callout" loading="lazy" height="112"></iframe>\n`
+      + `<iframe src="/preview/components/callout/" title="components/callout" loading="lazy" height="112"></iframe>\n`
       + `<figcaption><span class="doc-example-id">components/callout</span> <a href="https://workbench.example.test/components/callout">Open components/callout in the workbench</a></figcaption>\n`
       + `</figure>\n`);
   });
@@ -130,18 +130,18 @@ describe("renderDoc frame mode — a live example's declared height (x-pd-exampl
   it("starts the frame at the declared height, as an attribute that holds without script", async () => {
     const problems: string[] = [];
     const html = await renderDoc("```pattern components/tip\n```\n", renderComponent, declared, frame(problems));
-    expect(html).toContain(`<iframe src="/preview/components/tip" title="components/tip" loading="lazy" height="96"></iframe>`);
+    expect(html).toContain(`<iframe src="/preview/components/tip/" title="components/tip" loading="lazy" height="96"></iframe>`);
     expect(problems).toEqual([]);
   });
 
   it("gives a variant its base component's height: one value covers every variant", async () => {
     const html = await renderDoc("```pattern components/tip~short\n```\n", renderComponent, declared, frame());
-    expect(html).toContain(`<iframe src="/preview/components/tip~short" title="components/tip~short" loading="lazy" height="96"></iframe>`);
+    expect(html).toContain(`<iframe src="/preview/components/tip~short/" title="components/tip~short" loading="lazy" height="96"></iframe>`);
   });
 
   it("gives a component that declares no height no attribute", async () => {
     const html = await renderDoc("```pattern components/plain\n```\n", renderComponent, declared, frame());
-    expect(html).toContain(`<iframe src="/preview/components/plain" title="components/plain" loading="lazy"></iframe>`);
+    expect(html).toContain(`<iframe src="/preview/components/plain/" title="components/plain" loading="lazy"></iframe>`);
   });
 
   it("marks an invalid declared height in the page and reports it, so the page fails to build", async () => {

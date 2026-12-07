@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 const NO_CACHE = { "Cache-Control": "no-cache", Pragma: "no-cache" };
 
 test.describe("the built package bench on a static host", () => {
-  for (const path of ["/", "/about/", "/preview/molecules/card", "/preview/atoms/chip~strong"]) {
+  for (const path of ["/", "/about/", "/preview/molecules/card/", "/preview/atoms/chip~strong/"]) {
     test(`serves ${path}`, async ({ request }) => {
       const res = await request.get(path, { headers: NO_CACHE });
       expect(res.status()).toBe(200);
@@ -26,7 +26,7 @@ test.describe("the built package bench on a static host", () => {
   test("renders the skin's layout and the design system's card, its helper, styles and script", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("h1.sk-title")).toHaveText("PACKAGE BENCH");
-    const card = page.frameLocator(`figure.doc-example iframe[src="/preview/molecules/card"]`);
+    const card = page.frameLocator(`figure.doc-example iframe[src="/preview/molecules/card/"]`);
     await expect(card.locator(".ds-chip")).toHaveText("DS:In a card");
     await expect(card.locator(".ds-card")).toHaveCSS("padding-top", "16px");
     await expect(card.locator(".ds-chip")).toHaveAttribute("data-ready", "true");

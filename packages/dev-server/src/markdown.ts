@@ -23,7 +23,7 @@
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import type MarkdownIt from "markdown-it";
-import type { DiscoveryMap, ImageLookup } from "@pattern-dump/contracts";
+import { previewUrl, type DiscoveryMap, type ImageLookup } from "@pattern-dump/contracts";
 import { imageTag, deepMerge, readExampleHeight, type ProseSlot } from "@pattern-dump/renderer";
 import { codeBlock, createMarkdown, placeOf } from "./code-blocks.js";
 import { escapeAttr, escapeHtml } from "./http-utils.js";
@@ -199,7 +199,7 @@ function _frameVariants(compId: string, shown: string | undefined, discoveryMap:
   const items = [undefined, ...variants].map(v => {
     const id = v ? `${prefix}${v}` : compId;
     const current = v === shown ? ` aria-current="true"` : "";
-    return `<li><a href="${escapeAttr(`/preview/${id}`)}"${current}>${escapeHtml(v ?? "default")}</a></li>\n`;
+    return `<li><a href="${escapeAttr(previewUrl(id))}"${current}>${escapeHtml(v ?? "default")}</a></li>\n`;
   });
   return `<ul class="doc-example-variants" aria-label="${escapeAttr(`Variants of ${compId}`)}">\n${items.join("")}</ul>\n`;
 }
@@ -517,7 +517,7 @@ async function _resolveFence(
       // the site's own preview either way.
       const workbench = embed.workbenchUrl === undefined ? undefined : embed.workbenchUrl + compId + (variant ? `#${variant}` : "");
       out.set(idx, `<figure class="doc-example">\n`
-        + `<iframe src="${escapeAttr(`/preview/${fullId}`)}" title="${escapeAttr(fullId)}" loading="lazy"${height}></iframe>\n`
+        + `<iframe src="${escapeAttr(previewUrl(fullId))}" title="${escapeAttr(fullId)}" loading="lazy"${height}></iframe>\n`
         + _frameVariants(compId, variant, discoveryMap)
         + `<figcaption><span class="doc-example-id">${escapeHtml(fullId)}</span>`
         + `${workbench === undefined ? "" : ` <a href="${escapeAttr(workbench)}">Open ${escapeHtml(fullId)} in the workbench</a>`}</figcaption>\n`

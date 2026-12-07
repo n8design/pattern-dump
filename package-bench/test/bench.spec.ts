@@ -65,10 +65,10 @@ describe("the package bench's storefront", () => {
     const home = await storefront("/");
     expect(home.status).toBe(200);
     expect(home.body).toContain(`<h1 class="sk-title">PACKAGE BENCH</h1>`);
-    expect(home.body).toContain(`<iframe src="/preview/molecules/card"`);
+    expect(home.body).toContain(`<iframe src="/preview/molecules/card/"`);
     const about = await storefront("/about/");
     expect(about.status).toBe(200);
     expect(about.body).toContain(`<h1 class="sk-title">ABOUT</h1>`);
-    expect(about.body).toContain(`<iframe src="/preview/atoms/chip~strong"`);
+    expect(about.body).toContain(`<iframe src="/preview/atoms/chip~strong/"`);
   });
 });

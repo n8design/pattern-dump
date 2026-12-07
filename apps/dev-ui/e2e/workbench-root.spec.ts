@@ -67,7 +67,7 @@ test.describe("a late variant preview", () => {
     const held = new Promise<void>(r => { release = r; });
     let asked!: () => void;
     const previewAsked = new Promise<void>(r => { asked = r; });
-    await page.route(url => /\/preview\/atoms\/button\b/.test(new URL(url).pathname) && new URL(url).search.includes("secondary"), async route => {
+    await page.route(url => new URL(url).pathname === "/preview/atoms/button~secondary/", async route => {
       asked();
       await held;
       await route.continue();
@@ -120,7 +120,7 @@ test.describe("a late variant preview", () => {
     let asked!: () => void;
     const previewAsked = new Promise<void>(r => { asked = r; });
     // The variant's preview is its own request (a default document comes with the detail).
-    await page.route(url => /\/preview\/atoms\/button\b/.test(new URL(url).pathname) && new URL(url).search.includes("secondary"), async route => {
+    await page.route(url => new URL(url).pathname === "/preview/atoms/button~secondary/", async route => {
       asked();
       await held;
       await route.continue();
@@ -153,7 +153,7 @@ test.describe("a late variant preview", () => {
       const held = new Promise<void>(r => { release = r; });
       let asked!: () => void;
       const previewAsked = new Promise<void>(r => { asked = r; });
-      await page.route(url => /\/preview\/atoms\/button\b/.test(new URL(url).pathname) && new URL(url).search.includes("secondary"), async route => {
+      await page.route(url => new URL(url).pathname === "/preview/atoms/button~secondary/", async route => {
         asked();
         await held;
         await route.continue();

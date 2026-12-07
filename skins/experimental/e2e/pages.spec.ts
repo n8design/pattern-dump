@@ -79,7 +79,7 @@ test.describe("live examples", () => {
     test(`${route}: the ${id} frame fits its preview's height and fills the column's width`, async ({ page }) => {
       await page.goto(route);
       await openChapters(page);
-      const frame = page.locator(`figure.doc-example iframe[src="/preview/${id}"]`);
+      const frame = page.locator(`figure.doc-example iframe[src="/preview/${id}/"]`);
       await expect(frame).toHaveCount(1);
       // Height: the frame follows the height its preview document posts (shorter than the UA's 150px).
       await expect.poll(async () => frame.evaluate((f: HTMLIFrameElement) => {

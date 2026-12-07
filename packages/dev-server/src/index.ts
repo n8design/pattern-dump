@@ -14,7 +14,7 @@
 //   /api/overview/:path          — FolderOverview
 //   /api/themes                  — ThemeSummary[]
 //   /api/config                  — ShellClientConfig (shell-facing config slice)
-//   /preview/:id[?variant=x]     — standalone preview document (iframe src)
+//   /preview/:id/                — standalone preview document, a variant at /preview/:id~:variant/ (previewUrl)
 //   /source/:id/rendered         — Shiki-highlighted rendered HTML fragment
 //   /source/:id/data             — Shiki-highlighted JSON data fragment
 //   *                            — SPA shell

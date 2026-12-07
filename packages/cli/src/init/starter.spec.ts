@@ -218,7 +218,7 @@ describe("the starter project with a website (--with-site, no examples)", () => 
       expect(home.status).toBe(200);
       expect(home.body).toContain("<title>Home · Starter Check</title>");
       expect(home.body).toContain(`<aside class="note note-tip" role="note">`);
-      expect(home.body).toContain(`<iframe src="/preview/components/note"`);
+      expect(home.body).toContain(`<iframe src="/preview/components/note/"`);
       expect(home.body).toContain(`<a rel="next" href="/about/">Next: About</a>`);
       // The latest articles: a query of the home layout (articles, newest first, three), in the list view.
       expect(home.body).toMatch(/<h2 id="home-latest-title">Latest articles<\/h2>\s*<ul class="view-list" role="list">\s*<li>\s*<article class="listing-card">\s*<h2 class="listing-card-title"><a href="\/articles\/related\/">Related articles<\/a><\/h2>/);

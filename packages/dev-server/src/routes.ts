@@ -870,7 +870,8 @@ async function routeRequest(
         });
         const previewDoc = buildPreviewDocument(
           normalizeAssetRefs(previewHtml, assetRootNames), assets.closureIds, detail.layout, themeNames, defaultTheme,
-          assets.scripts, assets.svgContents, assetsCss, componentId, undefined, assets.scriptVersions,
+          // Named as its preview path and the graph name it: a variant by its own id (previewUrl).
+          assets.scripts, assets.svgContents, assetsCss, variant ? `${componentId}~${variant}` : componentId, undefined, assets.scriptVersions,
           documentBaseEnabled && assets.baseRoots, themeSwitch, state.baseCssVersion,
           await previewTitle(componentId, variant, discovery.discoveryMap, workbenchTitle(config.shell?.brand))
         );
@@ -931,13 +932,19 @@ async function routeRequest(
       return;
     }
 
-    // --- Preview documents (iframe src, standalone — on-demand variants + open-in-new-tab) ---
+    // --- Preview documents (previewUrl: /preview/<id>/ and /preview/<id>~<variant>/, the paths pd build writes) ---
     if (pathname.startsWith(PD_ROUTE_PREFIX.preview)) {
-      // The requested id names the document (data-component-id); what is rendered may be a variant
-      // addressed by its own id, resolved below.
-      const requestedId = pathname.slice(PD_ROUTE_PREFIX.preview.length);
+      // The requested id, with or without its trailing slash; what is rendered may be a variant addressed by its own
+      // id, resolved below. Any parameter but variant (the unpromised alias) and theme is ignored.
+      let requestedId = pathname.slice(PD_ROUTE_PREFIX.preview.length).replace(/\/$/, "");
+      // A variant's name is encoded in its address (previewUrl): decoded here, the id before the `~` never is.
+      const tildeAt = requestedId.indexOf("~");
+      if (tildeAt > 0) {
+        try { requestedId = `${requestedId.slice(0, tildeAt)}~${decodeURIComponent(requestedId.slice(tildeAt + 1))}`; } catch { /* left as is: no such variant */ }
+      }
       let componentId   = requestedId;
-      let variant       = url.searchParams.get("variant") ?? undefined;
+      // The ?variant= alias only where the path names no variant: on a variant's own path, the path wins.
+      let variant       = tildeAt > 0 ? undefined : url.searchParams.get("variant") ?? undefined;
       // ?theme= bakes data-theme into <body> pre-paint (fixes one-frame flash on non-default
       // themes). Validated against the known theme set before use — unknown values fall back
       // to the config defaultTheme (same reconcile rule as the client store).
@@ -971,7 +978,8 @@ async function routeRequest(
         });
         const doc = buildPreviewDocument(
           normalizeAssetRefs(html, assetRootNames), assets.closureIds, layout, themeNames, effectiveTheme,
-          assets.scripts, assets.svgContents, assetsCss, requestedId, undefined, assets.scriptVersions,
+          // The document names what it renders: the variant's own id, however it was asked for (the detail's does too).
+          assets.scripts, assets.svgContents, assetsCss, variant ? `${componentId}~${variant}` : requestedId, undefined, assets.scriptVersions,
           documentBaseEnabled && assets.baseRoots, themeSwitch, state.baseCssVersion,
           await previewTitle(componentId, variant, previewDiscoveryMap, workbenchTitle(config.shell?.brand))
         );

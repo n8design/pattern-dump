@@ -66,7 +66,7 @@ describe("the demo's pages, in the skin", () => {
     expect(chapters.map(d => [d.hasAttribute("open"), d.querySelector("summary > h2.chapter-title")?.text])).toEqual([
       [true, "(01) Pages"], [false, "(02) Layouts"],
     ]);
-    expect(chapters[1].querySelector(".chapter-body figure.doc-example iframe")?.getAttribute("src")).toBe("/preview/components/callout~warning");
+    expect(chapters[1].querySelector(".chapter-body figure.doc-example iframe")?.getAttribute("src")).toBe("/preview/components/callout~warning/");
     // Every h2 of the body is a chapter's heading: none is left in the running text.
     expect(html.querySelectorAll(".article-body h2:not(.chapter-title)")).toHaveLength(0);
   });

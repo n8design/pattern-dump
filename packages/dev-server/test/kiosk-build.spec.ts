@@ -131,7 +131,7 @@ describe("component pages in pd build", () => {
     const html = await out("components/button");
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toMatch(/<h1>Button<\/h1><p class="component-status"><span class="component-visually-hidden">Status: <\/span>Stable<\/p>/);
-    expect(html).toContain(`<iframe src="/preview/atoms/button" title="Button, default"`);
+    expect(html).toContain(`<iframe src="/preview/atoms/button/" title="Button, default"`);
     const at = (s: string): number => html.indexOf(s);
     expect(at(`class="component-intro"`)).toBeLessThan(at(`class="component-toc"`));
     expect(at(`class="component-toc"`)).toBeLessThan(at(`class="component-body"`));
@@ -149,7 +149,7 @@ describe("component pages in pd build", () => {
     const html = await out("components/button");
     expect(html).toMatch(/<h3 id="secondary">Secondary<\/h3><p class="component-status">.*?Draft<\/p><p>For the second action of a form\.<\/p>/s);
     // No .md: its name by the label rule (#288), the anchor as before.
-    expect(html).toMatch(/<h3 id="icon">Icon<\/h3><p class="component-fallback">No text of its own yet\.<\/p><figure class="component-example"><iframe src="\/preview\/atoms\/button~icon"/);
+    expect(html).toMatch(/<h3 id="icon">Icon<\/h3><p class="component-fallback">No text of its own yet\.<\/p><figure class="component-example"><iframe src="\/preview\/atoms\/button~icon\/"/);
   });
 
   it("derives the anatomy, the styles, the properties and the data from the code", async () => {
@@ -192,8 +192,8 @@ describe("component pages in pd build", () => {
 
   it("draws a full-width component at desktop width, with a link to it at full width", async () => {
     const html = await out("components/shell");
-    expect(html).toContain(`<figure class="component-example component-example-wide"><div class="component-example-stage"><iframe src="/preview/templates/shell"`);
-    expect(html).toContain(`<a href="/preview/templates/shell">Open full width</a>`);
+    expect(html).toContain(`<figure class="component-example component-example-wide"><div class="component-example-stage"><iframe src="/preview/templates/shell/"`);
+    expect(html).toContain(`<a href="/preview/templates/shell/">Open full width</a>`);
   });
 
   it("marks a component Draft only when its .md says so: one without a status has no status and no data-status (#289)", async () => {
@@ -247,9 +247,9 @@ describe("component pages in pd build", () => {
     const html = await out("components/sheet");
     const figures = [...html.matchAll(/<figure class="component-example">([\s\S]*?)<\/figure>/g)].map(m => m[1]!);
     expect(figures).toHaveLength(2);
-    expect(figures[0]).toContain(`<iframe src="/preview/molecules/sheet"`);
+    expect(figures[0]).toContain(`<iframe src="/preview/molecules/sheet/"`);
     expect(figures[0]).toContain(`<figcaption><span class="component-example-closed">This example is a closed dialog, so it shows nothing until it is opened.</span></figcaption>`);
-    expect(figures[1]).toContain(`<iframe src="/preview/molecules/sheet~open"`);
+    expect(figures[1]).toContain(`<iframe src="/preview/molecules/sheet~open/"`);
     expect(figures[1]).not.toContain("figcaption");
     const detail = async (q: string) => JSON.parse(await readFile(join(dirname(root), "wb", `api/component/molecules/sheet/${q}`), "utf8")) as { diagnostics: Array<{ kind: string; severity: string }> };
     expect((await detail("index.json")).diagnostics.filter(d => d.kind === "CLOSED_DIALOG")).toEqual([expect.objectContaining({ severity: "info" })]);

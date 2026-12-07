@@ -13,7 +13,7 @@
 import { escapeAttr, escapeHtml } from "../../http-utils.js";
 import type { PageHeading } from "../derived.js";
 import { Slugger } from "../slug.js";
-import { slugLabel } from "@pattern-dump/contracts";
+import { previewUrl, slugLabel } from "@pattern-dump/contracts";
 import type { AnatomyClass, AnatomyNode } from "./anatomy.js";
 import type { ComponentContent, ModelSection } from "./content.js";
 import type { Curation, CuratedComponent } from "./curate.js";
@@ -82,7 +82,7 @@ const CLOSED_DIALOG_NOTE = "This example is a closed dialog, so it shows nothing
 
 function frame(id: string, title: string, c: ComponentContent, closed = false): string {
   const height = c.exampleHeight !== null ? ` height="${c.exampleHeight}"` : "";
-  const src = `/preview/${id}`;
+  const src = previewUrl(id);
   const iframe = `<iframe src="${a(src)}" title="${a(title)}" loading="lazy"${height}></iframe>`;
   const note = closed ? `<span class="component-example-closed">${e(CLOSED_DIALOG_NOTE)}</span>` : "";
   if (c.layout !== "full") return `<figure class="component-example">${iframe}${note ? `<figcaption>${note}</figcaption>` : ""}</figure>`;

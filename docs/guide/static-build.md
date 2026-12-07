@@ -190,7 +190,7 @@ dist/
   api/component/<id>/~<variant>.json  … per variant
   api/overview/<folder>/index.json    folder galleries
   preview/<id>/index.html             preview documents (default theme baked in)
-  preview/<id>/~<variant>.html
+  preview/<id>~<variant>/index.html   … per variant, at the address pd dev serves it
   source/<id>/rendered.html           highlighted rendered HTML (and data.html, per variant)
   _pd/                                the workbench (main.js, main.css), component and theme CSS, scripts
   _pd/symbols/<name>.svg              each symbol image as a file of its own (also in the site's output)
@@ -259,7 +259,9 @@ different from the live workbench at the time of the build.
 
 How a live URL maps to a file (for example `/api/component/atoms/button?variant=ghost` →
 `api/component/atoms/button/~ghost.json`) is defined once, as `staticPathFor` in
-`@pattern-dump/contracts`, and used by both the build and the workbench.
+`@pattern-dump/contracts`, and used by both the build and the workbench. A preview's address is the same in `pd dev`
+and the build (`/preview/atoms/button~ghost/` → `preview/atoms/button~ghost/index.html`); see
+[Preview addresses](authoring.md#preview-addresses).
 
 ---
 

@@ -29,7 +29,7 @@ import type { RendererOptions } from "./index.js";
 
 describe("URL builders — the id must stay raw", () => {
   it("preserves the '/' in a nested component id", () => {
-    expect(previewUrl("atoms/button")).toBe("/preview/atoms/button");
+    expect(previewUrl("atoms/button")).toBe("/preview/atoms/button/");
     expect(renderedSourceUrl("molecules/field")).toBe("/source/molecules/field/rendered");
     expect(dataSourceUrl("molecules/field")).toBe("/source/molecules/field/data");
     expect(overviewUrl("atoms/widgets")).toBe("/api/overview/atoms/widgets");
@@ -37,7 +37,8 @@ describe("URL builders — the id must stay raw", () => {
 
   it("preserves the '~' in a variant id", () => {
     // "~" is unreserved in a URL and the server does not decode, so raw-in/raw-out is correct.
-    expect(previewUrl("atoms/badge~info")).toBe("/preview/atoms/badge~info");
+    expect(previewUrl("atoms/badge~info")).toBe("/preview/atoms/badge~info/");
+    expect(previewUrl("atoms/badge", "info")).toBe("/preview/atoms/badge~info/");
     expect(renderedSourceUrl("atoms/badge~info")).toBe("/source/atoms/badge~info/rendered");
   });
 
@@ -58,25 +59,31 @@ describe("URL builders — query parameters", () => {
 
   it("treats an empty-string variant as absent", () => {
     // Documented: "An empty string or absent value uses the config default."
-    expect(previewUrl("atoms/button", "")).toBe("/preview/atoms/button");
+    expect(previewUrl("atoms/button", "")).toBe("/preview/atoms/button/");
     expect(renderedSourceUrl("atoms/button", "")).toBe("/source/atoms/button/rendered");
     expect(dataSourceUrl("atoms/button", "")).toBe("/source/atoms/button/data");
   });
 
-  it("ENCODES the variant and theme values, unlike the id", () => {
+  it("ENCODES the query values, unlike the id (a preview's variant is part of its path, raw like the id)", () => {
     // Values are parsed with url.searchParams, which decodes — so they must be encoded here.
     // This asymmetry with the id is the thing most likely to be 'tidied' into a bug.
-    expect(previewUrl("a", "with space")).toBe("/preview/a?variant=with+space");
+    expect(previewUrl("a", undefined, "with space")).toBe("/preview/a/?theme=with+space");
     expect(renderedSourceUrl("a", "with space")).toBe("/source/a/rendered?variant=with%20space");
     expect(dataSourceUrl("a", "a&b")).toBe("/source/a/data?variant=a%26b");
   });
 
-  it("carries variant and theme together, variant first", () => {
-    expect(previewUrl("a", "v", "dark")).toBe("/preview/a?variant=v&theme=dark");
+  it("encodes a preview's variant name, and staticPathFor writes the decoded name a static host looks for (review 1)", () => {
+    expect(previewUrl("atoms/chip", "with space")).toBe("/preview/atoms/chip~with%20space/");
+    expect(previewUrl("atoms/chip", "a#b")).toBe("/preview/atoms/chip~a%23b/");
+    expect(staticPathFor(previewUrl("atoms/chip", "with space"))).toBe("preview/atoms/chip~with space/index.html");
+  });
+
+  it("carries variant and theme together: the variant in the path, the theme as its one parameter", () => {
+    expect(previewUrl("a", "v", "dark")).toBe("/preview/a~v/?theme=dark");
   });
 
   it("carries theme alone", () => {
-    expect(previewUrl("a", undefined, "dark")).toBe("/preview/a?theme=dark");
+    expect(previewUrl("a", undefined, "dark")).toBe("/preview/a/?theme=dark");
   });
 });
 
@@ -408,7 +415,14 @@ describe("staticPathFor — every builder's URL maps to one file", () => {
 
   it("drops the theme from previews; the default theme is baked at build time", () => {
     expect(staticPathFor(previewUrl("atoms/button", undefined, "dark"))).toBe("preview/atoms/button/index.html");
-    expect(staticPathFor(previewUrl("atoms/button", "secondary", "dark"))).toBe("preview/atoms/button/~secondary.html");
+    expect(staticPathFor(previewUrl("atoms/button", "secondary", "dark"))).toBe("preview/atoms/button~secondary/index.html");
+  });
+
+  it("maps a preview to its path's folder, with or without the slash, and pd dev's ?variant= alias to the variant's", () => {
+    expect(staticPathFor("/preview/atoms/button~secondary/")).toBe("preview/atoms/button~secondary/index.html");
+    expect(staticPathFor("/preview/atoms/button/")).toBe("preview/atoms/button/index.html");
+    expect(staticPathFor("/preview/atoms/button?variant=secondary")).toBe("preview/atoms/button~secondary/index.html");
+    expect(staticPathFor("/preview/atoms/button/?foo=1&scheme=dark")).toBe("preview/atoms/button/index.html");
   });
 
   it("maps source facets and overviews", () => {
@@ -457,7 +471,7 @@ describe("staticPathFor — every builder's URL maps to one file", () => {
       componentUrl("atoms/button"), componentUrl("atoms/button", "a"), previewUrl("atoms/button"),
       previewUrl("atoms/button", "a"), renderedSourceUrl("atoms/button"), renderedSourceUrl("atoms/button", "a"),
       dataSourceUrl("atoms/button"), overviewUrl("atoms"), "/atoms/button", PD_ROUTES.tree,
-      PD_ROUTES.pages, "/preview/atoms/button~a", PD_ROUTES.sitemap, PD_ROUTES.robots, PD_ROUTES.notFound,
+      PD_ROUTES.pages, PD_ROUTES.sitemap, PD_ROUTES.robots, PD_ROUTES.notFound,
       "/404/",
     ];
     const files = urls.map(staticPathFor);
