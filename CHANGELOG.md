@@ -342,6 +342,7 @@ Other changes that can need an edit:
   back.
 - A stylesheet that fails on a file it can't find compiles again once that file is added.
 - A stylesheet folder moved away no longer leaves its stylesheets compiled on later saves.
+- A site whose project has no base rules of its own no longer links an empty `/_pd/base.css`, nor writes it.
 - A refused `redirectFrom` now names a percent-escape that doesn't decode, such as `/old%zz/`, among what an old route
   may not have.
 - The Tokens view shows the latest read of the tokens: an older answer, or its error, no longer replaces a fresher
