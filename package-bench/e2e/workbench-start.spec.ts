@@ -13,8 +13,9 @@ const repo = fileURLToPath(new URL("../../", import.meta.url));
 const DEV = `http://localhost:${process.env["PB_DEV_PORT"] ?? "4800"}`;
 const WORKBENCH_OUT = path.join(os.tmpdir(), "pd-e2e-package-bench-workbench");
 
-// #146 diagnostic: what the page asked and heard, when each View Transition's update ran, and what the Stage holds,
-// printed only when the card isn't there.
+// #146 diagnostic: what the page asked and heard (a component's answer with its diagnostics and the start of its
+// preview's body), when each View Transition's update ran, and what the Stage holds, printed only when the card isn't
+// there.
 async function record(page: Page): Promise<string[]> {
   await page.addInitScript(() => {
     const start = Document.prototype.startViewTransition;
@@ -43,6 +44,17 @@ async function record(page: Page): Promise<string[]> {
     ws.on("close", () => log.push(`${at()} ws close`));
   });
   page.on("framenavigated", f => { if (f !== page.mainFrame()) log.push(`${at()} frame navigated ${f.url().slice(0, 80)}`); });
+  // A component's answer: what the server said about it and the start of its preview's body. An empty body comes from
+  // one of three paths, told apart here: a quarantine (HANDLE_COLLISION), a render that threw (RENDER_ERROR), or a
+  // render that gave nothing (no such diagnostic).
+  page.on("response", async res => {
+    if (!/\/api\/component\//.test(res.url())) return;
+    const answer = await res.json().catch(() => null) as { diagnostics?: Array<{ kind?: string; message?: string }>; document?: string } | null;
+    const diagnostics = (answer?.diagnostics ?? []).map(d => `${d.kind}: ${String(d.message).slice(0, 160)}`);
+    const doc = answer?.document ?? "";
+    const start = Math.max(0, doc.indexOf("<body"));
+    log.push(`${at()} answer ${res.url().replace(/^https?:\/\/[^/]+/, "")} diagnostics=${JSON.stringify(diagnostics)} body=${JSON.stringify(doc.slice(start, start + 240))}`);
+  });
   return log;
 }
 
