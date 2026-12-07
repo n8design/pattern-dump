@@ -131,7 +131,8 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
       at("redirectFrom", `redirectFrom: ${bad.map(r => `"${String(r)}"`).join(", ")} ${bad.length === 1 ? "is" : "are"} not `
         + `an old route: each starts with "/" and ends with "/", a name without an extension, ".html" or ".htm", such as `
         + `"/2019/My_Post/", "/old-page" or "/old/page.html", `
-        + `with no empty, "." or ".." part, no query or fragment, no backslash or control character, and no escaped "/", "." or "\\"`);
+        + `with no empty, "." or ".." part, no query or fragment, no backslash or control character, and no percent-escape `
+        + `that doesn't decode or that encodes "/", "." or "\\"`);
     }
     if (!files.length && !bad.length && list.length) out.redirectFrom = list as string[];
   }

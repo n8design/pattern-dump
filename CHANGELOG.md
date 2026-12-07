@@ -331,6 +331,8 @@ Other changes that can need an edit:
   back.
 - A stylesheet that fails on a file it can't find compiles again once that file is added.
 - A stylesheet folder moved away no longer leaves its stylesheets compiled on later saves.
+- A refused `redirectFrom` now names a percent-escape that doesn't decode, such as `/old%zz/`, among what an old route
+  may not have.
 - The Tokens view shows the latest read of the tokens: an older answer, or its error, no longer replaces a fresher
   view.
 - A variant picked while another view is on its way keeps the component's tab title, and the Tokens link isn't

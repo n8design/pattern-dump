@@ -242,7 +242,8 @@ describe("checkPageFrontmatter — seo: title and description for search engines
 /** The second half of the redirectFrom shape message. */
 const SHAPE = `each starts with "/" and ends with "/", a name without an extension, ".html" or ".htm", such as `
   + `"/2019/My_Post/", "/old-page" or "/old/page.html", `
-  + `with no empty, "." or ".." part, no query or fragment, no backslash or control character, and no escaped "/", "." or "\\"`;
+  + `with no empty, "." or ".." part, no query or fragment, no backslash or control character, and no percent-escape `
+  + `that doesn't decode or that encodes "/", "." or "\\"`;
 
 describe("checkPageFrontmatter — the build's own keys: redirectFrom, index, image", () => {
   it("reads them for the build and never passes them to the layout", async () => {
@@ -268,6 +269,12 @@ describe("checkPageFrontmatter — the build's own keys: redirectFrom, index, im
     const r = await check(`---\ntitle: T\nredirectFrom: [${olds.map(o => JSON.stringify(o)).join(", ")}]\n---\n`);
     expect(r.problems).toEqual([]);
     expect(r.build).toEqual({ redirectFrom: olds });
+  });
+
+  it("names a percent-escape that doesn't decode among what an old route may not have (#325)", async () => {
+    const r = await check("---\ntitle: T\nredirectFrom: /old%zz/\n---\n");
+    expect(r.problems).toEqual([P(3, `redirectFrom: "/old%zz/" is not an old route: ${SHAPE}`)]);
+    expect(SHAPE).toContain("no percent-escape that doesn't decode");
   });
 
   it("refuses old routes that can name another place than the one file they read as, with the line", async () => {
