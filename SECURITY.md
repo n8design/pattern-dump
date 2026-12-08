@@ -12,8 +12,8 @@ it.
 
 ## Supported versions
 
-Pattern Dump is at 0.x: it is complete enough to use, and breaking changes are still possible between minor
-versions. Only the latest release gets security fixes.
+Pattern Dump is at 1.0: nothing in its public API breaks before 2.0. The latest 1.x release gets security fixes;
+0.x no longer does.
 
 ## What counts
 
