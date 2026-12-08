@@ -15,7 +15,7 @@ one, as static files for any host.
 
 Built by Stefan Bauer (n8d), creator of hTWOo.
 
-> **1.0 is stable:** nothing breaks until 2.0. [What 1.x promises](https://pattern-dump.design/guide/upgrade/#what-1x-promises) says what that covers.
+> **1.0 is stable:** nothing in the public API breaks before 2.0. [What 1.x promises](https://pattern-dump.design/guide/upgrade/#what-1x-promises) lists what it covers.
 
 **Coming from Pattern Lab?** Pattern Dump reads two of its conventions: `~` variants such as `button~primary.json`,
 and `.json` sample data beside the template.
