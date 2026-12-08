@@ -15,9 +15,7 @@ one, as static files for any host.
 
 Built by Stefan Bauer (n8d), creator of hTWOo.
 
-> **0.10.** Pattern Dump is complete enough to use, but breaking changes are still possible between minor versions.
-> The [changelog](CHANGELOG.md) names each one, and [Upgrade](https://pattern-dump.design/guide/upgrade/) says what
-> to change.
+> **1.0 is stable:** nothing breaks until 2.0. [What 1.x promises](https://pattern-dump.design/guide/upgrade/#what-1x-promises) says what that covers.
 
 **Coming from Pattern Lab?** Pattern Dump reads two of its conventions: `~` variants such as `button~primary.json`,
 and `.json` sample data beside the template.
@@ -36,7 +34,7 @@ and `.json` sample data beside the template.
 
 ## The graph and the MCP server
 
-Since 0.9, Pattern Dump keeps one graph of your components, stylesheets and pages, and `pd dev` updates it on every
+Pattern Dump keeps one graph of your components, stylesheets and pages, and `pd dev` updates it on every
 save. [`pd describe <id>`](https://pattern-dump.design/reference/cli/#pd-describe) says what a component accepts,
 where it is used, which stylesheets style it and what a change to it reaches.
 [`pd affected <id|file>...`](https://pattern-dump.design/reference/cli/#pd-affected) lists the components and pages
@@ -45,7 +43,7 @@ that a set of changes reaches.
 An MCP client such as Claude Code can ask the same questions. `pd dev` runs a read-only MCP server at
 `http://mcp.localhost:4000/`, and [`pd mcp`](https://pattern-dump.design/reference/cli/#pd-mcp) serves the same
 tools over stdio, for a client that starts a process. [MCP server](https://pattern-dump.design/reference/mcp/) lists
-the seven tools, and [Claude Code on this site](https://pattern-dump.design/in-practice/claude-code/) shows them
+the eight tools, and [Claude Code on this site](https://pattern-dump.design/in-practice/claude-code/) shows them
 answering questions about a real style guide.
 
 ## Requirements
