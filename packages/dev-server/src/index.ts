@@ -152,6 +152,9 @@ export interface DevServerOptions {
   /** true = pd dev's start line, `<pd> pattern-dump <version> · <address>`, in place of `Listening at`. Set by pd
    *  dev only: pd mcp, pd build and pd social say where their server listens. */
   startLine?: boolean;
+  /** true = no start lines at all (`Listening at`, `Ready in`): pd build's own server, whose address is gone when the
+   *  build ends; its `[pd build]` lines say what it does (#331). */
+  quiet?: boolean;
   wsPort?: number;
   /** false = headless: no live-reload socket and no file watcher. Used by `pd build`, which only
    *  reads the routes once. Default true. */
@@ -487,7 +490,7 @@ export async function startDevServer(
   // pd dev's start line names PD, its version and the address, `<pd>` in the brand colour on a terminal (above, or
   // here for port 0); pd mcp, pd build and pd social run this server too, and say where it listens.
   if (startLine && !startLineNow) console.log(brand(opts.version ?? "0.0.0-dev", `http://127.0.0.1:${actualPort}`, terminal(process.stdout), opts.theme));
-  else if (!startLine) say("pd", `Listening at http://127.0.0.1:${actualPort}`);
+  else if (!startLine && !opts.quiet) say("pd", `Listening at http://127.0.0.1:${actualPort}`);
   // Where to open it, for a person reading the terminal (pd dev only; pd build runs this server too). The
   // storefront and the workbench are told apart by host name, so these are the addresses to use, not 127.0.0.1.
   if (live) {
@@ -535,7 +538,7 @@ export async function startDevServer(
   }
   // Ready only once the watcher has taken in the files: a save made right after this line is seen. Scripts wait
   // for it, so it stays the last start line.
-  say("pd", `Ready in ${Math.round(performance.now() - startTime)}ms, ${componentCount} components`);
+  if (!opts.quiet) say("pd", `Ready in ${Math.round(performance.now() - startTime)}ms, ${componentCount} components`);
 
   return {
     port: actualPort,

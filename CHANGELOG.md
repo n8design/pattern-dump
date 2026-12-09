@@ -6,6 +6,7 @@
 
 - Links into the workbench end with a slash, as the build writes its pages, so a host no longer redirects each one.
 - On component pages, a theme without swatch colours shows its name alone, with no empty box before it.
+- `pd build` no longer prints the start lines of its own server, and names a problem of the 404 page at `/404.html`, not `null`.
 - The same component placed twice on one page gets its own `{{id}}` ids each time, so its labels point at the right one.
 - The ids of a further placement change: their base ends in `-p1` (`-p2` for the third), as in `pd-components-note-p1-heading`.
 
