@@ -214,6 +214,7 @@ export async function componentContent(curated: CuratedComponent, deps: ContentD
     uses: baseIds(rel.uses, id).map(u => partLink(u, deps)),
     usedBy: baseIds(rel.usedBy, id).map(u => partLink(u, deps)),
     replacement,
-    workbenchHref: deps.workbenchUrl !== undefined ? `${deps.workbenchUrl}${id}` : null,
+    // As a folder, as the build writes the workbench's routes: no redirect on a host that adds the slash (#345).
+    workbenchHref: deps.workbenchUrl !== undefined ? `${deps.workbenchUrl}${id}/` : null,
   };
 }

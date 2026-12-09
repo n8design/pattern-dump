@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+### Fixed
+
+- Links into the workbench end with a slash, as the build writes its pages, so a host no longer redirects each one.
+
 ## 1.0.0 (2026-12-07)
 
 From 1.0.0 on, a breaking change waits for 2.0. So every rename that was still due is in this release.

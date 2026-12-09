@@ -22,8 +22,9 @@ export function partLink(id: string, deps: PartLinkDeps): PartLink {
   // A part with a page of its own is named as that page is (its label without a title: label.ts); else as the tree names it.
   const title = page ? page.title : deps.titleOf(base);
   if (page) return { id, title, href: page.route, where: "page" };
-  // The style guide's route is the component's: a variant is shown there under its base.
-  if (deps.workbenchUrl !== undefined) return { id, title, href: `${deps.workbenchUrl}${base}`, where: "workbench" };
+  // The style guide's route is the component's: a variant is shown there under its base. As a folder, as the build
+  // writes the workbench's routes: no redirect on a host that adds the slash (#345).
+  if (deps.workbenchUrl !== undefined) return { id, title, href: `${deps.workbenchUrl}${base}/`, where: "workbench" };
   return { id, title, href: null, where: "none" };
 }
 

@@ -188,7 +188,7 @@ test.describe("the skin", () => {
         };
       });
       expect(plate).toMatchObject({ mat: true, matAround: true, captionInPlate: true });
-      expect(plate.link).toMatch(/\/components\/callout(#warning)?$/);
+      expect(plate.link).toMatch(/\/components\/callout\/(#warning)?$/);
       expect(plate.linkNames).toContain(plate.title);
     });
   }

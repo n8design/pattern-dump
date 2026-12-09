@@ -15,7 +15,7 @@ test.describe("storefront pages with JavaScript off", () => {
     // fitted without script, and still shows the component, at the height it would start at with script.
     expect(Math.round(await frame.evaluate((f: HTMLIFrameElement) => f.clientHeight))).toBe(112);
     const base = isDev(info) ? `${WORKBENCH}/` : BUILD_WORKBENCH_URL;
-    await expect(page.locator("figure.doc-example figcaption a")).toHaveAttribute("href", `${base}components/callout`);
+    await expect(page.locator("figure.doc-example figcaption a")).toHaveAttribute("href", `${base}components/callout/`);
   });
 
   test("a live example lists its component's variants, each a link that opens that variant's preview", async ({ page }) => {

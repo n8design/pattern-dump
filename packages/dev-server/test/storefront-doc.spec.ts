@@ -40,7 +40,7 @@ describe("renderDoc frame mode — pattern fences", () => {
       + `<li><a href="/preview/components/callout/" aria-current="true">default</a></li>\n`
       + `<li><a href="/preview/components/callout~warning/">warning</a></li>\n`
       + `</ul>\n`
-      + `<figcaption><span class="doc-example-id">components/callout</span> <a href="https://workbench.example.test/components/callout">Open components/callout in the workbench</a></figcaption>\n`
+      + `<figcaption><span class="doc-example-id">components/callout</span> <a href="https://workbench.example.test/components/callout/">Open components/callout in the workbench</a></figcaption>\n`
       + `</figure>\n`,
     );
     expect(problems).toEqual([]);
@@ -50,7 +50,7 @@ describe("renderDoc frame mode — pattern fences", () => {
   it("addresses a variant by its id, and links to it in the workbench", async () => {
     const html = await renderDoc("```pattern components/callout~warning\n```\n", renderComponent, map, frame());
     expect(html).toContain(`<iframe src="/preview/components/callout~warning/" title="components/callout~warning" loading="lazy" height="112"></iframe>`);
-    expect(html).toContain(`<a href="https://workbench.example.test/components/callout#warning">Open components/callout~warning in the workbench</a>`);
+    expect(html).toContain(`<a href="https://workbench.example.test/components/callout/#warning">Open components/callout~warning in the workbench</a>`);
   });
 
   it("marks a component or variant that does not exist, and reports it", async () => {
@@ -87,7 +87,7 @@ describe("renderDoc frame mode — a component's variants", () => {
 
   it("names the component it shows in its caption, beside the workbench link", async () => {
     const html = await renderDoc("```pattern components/callout~warning\n```\n", renderComponent, map, frame());
-    expect(html).toContain(`<figcaption><span class="doc-example-id">components/callout~warning</span> <a href="https://workbench.example.test/components/callout#warning">Open components/callout~warning in the workbench</a></figcaption>`);
+    expect(html).toContain(`<figcaption><span class="doc-example-id">components/callout~warning</span> <a href="https://workbench.example.test/components/callout/#warning">Open components/callout~warning in the workbench</a></figcaption>`);
   });
 
   it("lists nothing for a component without variants", async () => {
@@ -96,7 +96,7 @@ describe("renderDoc frame mode — a component's variants", () => {
     expect(html).toBe(
       `<figure class="doc-example">\n`
       + `<iframe src="/preview/components/callout/" title="components/callout" loading="lazy" height="112"></iframe>\n`
-      + `<figcaption><span class="doc-example-id">components/callout</span> <a href="https://workbench.example.test/components/callout">Open components/callout in the workbench</a></figcaption>\n`
+      + `<figcaption><span class="doc-example-id">components/callout</span> <a href="https://workbench.example.test/components/callout/">Open components/callout in the workbench</a></figcaption>\n`
       + `</figure>\n`);
   });
 
@@ -163,10 +163,10 @@ describe("renderDoc frame mode — a live example's declared height (x-pd-exampl
 });
 
 describe("renderDoc frame mode — pattern: links", () => {
-  it("links to the component in the workbench, at its URL", async () => {
+  it("links to the component in the workbench, at its URL as a folder, with its trailing slash (#345)", async () => {
     const html = await renderDoc("See [the callout](pattern:components/callout) and [its warning](pattern:components/callout~warning).", renderComponent, map, frame());
-    expect(html).toContain(`<a href="https://workbench.example.test/components/callout" class="pattern-link" data-pattern-id="components/callout">the callout</a>`);
-    expect(html).toContain(`<a href="https://workbench.example.test/components/callout#warning" class="pattern-link" data-pattern-id="components/callout" data-variant="warning">its warning</a>`);
+    expect(html).toContain(`<a href="https://workbench.example.test/components/callout/" class="pattern-link" data-pattern-id="components/callout">the callout</a>`);
+    expect(html).toContain(`<a href="https://workbench.example.test/components/callout/#warning" class="pattern-link" data-pattern-id="components/callout" data-variant="warning">its warning</a>`);
   });
 
   it("marks a link to a component that does not exist, and reports it", async () => {
