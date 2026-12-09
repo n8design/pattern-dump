@@ -1,6 +1,6 @@
 // Component pages (site.kiosk): one read-only documentation page per curated component and an overview of them,
 // generated from the style guide and written by `pd build` as pages of the site, through the skin's layouts
-// `component` and `components` (FEAT-KIOSK, FEAT-KIOSK-1.0, FINDINGS-kiosk-1.0). pd dev serves none: they are the
+// `component` and `components`. pd dev serves none: they are the
 // published result, not a view to edit in.
 //
 //   kioskModel    which pages there are (curate.ts), checked against everything else the site writes
@@ -143,7 +143,7 @@ export async function kioskBody(page: KioskPage, kiosk: KioskModel, deps: BodyDe
       else cov.documented++;
       if (doc.other.length) outside.push(c.route);
     }
-    // Missing docs never block (decision 12); the build says it once, with the pages (decision 19).
+    // Missing docs never block; the build says it once, with the pages.
     const notes: string[] = [...kiosk.curation.notes];
     if (undocumented.length) notes.push(`warning: ${undocumented.length} component ${undocumented.length === 1 ? "page has" : "pages have"} no documentation yet (what it is, when to use it, do's and don'ts): ${undocumented.join(", ")}`);
     if (outside.length) notes.push(`${outside.length} component ${outside.length === 1 ? "page has" : "pages have"} headings outside the documentation model (When to use, When not to use, Do, Don't, Accessibility), shown after it: ${outside.join(", ")}`);

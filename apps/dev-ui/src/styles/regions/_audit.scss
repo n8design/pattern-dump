@@ -242,7 +242,7 @@
   color: var(--pd-ink-muted);
 
   &[data-tag='PD-GAP'] {
-    border-color: var(--pd-ink); // an attribution, not an error (Stefan, 1.0): the ink, carried by the weight
+    border-color: var(--pd-ink); // an attribution, not an error: the ink, carried by the weight
     color: var(--pd-ink);
   }
 }

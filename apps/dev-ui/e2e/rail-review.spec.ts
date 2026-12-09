@@ -1,4 +1,4 @@
-// Stefan's rail review for 1.0 (visual, final):
+// The rail review for 1.0 (visual, final):
 //   1. Source order is the visual order: the title; Preview (Theme, Accessibility, the viewport sizes); Navigation
 //      (search, Filter, the tree; the rail's one <nav>); at the foot the group "Interface" (the panel toggles, Colours),
 //      then Connected. Each group has a visible heading that names it (Preview, Navigation, Interface), all three at
@@ -95,7 +95,7 @@ test.describe("Nav Rail — the 1.0 review", () => {
     expect(new URL(page.url()).searchParams.get("cvd")).toBe("achromatopsia:0.47");
   });
 
-  // Stefan, 1.0: the Interface buttons are the filled icon when on and the outline icon when off, with a subtle halo
+  // The Interface buttons are the filled icon when on and the outline icon when off, with a subtle halo
   // behind the on state and no edge; aria-expanded keeps the state, the tooltip says what a press does.
   test("Interface buttons: filled and halo when on, outline when off, no edge; the state in aria-expanded", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
@@ -123,7 +123,7 @@ test.describe("Nav Rail — the 1.0 review", () => {
     await expect(page.locator(".rail-toggle-label")).toHaveCount(0);
   });
 
-  // Stefan, 1.0: the right panel is the Inspector and the bottom one the Dock, everywhere the interface names them: the
+  // The right panel is the Inspector and the bottom one the Dock, everywhere the interface names them: the
   // Interface buttons, their tooltips, the regions and their tab lists. The guide uses the same names.
   test("the Interface buttons, their tooltips and the regions say Inspector and Dock", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
@@ -143,7 +143,7 @@ test.describe("Nav Rail — the 1.0 review", () => {
     await expect(dock).toHaveAttribute("title", "Hide Dock");
   });
 
-  // Stefan, 1.0: the visible "Interface" heading labels the whole row; "Colours" stays the segments' group name, out of
+  // The visible "Interface" heading labels the whole row; "Colours" stays the segments' group name, out of
   // sight. One line at the default rail width and 100% text where the font allows it: fitted to the macOS system font
   // (300.3px of 303px). The workbench's font is system-ui, so a wider system font (CI's Linux one) wraps the row, by
   // design. So "one line" is checked in a pinned font (helpers.ts pinRailFont: Montserrat at size-adjust 90%, the row

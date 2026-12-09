@@ -44,7 +44,7 @@ export async function renderPanel(): Promise<void> {
     section.className = "rel-panel";
     section.setAttribute("aria-label", "Component relationships");
 
-    // Only rows with content are shown (Stefan, 1.0 styling). A section of one row (Uses, Used by, Pages) keeps its
+    // Only rows with content are shown. A section of one row (Uses, Used by, Pages) keeps its
     // heading and says in one line that it is empty; an empty row of the Style section is left out, and when all of
     // them are, the section says so in one line (below).
     function appendHeading(label: string, container: HTMLElement, headingTag: "h3" | "h4"): void {

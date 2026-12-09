@@ -96,7 +96,7 @@ const CONFIG = {
 const out = (route: string): Promise<string> => readFile(join(root, "site", route, "index.html"), "utf8");
 const exists = (path: string): Promise<boolean> => stat(path).then(() => true, () => false);
 
-/** The build's notes, for what it says once about the pages (decision 19). */
+/** The build's notes, for what it says once about the pages. */
 let notes: string[] = [];
 async function build(): Promise<void> {
   ({ notes } = await buildStaticSite(validateConfig(CONFIG, "kiosk-build"), root, { outDir: join(dirname(root), "wb"), pdVersion: "0.0.0-test", audit: false }));
@@ -203,7 +203,7 @@ describe("component pages in pd build", () => {
     expect(html).toContain(`<li><a href="/components/#basics">Basics</a>`);
     expect(html).toContain(`<a href="/components/badge/" data-status="deprecated" aria-current="page">Badge</a>`);
     expect(html).toContain(`<a href="/components/gone/" data-status="removed">Gone</a>`);
-    // Grouped by the sections, never by folder (FEAT-KIOSK decision 21).
+    // Grouped by the sections, never by folder.
     const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
     expect([...nav.matchAll(/<li><a href="[^"]+#[^"]+">([^<]+)<\/a>/g)].map(m => m[1])).toEqual(["Basics", "Patterns"]);
     expect(nav).not.toMatch(/>(Atoms|Molecules|Templates)</);

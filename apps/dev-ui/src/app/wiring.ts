@@ -50,7 +50,7 @@ export function applyRightPanelDom(open: boolean): void {
 }
 
 /** The Interface buttons' tooltip says what a press does ("Hide Inspector"); their name stays the panel's
- *  ("Inspector") and aria-expanded carries the state, so the state isn't read twice (Stefan, 1.0: no visible label). */
+ *  ("Inspector") and aria-expanded carries the state, so the state isn't read twice (no visible label). */
 function toggleTooltip(btn: HTMLElement, open: boolean): void {
   btn.title = (open ? btn.dataset["labelOpen"] : btn.dataset["labelClosed"]) ?? "";
 }

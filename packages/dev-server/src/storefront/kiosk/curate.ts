@@ -6,7 +6,7 @@
 // - The route is site.kiosk.path, then the slug: `slug:` in the component's .md, else site.kiosk.slugs, else its
 //   name (the id's last segment, without an ordering prefix). Two components with one slug, or a slug that is a page of
 //   the site, stop the build, naming both: the fix is a slug, never a rename.
-// - Groups by purpose, never by folder (FEAT-KIOSK decision 21): a component's section is the one of site.kiosk.sections
+// - Groups by purpose, never by folder: a component's section is the one of site.kiosk.sections
 //   that lists its id or a folder it is in, else `kiosk-section:` in its .md (a section of that title, after the
 //   configured ones, A to Z); its own `kiosk: false` keeps it off every page, whatever the config lists. In two
 //   configured sections stops the build, naming it. A page in no section is listed last, in a group "Components"
@@ -43,7 +43,7 @@ export interface CuratedComponent {
   route: string;
   /** Its group's title. */
   section: string;
-  /** `description:` from its .md, else its lead's first sentence (decision 19): the overview's and the page's. */
+  /** `description:` from its .md, else its lead's first sentence: the overview's and the page's. */
   description: string | null;
   /** `description:` from its .md alone, as written: what its meta description is, unless `seo:` overrides it. */
   authored: string | null;

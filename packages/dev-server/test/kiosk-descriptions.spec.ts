@@ -1,4 +1,4 @@
-// The meta descriptions of the component pages (site.kiosk), as pd build writes them (FEAT-META-DESCRIPTIONS issue 1).
+// The meta descriptions of the component pages (site.kiosk), as pd build writes them.
 // The overview's is the template, worded from site.kiosk.product (else site.globals.title) and
 // site.kiosk.descriptionSuffix, naming the first three sections, or components when there are no sections. A component
 // page's is its .md's seo.description, else its description, else its lead's first sentence, else the template; never
@@ -178,7 +178,7 @@ describe("a component page's meta description", () => {
   }, 90_000);
 });
 
-describe("a component page with index: false in its .md (FEAT-META-DESCRIPTIONS issue 3)", () => {
+describe("a component page with index: false in its .md", () => {
   it("carries noindex, stays out of the sitemap, and is no concern of the description warnings", async () => {
     // Panel is left to the template: with index: false, nothing warns about it.
     const b = await built({}, {}, { "src/patterns/organisms/panel/panel.md": md(["title: Panel", "kiosk: true", "index: false"], "## When to use\n\n- Often.\n") });

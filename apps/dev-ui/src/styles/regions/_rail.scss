@@ -8,10 +8,10 @@
   margin-inline: var(--pd-focus-room);
 }
 
-// ---- The rail's groups (Stefan, 1.0): Preview, Navigation, then the Interface group at the foot ----
+// ---- The rail's groups: Preview, Navigation, then the Interface group at the foot ----
 // Source order is the visual order: the title, Preview (Theme, Accessibility, the viewport sizes), Navigation (search,
 // Filter, the tree; the rail's one <nav>), and at the foot Interface (the panel toggles, Colours), then Connected.
-// Each group has a visible heading (Stefan, 1.0), Preview, Navigation and Interface alike: 0.8rem in the muted ink, at
+// Each group has a visible heading, Preview, Navigation and Interface alike: 0.8rem in the muted ink, at
 // the semibold weight (a token, lighter in dark). Each names its group (aria-labelledby).
 .rail-group-label {
   margin: 0;
@@ -21,7 +21,7 @@
   color: var(--pd-ink-muted);
 }
 
-// The title, Preview and Navigation scroll as one above the foot, which stays pinned (Stefan, 1.0): when open pickers
+// The title, Preview and Navigation scroll as one above the foot, which stays pinned: when open pickers
 // or large text need more height than the rail has, nothing draws over anything; the rail scrolls instead.
 .rail-scroll {
   display: flex;
@@ -97,7 +97,7 @@
 }
 
 // Name readout in the summary shows the current theme; updates on hover/focus. Upright: italics meant nothing here,
-// and no state in the picker rests on them (Stefan, 1.0).
+// and no state in the picker rests on them.
 .theme-picker-current-name {
   color: var(--pd-ink-muted);
   overflow: hidden;
@@ -165,9 +165,9 @@
 }
 
 // Swatch strip — flex row of colour bands inside a chip or the summary. The ABC chip below has the same size: six chips
-// (three brand themes, light, dark, system) fit one row of the rail at 100% text; at 200% they may wrap (Stefan, 1.0).
+// (three brand themes, light, dark, system) fit one row of the rail at 100% text; at 200% they may wrap.
 // A hairline edge, the ABC chip's token, so a band the rail's own colour (a near-white on light, a near-black on dark)
-// doesn't dissolve into it (Stefan, 1.0); box-sizing keeps the strip the ABC chip's size.
+// doesn't dissolve into it; box-sizing keeps the strip the ABC chip's size.
 .theme-swatch-strip {
   display: flex;
   box-sizing: border-box;
@@ -176,7 +176,7 @@
   border: thin solid var(--pd-border-rest);
 }
 
-// ---- A theme without swatches: its declared scheme (Stefan, 1.0) ----
+// ---- A theme without swatches: its declared scheme ----
 // Light: dark text on the light ground; Dark: light text on the dark grey ground, each with a decorative "ABC". A theme
 // declaring `light dark` shows both grounds side by side, no text. The pairs are the frame's own --pd-ink on
 // --pd-surface (8.36:1 light, 12.47:1 dark), each chip or half pinning its color-scheme, so a chip looks the same
@@ -236,7 +236,7 @@
   container-type: inline-size; // responsive label breakpoints
 }
 
-// The Nav Rail's Filter disclosure (Stefan, 1.0) is the same pattern as Accessibility: the same <details>, caret,
+// The Nav Rail's Filter disclosure is the same pattern as Accessibility: the same <details>, caret,
 // summary and divider. Its fieldset and the filter rows are in _sidebar.scss.
 .filter-picker {
   border-bottom: thin solid var(--pd-border-rest);
@@ -298,7 +298,7 @@
   padding: 0.25rem 0.5rem 0.5rem;
 }
 
-// Three columns, so the five types lay out 3 + 2 and none sits alone on a row (Stefan, 1.0; the inventory's item 13:
+// Three columns, so the five types lay out 3 + 2 and none sits alone on a row (the inventory's item 13:
 // Achromatopsia wrapped alone). The rail is sized in rem, so the grid holds at any text size.
 .cvd-type-group {
   display: grid;
@@ -337,7 +337,7 @@
   font-size: 0.8rem;
 }
 
-// The severity as a percentage beside the slider (Stefan, 1.0); a fixed width in ch so the slider doesn't move as the
+// The severity as a percentage beside the slider; a fixed width in ch so the slider doesn't move as the
 // number changes. Screen readers get the same through the slider's aria-valuetext.
 .cvd-severity-value {
   min-inline-size: 4ch;
@@ -472,7 +472,7 @@
   gap: 0.5rem;
 }
 
-// The foot's one row (Stefan, 1.0): the Interface heading, which labels the whole row (the panels and the colour
+// The foot's one row: the Interface heading, which labels the whole row (the panels and the colour
 // scheme are all interface settings), its two buttons and the Colours segments side by side. One line at the default
 // rail width and 100% text; it wraps when the rail is narrow or the text is large. No query: flex-wrap decides; the
 // source order stays.
@@ -510,8 +510,8 @@
     flex-shrink: 0;
   }
 
-  // Open: the filled icon (wiring.ts; closed is the outline icon) on a subtle halo, the ink tinted behind it, no edge
-  // (Stefan, 1.0). The state stays in aria-expanded; the button's name and tooltip say what a press does.
+  // Open: the filled icon (wiring.ts; closed is the outline icon) on a subtle halo, the ink tinted behind it, no edge.
+  // The state stays in aria-expanded; the button's name and tooltip say what a press does.
   &[aria-expanded="true"] {
     background: color-mix(in oklch, var(--pd-ink) 12%, transparent);
   }
@@ -585,7 +585,7 @@
   }
 
   // The chosen viewport, and a toggle that is on (Disco, Full height), carry the workbench's one selected mark
-  // (Stefan, 1.0; abstracts/_mixins.scss) beside the filled glyph: an edge in the current colour, no dimming of the
+  // (abstracts/_mixins.scss) beside the filled glyph: an edge in the current colour, no dimming of the
   // rest, no accent for a position. The others keep the full ink.
   &[aria-checked="true"],
   &[aria-pressed="true"] {
@@ -627,7 +627,7 @@
 }
 
 // Disco engaged = accent: red is STATE here (Disco has a genuine off, aria-pressed true/false), the one red in the
-// cluster. The chosen viewport is a position, so it carries the selected mark in the ink, not the accent (Stefan, 1.0).
+// cluster. The chosen viewport is a position, so it carries the selected mark in the ink, not the accent.
 .rail-vp-cluster .vp-disco-btn[aria-pressed="true"] {
   color: var(--pd-accent);
 }
@@ -680,7 +680,7 @@
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
-    background: var(--pd-ink-muted); // neutral while connected: red is for errors only (Stefan, 1.0)
+    background: var(--pd-ink-muted); // neutral while connected: red is for errors only
     flex-shrink: 0;
   }
 
@@ -690,7 +690,7 @@
 // Disconnected: warning icon + label visible; dot hidden. The error colour tints the icon (currentColor) and the
 // label: a lost connection is an error, the one state in the rail that is red (Disco while on aside).
 .rail-status[data-state="disconnected"] {
-  color: var(--pd-accent); // the error colour: the connection is lost (Stefan, 1.0)
+  color: var(--pd-accent); // the error colour: the connection is lost
 
   &::before { display: none; }
 

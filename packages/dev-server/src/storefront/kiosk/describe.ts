@@ -1,5 +1,5 @@
-// The meta descriptions Pattern Dump writes for component pages when nobody wrote one (FEAT-META-DESCRIPTIONS issue
-// 1): the overview's, which no file can give, and a component page's whose .md has no description and no lead. One
+// The meta descriptions Pattern Dump writes for component pages when nobody wrote one:
+// the overview's, which no file can give, and a component page's whose .md has no description and no lead. One
 // template each, worded from site.kiosk.product and site.kiosk.descriptionSuffix: Pattern Dump names no design
 // system of its own.
 

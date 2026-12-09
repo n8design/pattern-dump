@@ -270,7 +270,7 @@
   // Something to fix that breaks no render (a data variant left out, a preview that can't fit its frame). The text
   // keeps the normal ink: --pd-warning is too light for text (about 2.6:1 on the surface). The word "Warning:" leading
   // the line carries the meaning; the dock's warning glyph (▲ in --pd-warning, renderConsole) marks it at a glance
-  // (Stefan, 1.0: no side stripe).
+  // (no side stripe).
   p[data-level="warn"] .pd-sev-glyph {
     display: inline-block;
     margin-inline-end: 0.35em;

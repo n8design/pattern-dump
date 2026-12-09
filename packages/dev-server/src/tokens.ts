@@ -11,7 +11,7 @@
 // - The DTCG file is optional. A path joined with `-` and prefixed `--` is the custom property (`color.border` is
 //   `--color-border`); `$extensions["design.pattern-dump"].property` names another.
 // - The findings (TOKEN_FINDING_CODES) are the project's own tokens' only: a pattern package's are its own audit's.
-//   Without a DTCG file the undescribed tokens are one note, not a finding each (Stefan, 2026-12-05).
+//   Without a DTCG file the undescribed tokens are one note, not a finding each.
 
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";

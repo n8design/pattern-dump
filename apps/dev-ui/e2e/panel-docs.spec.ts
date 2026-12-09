@@ -68,7 +68,7 @@ test.describe("Inspector — Docs facet", () => {
     await expect(page.locator(panelContent)).toContainText(docsText);
   });
 
-  // Stefan's 1.0 styling decision: everything in the Inspector keeps to the body-text measure (70ch at the panel's
+  // Everything in the Inspector keeps to the body-text measure (70ch at the panel's
   // own size, so a heading shares the prose edge) and prose gets line height 1.6; code blocks keep the panel width.
   test("docs keep to a 70ch measure, prose at line height 1.6; code blocks are not capped", async ({ page }) => {
     await gotoComponent(page, "atoms/md-specimen");
@@ -95,7 +95,7 @@ test.describe("Inspector — Docs facet", () => {
     expect(m.ul.width).toBeCloseTo(m.measure, 0);
     expect(m.p.lineHeight / m.p.fontSize).toBeCloseTo(1.6, 2);
     expect(m.code.width).toBeGreaterThan(m.measure + 50);
-    // A live example keeps the full width too (Stefan, 1.0: the cap is for prose).
+    // A live example keeps the full width too (the cap is for prose).
     expect(m.example.width).toBeGreaterThan(m.measure + 50);
   });
 

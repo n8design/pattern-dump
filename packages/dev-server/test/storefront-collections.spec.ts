@@ -67,7 +67,7 @@ describe("firstParagraph", () => {
   });
 });
 
-// FEAT-META-DESCRIPTIONS issue 2: what is never taken, the one list in teaser.ts (STRUCTURAL). What only the workbench
+// What is never taken, the one list in teaser.ts (STRUCTURAL). What only the workbench
 // shows is gone before that (workbench-only.ts, #286).
 describe("firstParagraph: structural blocks are never the text", () => {
   it("lists each kind once", () => {

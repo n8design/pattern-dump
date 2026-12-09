@@ -11,6 +11,11 @@ Add a section for the pull request, newest first, and name each changed file by 
 backticks. Files that change for one reason can share a line:
 
 ```md
+## 2026-12-09: Comments name the reason, not a person or plan
+
+- `_pd/main.css`: the workbench's stylesheet keeps its block comments, and those no longer name a person or an
+  internal document. No rule changes.
+
 ## 2026-12-01: The Console's warning level
 
 - `_pd/main.js`, `_pd/main.css`: the Console shows warnings apart from errors.

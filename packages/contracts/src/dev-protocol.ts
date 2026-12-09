@@ -395,7 +395,7 @@ export interface AuditRollup {
 }
 
 
-/** The audit's headline (Stefan, 1.0): what was checked first, then what the static checks found, so a zero never
+/** The audit's headline: what was checked first, then what the static checks found, so a zero never
  *  reads as if nothing was checked. "51 components checked: no static defects found." / "74 components checked: 20
  *  static defects in 18 of them." Never a bare "clean": the defects are named static. */
 function auditHeadline(components: number, defects: number, affected: number): string {
@@ -703,8 +703,8 @@ export interface FolderOverviewItem {
 }
 
 /**
- * The URL of a component's or variant's standalone preview document: one path for `pd dev` and `pd build`
- * (FEAT-PREVIEW-URLS-1.0), promised by the public API.
+ * The URL of a component's or variant's standalone preview document: one path for `pd dev` and `pd build`,
+ * promised by the public API.
  *
  *   /preview/<id>/             a component
  *   /preview/<id>~<variant>/   a variant: its own id, as the graph names it

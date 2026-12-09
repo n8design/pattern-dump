@@ -43,7 +43,7 @@ export function buildSwatchStrip(tokens: Record<string, string | null> | undefin
 }
 
 /**
- * A theme's chip, in the list and in the closed row alike (Stefan, 1.0). Swatches win: a theme with swatch colours of
+ * A theme's chip, in the list and in the closed row alike. Swatches win: a theme with swatch colours of
  * its own shows them, whatever color-scheme it declares, and a slot it doesn't define stays hatched. A theme without
  * swatches shows what its color-scheme declares (ThemeSummary.scheme): Light or Dark its one pair, the frame's ink on
  * its surface with a decorative "ABC"; `light dark` both grounds side by side, no text. The pairs are the frame's own

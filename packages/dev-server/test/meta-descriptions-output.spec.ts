@@ -1,4 +1,4 @@
-// FEAT-META-DESCRIPTIONS acceptance 6: no page a site build writes has an empty meta description, or one with Markdown
+// No page a site build writes has an empty meta description, or one with Markdown
 // or HTML left in it (`**`, a backslash, `<`) or `undefined`. Over the whole output of copies of the storefront bench
 // and mounts-bench: the pages Pattern Dump writes (those with an og:title); a mounted file is as it was. A page may
 // have none: a generated tag page on a site without site.globals.description.

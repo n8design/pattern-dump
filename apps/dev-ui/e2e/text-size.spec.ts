@@ -121,7 +121,7 @@ test.describe("text size", () => {
     }
   });
 
-  // Stefan, 1.0: at 200% text the rail grows with the text (its width is in rem), so the foot row keeps its fit: one
+  // At 200% text the rail grows with the text (its width is in rem), so the foot row keeps its fit: one
   // line, at the default width and at the rail's narrowest, in the pinned font (helpers.ts pinRailFont: Montserrat at
   // size-adjust 90%, the row 294.7px of 303px at 100% text, about 8px of slack; a wider system font wraps it, by design). In the machine's own font and under a reader's
   // text spacing (WCAG 1.4.12) it is one line or a clean wrap, each segment still a 48px target.

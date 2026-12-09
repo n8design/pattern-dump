@@ -1,4 +1,4 @@
-// The themes a component page offers for its examples (FIX-KIOSK-REAL 3): the themes of the root the component comes
+// The themes a component page offers for its examples: the themes of the root the component comes
 // from, never the site skin's. A design system's themes theme its components; a skin's theme themes the site. A root
 // is the project ("") or a pattern package (its name).
 //
