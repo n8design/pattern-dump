@@ -470,9 +470,11 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     // Supplied base: a parent may pass base="<value>" as a partial hash arg to seed the child's
     // entire id cluster, making every {{id 'name'}} in the subtree externally predictable.
     const componentSlug = safePart(componentId.replace(/[\\/]/g, "-"));
-    // A further instance of the component on one page (a second placement): a base of its own, as a further include
-    // gets one (#342).
-    let currentBase = input.instance ? `pd-${componentSlug}-${input.instance}` : `pd-${componentSlug}`;
+    // A further instance of the component on one page (its second placement, its third, …): every base this render
+    // mints ends in -p<instance>, its own and each include's, so no id of it can be one of the first placement's or of
+    // another component's includes on the page, whose further includes end in a plain number (#342).
+    const ofInstance = (base: string): string => input.instance ? `${base}-p${input.instance}` : base;
+    let currentBase = ofInstance(`pd-${componentSlug}`);
 
     // idCache: base:name → id string. One cache per render; memoises deterministic derivations.
     const idCache = new Map<string, string>();
@@ -571,7 +573,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
             let thisBase: string;
             if (suppliedBase !== null) {
               // Parent supplied the base — use it directly.
-              thisBase = suppliedBase;
+              thisBase = ofInstance(suppliedBase);
             } else {
               // Mint or propagate.
               // First invocation with this parent base: inherit (base propagation / sub-component).
@@ -579,7 +581,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
               const counterKey = `${flatName}:${currentBase}`;
               const n = invocationCounters.get(counterKey) ?? 0;
               invocationCounters.set(counterKey, n + 1);
-              thisBase = n === 0 ? currentBase : `pd-${partialSlug}-${n}`;
+              thisBase = n === 0 ? currentBase : ofInstance(`pd-${partialSlug}-${n}`);
             }
 
             if (childData.diagnostic && childDataPath) dataDiagnostics.set(childDataPath, childData.diagnostic);

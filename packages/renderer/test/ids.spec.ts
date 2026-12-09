@@ -94,12 +94,12 @@ describe("legacy shim — getId/getLastId map to the deterministic scope", () =>
 });
 
 describe("named ids — an instance number gives a render a base of its own (#342)", () => {
-  it("instance n bases every id on pd-<component>-<n>, and a label's for still matches its input's id", async () => {
+  it("instance n ends every base in -p<n>, and a label's for still matches its input's id", async () => {
     const first = await render({ component: "molecules/field" });
     const third = await render({ component: "molecules/field", instance: 2 });
     const forVal = attr(third.html, "for")[0]!;
     expect(attr(third.html, "id")).toContain(forVal);
-    expect(forVal.startsWith("pd-molecules-field-2-")).toBe(true);
+    expect(forVal.startsWith("pd-molecules-field-p2-")).toBe(true);
     expect(attr(first.html, "for")[0]).not.toBe(forVal);
   });
 });

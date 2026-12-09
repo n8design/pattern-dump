@@ -33,6 +33,11 @@ const ADDED: Record<string, string> = {
   // A note whose heading names it (aria-labelledby): placed three times on one page, each its own ids (#342).
   "src/patterns/atoms/id-note/id-note.hbs": `<aside aria-labelledby="{{id 'heading'}}"><h3 id="{{id 'heading'}}">{{heading}}</h3></aside>\n`,
   "src/patterns/atoms/id-note/id-note.schema.json": json({ required: ["heading"], properties: { heading: { type: "string" } } }),
+  // A pair of notes in one component, placed beside two notes of its own: no id on the page twice (#342 review).
+  "src/patterns/molecules/note-pair/note-pair.hbs": `<div>{{> atoms-id-note heading="A"}}{{> atoms-id-note heading="B"}}</div>\n`,
+  "src/patterns/molecules/note-pair/note-pair.schema.json": json({ properties: {} }),
+  "pages/note-pair.md": `---\ntitle: Pairs\n---\n\n<pd-molecules-note-pair></pd-molecules-note-pair>\n\n<pd-atoms-id-note heading="C"></pd-atoms-id-note>\n\n`
+    + `<pd-atoms-id-note heading="D"></pd-atoms-id-note>\n\n<pd-molecules-note-pair></pd-molecules-note-pair>\n`,
   "pages/notes.md": `---\ntitle: Notes\n---\n\n<pd-atoms-id-note heading="One"></pd-atoms-id-note>\n\n<pd-atoms-id-note heading="Two"></pd-atoms-id-note>\n\n`
     + `<pd-atoms-id-note heading="Three"></pd-atoms-id-note>\n`,
   "src/styles/molecules/slider.scss": ".carousel {\n  display: flex;\n}\n",
@@ -111,15 +116,23 @@ describe("a storefront page that places a component", () => {
     expect(page.body).toMatch(/<link rel="stylesheet" href="\/_pd\/components\/atoms\/slide\.css\?v=[0-9a-f]{10}" data-pd-comp="atoms\/slide">/);
   });
 
-  it("gives each placement of the same component its own ids: the first as one render does, each further one a base of its own (#342)", async () => {
+  it("gives each placement of the same component its own ids: the first as one render does, each further one a base of its own, -p<n> (#342)", async () => {
     const page = await get("/notes/");
     expect(page.status).toBe(200);
     const notes = [...page.body.matchAll(/<aside aria-labelledby="([^"]+)"><h3 id="([^"]+)">(\w+)<\/h3><\/aside>/g)].map(m => [m[3], m[1], m[2]]);
     expect(notes).toEqual([
       ["One", "pd-atoms-id-note-heading", "pd-atoms-id-note-heading"],
-      ["Two", "pd-atoms-id-note-1-heading", "pd-atoms-id-note-1-heading"],
-      ["Three", "pd-atoms-id-note-2-heading", "pd-atoms-id-note-2-heading"],
+      ["Two", "pd-atoms-id-note-p1-heading", "pd-atoms-id-note-p1-heading"],
+      ["Three", "pd-atoms-id-note-p2-heading", "pd-atoms-id-note-p2-heading"],
     ]);
+  });
+
+  it("never repeats an id across placements, also where a component includes another one twice that the page places too (#342)", async () => {
+    const page = await get("/note-pair/");
+    expect(page.status).toBe(200);
+    const ids = [...page.body.matchAll(/<h3 id="([^"]+)">/g)].map(m => m[1]);
+    expect(ids).toHaveLength(6);
+    expect(new Set(ids).size).toBe(6);
   });
 
   for (const [name, [, problem]] of Object.entries(CASES)) {
