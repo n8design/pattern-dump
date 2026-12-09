@@ -163,10 +163,10 @@ describe("renderDoc frame mode — a live example's declared height (x-pd-exampl
 });
 
 describe("renderDoc frame mode — pattern: links", () => {
-  it("links to the component in the workbench, at its URL", async () => {
+  it("links to the component in the workbench, at its URL as a folder, with its trailing slash (#345)", async () => {
     const html = await renderDoc("See [the callout](pattern:components/callout) and [its warning](pattern:components/callout~warning).", renderComponent, map, frame());
-    expect(html).toContain(`<a href="https://workbench.example.test/components/callout" class="pattern-link" data-pattern-id="components/callout">the callout</a>`);
-    expect(html).toContain(`<a href="https://workbench.example.test/components/callout#warning" class="pattern-link" data-pattern-id="components/callout" data-variant="warning">its warning</a>`);
+    expect(html).toContain(`<a href="https://workbench.example.test/components/callout/" class="pattern-link" data-pattern-id="components/callout">the callout</a>`);
+    expect(html).toContain(`<a href="https://workbench.example.test/components/callout/#warning" class="pattern-link" data-pattern-id="components/callout" data-variant="warning">its warning</a>`);
   });
 
   it("marks a link to a component that does not exist, and reports it", async () => {

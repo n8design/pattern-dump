@@ -33,6 +33,6 @@ test.describe("workbench links", () => {
     await expect(page.locator("figure.doc-example figcaption a")).toHaveAttribute("href", `${BUILD_WORKBENCH_URL}components/callout/`);
     await page.goto("/guides/setup/");
     await expect(page.locator("figure.doc-example figcaption a")).toHaveAttribute("href", `${BUILD_WORKBENCH_URL}components/callout/#warning`);
-    await expect(page.locator('a[href="https://workbench.example.test/components/callout"]')).toHaveText("callout");
+    await expect(page.locator('a[href="https://workbench.example.test/components/callout/"]')).toHaveText("callout");
   });
 });

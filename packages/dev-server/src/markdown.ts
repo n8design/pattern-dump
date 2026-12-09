@@ -243,8 +243,10 @@ function _resolvePatternLinks(
         child.attrPush(["class", "pattern-link--unresolved"]);
         child.attrPush(["aria-disabled", "true"]);
       } else if (discoveryMap.has(fullId)) {
-        const base = embed.embed === "frame" ? embed.workbenchUrl! : "/";
-        child.attrSet("href", base + compId + (variant ? "#" + variant : ""));
+        // A site page (frame) links the published workbench as a folder, with its trailing slash, as the build writes its
+        // routes (#345). The workbench's own docs panel (inline) keeps its route: its wiring takes the click over.
+        const href = embed.embed === "frame" ? `${embed.workbenchUrl!}${compId}/` : `/${compId}`;
+        child.attrSet("href", href + (variant ? "#" + variant : ""));
         child.attrPush(["class", "pattern-link"]);
         child.attrPush(["data-pattern-id", compId]);
         if (variant) child.attrPush(["data-variant", variant]);
