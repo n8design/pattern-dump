@@ -1,4 +1,4 @@
-// The workbench's targets and forced colours (1.0, the styling inventory's items 10-12):
+// The workbench's targets and forced colours (1.0):
 //   1. Every control is at least 24 × 24px at 100% text (WCAG 2.5.8). Links inside an author's prose are the
 //      inline exception and are left out; so are the radios drawn by their labels (theme chips, Colours).
 //   2. The Filter checkboxes are sized in em, so they grow with the text.

@@ -1,6 +1,6 @@
 // A page whose head links a file that doesn't exist (a favicon not there yet): stamping looks the file up, gets the
 // 404 page, and the 404 page links the same file. The lookup must end there, not wait on itself. Found on the htwoo
-// rehearsal (FEAT-SITE-MOUNTS, acceptance 8): every page and the 404 page hung, in pd dev and pd build.
+// rehearsal: every page and the 404 page hung, in pd dev and pd build.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { request } from "node:http";

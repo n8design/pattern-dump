@@ -68,7 +68,7 @@ export function collisionOf(claims: readonly Claim[], path: string): Claim | und
 
 /**
  * The claims a mounted file is checked against: `claims` (claimsOf), with /assets/ claimed file by file instead of
- * whole. A mount may publish under /assets/ where no project asset is served (FEAT-SITE-MOUNTS decision 3: only a
+ * whole. A mount may publish under /assets/ where no project asset is served (only a
  * file PD writes can't be overwritten); `assets` are the project assets served at the mounted files' paths, each
  * found with the lookup pd dev's /assets/ route uses (asset-file.ts). The name /assets itself stays PD's.
  */

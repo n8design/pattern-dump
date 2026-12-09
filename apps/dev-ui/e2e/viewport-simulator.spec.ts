@@ -296,7 +296,7 @@ test.describe("viewport simulator — animated width resize", () => {
   });
 });
 
-// Stefan, 1.0: the viewport cluster marks its choice with the workbench's one selected mark (abstracts/_mixins.scss),
+// The viewport cluster marks its choice with the workbench's one selected mark (abstracts/_mixins.scss),
 // not with the accent and a dimmed rest: the chosen size has an edge in the current colour, the others none, and none
 // is faded. Disco keeps its accent while it is on, a state with a real off.
 test.describe("viewport cluster — the selected mark", () => {

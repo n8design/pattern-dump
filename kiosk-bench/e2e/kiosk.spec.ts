@@ -21,7 +21,7 @@ test("the theme control changes every example, never the page, and the next page
   for (const src of ["/preview/atoms/swatch/", "/preview/atoms/swatch~large/"]) {
     await expect(frameTheme(page, src)).toHaveAttribute("data-pd-theme", "dark");
   }
-  // The example paints with the dark theme's surface, which pd build wrote (FIX-KIOSK-REAL 1); the page keeps its own.
+  // The example paints with the dark theme's surface, which pd build wrote; the page keeps its own.
   const swatch = page.frameLocator(`iframe[src="/preview/atoms/swatch/"]`).locator(".swatch");
   await expect.poll(() => swatch.evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(22, 24, 29)");
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(pageBackground);
@@ -32,13 +32,13 @@ test("the theme control changes every example, never the page, and the next page
   await expect(page.locator(`iframe[src="/preview/atoms/old-swatch/"]`)).toBeVisible();
 });
 
-test("offers the design system's themes for the examples, never the skin's (FIX-KIOSK-REAL 3)", async ({ page }) => {
+test("offers the design system's themes for the examples, never the skin's", async ({ page }) => {
   await page.goto("/components/swatch/");
   // Named by the label rule (#287); the radios keep the file names as values.
   await expect(page.locator("#component-theme .component-theme-name")).toHaveText(["Dark", "Light"]);
 });
 
-test("the theme control is a radio group of swatches, each named, chosen with the arrow keys (FIX-KIOSK-REAL 8)", async ({ page }) => {
+test("the theme control is a radio group of swatches, each named, chosen with the arrow keys", async ({ page }) => {
   await page.goto("/components/swatch/");
   const group = page.getByRole("group", { name: "Theme of the examples" });
   await expect(group.getByRole("radio")).toHaveCount(2);
@@ -89,7 +89,7 @@ const pMetrics = (page: Page) => page.locator("main p").first().evaluate(p => [
   parseFloat(getComputedStyle(document.body).fontSize), parseFloat(getComputedStyle(document.documentElement).fontSize),
 ]);
 
-test("a regular page with no design-system component links no design-system base: its `p` keeps the skin's size (decision 19)", async ({ page }) => {
+test("a regular page with no design-system component links no design-system base: its `p` keeps the skin's size", async ({ page }) => {
   await page.goto("/");
   const sheets = (await page.evaluate(loaded)).filter(h => h.startsWith("/_pd/base"));
   expect(sheets).toEqual(["/_pd/base/pd-kiosk-skin.css"]);
@@ -110,7 +110,7 @@ test("a regular page that renders a design-system component links its base, the 
   expect(margin).toBe(1.5 * rem);
 });
 
-test("an example is the design system alone, on its own ground; the page is the skin alone (FIX-KIOSK-REAL 2)", async ({ page }) => {
+test("an example is the design system alone, on its own ground; the page is the skin alone", async ({ page }) => {
   await page.goto("/components/swatch/");
   await page.getByRole("radio", { name: "dark" }).check();
   const frame = page.frameLocator(`iframe[src="/preview/atoms/swatch/"]`);
@@ -130,17 +130,17 @@ test("an example is the design system alone, on its own ground; the page is the 
   expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toBe(`Georgia, "Times New Roman", serif`);
 });
 
-test("the overview describes a component in text, never a heading (FIX-KIOSK-REAL 4)", async ({ page }) => {
+test("the overview describes a component in text, never a heading", async ({ page }) => {
   await page.goto("/components/");
   const item = page.locator(".component-list li").filter({ has: page.getByRole("link", { name: "Old swatch" }) });
   await expect(item.locator(".component-description")).toHaveText("The first swatch, before it had a label.");
   // hTWOo's shape: a bold label, a hard break and a package path, an import note that is never the description
-  // (FEAT-META-DESCRIPTIONS issue 2; it was "Main Component"): the first prose after it is.
+  // (it was "Main Component"): the first prose after it is.
   const gone = page.locator(".component-list li").filter({ has: page.getByRole("link", { name: "Gone" }) });
   await expect(gone.locator(".component-description")).toHaveText("No longer shipped.");
 });
 
-test("an example of a closed dialog says it shows nothing; Pattern Dump never opens it (FIX-KIOSK-REAL 6)", async ({ page }) => {
+test("an example of a closed dialog says it shows nothing; Pattern Dump never opens it", async ({ page }) => {
   await page.goto("/components/sheet/");
   const example = page.locator("figure.component-example").filter({ has: page.locator(`iframe[src="/preview/atoms/sheet/"]`) });
   await expect(example.locator("figcaption")).toHaveText("This example is a closed dialog, so it shows nothing until it is opened.");
@@ -166,7 +166,7 @@ test("the examples fit their content", async ({ page }) => {
 });
 
 test.describe("the navigation", () => {
-  test("without sections, is one Components list, A to Z, with no folder name (FEAT-KIOSK decision 21)", async ({ page }) => {
+  test("without sections, is one Components list, A to Z, with no folder name", async ({ page }) => {
     await page.goto("/components/swatch/");
     const nav = page.locator(".component-nav-groups");
     await expect(nav.locator(":scope > li > a.component-nav-group")).toHaveText(["Components"]);
@@ -236,7 +236,7 @@ test.describe("the navigation", () => {
     await page.goto("/components/frame/");
     await expect(page.getByLabel("Show deprecated")).not.toBeChecked();
     await expect(page.locator(`.component-nav a[data-status="removed"]`)).toBeVisible();
-    // Kept in localStorage, like the workbench's "Show private" (decision 13, amended): a new tab has them too.
+    // Kept in localStorage, like the workbench's "Show private": a new tab has them too.
     const tab = await page.context().newPage();
     await tab.goto("/components/swatch/");
     await expect(tab.getByLabel("Show deprecated")).not.toBeChecked();
@@ -266,7 +266,7 @@ test("a full-width component is drawn at desktop width and scaled to its column"
   await expect(page.getByRole("link", { name: "Open full width" }).first()).toHaveAttribute("href", "/preview/templates/frame/");
 });
 
-test("a full-width example is opaque on a dark page: the design system's ground, never the page's (FIX-KIOSK-REAL 10)", async ({ browser }) => {
+test("a full-width example is opaque on a dark page: the design system's ground, never the page's", async ({ browser }) => {
   const context = await browser.newContext({ colorScheme: "dark", viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   await page.goto("/components/frame/");
@@ -304,7 +304,7 @@ test("the data table stacks at a phone's width, one labelled value a line, and n
   await expect(table.locator(".component-cell-label").first()).toBeHidden();
 });
 
-test("light and dark follow the site's skin, never the examples' theme (FEAT-KIOSK decision 22)", async ({ browser }) => {
+test("light and dark follow the site's skin, never the examples' theme", async ({ browser }) => {
   const paint = async (colorScheme: "light" | "dark") => {
     const context = await browser.newContext({ colorScheme });
     const page = await context.newPage();
@@ -326,7 +326,7 @@ test("light and dark follow the site's skin, never the examples' theme (FEAT-KIO
   expect([light.example, dark.example]).toEqual(["rgb(255, 255, 255)", "rgb(255, 255, 255)"]);
 });
 
-test.describe("accessibility of the pages in light and dark: axe in Chromium, WCAG A and AA, the page without its examples (FIX-KIOSK-REAL 11)", () => {
+test.describe("accessibility of the pages in light and dark: axe in Chromium, WCAG A and AA, the page without its examples", () => {
   const ROUTES = ["/", "/components/", "/components/swatch/", "/components/old-swatch/", "/components/frame/", "/components/sheet/"];
   const axe = (page: Page) => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude("iframe");
   const summary = (violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"]) =>
@@ -362,7 +362,7 @@ test.describe("accessibility of the pages in light and dark: axe in Chromium, WC
   });
 });
 
-test("a component page's preview links load from the built site, at the address pd dev serves (FEAT-PREVIEW-URLS-1.0)", async ({ page, request }) => {
+test("a component page's preview links load from the built site, at the address pd dev serves", async ({ page, request }) => {
   await page.goto("/components/swatch/");
   // A variant's example: its frame at /preview/<id>~<variant>/, a folder's index.html on this plain static host.
   await expect(page.locator(`figure.component-example iframe[src="/preview/atoms/swatch~large/"]`)).toHaveCount(1);

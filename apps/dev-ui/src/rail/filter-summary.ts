@@ -1,4 +1,4 @@
-// The Nav Rail's Filter disclosure: its closed line says whether the filters are as they start (Stefan, 1.0), like the
+// The Nav Rail's Filter disclosure: its closed line says whether the filters are as they start, like the
 // Theme and Accessibility lines say their state: "Filter" at the defaults, "Filter · <n> changed" otherwise. A filter
 // the rail doesn't offer (Show packages, without pattern packages) is not counted.
 

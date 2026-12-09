@@ -2,7 +2,7 @@
 // variants, its anatomy, its styles and custom properties (the graph), what it accepts (its schema, else its sample
 // data), and what it uses and what uses it. markup.ts writes it; nothing here writes HTML of the page's own.
 //
-// The hand-written part (FEAT-KIOSK decision 8, FINDINGS-kiosk-1.0 item 8): the lead paragraph (what it is), then the
+// The hand-written part: the lead paragraph (what it is), then the
 // sections `## When to use`, `## When not to use`, `## Do`, `## Don't` and `## Accessibility`, each optional. Any other
 // heading at that level is a section of its own after them, and is counted for the build's summary line.
 
@@ -72,7 +72,7 @@ export function docParts(body: string): DocParts {
 }
 
 /**
- * The first sentence of a lead, as plain text: the overview's description of a component without one (decision 19).
+ * The first sentence of a lead, as plain text: the overview's description of a component without one.
  * Its paragraph is the one every reader takes (teaser.ts firstParagraph): headings, code, tables, import notes,
  * notices and what only the workbench shows are never it, and its inline Markdown and source paths are gone.
  */
@@ -122,7 +122,7 @@ export interface ComponentContent {
   /** Custom properties the component reads that a theme declares: the tokens it uses. */
   themeProperties: PropertyLine[];
   /** Custom properties a user sets to adjust it: no theme or stylesheet declares them (a template's style attribute
-   *  may set them), or styles.allowProperties lists them. "Adjust with", decision 20. */
+   *  may set them), or styles.allowProperties lists them. Shown under "Adjust with". */
   apiProperties: PropertyLine[];
   /** The rest: properties its own stylesheets declare and read. */
   otherProperties: PropertyLine[];

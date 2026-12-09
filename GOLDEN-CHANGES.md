@@ -19,6 +19,11 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-09: Comments name the reason, not a person or plan
+
+- `_pd/main.css`: the workbench's stylesheet keeps its block comments, and those no longer name a person or an
+  internal document. No rule changes.
+
 ## 2026-12-07: A template's compile error names its file
 
 - `api/component/atoms/broken-template/index.json`, `api/audit.json`: test-bench's broken template's RENDER_ERROR

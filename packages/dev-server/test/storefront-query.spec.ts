@@ -334,7 +334,7 @@ describe("a query's where: the pages with the values the layout names", () => {
     "index.md": md("Home", "layout: home\n"),
     "episodes/index.md": md("Episodes", "childLayout: episode\n"),
     "episodes/e1.md": md("One", "date: 2026-10-01\nnext: false\nseason: 1\nhost: Julie\n"),
-    "episodes/e2.md": md("Two", "date: 2026-10-15\nnext: false\nseason: 2\nhost: Stefan\n"),
+    "episodes/e2.md": md("Two", "date: 2026-10-15\nnext: false\nseason: 2\nhost: Marta\n"),
     "episodes/e3.md": md("Three", "date: 2026-11-01\nnext: true\nseason: 2\nhost: Julie\n"),
     "episodes/e4.md": md("Four", "date: 2026-11-10\nseason: 2\n"),
     ...extra,

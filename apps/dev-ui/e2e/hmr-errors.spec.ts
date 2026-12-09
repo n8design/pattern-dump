@@ -108,7 +108,7 @@ test.describe("HMR — build errors reach the Console", () => {
       await expect(page.locator(`${consoleLines}[data-level="error"]`, { hasText: `${slug}~loud.json` })).toHaveCount(0);
       // The rendered line, under the OS's light and dark setting: the text is the normal ink at 4.5:1 or more on the
       // Console's ground (the word carries the meaning, not colour), and the marker is the dock's warning glyph in
-      // --pd-warning before the line, no side stripe (Stefan, 1.0).
+      // --pd-warning before the line, no side stripe.
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme });
         const painted = await line.first().evaluate((el: HTMLElement) => {

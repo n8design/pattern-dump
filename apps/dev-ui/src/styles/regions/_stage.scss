@@ -238,7 +238,7 @@ figure.preview {
 }
 
 // In Fit and full layout the frame fills its scrolling container edge to edge, so a ring outside it would be cut off;
-// the preview keeps its full size and its Fit readout (Stefan, 1.0). There the ring sits inside the frame's edge, no
+// the preview keeps its full size and its Fit readout. There the ring sits inside the frame's edge, no
 // offset and no glow, in two tones so it holds 3:1 against any design-system content: the --pd-focus hairline at the
 // edge (the outline, drawn over the framed page) and a hairline of the workbench's ground just inside it (an inset
 // shadow twice the width, its outer half under the outline). Forced colours drop the shadow: the outline alone.
@@ -333,8 +333,8 @@ figure.preview {
 }
 
 // The style guide's overview (galleries.ts renderFolders): a folder's row ends at its last line, its title or the last
-// line of its index.md text, so the gallery's gap is the only space between rows, with a description or without (the
-// inventory's item 14: a folder without one left an empty band).
+// line of its index.md text, so the gallery's gap is the only space between rows, with a description or without (a
+// folder without one used to leave an empty band).
 .gallery-label:last-child,
 .gallery-item > .overview-doc,
 .gallery-item > .overview-doc > :last-child {

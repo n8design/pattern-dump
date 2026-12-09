@@ -211,7 +211,7 @@ test.describe("shell region borders", () => {
 test.describe("shell dividers", () => {
   // ---- Rail and variant-bar dividers are the neutral hairline (--pd-border-rest) ----
   //
-  // They were the sand tone (--pd-divider, pink in light and reddish brown in dark) until 1.0; Stefan's red inventory
+  // They were the sand tone (--pd-divider, pink in light and reddish brown in dark) until 1.0, which
   // (2026-12-03) moved them to the cool-grey hairline the dock and panel chrome already use, and removed the sand token.
   // Asserting the token rather than a literal keeps these independent of seed hex values.
 
@@ -242,7 +242,7 @@ test.describe("shell dividers", () => {
     expect(color).toBe(dividerColor);
   });
 
-  // The rail review (Stefan, 1.0) put the panel toggles in the foot's one row; the divider is the foot's top edge.
+  // The rail review for 1.0 put the panel toggles in the foot's one row; the divider is the foot's top edge.
   test("the rail foot's top border resolves to --pd-border-rest", async ({ page }) => {
     await gotoShell(page);
     const dividerColor = await resolveToken(page, "--pd-border-rest");
@@ -280,7 +280,7 @@ test.describe("shell dividers", () => {
   });
 
   // No rail or variant-bar divider uses the old tinted hairline: every one paints the neutral one, and none is the red
-  // or pink family (Stefan, 1.0: red for errors only).
+  // or pink family (red is for errors only).
   test("no rail or variant-bar divider uses the old tinted token", async ({ page }) => {
     await gotoShell(page);
     const rest = await resolveToken(page, "--pd-border-rest");
@@ -400,7 +400,7 @@ test.describe("shell dividers", () => {
   // Guard: the two divider tones must stay distinct. Without this, if --pd-divider were ever
   // undefined both it and the element border would fall back to the same computed colour and
   // every token comparison above would pass vacuously.
-  // "Sand divider and cool-grey border tones are distinct" went with the sand token (Stefan, 1.0): one neutral hairline
+  // "Sand divider and cool-grey border tones are distinct" went with the sand token in 1.0: one neutral hairline
   // now, checked above by "no rail or variant-bar divider uses the old tinted token".
 
   // ---- Region borders unaffected ----

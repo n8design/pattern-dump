@@ -113,7 +113,7 @@ export interface NavFilters {
 }
 
 /**
- * The frame's colours (Stefan, 1.0): "auto", the default, follows the system; "light" and "dark" are an explicit
+ * The frame's colours: "auto", the default, follows the system; "light" and "dark" are an explicit
  * opt-in. The previews keep their own scheme (--pd-preview-scheme) whatever this is.
  */
 export type ColorSchemeChoice = "auto" | "light" | "dark";

@@ -191,7 +191,7 @@ export async function skinSource(discoveryMap: DiscoveryMap): Promise<string | u
 }
 
 /**
- * The style roots whose base layer an example links (Stefan, 2026-11-30): the page follows the site's skin, the
+ * The style roots whose base layer an example links: the page follows the site's skin, the
  * examples show only the design system. Each root closureBaseRoots gives (the component's own, those of its CSS
  * closure, and roots with no components), plus every root whose base layer declares a custom property the closure's
  * stylesheets read; never the skin's root (the one the site's `page` layout comes from), unless the component itself
@@ -206,8 +206,8 @@ export function exampleBaseRoots(
 }
 
 /**
- * The style roots whose base layer a regular site page links (FEAT-KIOSK decision 19, second amendment, Stefan
- * 2026-11-30): the same rule as an example's, over what the page renders (its layout, the layout's CSS closure and
+ * The style roots whose base layer a regular site page links: the same rule as an example's,
+ * over what the page renders (its layout, the layout's CSS closure and
  * the owners of the classes its markup uses, and the components it places), with the skin's base always and last.
  * So a design system's base, whose element rules (p, h1, blockquote) beat what the skin sets by inheritance in any
  * order, reaches only a page that renders one of its components.

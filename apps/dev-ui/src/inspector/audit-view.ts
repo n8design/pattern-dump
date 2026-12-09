@@ -149,8 +149,8 @@ export function renderAuditView(rollup: AuditRollup): HTMLElement {
   }
 
   // Style couplings: information beside the findings, never counted, as pd audit lists them (from the project graph).
-  // Shown when the audit carries them. Each kind is a table of one fixed shape, component · class · component (Stefan,
-  // 1.0 styling), so the rows scan down their columns instead of reading as sentences. Components are links.
+  // Shown when the audit carries them. Each kind is a table of one fixed shape, component · class · component,
+  // so the rows scan down their columns instead of reading as sentences. Components are links.
   if (rollup.style) {
     section.appendChild(el("h3", "audit-h", "Style couplings (information, not defects)"));
     const classCell = (names: Array<{ name: string; selector?: string }>): HTMLTableCellElement => {
@@ -242,7 +242,8 @@ export function renderAuditView(rollup: AuditRollup): HTMLElement {
   }
 
   // Scope — NOT optional. The number is only meaningful next to what it excludes. A native <details>, closed by
-  // default (Stefan, 1.0 styling): its summary says what it holds, so the caveat stays one click away. Built from the structured scope, never from formatted text.
+  // default: its summary says what it holds, so the caveat stays one click away. Built from the structured scope, never
+  // from formatted text.
   const scope = el("details", "audit-scope");
   scope.appendChild(el("summary", "audit-scope-summary", "Scope: what this count does and does not cover"));
   const scopeList = (label: string, items: AuditScopeItem[], kind: string): void => {

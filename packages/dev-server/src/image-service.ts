@@ -4,7 +4,7 @@
 //  - A raster image whose variants can be encoded: its variant URLs (contracts' imageUrl), keyed with the project's
 //    image settings, or the site's when the render asks for them (RenderInput.images, on the storefront's host).
 //  - A raster image when sharp can't be loaded: pd dev and pd audit show the original at its size, and say so once;
-//    pd build can't, since every image it writes is encoded (decision 10), so the page fails with the named error.
+//    pd build can't, since every image it writes is encoded, so the page fails with the named error.
 //  - An SVG: one file at its size; without one (no absolute width and height, no viewBox), it can't be placed.
 //
 // The index is rebuilt when the generation changes (pd dev: every handled change; a file whose stat stamp holds keeps

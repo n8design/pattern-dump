@@ -1,4 +1,4 @@
-// An example that shows nothing because its markup is closed dialogs (FIX-KIOSK-REAL 6, Stefan 2026-11-30): a
+// An example that shows nothing because its markup is closed dialogs: a
 // `<dialog>` without `open` is not rendered, so its preview is an empty frame. Pattern Dump never opens it (the preview
 // is an honest page, and the open state is the component's data's to give); it says so instead: under the frame on a
 // component page (kiosk/markup.ts), and as CLOSED_DIALOG on the component's Diagnostics tab.

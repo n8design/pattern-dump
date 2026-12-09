@@ -1,4 +1,4 @@
-// The workbench's polish for 1.0 (the styling inventory's items 5-9, 13 and 14), at 100% text; the same checks at 200%
+// The workbench's polish for 1.0, at 100% text; the same checks at 200%
 // text are in text-size.spec.ts.
 //   - The Dock's Copy button sits in one place in Source and in HTML, inside the Dock.
 //   - A Docs code block's Copy button never covers its code, not even a one-line block's.

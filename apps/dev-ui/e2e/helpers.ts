@@ -73,7 +73,7 @@ export async function selectTheme(page: Page, name: string): Promise<void> {
   if (!found) throw new Error(`selectTheme: no theme radio with value "${name}"`);
 }
 
-/** Open the Nav Rail's Filter disclosure (closed by default, Stefan 1.0), as a reader does: a click on its summary. */
+/** Open the Nav Rail's Filter disclosure (closed by default), as a reader does: a click on its summary. */
 export async function openFilters(page: Page): Promise<void> {
   const details = page.locator("details.filter-picker");
   if (!(await details.evaluate(d => (d as HTMLDetailsElement).open))) await page.click(".filter-picker-summary");
@@ -82,8 +82,8 @@ export async function openFilters(page: Page): Promise<void> {
 /** The rail in a pinned font, the same on every machine: the repo's Montserrat (variable, every weight), scaled with
  *  size-adjust 90%, so the foot row needs 294.7px of its 303px at the default rail width: about 8px of slack for the
  *  pixel or two Linux and macOS render the same font apart over a line this long, and still too little for any real
- *  addition (a button, a longer label, a wider gap). The macOS system font it was fitted to needs 300.3px (Stefan,
- *  1.0). The workbench's own font is system-ui, so whether the row is one line
+ *  addition (a button, a longer label, a wider gap). The macOS system font it was fitted to needs 300.3px.
+ *  The workbench's own font is system-ui, so whether the row is one line
  *  depends on the reader's font: a wider one (CI's Linux font) wraps it, cleanly, by design. Only the "one line"
  *  checks pin the font; the clean-wrap checks run in the machine's own font. */
 const PINNED_FONT = readFileSync(new URL("../../../skins/experimental/assets/skin-experimental/fonts/montserrat-variable.woff2", import.meta.url)).toString("base64");

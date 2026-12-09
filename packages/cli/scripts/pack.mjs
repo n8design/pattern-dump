@@ -30,7 +30,7 @@ const VERSION = cliPkg.version;
 // Packages loaded by name at runtime rather than imported statically, so the metafile cannot see them.
 const RUNTIME_RESOLVED = ["axe-core"];
 // Pinned to the exact version locked here, not a caret range. Every dependency whose results can decide whether a run
-// passes or fails (PUBLIC-API, decision 9; CONTRIBUTING.md, "Pinned dependencies"): axe-core, the release the
+// passes or fails (CONTRIBUTING.md, "Pinned dependencies"): axe-core, the release the
 // accessibility rule tiers were proven on (the check stops on any other), and jsdom, whose cascade is part of every
 // result it gives; html-validate, whose findings decide `pd audit`; sass, where a deprecation can become an error;
 // esbuild, which compiles the project's scripts and its config; node-html-parser, which reads the markup some
@@ -139,7 +139,7 @@ const libTypes = from => [...libSource.replace(/\/\/.*$/gm, "").replace(/\/\*[\s
   .flatMap(m => m[1].split(",").map(n => n.trim()).filter(Boolean));
 const typeList = libTypes("config");
 if (!typeList.length) throw new Error("pack: packages/cli/src/lib.ts names no config types (export type { … } from \"@pattern-dump/config\")");
-// The answers' types (decision 2), from the contracts the package ships beside the config's.
+// The answers' types, from the contracts the package ships beside the config's.
 const answerTypes = libTypes("contracts");
 await writeFile(join(dist, "index.d.ts"),
   `export { ${runtimeExports.join(", ")} } from "./types/config/index.js";\n` +
