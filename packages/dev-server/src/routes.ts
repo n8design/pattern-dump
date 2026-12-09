@@ -1175,7 +1175,8 @@ async function routeRequest(
         themes: { names: themesDir ? [...state.themeCss.keys()] : [], switch: cfg.themeSwitch },
       });
       if (page.search && ctx.onSearchRecord) ctx.onSearchRecord(page.search);
-      if (page.problems.length) say("site", `${route}:\n${page.problems.map(p => `  - ${p}`).join("\n")}`, "error");
+      // Under the page's address: an address with an extension (/404.html) has no route, and its page is the 404 page.
+      if (page.problems.length) say("site", `${route ?? target}:\n${page.problems.map(p => `  - ${p}`).join("\n")}`, "error");
       for (const note of page.notes) {
         if (ctx.onStorefrontNote) { ctx.onStorefrontNote(note); continue; }
         // In pd dev each note is printed once per server, not on every request for the page.
