@@ -19,14 +19,14 @@ import { designFiles } from "../design-files.js";
 import { firstParagraph } from "../teaser.js";
 import { slugLabel } from "@pattern-dump/contracts";
 import { siteText } from "../../workbench-only.js";
-
-/** A .md's text of its own, as the site shows it: after its front matter, without its workbench-only parts. Empty
- *  when it has none: a variant's page then says "No text of its own yet", and the overview doesn't count it (#329). */
-export const ownText = (md: string): string => siteText(frontmatterBody(md)).trim();
 import { anatomyOf, type Anatomy, type AnatomyNode } from "./anatomy.js";
 import { dataOf, type ComponentData } from "./data-table.js";
 import type { CuratedComponent, Curation } from "./curate.js";
 import { partLink, type PartLink } from "./part-link.js";
+
+/** A .md's text of its own, as the site shows it: after its front matter, without its workbench-only parts. Empty
+ *  when it has none: a variant's page then says "No text of its own yet", and the overview doesn't count it (#329). */
+export const ownText = (md: string): string => siteText(frontmatterBody(md)).trim();
 
 /** The base components of `ids`, once each, in their order, without `self`. */
 const baseIds = (ids: readonly string[], self: string): string[] => [...new Set(ids.map(i => i.split("~")[0]!))].filter(i => i !== self);

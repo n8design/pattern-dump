@@ -172,7 +172,8 @@ export function themeControl(themes: MarkupDeps["themes"]): string {
     const bands = (themes.swatches?.[n] ?? []).filter(c => !c.includes("var("))
       .map(c => `<svg width="0.75em" height="1.25em" focusable="false"><rect width="100%" height="100%" fill="${a(c)}" stroke="gray" stroke-width="0.125em"/></svg>`).join("");
     return `<label class="component-theme-option"><input type="radio" name="component-theme" value="${a(n)}"${n === themes.default ? " checked" : ""}>`
-      + ` <span class="component-theme-swatch" aria-hidden="true">${bands}</span> <span class="component-theme-name">${e(slugLabel(n))}</span></label>`;
+      // No colour to show (no swatch value, or only aliases): no swatch, so no empty box or gap before the name (#338).
+      + `${bands ? ` <span class="component-theme-swatch" aria-hidden="true">${bands}</span>` : ""} <span class="component-theme-name">${e(slugLabel(n))}</span></label>`;
   }).join(" ");
   const built = themes.built !== undefined && themes.built !== themes.default ? ` data-built="${a(themes.built)}"` : "";
   return `<fieldset class="component-theme" id="component-theme" data-default="${a(themes.default)}"${built} hidden>`
@@ -300,8 +301,8 @@ export function overviewMarkup(curation: Curation, coverage: Coverage, describe:
   const headings: PageHeading[] = [];
   const n = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
   // "Documented" is the documentation model's parts (what it is, when to use it, do's and don'ts), as the build's note
-  // and each page's notice count it; a .md with text after its front matter is a text of its own, as for the variants
-  // (#329).
+  // and each page's notice count it; a .md with text the site shows (after its front matter, without workbench-only
+  // parts: content.ts ownText) is a text of its own, as for the variants (#329).
   const line = `${n(coverage.components, "component has a page", "components have a page")}: ${coverage.documented} documented, `
     + `${n(coverage.withText, "with a text of its own", "with a text of their own")}, ${coverage.withSchema} with a schema. `
     + `${coverage.variantsWithText} of ${coverage.variants} ${coverage.variants === 1 ? "variant has a text of its own" : "variants have a text of their own"}.`;

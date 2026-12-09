@@ -1442,8 +1442,9 @@ the workbench keeps the raw name. Each section is an `h2`, each variant an `h3`,
 3. The hand-written sections of the `.md`, then Variants, Anatomy, Adjust with, Data, and Built from and used in.
 
 Each variant shows its own text, or "No text of its own yet." when it has none: no `.md`, or one with only front
-matter or workbench-only parts. The overview counts the variants that have one. A component whose layout is `full` (a template, a page, or `preview: full` in its `.md`) is drawn
-at a desktop width of 80em and scaled to its column, with an "Open full width" link. With two or more themes, the theme
+matter or workbench-only parts. The overview counts the variants that have one. A component whose layout is `full`
+(a template, a page, or `preview: full` in its `.md`) is drawn at a desktop width of 80em and scaled to its column,
+with an "Open full width" link. With two or more themes, the theme
 control changes every example on the page, never the page itself. It offers the themes of the source the component
 comes from (the design system's, never a skin package's); an example links that source's base layer and none of the
 skin's. The control is a radio group, one radio per theme with its name and its swatch (the colours the workbench's

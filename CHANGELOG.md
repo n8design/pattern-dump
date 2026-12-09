@@ -5,6 +5,7 @@
 ### Fixed
 
 - Links into the workbench end with a slash, as the build writes its pages, so a host no longer redirects each one.
+- On component pages, a theme without swatch colours shows its name alone, with no empty box before it.
 - `pd build` no longer prints the start lines of its own server, and names a problem of the 404 page at `/404.html`, not `null`.
 
 ## 1.0.0 (2026-12-07)
