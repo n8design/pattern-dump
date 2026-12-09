@@ -30,6 +30,21 @@ const ADDED: Record<string, string> = {
   // A field named like a registered helper (`id`): {{id}} calls the helper, so the value could never show.
   "src/patterns/atoms/badge/badge.hbs": `<span class="badge" id="{{id}}">{{label}}</span>\n`,
   "src/patterns/atoms/badge/badge.schema.json": json({ required: ["label"], properties: { label: { type: "string" }, id: { type: "string" } } }),
+  // A note whose heading names it (aria-labelledby): placed three times on one page, each its own ids (#342).
+  "src/patterns/atoms/id-note/id-note.hbs": `<aside aria-labelledby="{{id 'heading'}}"><h3 id="{{id 'heading'}}">{{heading}}</h3></aside>\n`,
+  "src/patterns/atoms/id-note/id-note.schema.json": json({ required: ["heading"], properties: { heading: { type: "string" } } }),
+  // A pair of notes in one component, placed beside two notes of its own: no id on the page twice (#342 review).
+  "src/patterns/molecules/note-pair/note-pair.hbs": `<div>{{> atoms-id-note heading="A"}}{{> atoms-id-note heading="B"}}</div>\n`,
+  "src/patterns/molecules/note-pair/note-pair.schema.json": json({ properties: {} }),
+  "pages/note-pair.md": `---\ntitle: Pairs\n---\n\n<pd-molecules-note-pair></pd-molecules-note-pair>\n\n<pd-atoms-id-note heading="C"></pd-atoms-id-note>\n\n`
+    + `<pd-atoms-id-note heading="D"></pd-atoms-id-note>\n\n<pd-molecules-note-pair></pd-molecules-note-pair>\n`,
+  // A layout that includes the pair of notes, used by a page that places the pair too: the two renders don't count
+  // each other, and in each the pair's second note is a further include, pd-atoms-id-note-1.
+  "src/patterns/layouts/with-note/with-note.hbs": `{{#> partials-document }}<article><h1>{{title}}</h1>{{> molecules-note-pair}}{{{body}}}</article>{{/partials-document}}\n`,
+  "src/patterns/layouts/with-note/with-note.schema.json": json({ required: ["title"], properties: { title: { type: "string" } } }),
+  "pages/layout-note.md": `---\ntitle: Layout note\nlayout: with-note\n---\n\n<pd-molecules-note-pair></pd-molecules-note-pair>\n`,
+  "pages/notes.md": `---\ntitle: Notes\n---\n\n<pd-atoms-id-note heading="One"></pd-atoms-id-note>\n\n<pd-atoms-id-note heading="Two"></pd-atoms-id-note>\n\n`
+    + `<pd-atoms-id-note heading="Three"></pd-atoms-id-note>\n`,
   "src/styles/molecules/slider.scss": ".carousel {\n  display: flex;\n}\n",
   "src/styles/atoms/slide.scss": ".carousel-slide {\n  margin: 0;\n}\n",
   "pages/talks.md": `---\ntitle: Talks\n---\n\n## Recent talks\n\n<pd-molecules-slider label="Recent talks" per-view="1" loop>\n  <pd-atoms-slide image="/assets/images/bench-blocks.svg" alt="On stage">ESPC **2025**</pd-atoms-slide>\n  <pd-atoms-slide image="/assets/images/bench-blocks.svg" alt="Audience">Collab Summit</pd-atoms-slide>\n</pd-molecules-slider>\n`,
@@ -104,6 +119,38 @@ describe("a storefront page that places a component", () => {
     // The placed component's stylesheet, and the nested slide's, each stamped with its content hash.
     expect(page.body).toMatch(/<link rel="stylesheet" href="\/_pd\/components\/molecules\/slider\.css\?v=[0-9a-f]{10}" data-pd-comp="molecules\/slider">/);
     expect(page.body).toMatch(/<link rel="stylesheet" href="\/_pd\/components\/atoms\/slide\.css\?v=[0-9a-f]{10}" data-pd-comp="atoms\/slide">/);
+  });
+
+  it("gives each placement of the same component its own ids: the first as one render does, each further one a base of its own, -p<n> (#342)", async () => {
+    const page = await get("/notes/");
+    expect(page.status).toBe(200);
+    const notes = [...page.body.matchAll(/<aside aria-labelledby="([^"]+)"><h3 id="([^"]+)">(\w+)<\/h3><\/aside>/g)].map(m => [m[3], m[1], m[2]]);
+    expect(notes).toEqual([
+      ["One", "pd-atoms-id-note-heading", "pd-atoms-id-note-heading"],
+      ["Two", "pd-atoms-id-note-p1-heading", "pd-atoms-id-note-p1-heading"],
+      ["Three", "pd-atoms-id-note-p2-heading", "pd-atoms-id-note-p2-heading"],
+    ]);
+  });
+
+  it("never repeats an id across placements, also where a component includes another one twice that the page places too (#342)", async () => {
+    const page = await get("/note-pair/");
+    expect(page.status).toBe(200);
+    const ids = [...page.body.matchAll(/<h3 id="([^"]+)">/g)].map(m => m[1]);
+    expect(ids).toHaveLength(6);
+    expect(new Set(ids).size).toBe(6);
+  });
+
+  // Not covered yet (#351): a layout's render and a placement's are counted apart, and a further include's base is
+  // per render, so the pair's second note in the layout and in the page share their ids. (A component the layout
+  // includes once takes the layout's base, so that alone repeats nothing.) it.fails: it passes while the ids still
+  // repeat, and fails once they don't, so the fix turns it into a plain test.
+  const layoutNoteIds = async (): Promise<string[]> => [...(await get("/layout-note/")).body.matchAll(/<h3 id="([^"]+)">/g)].map(m => m[1]!);
+  it("renders the page with its layout's pair of notes and its own", async () => {
+    expect((await get("/layout-note/")).status).toBe(200);
+    expect(await layoutNoteIds()).toHaveLength(4);
+  });
+  it.fails("a component a layout includes and a page places too: their ids still repeat", async () => {
+    expect(new Set(await layoutNoteIds()).size).toBe(4);
   });
 
   for (const [name, [, problem]] of Object.entries(CASES)) {

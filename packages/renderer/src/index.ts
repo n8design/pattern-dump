@@ -470,7 +470,12 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     // Supplied base: a parent may pass base="<value>" as a partial hash arg to seed the child's
     // entire id cluster, making every {{id 'name'}} in the subtree externally predictable.
     const componentSlug = safePart(componentId.replace(/[\\/]/g, "-"));
-    let currentBase = `pd-${componentSlug}`;
+    // A further instance of the component on one page (its second placement, its third, …): every base this render
+    // mints ends in -p<instance>, its own and each include's, so the same component placed twice never repeats an
+    // {{id}} (#342). A base the author supplies (base="…") stays exactly as written, in every placement.
+    // getLastNumericId still counts per render (#351).
+    const ofInstance = (base: string): string => input.instance ? `${base}-p${input.instance}` : base;
+    let currentBase = ofInstance(`pd-${componentSlug}`);
 
     // idCache: base:name → id string. One cache per render; memoises deterministic derivations.
     const idCache = new Map<string, string>();
@@ -577,7 +582,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
               const counterKey = `${flatName}:${currentBase}`;
               const n = invocationCounters.get(counterKey) ?? 0;
               invocationCounters.set(counterKey, n + 1);
-              thisBase = n === 0 ? currentBase : `pd-${partialSlug}-${n}`;
+              thisBase = n === 0 ? currentBase : ofInstance(`pd-${partialSlug}-${n}`);
             }
 
             if (childData.diagnostic && childDataPath) dataDiagnostics.set(childDataPath, childData.diagnostic);

@@ -92,3 +92,24 @@ describe("legacy shim — getId/getLastId map to the deterministic scope", () =>
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
+
+describe("named ids — an instance number gives a render a base of its own (#342)", () => {
+  it("instance n ends every base in -p<n>, and a label's for still matches its input's id", async () => {
+    const first = await render({ component: "molecules/field" });
+    const third = await render({ component: "molecules/field", instance: 2 });
+    const forVal = attr(third.html, "for")[0]!;
+    expect(attr(third.html, "id")).toContain(forVal);
+    expect(forVal.startsWith("pd-molecules-field-p2-")).toBe(true);
+    expect(attr(first.html, "for")[0]).not.toBe(forVal);
+  });
+});
+
+describe("named ids — a base the author supplies is kept in every placement (#342)", () => {
+  it("base=\"email\" gives the same ids in a further instance as in the first", async () => {
+    const first = await render({ component: "organisms/formbase" });
+    const second = await render({ component: "organisms/formbase", instance: 1 });
+    const emailIds = (html: string) => attr(html, "id").filter(v => v.startsWith("email-")).sort();
+    expect(emailIds(first.html).length).toBeGreaterThan(0);
+    expect(emailIds(second.html)).toEqual(emailIds(first.html));
+  });
+});

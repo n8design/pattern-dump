@@ -35,6 +35,12 @@ export interface RenderInput {
   /** Which image settings the variant URLs this render writes are keyed with: "site" for a storefront page and the
    *  previews its host serves (`storefront.images` over `images`), else the project's (`images`). */
   images?: "site";
+  /** This render is the further instance `instance` (from 1) of its component on one page: every `{{id}}` base it
+   *  mints, its own and its includes', ends in `-p<instance>` (`pd-<component>-p1`), so the same component placed
+   *  twice never repeats an `{{id}}` (#342). A `base=` the author supplies stays as written. Left out, or 0: the bases
+   *  are as in any render (`pd-<component>`). Not covered yet (#351): two components that each include the same
+   *  partial twice, a layout's render beside a placement's, and `getLastNumericId`, which counts per render. */
+  instance?: number;
 }
 
 /**
