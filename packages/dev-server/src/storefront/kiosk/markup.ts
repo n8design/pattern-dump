@@ -300,8 +300,8 @@ export function overviewMarkup(curation: Curation, coverage: Coverage, describe:
   const headings: PageHeading[] = [];
   const n = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
   // "Documented" is the documentation model's parts (what it is, when to use it, do's and don'ts), as the build's note
-  // and each page's notice count it; a .md with text after its front matter is a text of its own, as for the variants
-  // (#329).
+  // and each page's notice count it; a .md with text the site shows (after its front matter, without workbench-only
+  // parts: content.ts ownText) is a text of its own, as for the variants (#329).
   const line = `${n(coverage.components, "component has a page", "components have a page")}: ${coverage.documented} documented, `
     + `${n(coverage.withText, "with a text of its own", "with a text of their own")}, ${coverage.withSchema} with a schema. `
     + `${coverage.variantsWithText} of ${coverage.variants} ${coverage.variants === 1 ? "variant has a text of its own" : "variants have a text of their own"}.`;
