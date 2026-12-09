@@ -11,6 +11,19 @@ describe("the theme control's names", () => {
   });
 });
 
+// A theme without a swatch value has no swatch: no empty span, no gap before its name (#338).
+describe("the theme control's swatches", () => {
+  it("are written only for a theme with a colour to show", () => {
+    const html = themeControl({ names: ["light", "dark", "plain"], default: "light",
+      swatches: { light: ["#ffffff"], dark: ["var(--ground)"] } });
+    const option = (name: string): string => html.match(new RegExp(`<label class="component-theme-option"><input[^>]*value="${name}"[^>]*>(.*?)</label>`))?.[1] ?? "";
+    expect(option("light")).toMatch(/^ <span class="component-theme-swatch" aria-hidden="true"><svg [^>]*><rect [^>]*fill="#ffffff"/);
+    // An alias only (no band) and no value at all: the name alone, one space after the radio.
+    expect(option("dark")).toBe(` <span class="component-theme-name">Dark</span>`);
+    expect(option("plain")).toBe(` <span class="component-theme-name">Plain</span>`);
+  });
+});
+
 // The coverage line for one of each (#329): "1 with a text of its own", "1 of 1 variant has a text of its own".
 describe("the overview's coverage line", () => {
   it("reads each count in the singular for one", async () => {
