@@ -98,7 +98,7 @@ test.describe("Nav Rail — theme picker", () => {
       .toHaveAttribute("data-theme", values[1]!);
   });
 
-  // The theme in effect is named once, in the summary (the inventory's item 13); the line under the chips names only
+  // The theme in effect is named once, in the summary; the line under the chips names only
   // another chip under the pointer, and keeps its height when empty, so the rail doesn't move.
   test("the readout names a hovered theme other than the active one; the active one only in the summary", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
@@ -157,7 +157,7 @@ test.describe("Nav Rail — theme picker", () => {
     const first = await ring(focused);
     expect(first.matches).toBe(true);
     expect(first.style).toBe("solid");
-    expect(first.width).toBe(1); // the hairline, --pd-focus-width (0.0625rem at the default 16px; Stefan, 1.0)
+    expect(first.width).toBe(1); // the hairline, --pd-focus-width (0.0625rem at the default 16px)
 
     await page.keyboard.press("ArrowRight");
     const next = await ring(page.locator(`${radios}:focus`));
@@ -165,7 +165,7 @@ test.describe("Nav Rail — theme picker", () => {
     expect(next.style).toBe("solid");
   });
 
-  // Stefan, 1.0: swatches win. A theme with swatch colours of its own shows them, whatever color-scheme it declares
+  // Swatches win. A theme with swatch colours of its own shows them, whatever color-scheme it declares
   // (test-bench's teams-dark: a dark brand theme). A theme without swatches shows "ABC" in the pair its color-scheme
   // declares (light; system, fixed below), and one with neither keeps the hatching. test-bench has no swatch-less Dark
   // theme and no theme with neither, so two are added to the list the picker reads: "night" (dark) and "plain".
@@ -211,7 +211,7 @@ test.describe("Nav Rail — theme picker", () => {
     }
   });
 
-  // Stefan, 1.0: no System indication. A theme declaring `light dark` without swatches shows both grounds, split, no
+  // No System indication. A theme declaring `light dark` without swatches shows both grounds, split, no
   // text; its name is its own, whatever the system says or Colours is set to.
   for (const [system, colours] of [["light", "dark"], ["dark", "light"]] as const) {
     test(`system ${system}, Colours ${colours}: the light dark theme shows both grounds, no text, under its own name`, async ({ page }) => {

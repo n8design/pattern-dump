@@ -43,7 +43,7 @@ export function buildSwatchStrip(tokens: Record<string, string | null> | undefin
 }
 
 /**
- * A theme's chip, in the list and in the closed row alike (Stefan, 1.0). Swatches win: a theme with swatch colours of
+ * A theme's chip, in the list and in the closed row alike. Swatches win: a theme with swatch colours of
  * its own shows them, whatever color-scheme it declares, and a slot it doesn't define stays hatched. A theme without
  * swatches shows what its color-scheme declares (ThemeSummary.scheme): Light or Dark its one pair, the frame's ink on
  * its surface with a decorative "ABC"; `light dark` both grounds side by side, no text. The pairs are the frame's own
@@ -167,8 +167,8 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
 
 
 /** The line under the chips names the chip under the pointer or focus, which has no text of its own. The theme in
- *  effect is named once, in the summary, so the line stays empty for it and at rest (the inventory's item 13: the
- *  name showed twice). Its height is kept either way, so the rail doesn't move as the pointer crosses the chips.
+ *  effect is named once, in the summary, so the line stays empty for it and at rest (the name used to show
+ *  twice). Its height is kept either way, so the rail doesn't move as the pointer crosses the chips.
  *  activeThemeName(), not store.local.theme: on a fresh load the stored value is "" while a theme is in effect. */
 function showReadout(name: string): void {
   dom.themePickerReadout.textContent = name === activeThemeName() ? "" : slugLabel(name);

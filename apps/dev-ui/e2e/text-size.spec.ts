@@ -121,7 +121,7 @@ test.describe("text size", () => {
     }
   });
 
-  // Stefan, 1.0: at 200% text the rail grows with the text (its width is in rem), so the foot row keeps its fit: one
+  // At 200% text the rail grows with the text (its width is in rem), so the foot row keeps its fit: one
   // line, at the default width and at the rail's narrowest, in the pinned font (helpers.ts pinRailFont: Montserrat at
   // size-adjust 90%, the row 294.7px of 303px at 100% text, about 8px of slack; a wider system font wraps it, by design). In the machine's own font and under a reader's
   // text spacing (WCAG 1.4.12) it is one line or a clean wrap, each segment still a 48px target.
@@ -233,8 +233,8 @@ test.describe("text size", () => {
     }
   });
 
-  // The inventory's 200% findings (items 5, 7 and 13, and the rows above the pinned head; workbench-polish.spec.ts
-  // has the same at 100%): the Copy button fits beside the facets, in one place in Source and HTML; the Console's
+  // What 200% text broke before 1.0 (and the rows above the pinned head; workbench-polish.spec.ts has the same at
+  // 100%): the Copy button fits beside the facets, in one place in Source and HTML; the Console's
   // text follows the text size, as the Source view's does; the colour-vision types stay 3 + 2; no tree row shows
   // above a pinned folder head, where the strip it covers is twice as tall.
   test("at 32px text: the Dock's Copy button, the Console, the colour-vision rows, the pinned folder head", async ({}, testInfo) => {

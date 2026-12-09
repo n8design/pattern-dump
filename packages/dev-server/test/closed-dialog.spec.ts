@@ -1,4 +1,4 @@
-// An example whose markup is only closed dialogs shows nothing (FIX-KIOSK-REAL 6): Kiosk says so under the frame, the
+// An example whose markup is only closed dialogs shows nothing: Kiosk says so under the frame, the
 // workbench on the Diagnostics tab. The open state is the component's data's to give, never Pattern Dump's.
 import { describe, expect, it } from "vitest";
 import { closedDialogOnly } from "../src/closed-dialog.js";

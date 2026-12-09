@@ -1,4 +1,4 @@
-// A theme's scheme, as its compiled CSS declares it (Stefan, 1.0): `color-scheme` on its own selector makes it a Light,
+// A theme's scheme, as its compiled CSS declares it: `color-scheme` on its own selector makes it a Light,
 // Dark or System theme in the workbench's picker; anything else is a brand theme with colour swatches. A theme that
 // uses light-dark() or a prefers-color-scheme query without declaring a scheme stays a brand theme, with a warning
 // naming it.

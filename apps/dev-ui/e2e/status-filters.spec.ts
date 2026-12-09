@@ -1,4 +1,4 @@
-// The Nav Rail's status filters (FEAT-KIOSK decision 13): "Show deprecated" (on by default) and "Show removed" (off by
+// The Nav Rail's status filters: "Show deprecated" (on by default) and "Show removed" (off by
 // default) beside "Show private". A deprecated or removed entry says so in text. test-bench has no such component, so
 // the tree the shell fetches is given two statuses on the way (atoms/badge deprecated, atoms/chip removed); everything
 // else is the real server's. Read off the rendered rail.
@@ -70,7 +70,7 @@ test.describe("Nav Rail · status filters", () => {
     await expect(page.locator(node("atoms/chip"))).toBeVisible();
   });
 
-  // Stefan's 1.0 styling decisions: the four filters sit in a Filter disclosure (the Accessibility pattern), closed by
+  // The four filters sit in a Filter disclosure (the Accessibility pattern), closed by
   // default, one per line, all "Show …"; in the rail review the search field moved above it (search, Filter, the tree).
   // Keyboard order is the source order.
   test("the filters are a group named Filter, one per line, after the search field", async ({ page }) => {

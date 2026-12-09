@@ -179,8 +179,8 @@ test.describe("layout & regions", () => {
       .getByRole("tablist", { name: "Dock tabs" })
       .getByRole("tab");
 
-    // Source/HBS tab active → copy visible, named for Handlebars. The visible word is "Copy" in every view (Stefan,
-    // 1.0: the facet already says what), so the button fits beside the facets at 200% text; the name starts with it.
+    // Source/HBS tab active → copy visible, named for Handlebars. The visible word is "Copy" in every view
+    // (the facet already says what), so the button fits beside the facets at 200% text; the name starts with it.
     await expect(copyBtn).toBeVisible();
     await expect(copyBtn).toHaveText("Copy");
     await expect(copyBtn).toHaveAccessibleName("Copy Handlebars");

@@ -149,7 +149,7 @@
 // Facets bar — secondary row below dock-header; source-facets + copy button side-by-side.
 // Visible for Source and HTML tabs; hidden (JS) for Console.
 // The row is the facets' height for every tab that has it, with or without facets, so the copy button sits in one
-// place in Source and in HTML (the inventory's item 8). Where facets and button don't fit on one line (200% text, a
+// place in Source and in HTML. Where facets and button don't fit on one line (200% text, a
 // 390px window) the button wraps to a line of its own at the end instead of running past the dock's edge (item 5).
 .dock-facets {
   display: flex;
@@ -248,7 +248,7 @@
 }
 
 // Console log area. Inset like Diagnostics (1rem from the dock's edge), in the Source view's code size (1rem): the
-// browser's own monospace size (13px) under 0.85em was 11px, and stayed 11px at any text size (the inventory's item 7).
+// browser's own monospace size (13px) under 0.85em was 11px, and stayed 11px at any text size.
 .console {
   flex: 1;
   @include a.scroll-region(y);
@@ -270,7 +270,7 @@
   // Something to fix that breaks no render (a data variant left out, a preview that can't fit its frame). The text
   // keeps the normal ink: --pd-warning is too light for text (about 2.6:1 on the surface). The word "Warning:" leading
   // the line carries the meaning; the dock's warning glyph (▲ in --pd-warning, renderConsole) marks it at a glance
-  // (Stefan, 1.0: no side stripe).
+  // (no side stripe).
   p[data-level="warn"] .pd-sev-glyph {
     display: inline-block;
     margin-inline-end: 0.35em;

@@ -1,5 +1,5 @@
 // A page's own words, taken from its markdown body: the first paragraph with any text that is prose, as plain text.
-// One extractor for every reader (FEAT-META-DESCRIPTIONS issue 2): a listing's teaser, a content page's generated meta
+// One extractor for every reader: a listing's teaser, a content page's generated meta
 // description (cut to 160 characters, page.ts), and a component's description in the kiosk (its first sentence,
 // kiosk/content.ts).
 //
@@ -58,7 +58,7 @@ const NOTICE_RULE = { name: "a notice or an admonition", is: (c: Candidate) =>
   NOTICE.test(c.text) || (c.leadingLabel !== null && NOTICE_LABEL.test(c.leadingLabel)) };
 
 /**
- * What is never a page's description or teaser, whatever text it has: the one list (FEAT-META-DESCRIPTIONS issue 2).
+ * What is never a page's description or teaser, whatever text it has: the one list.
  * Headings, code (fenced or indented, so a pattern fence too), tables, thematic breaks and HTML blocks give markdown-it
  * no paragraph, so they are never read in the first place (an HTML block that is one `<p>` is read as a paragraph); a
  * paragraph left with no text (only an image, a placed component, a source path) is skipped too.

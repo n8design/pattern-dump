@@ -1,4 +1,4 @@
-// A component's anatomy (FEAT-KIOSK decision 9): its template as a tree of elements with their classes, down to where
+// A component's anatomy: its template as a tree of elements with their classes, down to where
 // another component is included, which is shown by its own root class. Dynamic classes (`{{modifier}}`, an `{{#if}}`
 // in an attribute) are shown as written, never resolved. From the template (renderer's templateOutline), so it can't
 // disagree with what the component writes.

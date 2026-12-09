@@ -43,7 +43,7 @@ export function applyType(): void {
 }
 
 // Drive the slider's fill stop (--fill, a %) from its value, and show the severity as a percentage beside it and to
-// screen readers (Stefan, 1.0: "47%"; the URL keeps 0 to 1). The CSS gradient paints the ink up to --fill; the
+// screen readers ("47%"; the URL keeps 0 to 1). The CSS gradient paints the ink up to --fill; the
 // :disabled state ignores it (no fill when type=None).
 export function updateSeverityFill(): void {
   const min = parseFloat(dom.cvdSeveritySlider.min || "0");

@@ -35,7 +35,7 @@ import WebSocket from "ws";
 import { publishedValues } from "./published-values.mjs";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
-/** What `import … from "pattern-dump"` offers, by name, sorted: the public API of 1.0 (PUBLIC-API, #231), the config
+/** What `import … from "pattern-dump"` offers, by name, sorted: the public API of 1.0 (#231), the config
  *  and the answers of the machine-readable output (`pd graph --json`, describe, affected, components, checks, and
  *  `pd audit --format json`). */
 const PUBLISHED_NAMES = [
@@ -46,7 +46,7 @@ const PUBLISHED_NAMES = [
   "SiteTag", "SiteTermPages", "SkippableCheck", "StylesConfig", "SwatchSlots", "SymbolsConfig", "ThemeSwitch",
   "ThemesConfig", "defineConfig",
 ];
-/** The dependencies whose results can decide whether a run passes or fails: pinned exactly (PUBLIC-API, decision 9),
+/** The dependencies whose results can decide whether a run passes or fails: pinned exactly,
  *  raised only on purpose (CONTRIBUTING.md). */
 const DECIDING = ["axe-core", "esbuild", "html-validate", "jsdom", "node-html-parser", "sass"];
 
@@ -124,7 +124,7 @@ try {
   const dir = await mkdtemp(join(project, ".pd-schema-key-"));
   try {
     const file = join(dir, "schema-key.mts");
-    // And `pd audit --format json`'s type is what it prints, its version included (decision 2: AuditJson).
+    // And `pd audit --format json`'s type is what it prints, its version included (AuditJson).
     await writeFile(file, `import type { AuditJson, PatternDumpConfig } from "pattern-dump";\nconst key: keyof PatternDumpConfig = "$schema";\n`
       + `const version: AuditJson["version"] = 1;\nvoid key; void version;\n`);
     const program = ts.createProgram([file], { module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,

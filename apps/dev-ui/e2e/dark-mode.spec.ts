@@ -145,7 +145,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(s.fullpage).toBe(s.previewScheme);
       // Why this checks the frame element's color-scheme and not what the document inside it sees: a browser takes an
       // embedded document's prefers-color-scheme from its frame's used color-scheme, so the pin above keeps the preview
-      // light. Checked on 2026-12-02: Stefan, in real Chrome 158 on macOS without emulation, both ways (macOS dark, a
+      // light. Checked on 2026-12-02 in real Chrome 158 on macOS without emulation, both ways (macOS dark, a
       // frame pinned light reads light; macOS light, a frame pinned dark reads dark: the 1.1 switcher's mechanism).
       // Firefox and WebKit were checked under Playwright's dark colorScheme, for the light pin only: a frame pinned
       // light reads light. This test can't show it in Chromium: there Playwright's colorScheme (DevTools' emulated
@@ -199,7 +199,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       for (const [name, ratio] of Object.entries(r)) expect(ratio, `${name}: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
     });
 
-    // Stefan, 1.0: every keyboard focus ring in the workbench is the ink, through one token (--pd-focus), and the
+    // Every keyboard focus ring in the workbench is the ink, through one token (--pd-focus), and the
     // token reaches 3:1 on the frame's surface (the pair above). Tab through the rail, then focus the Inspector and
     // dock tabs: each focused control's ring is solid and in --pd-focus. A visually hidden radio draws its ring on the
     // label after it.
@@ -241,7 +241,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       }
     });
 
-    // Stefan, 1.0 (option A): the hairline stands a strip of the ground away from its control and never touches an ink
+    // The hairline stands a strip of the ground away from its control and never touches an ink
     // fill: --pd-focus against the ink is only 1.37 / 2.68:1, so its neighbour must be the ground. Pinned on a filled
     // Interface button and the severity slider, so the ring can't move onto the control's edge.
     test("a focused filled Interface button and the CVD slider: the hairline keeps the full offset", async ({ page }) => {
@@ -288,7 +288,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(r!.offset).toBeCloseTo(r!.wantOffset, 1);
     });
 
-    // Stefan, 1.0 (variant 1): keyboard focus in the tree is the text and a hairline underline in --pd-focus, no ring,
+    // Keyboard focus in the tree is the text and a hairline underline in --pd-focus, no ring,
     // glow or tint; the outline is transparent, so forced colours still draw a ring. The ink bar marks the current item
     // only: a focused link that isn't current has none, the current one keeps it with focus.
     test("tree focus: text and underline in --pd-focus, no ring or glow, the ink bar only on the current item", async ({ page }) => {
@@ -347,7 +347,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       }
     });
 
-    // Stefan, 1.0 (option B): the preview frame's focus ring. In Fit and full layout the frame fills its scrolling
+    // The preview frame's focus ring. In Fit and full layout the frame fills its scrolling
     // container, so the ring sits inside its edge in two tones (the --pd-focus hairline, the workbench's ground just
     // inside it), no offset, no glow; the preview keeps its size and Fit readout. A preset size keeps the outside ring
     // with its glow. Either way it is solid, in the token as the workbench's scheme resolves it, and never cut.

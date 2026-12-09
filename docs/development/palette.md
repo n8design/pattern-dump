@@ -31,7 +31,7 @@ The workbench frame (Nav Rail, Inspector, dock, Console) follows the system sett
 preview frame, the gallery tiles, the full-page dialog's frame and the Docs tab's live examples take
 `--pd-preview-scheme` (`light`),
 because they show the design system's own themes. So in dark, the Stage is dark around a preview that keeps its own
-look (Stefan, 2026-12-01). A later colour-scheme switcher for previews changes only `--pd-preview-scheme`.
+look. A later colour-scheme switcher for previews changes only `--pd-preview-scheme`.
 
 Every ratio below is WCAG 2 contrast against `--pd-surface` of the same scheme, measured with alpha composited onto
 the ground, written as light / dark. Gates: 4.5:1 for text, 3:1 for control edges, focus/active outlines and status
@@ -53,7 +53,7 @@ edges. Decorative separators carry no gate: they stay as quiet as the light hair
 | `--pd-border-rest` | `#D4DAE0` | `oklch(31% 0.012 245)` | 1.31 / 1.32 | decorative |
 | `--pd-ink-overlay` | ink at 80% | the same | white on it ≥ 5.15 | sits over a preview |
 
-**Removed in 1.0 (Stefan, 2026-12-03).** `--pd-warm-sand` and its alias `--pd-divider` (the rail's and the variant
+**Removed in 1.0 (2026-12-03).** `--pd-warm-sand` and its alias `--pd-divider` (the rail's and the variant
 bar's dividers, pink in light and reddish brown in dark, now `--pd-border-rest`) and `--pd-accent-ink` (no use left).
 The sections below that describe them are history.
 
@@ -78,7 +78,7 @@ The light values of `--pd-border-control` and `--pd-border-active` were raised t
 | `--pd-border-rest`   | `#D4DAE0`                                      | 88.6 · 0.011 · 247.9 | Decorative hairline    | Existing cool ladder                                                                                                                                                                                                                                                                                   |
 | `--pd-border-control`| `#838E96`                                      | 64 · 0.018 · 242.5   | Control edge           | The ladder's hue at 3:1 on the surface (3.12:1), added in the dark pass                                                                                                                                                                                                                                |
 | `--pd-border-active` | `#7A858D`                                      | 61 · 0.018 · 242.5   | Focus, active, drag    | Was `#9AA5AE` (2.33:1); raised to 3.51:1 in the dark pass, firmer than the control edge                                                                                                                                                                                                                |
-| `--pd-focus`         | `#2a637f` / dark `#318eb1`                     | 47.4 · 0.074 · 233 / 60.8 · 0.1 · 227 | Every keyboard focus ring | Stefan, 1.0: a hairline (0.0625rem) at a 0.125rem offset with a soft glow of itself at 30% outside it. 6.12 / 4.65:1 on the surface, 3.96:1 dark on the dock's code block. Never touches an ink fill (1.37 / 2.68:1 against the ink): the offset leaves a strip of the ground. Meets 3:1, not the AAA focus-appearance area (accepted). |
+| `--pd-focus`         | `#2a637f` / dark `#318eb1`                     | 47.4 · 0.074 · 233 / 60.8 · 0.1 · 227 | Every keyboard focus ring | A hairline (0.0625rem) at a 0.125rem offset with a soft glow of itself at 30% outside it. 6.12 / 4.65:1 on the surface, 3.96:1 dark on the dock's code block. Never touches an ink fill (1.37 / 2.68:1 against the ink): the offset leaves a strip of the ground. Meets 3:1, not the AAA focus-appearance area (accepted). |
 
 Cool = region boundaries + text. Never carries signal.
 
@@ -158,7 +158,7 @@ in both schemes (a stub).
 
 ## Invariants
 
-- **Red is for errors only** (Stefan, 1.0): a lost connection, failed renders and error counts, and Disco while it is
+- **Red is for errors only**: a lost connection, failed renders and error counts, and Disco while it is
   on. Selected and current use the ink, focus uses `--pd-focus`, structure uses the neutral hairline.
 - **The chosen one of a set of choices carries the selected mark, not a colour.**
   See "The selected mark" below.
@@ -173,7 +173,7 @@ in both schemes (a stub).
 ## The selected mark
 
 The chosen one of a set of choices (a theme chip, a colour-vision type; the viewport cluster follows in a later
-change and still uses the accent) is marked one way across the workbench (Stefan, 2026-12-02): an edge of
+change and still uses the accent) is marked one way across the workbench: an edge of
 `--pd-selected-edge` (0.125rem) in `currentcolor`. A cue that isn't colour, so the state reads in both schemes and
 through the colour-vision simulation. The label keeps its weight, so choosing moves nothing. The ones not chosen
 look like any workbench control: full ink, the `--pd-border-control` edge, no opacity.
@@ -186,7 +186,7 @@ look like any workbench control: full ink, the `--pd-border-control` edge, no op
 
 ## Font weights
 
-Every weight in the workbench is a token (Stefan, 1.0); no literal `font-weight` is left in its styles, and a unit test
+Every weight in the workbench is a token; no literal `font-weight` is left in its styles, and a unit test
 (`root-tokens.spec.ts`) keeps it so. Dark text reads heavier on a dark ground, so the steps above regular are a little
 lighter in dark:
 

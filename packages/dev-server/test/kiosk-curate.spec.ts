@@ -106,7 +106,7 @@ describe("curate", () => {
     expect(c.byId.size).toBe(0);
   });
 
-  // FEAT-KIOSK decision 21: the navigation groups by purpose, never by folder.
+  // The navigation groups by purpose, never by folder.
   const groups = (c: Awaited<ReturnType<typeof curated>>) => c.sections.map(s => [s.title, s.components.map(x => x.id)]);
 
   it("without sections, puts every page in one Components group, A to Z by title, with no folder name", async () => {
@@ -214,7 +214,7 @@ describe("the documentation model in a .md", () => {
   });
 
   it("never describes a component by a heading or raw Markdown", () => {
-    // hTWOo's leads start with a heading of their own (FIX-KIOSK-REAL 4).
+    // hTWOo's leads start with a heading of their own.
     expect(firstSentence("### SCSS Imports\n\n```scss\n@use 'x';\n```\n\nSets **monospaced** text with `code`.")).toBe("Sets monospaced text with code.");
     expect(firstSentence("#### Usage\nA ~~plain~~ <abbr>HTML</abbr> quote, ![icon](i.svg) see <https://x.io>.")).toBe("A plain HTML quote, see https://x.io.");
     expect(firstSentence("> A quoted lead_with_underscores.")).toBe("A quoted lead_with_underscores.");
@@ -225,7 +225,7 @@ describe("the documentation model in a .md", () => {
   });
 
   it("never describes a component by a hard break's backslash or a source path (hTWOo's blockquote.md)", () => {
-    // An import note is never the description (FEAT-META-DESCRIPTIONS issue 2): it was "Main Component" before.
+    // An import note is never the description: it was "Main Component" before.
     expect(firstSentence("### SCSS Imports\n\n**Main Component**\\\n@n8d/htwoo-core/components/base\n\n***")).toBeNull();
     expect(firstSentence("**Main Component**\\\n@n8d/htwoo-core/components/base\n\nA quote set apart.")).toBe("A quote set apart.");
     // A paragraph that is only a path gives way to the next one (review finding 2).

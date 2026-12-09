@@ -1,6 +1,5 @@
 // A part a component page names (what it is built from, what uses it, its replacement, a schema field's component):
-// linked to its own component page, else to the style guide when the site publishes one, else named without a link
-// (FEAT-KIOSK decision 4).
+// linked to its own component page, else to the style guide when the site publishes one, else named without a link.
 
 import type { Curation } from "./curate.js";
 

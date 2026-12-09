@@ -1,4 +1,4 @@
-// What a component accepts, for its page's Data section (FEAT-KIOSK decision 5, BACKLOG "A schema component"): its
+// What a component accepts, for its page's Data section: its
 // schema as rows (name, type, required, default, allowed values, description; nested objects and list items as rows
 // under their parent; the x-pd- extensions in plain words), else the sample data of its data file and its variants'.
 

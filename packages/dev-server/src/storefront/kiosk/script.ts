@@ -1,11 +1,11 @@
 // The script of a component page and the overview, written by Pattern Dump after the layout (never the skin's):
 //
-//   - The examples' theme (decision 18): the control (a radio group) is shown, set to the theme kept in sessionStorage (so the next
+//   - The examples' theme: the control (a radio group) is shown, set to the theme kept in sessionStorage (so the next
 //     component opens in the same theme, and a new visit starts with the default), and every example follows it
 //     (theme-sync.ts, with the control as the theme's source). An example whose theme isn't the control's yet stays
 //     hidden until it is. Without script the control stays hidden and the examples show the default theme.
 //   - A checkbox with `data-remember="<key>"` (the navigation's filters, which the layout writes) keeps its state in
-//     localStorage, like the workbench's "Show private" (decision 13, amended 2026-11-29): it survives a browser
+//     localStorage, like the workbench's "Show private": it survives a browser
 //     restart. Its effect is the skin's CSS (`:has()`), so it works without script.
 //   - A wide example (a `full` layout, decision B) is drawn at 80em and scaled to its column; its stage takes the
 //     scaled height. Without script it is drawn at the column's width.

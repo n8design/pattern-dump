@@ -1,4 +1,4 @@
-// One address for every preview, in pd dev and in pd build (FEAT-PREVIEW-URLS-1.0): `/preview/<id>/` for a component,
+// One address for every preview, in pd dev and in pd build: `/preview/<id>/` for a component,
 // `/preview/<id>~<variant>/` for a variant. The built preview is that folder's index.html, so a static host serves it
 // with no rewrite rule; here the built output is served by a plain file server that knows nothing but "a path ending
 // in / is its folder's index.html". The parameter contract: `theme=` renders that theme in pd dev (an unknown name, the

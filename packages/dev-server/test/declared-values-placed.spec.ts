@@ -44,14 +44,14 @@ const slider = (extra: PlacedEntry[] = [], slides = [slide()]) =>
 describe("checkPlaced", () => {
   it("checks every level, coerces the text, renders text/markdown, and fills unset declared keys with null at every level", async () => {
     const r = await checkPlaced("molecules/slider", slider(
-      [entry("perView", text("2")), entry("loop", bare()), entry("meta", keys([entry("owner", text("Stefan"))]))],
+      [entry("perView", text("2")), entry("loop", bare()), entry("meta", keys([entry("owner", text("Marta"))]))],
       [slide([entry("caption", text("A **b**"), "content of <pd-atoms-slide>")])],
     ), "<pd-molecules-slider>", ctx);
     expect(r.problems).toEqual([]);
     expect(r.value).toEqual({
       label: "Talks", perView: 2, loop: true,
       slides: [{ image: "a.jpg", alt: "A", caption: "<md>A **b**</md>", credit: null }],
-      meta: { owner: "Stefan", note: null },
+      meta: { owner: "Marta", note: null },
     });
   });
 

@@ -38,7 +38,7 @@ test.describe("Audit facet — corpus diagnostics", () => {
     await openAuditTab(page);
     const heading = page.locator(`${auditPanel} .audit-h`, { hasText: "Style couplings (information, not defects)" });
     await expect(heading).toBeVisible();
-    // One table per kind, of one fixed shape: component · classes · component (Stefan, 1.0 styling), not sentences.
+    // One table per kind, of one fixed shape: component · classes · component, not sentences.
     const tables = page.locator(`${auditPanel} table.audit-couplings`);
     await expect(tables).toHaveCount(2);
     await expect(page.locator(`${auditPanel} .audit-subh`)).toHaveText([
@@ -87,7 +87,7 @@ test.describe("Audit facet — corpus diagnostics", () => {
     await expect(page.locator(`${auditPanel} .audit-empty`)).toHaveCount(0);
 
     // The scope boundary is not optional — the count is only honest beside what it excludes. A native <details>,
-    // closed by default (Stefan, 1.0 styling), its summary naming what it holds.
+    // closed by default, its summary naming what it holds.
     const scope = page.locator(`${auditPanel} .audit-scope`);
     await expect(scope).not.toHaveAttribute("open");
     await expect(scope.locator("summary")).toHaveText("Scope: what this count does and does not cover");

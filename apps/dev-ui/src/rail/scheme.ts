@@ -1,4 +1,4 @@
-// The Nav Rail's colour choice (Stefan, 1.0): Auto, the default, follows the system; Light and Dark are an explicit
+// The Nav Rail's colour choice: Auto, the default, follows the system; Light and Dark are an explicit
 // opt-in for the frame (Nav Rail, Inspector, dock, Console). The previews keep their own scheme (--pd-preview-scheme).
 //
 // The choice is an attribute on the root, `data-pd-scheme="light" | "dark"`, absent for Auto; _root.scss turns it into
@@ -23,7 +23,7 @@ const DARK_MEDIA: Record<ColorSchemeChoice, string> = {
 
 const systemDark = (): MediaQueryList => window.matchMedia("(prefers-color-scheme: dark)");
 
-/** Auto names the scheme it follows now, "Auto (dark)" or "Auto (light)" (Stefan, 1.0), and keeps up with the system
+/** Auto names the scheme it follows now, "Auto (dark)" or "Auto (light)", and keeps up with the system
  *  while the page is open. */
 function labelAuto(): void {
   const label = document.querySelector<HTMLElement>('.rail-scheme-option[for="pd-scheme-auto"]');

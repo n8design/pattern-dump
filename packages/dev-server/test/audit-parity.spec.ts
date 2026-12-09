@@ -4,7 +4,7 @@
 //
 // On test-bench, which has each thing that could make them differ: includes, variants (own markup and data), a
 // pattern package's components, project helpers, global data, and stylesheets that style other components' classes.
-// "The audit renders as the workbench does" is a promise the docs make (BACKLOG, Architecture).
+// "The audit renders as the workbench does" is a promise the docs make.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";

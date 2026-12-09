@@ -148,8 +148,8 @@
 // (ul > .tree-node > .tree-link[aria-current]) means an ancestor <ul> — whose current
 // descendant is deeper than one .tree-node level — never matches, so grandparents never draw.
 // Colour is the rail's own border token (--pd-border-rest): a quiet structural tone matched to the
-// rail's right edge, so the line recedes and only the current item's ink pill stands out. Never red (Stefan, 1.0:
-// red is for errors), never a strong ink.
+// rail's right edge, so the line recedes and only the current item's ink pill stands out. Never red
+// (red is for errors), never a strong ink.
 // Subject is a bare `ul` (not `.tree-node > ul`) so specificity stays 0,3,1, under the
 // 0,4,0 stylelint ceiling; the visible border only exists on `.tree-node > ul` anyway.
 ul:has(> .tree-node > .tree-link[aria-current="page"]) {
@@ -245,7 +245,7 @@ details[open] .disclosure-caret {
   }
 
   &[aria-current="page"] {
-    color: var(--pd-ink); // no red for a position (Stefan, 1.0): the full ink and the weight against muted siblings
+    color: var(--pd-ink); // no red for a position: the full ink and the weight against muted siblings
     font-weight: var(--pd-font-weight-bold);
   }
 }
@@ -287,7 +287,7 @@ details[open] .disclosure-caret {
     forced-color-adjust: none;
   }
 
-  // Hover shows the bar; keyboard focus doesn't (Stefan, 1.0): the bar means "current", focus has its own look below.
+  // Hover shows the bar; keyboard focus doesn't: the bar means "current", focus has its own look below.
   &:hover::before {
     background: var(--pd-ink);
   }
@@ -296,7 +296,7 @@ details[open] .disclosure-caret {
     color: var(--pd-ink);
 
     // font-weight 500 removed: system stack has no 500 face → snaps to 700, shifts row metrics.
-    // The pill, in the full ink, carries "you are here" against the muted siblings (Stefan, 1.0: no red for a
+    // The pill, in the full ink, carries "you are here" against the muted siblings (no red for a
     // position).
 
     &::before {
@@ -343,7 +343,7 @@ details[open] .disclosure-caret {
 
 // Section heads: depth-0 folder labels (Atoms, Molecules, organisms, pages).
 // Uppercase in the muted ink; the head over the current item takes the full ink (below), so "you are here" reads
-// without red (Stefan, 1.0).
+// without red.
 // The head is the row: 24px tall (min-block-size), the folder's toggle target, with "All" beside it at the same
 // height; --tree-header-h stacks the pinned heads on that. line-height: 1.2 is a normal text ratio.
 // stylelint-disable-next-line selector-max-specificity -- must beat the generic summary.tree-folder rules; see the type-hierarchy notes above
@@ -428,7 +428,7 @@ details[open] .disclosure-caret {
   }
 }
 
-// ---- Keyboard focus in the tree (Stefan, 1.0, variant 1) ----
+// ---- Keyboard focus in the tree ----
 // Every focusable row (links, folder heads at any depth, "All") takes the tree's own focus look (abstracts tree-focus):
 // the text and a hairline underline in --pd-focus, no ring, glow or tint. Last in the file and specific enough to beat
 // the folder heads' colour rules (the trail and stuck-head ink, 0,5,1), so focus always shows.

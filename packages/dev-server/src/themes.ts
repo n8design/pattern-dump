@@ -123,7 +123,7 @@ function themeScope(name: string): (selectors: string[]) => boolean {
 }
 
 /**
- * A theme's scheme, as its compiled CSS declares it (Stefan, 1.0): `color-scheme` on the theme's own selector. `light`
+ * A theme's scheme, as its compiled CSS declares it: `color-scheme` on the theme's own selector. `light`
  * (or `only light`) is a Light theme, `dark` a Dark one, both (`light dark`, in either order) a System theme that
  * follows the viewer's setting. Anything else, or none, is a brand theme. `needsScheme` names what the theme uses that
  * depends on a scheme it doesn't declare: `light-dark()` resolves by color-scheme and needs one, and a

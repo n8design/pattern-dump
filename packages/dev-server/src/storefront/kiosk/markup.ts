@@ -1,13 +1,13 @@
-// The markup of a component page and of the overview: one fixed structure (FEAT-KIOSK decision 15), which a site's
+// The markup of a component page and of the overview: one fixed structure, which a site's
 // layout arranges and its skin styles, never different markup. Written into the layout's body slot.
 //
 //   article.component-page
 //     header.component-intro    breadcrumb, h1 with the status, the theme control, the default example, then the
 //                               deprecated or removed notice, the missing-docs notice, the lead
-//     nav.component-toc         "On this page": every h2 and h3 below (before the body in the source, decision 15)
+//     nav.component-toc         "On this page": every h2 and h3 below (before the body in the source)
 //     div.component-body        the hand-written sections, Variants, Anatomy, Adjust with, Data, Built from and used in
 //
-// The component's name is the only h1; each section an h2; each variant an h3 under Variants (decision 10). Every
+// The component's name is the only h1; each section an h2; each variant an h3 under Variants. Every
 // heading has an anchor. Classes start with `component-`, so none is a skin's own; the status is text, never colour.
 
 import { escapeAttr, escapeHtml } from "../../http-utils.js";
@@ -77,7 +77,7 @@ function offsetHeadings(html: string, top: number): string {
   return html.replace(/<(\/?)h([1-6])\b/g, (_, close: string, n: string) => `<${close}h${Math.min(6, Math.max(1, Number(n) + shift))}`);
 }
 
-/** What an example of closed dialogs says under its frame (FIX-KIOSK-REAL 6): the data opens it, Pattern Dump never. */
+/** What an example of closed dialogs says under its frame: the data opens it, Pattern Dump never. */
 const CLOSED_DIALOG_NOTE = "This example is a closed dialog, so it shows nothing until it is opened.";
 
 function frame(id: string, title: string, c: ComponentContent, closed = false): string {
@@ -86,7 +86,7 @@ function frame(id: string, title: string, c: ComponentContent, closed = false): 
   const iframe = `<iframe src="${a(src)}" title="${a(title)}" loading="lazy"${height}></iframe>`;
   const note = closed ? `<span class="component-example-closed">${e(CLOSED_DIALOG_NOTE)}</span>` : "";
   if (c.layout !== "full") return `<figure class="component-example">${iframe}${note ? `<figcaption>${note}</figcaption>` : ""}</figure>`;
-  // A layout or another full-screen component: at a desktop width, scaled to the column (decision B).
+  // A layout or another full-screen component: at a desktop width, scaled to the column.
   return `<figure class="component-example component-example-wide"><div class="component-example-stage">${iframe}</div>`
     + `<figcaption>${note ? `${note} ` : ""}Shown at desktop width, scaled to fit. <a href="${a(src)}">Open full width</a></figcaption></figure>`;
 }
@@ -155,7 +155,7 @@ export interface ExampleThemes {
 }
 
 /**
- * The theme control for the examples (decision 18, FIX-KIOSK-REAL 8): a radio group, one radio per theme with its name
+ * The theme control for the examples: a radio group, one radio per theme with its name
  * and its swatch, so a theme is never told by colour alone. Native radios: the group is one tab stop, the arrow keys
  * move and choose within it, and each radio's checked state is announced. The swatch's colours are the theme's own
  * values, written on each band, which shows them without any CSS; how the group looks is the skin's. Shown by the page's script, so without script there
@@ -201,7 +201,7 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
   const closed = (id: string): boolean => deps.closedDialogs?.has(id) ?? false;
   const doc = c.doc;
 
-  // What the hand-written part lacks (decision 12).
+  // What the hand-written part lacks.
   const missing: string[] = [];
   if (!doc.lead) missing.push("what it is");
   if (doc.model["when to use"] === undefined) missing.push("when to use it");
@@ -292,10 +292,10 @@ export async function componentMarkup(c: ComponentContent, curation: Curation, d
   };
 }
 
-/** What the overview's coverage line counts (decision 4, FEAT-KIOSK "Overview"). */
+/** What the overview's coverage line counts. */
 export interface Coverage { components: number; documented: number; withText: number; withSchema: number; variants: number; variantsWithText: number }
 
-/** The overview: its h1, the coverage line, then each group with its components (FINDINGS-kiosk-1.0 item 10); with only
+/** The overview: its h1, the coverage line, then each group with its components; with only
  *  the default group, its list without a heading. */
 export function overviewMarkup(curation: Curation, coverage: Coverage, describe: (c: CuratedComponent) => string | null): { html: string; headings: PageHeading[] } {
   const headings: PageHeading[] = [];

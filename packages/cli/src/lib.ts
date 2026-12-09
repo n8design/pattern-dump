@@ -14,7 +14,7 @@ export type {
   SiteKioskSection, SiteMount, SiteNavEntry, SiteOrganization, SitePage, SiteTag, SiteTermPages, SkippableCheck,
   StylesConfig, SwatchSlots, SymbolsConfig, ThemeSwitch, ThemesConfig
 } from "@pattern-dump/config";
-// The answers of the machine-readable output, by type (PUBLIC-API, decision 2): `pd graph --json`, `pd describe`,
+// The answers of the machine-readable output, by type: `pd graph --json`, `pd describe`,
 // `pd affected`, the MCP tools `components` and `checks`, and `pd audit --format json`. pack.mjs copies this list too.
 export type {
   AffectedAnswer, AuditJson, ChecksAnswer, ComponentsAnswer, DescribeAnswer, ProjectGraphJson

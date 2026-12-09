@@ -35,7 +35,7 @@ export async function pageStylesheets(
     ...(kiosk ? {} : { bases: "page" as const, placed }),
   });
   // A component page or the overview (kiosk/) links the base layer of each root its components come from: its layout's
-  // (the skin's) and those it places, so the design system's base never reaches it (FIX-KIOSK-REAL 2).
+  // (the skin's) and those it places, so the design system's base never reaches it.
   const placedRoots = new Set(kiosk ? closureBaseRoots(placed, discoveryMap, state.baseCssBySource) : []);
   const baseRoots = kiosk
     ? [...new Set([...state.baseCssBySource.keys(), ""])].filter(source => assets.baseRoots.includes(source) || placedRoots.has(source))

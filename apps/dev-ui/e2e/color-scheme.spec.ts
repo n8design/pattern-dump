@@ -1,4 +1,4 @@
-// The Nav Rail's Colours choice (Stefan, 1.0): Auto, the default, follows the system; Light and Dark are an explicit
+// The Nav Rail's Colours choice: Auto, the default, follows the system; Light and Dark are an explicit
 // opt-in that pins the frame (Nav Rail, Inspector, dock, Console) whatever the system says. The previews keep their own
 // scheme (--pd-preview-scheme), and the workbench's code blocks follow the frame once a choice is made.
 
@@ -92,7 +92,7 @@ test.describe("Colours: Auto, Light, Dark", () => {
     await expect(page.locator("html")).toHaveAttribute("data-pd-scheme", "light");
   });
 
-  // Auto names the scheme it follows, and keeps up with the system while the page is open (Stefan, 1.0).
+  // Auto names the scheme it follows, and keeps up with the system while the page is open.
   test("Auto reads Auto (dark) or Auto (light), following the system live", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await gotoComponent(page, "atoms/button");
