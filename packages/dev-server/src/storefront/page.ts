@@ -664,10 +664,14 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     const regions: DocRegions = {
       choose: (region, what) => chooseRegion(region, what, checked.layoutId, regionDecl.regions, skin), filled: new Map(), toc: false, tocAnchors: [],
     };
+    // How often each component is placed on this page so far: a further placement renders as a further instance, so
+    // its {{id}}s never repeat the first's (#342). Per render of the body: a second one (layoutIds) counts again.
+    const placements = new Map<string, number>();
     const deps: PlacementDeps = {
       discoveryMap: a.discoveryMap, handleMap: a.handleMap, composition: a.composition,
       // Each component rendered for a placement: the page loads its behaviour scripts (page-head.ts).
       render: input => { placedIds.add(input.component.split("~")[0]!); return a.render(input); },
+      instanceOf: component => { const n = placements.get(component) ?? 0; placements.set(component, n + 1); return n; },
       schemaOf: async id => (await readSchema(placementSchemaPath(id, a.discoveryMap), designFiles(a.discoveryMap))).schema,
       shown: a.shown,
     };

@@ -35,6 +35,10 @@ export interface RenderInput {
   /** Which image settings the variant URLs this render writes are keyed with: "site" for a storefront page and the
    *  previews its host serves (`storefront.images` over `images`), else the project's (`images`). */
   images?: "site";
+  /** This render is the further instance `instance` (from 1) of its component on one page: its `{{id}}` base is
+   *  `pd-<component>-<instance>`, as a further include's is, so two placements never share an id (#342). Left out,
+   *  or 0: `pd-<component>`. */
+  instance?: number;
 }
 
 /**

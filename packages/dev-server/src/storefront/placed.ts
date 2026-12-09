@@ -36,7 +36,17 @@ export interface PlacementDeps {
   schemaOf(id: string): Promise<ObjectSchema | undefined>;
   /** A file as messages name it: never an absolute path. */
   shown(path: string): string;
+  /** The page's count of `component`'s placements so far, counting this one: 0 for its first, 1 for its second, ….
+   *  A further placement renders as that instance, its ids a base of their own (#342). Absent: every placement is
+   *  rendered as a first. */
+  instanceOf?(component: string): number;
 }
+
+/** The render input's instance for a placement of `component`: none for its first on the page. */
+const instance = (component: string, deps: PlacementDeps): { instance?: number } => {
+  const n = deps.instanceOf?.(component) ?? 0;
+  return n ? { instance: n } : {};
+};
 
 const kebab = (k: string): string => k.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
 
@@ -183,7 +193,7 @@ export async function placeBlock(block: PlacedBlock, deps: PlacementDeps, page: 
     const data = { ...checked.value };
     for (const [key, v] of Object.entries(variant)) if (Object.hasOwn(data, key) && data[key] === null) data[key] = v;
     // Without sample data, as every part of a site page: what the tag sets, and the variant's own keys above.
-    return { html: (await deps.render({ component: id, data, sampleData: false })).html, problems, ...where };
+    return { html: (await deps.render({ component: id, data, sampleData: false, ...instance(id.split("~")[0]!, deps) })).html, problems, ...where };
   } catch (e) {
     return { problems: [{ at: block.root.at, message: `<${block.root.name}>: ${e instanceof Error ? e.message : String(e)}` }] };
   }
@@ -219,7 +229,7 @@ export async function placeTocItems(items: TocItem[], at: PlacedProblem["at"], w
   const where = region !== undefined ? { region, regionFrom: tagRegion !== undefined ? fromTag! : `${what} (${TOC_ID}'s default region, x-pd-region)` } : {};
   if (problems.length) return { problems, toc: true, ...where };
   try {
-    return { html: (await deps.render({ component: TOC_ID, data: { items }, sampleData: false })).html, problems, toc: true, ...where };
+    return { html: (await deps.render({ component: TOC_ID, data: { items }, sampleData: false, ...instance(TOC_ID, deps) })).html, problems, toc: true, ...where };
   } catch (e) {
     return { problems: [{ at, message: `${TOC_ID}: ${e instanceof Error ? e.message : String(e)}` }], toc: true };
   }

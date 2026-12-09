@@ -470,7 +470,9 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     // Supplied base: a parent may pass base="<value>" as a partial hash arg to seed the child's
     // entire id cluster, making every {{id 'name'}} in the subtree externally predictable.
     const componentSlug = safePart(componentId.replace(/[\\/]/g, "-"));
-    let currentBase = `pd-${componentSlug}`;
+    // A further instance of the component on one page (a second placement): a base of its own, as a further include
+    // gets one (#342).
+    let currentBase = input.instance ? `pd-${componentSlug}-${input.instance}` : `pd-${componentSlug}`;
 
     // idCache: base:name → id string. One cache per render; memoises deterministic derivations.
     const idCache = new Map<string, string>();

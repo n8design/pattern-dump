@@ -6,6 +6,7 @@
 
 - Links into the workbench end with a slash, as the build writes its pages, so a host no longer redirects each one.
 - On component pages, a theme without swatch colours shows its name alone, with no empty box before it.
+- A component placed twice on one page gets its own ids each time, so a label or heading never points at the wrong one.
 
 ## 1.0.0 (2026-12-07)
 
