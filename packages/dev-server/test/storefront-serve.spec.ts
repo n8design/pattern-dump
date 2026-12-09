@@ -93,7 +93,7 @@ describe("storefront pages on the storefront host", () => {
   it("links to the workbench of this same process, not the build's workbenchUrl", async () => {
     const { body } = await get(port, "live.localhost", "/");
     expect(config.site?.workbenchUrl).toBe("https://workbench.example.test/");
-    expect(body).toContain(`href="http://pd.localhost:${port}/components/callout"`);
+    expect(body).toContain(`href="http://pd.localhost:${port}/components/callout/"`);
     expect(body).not.toContain("workbench.example.test");
   });
 

@@ -49,6 +49,10 @@ describe("curate", () => {
     const deps = { curation: c, titleOf: (id: string) => id.split("/").at(-1)! };
     expect(partLink("atoms/quick-links", deps)).toEqual({ id: "atoms/quick-links", title: "Quick links", href: "/components/quick-links/", where: "page" });
     expect(partLink("atoms/elsewhere", deps)).toEqual({ id: "atoms/elsewhere", title: "elsewhere", href: null, where: "none" });
+    // A part without a page, with a style guide: linked there as a folder, with its trailing slash, as the build writes
+    // the workbench's routes (#345); a variant under its base.
+    const wb = { ...deps, workbenchUrl: "https://wb.test/" };
+    expect(partLink("atoms/elsewhere~big", wb)).toEqual({ id: "atoms/elsewhere~big", title: "elsewhere", href: "https://wb.test/atoms/elsewhere/", where: "workbench" });
   });
 
   it("takes a folder's kiosk: true for everything beneath it, a component's own flag over it, and the config's list", async () => {

@@ -14,7 +14,7 @@ test.describe("storefront pages with JavaScript off", () => {
     // The frame keeps the UA default height: it is not fitted without script, and still shows the component.
     expect(Math.round(await frame.evaluate((f: HTMLIFrameElement) => f.clientHeight))).toBe(150);
     const base = isDev(info) ? `${WORKBENCH}/` : BUILD_WORKBENCH_URL;
-    await expect(page.locator("figure.doc-example figcaption a")).toHaveAttribute("href", `${base}components/callout`);
+    await expect(page.locator("figure.doc-example figcaption a")).toHaveAttribute("href", `${base}components/callout/`);
   });
 
   test("a live example lists its component's variants, each a link that opens that variant's preview", async ({ page }) => {

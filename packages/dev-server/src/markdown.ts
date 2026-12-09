@@ -243,8 +243,10 @@ function _resolvePatternLinks(
         child.attrPush(["class", "pattern-link--unresolved"]);
         child.attrPush(["aria-disabled", "true"]);
       } else if (discoveryMap.has(fullId)) {
-        const base = embed.embed === "frame" ? embed.workbenchUrl! : "/";
-        child.attrSet("href", base + compId + (variant ? "#" + variant : ""));
+        // A site page (frame) links the published workbench as a folder, with its trailing slash, as the build writes its
+        // routes (#345). The workbench's own docs panel (inline) keeps its route: its wiring takes the click over.
+        const href = embed.embed === "frame" ? `${embed.workbenchUrl!}${compId}/` : `/${compId}`;
+        child.attrSet("href", href + (variant ? "#" + variant : ""));
         child.attrPush(["class", "pattern-link"]);
         child.attrPush(["data-pattern-id", compId]);
         if (variant) child.attrPush(["data-variant", variant]);
@@ -514,8 +516,9 @@ async function _resolveFence(
       }
       const height = declared.height === undefined ? "" : ` height="${declared.height}"`;
       // The link to the component in the workbench, when the site has one (site.workbenchUrl); the example itself is
-      // the site's own preview either way.
-      const workbench = embed.workbenchUrl === undefined ? undefined : embed.workbenchUrl + compId + (variant ? `#${variant}` : "");
+      // the site's own preview either way. As a folder, with its trailing slash: the build writes each workbench route
+      // as <id>/index.html, and a host that adds the slash would answer every other form with a redirect (#345).
+      const workbench = embed.workbenchUrl === undefined ? undefined : `${embed.workbenchUrl}${compId}/${variant ? `#${variant}` : ""}`;
       out.set(idx, `<figure class="doc-example">\n`
         + `<iframe src="${escapeAttr(previewUrl(fullId))}" title="${escapeAttr(fullId)}" loading="lazy"${height}></iframe>\n`
         + _frameVariants(compId, variant, discoveryMap)

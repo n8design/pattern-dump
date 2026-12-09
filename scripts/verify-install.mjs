@@ -307,7 +307,7 @@ if (failures.length === 0 && tmp) {
   const page = await onHost("live.localhost", "/");
   check(page.status === 200 && page.body.includes(`<aside class="note note-tip" role="note">`),
     "pd dev serves the home page on live.localhost, with its placed note", `${page.status} ${page.body.slice(0, 300)}`);
-  check(page.body.includes(`<iframe src="/preview/components/note/"`) && page.body.includes(`href="http://pd.localhost:${port}/components/note"`),
+  check(page.body.includes(`<iframe src="/preview/components/note/"`) && page.body.includes(`href="http://pd.localhost:${port}/components/note/"`),
     "the page's live example is a frame with a workbench link");
   const missing = await onHost("live.localhost", "/no-such-page/");
   check(missing.status === 404 && missing.body.includes("Page not found"), "an unknown address gets the 404 page, with status 404", String(missing.status));
@@ -357,7 +357,7 @@ if (failures.length === 0 && tmp) {
   const robots = existsSync(join(out, "robots.txt")) ? await readFile(join(out, "robots.txt"), "utf8") : "";
   check(robots === "User-agent: *\nDisallow: /preview/\nDisallow: /workbench/preview/\n", "the website's robots.txt keeps the workbench's previews out", JSON.stringify(robots));
   const home = existsSync(join(out, "index.html")) ? await readFile(join(out, "index.html"), "utf8") : "";
-  check(home.includes('href="/workbench/components/note"') && !home.includes("data-pd-live"),
+  check(home.includes('href="/workbench/components/note/"') && !home.includes("data-pd-live"),
     "the built page links into the workbench at /workbench/, with no live client");
 
   const sport = await freePort();
