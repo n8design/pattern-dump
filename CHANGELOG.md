@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+### Fixed
+
+- On component pages, a theme without swatch colours shows its name alone, with no empty box before it.
+
 ## 1.0.0 (2026-12-07)
 
 From 1.0.0 on, a breaking change waits for 2.0. So every rename that was still due is in this release.
