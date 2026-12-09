@@ -209,6 +209,11 @@ describe("component pages in pd build", () => {
     expect(nav).not.toMatch(/>(Atoms|Molecules|Templates)</);
   });
 
+  it("links the component in the workbench as a folder, with its trailing slash, as the build writes it (#345)", async () => {
+    const html = await out("components/button");
+    expect(html).toContain(`<p class="component-styleguide-link"><a href="https://workbench.example.test/atoms/button/">`);
+  });
+
   it("draws a full-width component at desktop width, with a link to it at full width", async () => {
     const html = await out("components/shell");
     expect(html).toContain(`<figure class="component-example component-example-wide"><div class="component-example-stage"><iframe src="/preview/templates/shell/"`);

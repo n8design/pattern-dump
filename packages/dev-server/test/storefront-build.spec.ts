@@ -191,7 +191,7 @@ describe("pd build — the storefront root", () => {
 
   it("links into the workbench at site.workbenchUrl, and carries no live-reload client and no shell CSS", () => {
     const setup = files.get("guides/setup/index.html")!.bytes.toString("utf8");
-    expect(setup).toContain(`href="${WB}components/callout#warning"`);
+    expect(setup).toContain(`href="${WB}components/callout/#warning"`);
     expect(setup).not.toContain("pd.localhost");
     for (const [file, { bytes }] of files) {
       expect(bytes.toString("utf8"), file).not.toContain("data-pd-live");

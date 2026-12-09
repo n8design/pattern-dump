@@ -514,8 +514,9 @@ async function _resolveFence(
       }
       const height = declared.height === undefined ? "" : ` height="${declared.height}"`;
       // The link to the component in the workbench, when the site has one (site.workbenchUrl); the example itself is
-      // the site's own preview either way.
-      const workbench = embed.workbenchUrl === undefined ? undefined : embed.workbenchUrl + compId + (variant ? `#${variant}` : "");
+      // the site's own preview either way. As a folder, with its trailing slash: the build writes each workbench route
+      // as <id>/index.html, and a host that adds the slash would answer every other form with a redirect (#345).
+      const workbench = embed.workbenchUrl === undefined ? undefined : `${embed.workbenchUrl}${compId}/${variant ? `#${variant}` : ""}`;
       out.set(idx, `<figure class="doc-example">\n`
         + `<iframe src="${escapeAttr(previewUrl(fullId))}" title="${escapeAttr(fullId)}" loading="lazy"${height}></iframe>\n`
         + _frameVariants(compId, variant, discoveryMap)
