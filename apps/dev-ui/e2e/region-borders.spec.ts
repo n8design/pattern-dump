@@ -211,7 +211,7 @@ test.describe("shell region borders", () => {
 test.describe("shell dividers", () => {
   // ---- Rail and variant-bar dividers are the neutral hairline (--pd-border-rest) ----
   //
-  // They were the sand tone (--pd-divider, pink in light and reddish brown in dark) until 1.0; the red inventory
+  // They were the sand tone (--pd-divider, pink in light and reddish brown in dark) until 1.0, which
   // (2026-12-03) moved them to the cool-grey hairline the dock and panel chrome already use, and removed the sand token.
   // Asserting the token rather than a literal keeps these independent of seed hex values.
 

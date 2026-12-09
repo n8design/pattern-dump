@@ -233,8 +233,8 @@ test.describe("text size", () => {
     }
   });
 
-  // The inventory's 200% findings (items 5, 7 and 13, and the rows above the pinned head; workbench-polish.spec.ts
-  // has the same at 100%): the Copy button fits beside the facets, in one place in Source and HTML; the Console's
+  // What 200% text broke before 1.0 (and the rows above the pinned head; workbench-polish.spec.ts has the same at
+  // 100%): the Copy button fits beside the facets, in one place in Source and HTML; the Console's
   // text follows the text size, as the Source view's does; the colour-vision types stay 3 + 2; no tree row shows
   // above a pinned folder head, where the strip it covers is twice as tall.
   test("at 32px text: the Dock's Copy button, the Console, the colour-vision rows, the pinned folder head", async ({}, testInfo) => {

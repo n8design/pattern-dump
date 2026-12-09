@@ -98,7 +98,7 @@ test.describe("Nav Rail — theme picker", () => {
       .toHaveAttribute("data-theme", values[1]!);
   });
 
-  // The theme in effect is named once, in the summary (the inventory's item 13); the line under the chips names only
+  // The theme in effect is named once, in the summary; the line under the chips names only
   // another chip under the pointer, and keeps its height when empty, so the rail doesn't move.
   test("the readout names a hovered theme other than the active one; the active one only in the summary", async ({ page }) => {
     await gotoComponent(page, "atoms/button");

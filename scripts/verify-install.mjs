@@ -35,7 +35,7 @@ import WebSocket from "ws";
 import { publishedValues } from "./published-values.mjs";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
-/** What `import … from "pattern-dump"` offers, by name, sorted: the public API of 1.0 (PUBLIC-API, #231), the config
+/** What `import … from "pattern-dump"` offers, by name, sorted: the public API of 1.0 (#231), the config
  *  and the answers of the machine-readable output (`pd graph --json`, describe, affected, components, checks, and
  *  `pd audit --format json`). */
 const PUBLISHED_NAMES = [

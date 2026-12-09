@@ -86,7 +86,7 @@ function frame(id: string, title: string, c: ComponentContent, closed = false): 
   const iframe = `<iframe src="${a(src)}" title="${a(title)}" loading="lazy"${height}></iframe>`;
   const note = closed ? `<span class="component-example-closed">${e(CLOSED_DIALOG_NOTE)}</span>` : "";
   if (c.layout !== "full") return `<figure class="component-example">${iframe}${note ? `<figcaption>${note}</figcaption>` : ""}</figure>`;
-  // A layout or another full-screen component: at a desktop width, scaled to the column (decision B).
+  // A layout or another full-screen component: at a desktop width, scaled to the column.
   return `<figure class="component-example component-example-wide"><div class="component-example-stage">${iframe}</div>`
     + `<figcaption>${note ? `${note} ` : ""}Shown at desktop width, scaled to fit. <a href="${a(src)}">Open full width</a></figcaption></figure>`;
 }

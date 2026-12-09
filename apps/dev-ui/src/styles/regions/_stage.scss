@@ -333,8 +333,8 @@ figure.preview {
 }
 
 // The style guide's overview (galleries.ts renderFolders): a folder's row ends at its last line, its title or the last
-// line of its index.md text, so the gallery's gap is the only space between rows, with a description or without (the
-// inventory's item 14: a folder without one left an empty band).
+// line of its index.md text, so the gallery's gap is the only space between rows, with a description or without (a
+// folder without one used to leave an empty band).
 .gallery-label:last-child,
 .gallery-item > .overview-doc,
 .gallery-item > .overview-doc > :last-child {

@@ -167,8 +167,8 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
 
 
 /** The line under the chips names the chip under the pointer or focus, which has no text of its own. The theme in
- *  effect is named once, in the summary, so the line stays empty for it and at rest (the inventory's item 13: the
- *  name showed twice). Its height is kept either way, so the rail doesn't move as the pointer crosses the chips.
+ *  effect is named once, in the summary, so the line stays empty for it and at rest (the name used to show
+ *  twice). Its height is kept either way, so the rail doesn't move as the pointer crosses the chips.
  *  activeThemeName(), not store.local.theme: on a fresh load the stored value is "" while a theme is in effect. */
 function showReadout(name: string): void {
   dom.themePickerReadout.textContent = name === activeThemeName() ? "" : slugLabel(name);

@@ -298,8 +298,8 @@
   padding: 0.25rem 0.5rem 0.5rem;
 }
 
-// Three columns, so the five types lay out 3 + 2 and none sits alone on a row (the inventory's item 13:
-// Achromatopsia wrapped alone). The rail is sized in rem, so the grid holds at any text size.
+// Three columns, so the five types lay out 3 + 2 and none sits alone on a row (Achromatopsia used to wrap
+// alone). The rail is sized in rem, so the grid holds at any text size.
 .cvd-type-group {
   display: grid;
   grid-template-columns: repeat(3, auto);
