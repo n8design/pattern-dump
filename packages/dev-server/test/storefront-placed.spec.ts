@@ -38,6 +38,11 @@ const ADDED: Record<string, string> = {
   "src/patterns/molecules/note-pair/note-pair.schema.json": json({ properties: {} }),
   "pages/note-pair.md": `---\ntitle: Pairs\n---\n\n<pd-molecules-note-pair></pd-molecules-note-pair>\n\n<pd-atoms-id-note heading="C"></pd-atoms-id-note>\n\n`
     + `<pd-atoms-id-note heading="D"></pd-atoms-id-note>\n\n<pd-molecules-note-pair></pd-molecules-note-pair>\n`,
+  // A layout that includes the pair of notes, used by a page that places the pair too: the two renders don't count
+  // each other, and in each the pair's second note is a further include, pd-atoms-id-note-1.
+  "src/patterns/layouts/with-note/with-note.hbs": `{{#> partials-document }}<article><h1>{{title}}</h1>{{> molecules-note-pair}}{{{body}}}</article>{{/partials-document}}\n`,
+  "src/patterns/layouts/with-note/with-note.schema.json": json({ required: ["title"], properties: { title: { type: "string" } } }),
+  "pages/layout-note.md": `---\ntitle: Layout note\nlayout: with-note\n---\n\n<pd-molecules-note-pair></pd-molecules-note-pair>\n`,
   "pages/notes.md": `---\ntitle: Notes\n---\n\n<pd-atoms-id-note heading="One"></pd-atoms-id-note>\n\n<pd-atoms-id-note heading="Two"></pd-atoms-id-note>\n\n`
     + `<pd-atoms-id-note heading="Three"></pd-atoms-id-note>\n`,
   "src/styles/molecules/slider.scss": ".carousel {\n  display: flex;\n}\n",
@@ -133,6 +138,19 @@ describe("a storefront page that places a component", () => {
     const ids = [...page.body.matchAll(/<h3 id="([^"]+)">/g)].map(m => m[1]);
     expect(ids).toHaveLength(6);
     expect(new Set(ids).size).toBe(6);
+  });
+
+  // Not covered yet (#351): a layout's render and a placement's are counted apart, and a further include's base is
+  // per render, so the pair's second note in the layout and in the page share their ids. (A component the layout
+  // includes once takes the layout's base, so that alone repeats nothing.) it.fails: it passes while the ids still
+  // repeat, and fails once they don't, so the fix turns it into a plain test.
+  const layoutNoteIds = async (): Promise<string[]> => [...(await get("/layout-note/")).body.matchAll(/<h3 id="([^"]+)">/g)].map(m => m[1]!);
+  it("renders the page with its layout's pair of notes and its own", async () => {
+    expect((await get("/layout-note/")).status).toBe(200);
+    expect(await layoutNoteIds()).toHaveLength(4);
+  });
+  it.fails("a component a layout includes and a page places too: their ids still repeat", async () => {
+    expect(new Set(await layoutNoteIds()).size).toBe(4);
   });
 
   for (const [name, [, problem]] of Object.entries(CASES)) {

@@ -103,3 +103,13 @@ describe("named ids — an instance number gives a render a base of its own (#34
     expect(attr(first.html, "for")[0]).not.toBe(forVal);
   });
 });
+
+describe("named ids — a base the author supplies is kept in every placement (#342)", () => {
+  it("base=\"email\" gives the same ids in a further instance as in the first", async () => {
+    const first = await render({ component: "organisms/formbase" });
+    const second = await render({ component: "organisms/formbase", instance: 1 });
+    const emailIds = (html: string) => attr(html, "id").filter(v => v.startsWith("email-")).sort();
+    expect(emailIds(first.html).length).toBeGreaterThan(0);
+    expect(emailIds(second.html)).toEqual(emailIds(first.html));
+  });
+});

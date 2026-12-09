@@ -471,8 +471,9 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     // entire id cluster, making every {{id 'name'}} in the subtree externally predictable.
     const componentSlug = safePart(componentId.replace(/[\\/]/g, "-"));
     // A further instance of the component on one page (its second placement, its third, …): every base this render
-    // mints ends in -p<instance>, its own and each include's, so no id of it can be one of the first placement's or of
-    // another component's includes on the page, whose further includes end in a plain number (#342).
+    // mints ends in -p<instance>, its own and each include's, so the same component placed twice never repeats an
+    // {{id}} (#342). A base the author supplies (base="…") stays exactly as written, in every placement.
+    // getLastNumericId still counts per render (#351).
     const ofInstance = (base: string): string => input.instance ? `${base}-p${input.instance}` : base;
     let currentBase = ofInstance(`pd-${componentSlug}`);
 
@@ -573,7 +574,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
             let thisBase: string;
             if (suppliedBase !== null) {
               // Parent supplied the base — use it directly.
-              thisBase = ofInstance(suppliedBase);
+              thisBase = suppliedBase;
             } else {
               // Mint or propagate.
               // First invocation with this parent base: inherit (base propagation / sub-component).
