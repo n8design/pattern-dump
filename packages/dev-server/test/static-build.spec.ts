@@ -2,6 +2,7 @@
 // PD URL inside it carries the base path, and every one of those URLs resolves to a file. The link
 // checker is the proof that a subpath-hosted snapshot has no dangling reference.
 
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -77,7 +78,12 @@ describe("pd build — test-bench under /pd/", () => {
     const shell = await readFile(join(site, "atoms/button/index.html"), "utf8");
     expect(shell).toContain('"mode":"static"');
     expect(shell).toContain('"basePath":"/pd/"');
-    expect(shell).toContain('src="/pd/_pd/main.js"');
+    // Its own files with their content hash as written, so a browser that kept an earlier build's copy fetches the new one.
+    const hash = async (rel: string) => createHash("sha256").update(await readFile(join(site, rel))).digest("hex").slice(0, 10);
+    expect(shell).toContain(`src="/pd/_pd/main.js?v=${await hash("_pd/main.js")}"`);
+    for (const css of ["main.css", "code.css", "shiki.css"]) {
+      expect(shell).toContain(`href="/pd/_pd/${css}?v=${await hash(`_pd/${css}`)}"`);
+    }
     expect(await stat(join(site, "404.html")).catch(() => null)).toBeNull();
     // Without it GitHub Pages (Jekyll) would drop the whole _pd/ folder.
     expect((await stat(join(site, ".nojekyll"))).isFile()).toBe(true);

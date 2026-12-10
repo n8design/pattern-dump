@@ -10,8 +10,9 @@
 // callback, or a test.
 
 import { readFile } from "node:fs/promises";
-import type { ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { PD_ROUTE_PREFIX, PD_ROUTES, type ShellBrandConfig, type ShellRuntime } from "@pattern-dump/contracts";
+import { contentHash } from "./content-hash.js";
 
 /** Content-Type for a file extension; unknown extensions fall back to a download-safe default. */
 export function mimeType(ext: string): string {
@@ -65,6 +66,25 @@ export function json(res: ServerResponse, status: number, data: unknown): void {
   res.end(JSON.stringify(data));
 }
 
+/**
+ * One of the workbench's own files (its shell page, script, stylesheets, axe-core, rule tiers), which keep one address
+ * for every version of Pattern Dump. `no-cache` makes a browser ask again on each load, so it never runs a script kept
+ * from an earlier version with the stylesheet of this one; the ETag, the content hash, answers that question with a
+ * 304 and no body while the file is unchanged. Not `no-store`: an unchanged file is not sent again.
+ */
+export function sendWorkbenchFile(req: IncomingMessage, res: ServerResponse, body: string | Buffer, contentType: string): void {
+  const etag = `"${contentHash(body)}"`;
+  const headers = { "Content-Type": contentType, "Cache-Control": "no-cache", ETag: etag };
+  const asked = req.headers["if-none-match"];
+  if (asked !== undefined && asked.split(",").some(t => t.trim().replace(/^W\//, "") === etag)) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  res.writeHead(200, headers);
+  res.end(body);
+}
+
 /** Stream a file, or 404 if it cannot be read. Any read failure is a 404, not a 500 — a missing
  * asset is a routing outcome, not a server fault. */
 /** A file's bytes: 404 when there is no such file, 500 when it exists but can't be read. */
@@ -108,22 +128,25 @@ export function workbenchTitle(brand: ShellBrandConfig | undefined): string {
  * `window.__pd` (ShellRuntime) is the only value the shell needs inline — how it was served: live,
  * with the live-reload port, or from a static build. Everything else it fetches. Its title is the
  * workbench's name (`brand`, the config's shell.brand), the same in `pd dev` and in a static build.
+ * `stamps` maps a file it links to its content hash: a static build links `?v=<hash>`, as the site's pages do, so a
+ * browser fetches the file again exactly when it changed. `pd dev` sends none and serves them with no-cache instead.
  */
-export function buildShellHtml(runtime: ShellRuntime, brand?: ShellBrandConfig): string {
+export function buildShellHtml(runtime: ShellRuntime, brand?: ShellBrandConfig, stamps: ReadonlyMap<string, string> = new Map()): string {
+  const at = (path: string): string => { const v = stamps.get(path); return v === undefined ? path : `${path}?v=${v}`; };
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${escapeHtml(workbenchTitle(brand))}</title>
-<link rel="stylesheet" href="${PD_ROUTES.codeCss}">
-<link rel="stylesheet" href="${PD_ROUTES.mainCss}">
-<link rel="stylesheet" href="${PD_ROUTES.shikiCss}">
+<link rel="stylesheet" href="${at(PD_ROUTES.codeCss)}">
+<link rel="stylesheet" href="${at(PD_ROUTES.mainCss)}">
+<link rel="stylesheet" href="${at(PD_ROUTES.shikiCss)}">
 </head>
 <body>
 <div id="app"></div>
 <script>window.__pd=${JSON.stringify(runtime).replace(/</g, "\\u003c")};</script>
-<script type="module" src="${PD_ROUTES.mainJs}"></script>
+<script type="module" src="${at(PD_ROUTES.mainJs)}"></script>
 </body>
 </html>`;
 }

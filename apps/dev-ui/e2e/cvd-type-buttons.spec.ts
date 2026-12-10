@@ -5,7 +5,7 @@
 // dark-mode.spec.ts.
 
 import { test, expect, type Page } from "@playwright/test";
-import { gotoComponent } from "./helpers.js";
+import { gotoComponent, tabKey, tabTo } from "./helpers.js";
 
 const BTN = ".cvd-type-btn";
 
@@ -151,11 +151,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect((await outline(`${BTN}[aria-checked="false"]`)).style).toBe("none");
     });
 
-    test("keyboard: Tab reaches the types, Space and Enter select, focus is visible", async ({ page }) => {
+    test("keyboard: Tab reaches the types, Space and Enter select, focus is visible", async ({ page, browserName }) => {
       await openPicker(page);
-      // From the picker's summary, Tab lands on the checked type (roving tabindex).
-      await page.focus(".a11y-picker-summary");
-      await page.keyboard.press("Tab");
+      // From the picker's summary, Tab lands on the checked type (roving tabindex). The summary is reached by the
+      // keyboard too: WebKit doesn't start the next Tab from an element focused by script.
+      await tabTo(page, ".a11y-picker-summary", browserName);
+      await page.keyboard.press(tabKey(browserName));
       await expect(page.locator(`${BTN}[data-cvd-type="none"]`)).toBeFocused();
       const ring = await page.locator(`${BTN}[data-cvd-type="none"]`).evaluate(el => {
         const cs = getComputedStyle(el);

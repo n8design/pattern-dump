@@ -246,7 +246,7 @@ if (failures.length === 0) {
   check(served, "the snapshot is served as plain files");
   if (served) {
     const shell = await (await staticGet("atoms/button")).text();
-    check(shell.includes('"mode":"static"') && shell.includes('src="/demo/_pd/main.js"'), "a route's shell page is the static shell under /demo/");
+    check(shell.includes('"mode":"static"') && /src="\/demo\/_pd\/main\.js\?v=[0-9a-f]{10}"/.test(shell), "a route's shell page is the static shell under /demo/");
     for (const file of ["api/tree.json", "api/component/atoms/button/index.json", "preview/atoms/button/index.html",
       "_pd/main.js", "_pd/components/atoms/button.css", "_pd/themes/light.css", "api/audit.json",
       "_pd/scripts/search-field.js"]) {

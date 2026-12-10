@@ -43,7 +43,7 @@ import { createMcpHandler, type McpHandler } from "./mcp/server.js";
 import { handleMcpHttp, mcpEndpoint } from "./mcp/http.js";
 
 /** A script with no entry point: a 404 that names where it was looked for, never stored. */
-import { buildShellHtml, json, mimeType, serveFile, servesShell, workbenchTitle } from "./http-utils.js";
+import { buildShellHtml, json, mimeType, sendWorkbenchFile, serveFile, servesShell, workbenchTitle } from "./http-utils.js";
 import { auditedComponentIds, baseComponentIds } from "./discovery-index.js";
 import { buildComponentTree, type TreeNotes } from "./component-tree.js";
 import { buildComponentDetail, previewTitle } from "./detail.js";
@@ -581,28 +581,27 @@ async function routeRequest(
     }
 
     // --- Dev-UI SPA static assets (/_pd/ prefix) ---
-    if (pathname === PD_ROUTES.mainJs) {
-      return await serveFile(res, join(devUiDist, "main.js"), "application/javascript");
-    }
-    if (pathname === PD_ROUTES.mainCss) {
-      return await serveFile(res, join(devUiDist, "main.css"), "text/css");
-    }
-    if (pathname === PD_ROUTES.axeCore) {
-      return await serveFile(res, resolveAxeCore(import.meta.url), "application/javascript");
-    }
+    // The workbench's own files: no-cache with an ETag (sendWorkbenchFile), so a browser never keeps an earlier
+    // version's copy and gets a 304 for an unchanged one. A file that can't be read is serveFile's 404 or 500.
+    const workbenchFile = async (path: string, type: string): Promise<void> => {
+      const bytes = await readFile(path).catch(() => null);
+      if (bytes === null) return serveFile(res, path, type);
+      sendWorkbenchFile(req, res, bytes, type);
+    };
+    if (pathname === PD_ROUTES.mainJs) return await workbenchFile(join(devUiDist, "main.js"), "application/javascript");
+    if (pathname === PD_ROUTES.mainCss) return await workbenchFile(join(devUiDist, "main.css"), "text/css");
+    if (pathname === PD_ROUTES.axeCore) return await workbenchFile(resolveAxeCore(import.meta.url), "application/javascript");
     if (pathname === PD_ROUTES.ruleTiers) {
-      json(res, 200, ruleTiers satisfies RuleTiers);
+      sendWorkbenchFile(req, res, JSON.stringify(ruleTiers satisfies RuleTiers), "application/json");
       return;
     }
     if (pathname === PD_ROUTES.shikiCss) {
-      res.writeHead(200, { "Content-Type": "text/css" });
-      res.end(getShikiCSS());
+      sendWorkbenchFile(req, res, getShikiCSS(), "text/css");
       return;
     }
     // Code token colours: the workbench's, and a site page's when it shows code (page.ts links it).
     if (pathname === PD_ROUTES.codeCss) {
-      res.writeHead(200, { "Content-Type": "text/css" });
-      res.end(getCodeCSS());
+      sendWorkbenchFile(req, res, getCodeCSS(), "text/css");
       return;
     }
 
@@ -1202,8 +1201,7 @@ async function routeRequest(
       res.end(`Not found: ${pathname}`);
       return;
     }
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(buildShellHtml({ mode: "live", wsPort }, config.shell?.brand));
+    sendWorkbenchFile(req, res, buildShellHtml({ mode: "live", wsPort }, config.shell?.brand), "text/html; charset=utf-8");
 
   } catch (e) {
     failRequest(req, res, e);
