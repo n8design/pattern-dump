@@ -1802,8 +1802,10 @@ JPEG, GIF or WebP file in the assets.
 
 **Keeping pages out.** `index: false` on a page, or in a component's `.md`, gives its page `noindex` and leaves it out
 of the sitemap.
-`site.index: false` does that for the whole site, for a staging site: `robots.txt` then disallows
-everything and there is no sitemap. `sitemap: false` on a page only leaves it out of the sitemap (and `llms.txt`):
+`site.index: false` does that for the whole site, for a staging site: every HTML file `pd build` writes for it
+gets `noindex` (the 404 page, the previews its pages show, and a workbench built with it), `robots.txt` disallows
+everything and there is no sitemap. For other files, such as images or PDFs, the host's `X-Robots-Tag: noindex`
+header does the same. `sitemap: false` on a page only leaves it out of the sitemap (and `llms.txt`):
 search engines may still index it, as Hugo's `sitemap: { disable: true }` does (a page that still writes that
 form gets a message naming `sitemap: false`). `sitemap: true` with `index: false` is a problem.
 

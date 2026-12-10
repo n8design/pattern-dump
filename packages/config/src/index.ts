@@ -276,8 +276,9 @@ export interface SiteConfig {
    */
   dates?: SiteDates;
   /**
-   * `false` keeps the whole site out of search engines (a staging site): every page gets `noindex`,
-   * `robots.txt` disallows everything, and there is no sitemap. Default: `true`.
+   * `false` keeps the whole site out of search engines (a staging site): every HTML file `pd build` writes for it
+   * gets `noindex` (a workbench built with it too), `robots.txt` disallows everything, and there is no sitemap.
+   * Default: `true`.
    */
   index?: boolean;
   /**

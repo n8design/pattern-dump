@@ -3,12 +3,13 @@
 // storefront-build.spec.ts to keep each file's burn-in inside its time budget.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateConfig, type PatternDumpConfig, type SiteConfig } from "@pattern-dump/config";
 import { buildStaticSite } from "@pattern-dump/dev-server";
+import { keepsOutOfSearch } from "../src/storefront/mounts.js";
 import benchConfig from "../../../storefront-bench/pattern-dump.config.js";
 import { save } from "../../../test-support/save.js";
 
@@ -108,5 +109,28 @@ describe("pd build — a workbench on the storefront's host", () => {
     const root = await benchCopy();
     await buildStaticSite(withBase(undefined), root, { outDir: join(root, "..", "wb-base-spelled"), basePath: "/workbench", pdVersion: "0.0.0-test", now: NOW });
     await build(root, join(root, "..", "wb-base-cfg-ok"), withBase("/workbench/"));
+  }, 60_000);
+
+  // index: false keeps the whole site out of search engines: every HTML file the build writes says noindex, the
+  // site's pages and the files written by other paths (the previews its pages show, 404.html), and the workbench
+  // built with it (its shell pages, previews and source views).
+  it("with index: false, every HTML file in the site and the workbench says noindex", async () => {
+    const root = await benchCopy();
+    const wb = join(root, "..", "wb-noindex");
+    await buildAt(root, wb, config({ workbenchUrl: "/workbench/", index: false }));
+    const html = async (dir: string) => (await readdir(dir, { recursive: true })).map(String).filter(f => f.endsWith(".html")).sort();
+    const site = join(root, ".out", "site");
+    const [siteFiles, wbFiles] = [await html(site), await html(wb)];
+    // Each kind the build writes is there, so the check below reads them.
+    expect(siteFiles).toContain("404.html");
+    expect(siteFiles.some(f => f.startsWith("preview/"))).toBe(true);
+    expect(wbFiles).toContain("index.html");
+    expect(wbFiles.some(f => f.startsWith("preview/"))).toBe(true);
+    expect(wbFiles.some(f => f.startsWith("source/"))).toBe(true);
+    const indexable = [
+      ...(await Promise.all(siteFiles.map(async f => keepsOutOfSearch(await readFile(join(site, f), "utf8")) ? [] : [`site/${f}`]))).flat(),
+      ...(await Promise.all(wbFiles.map(async f => keepsOutOfSearch(await readFile(join(wb, f), "utf8")) ? [] : [`workbench/${f}`]))).flat(),
+    ];
+    expect(indexable).toEqual([]);
   }, 60_000);
 });
