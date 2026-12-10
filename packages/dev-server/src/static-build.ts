@@ -25,6 +25,7 @@ import {
 import { startDevServer } from "./index.js";
 import { contentHash } from "./content-hash.js";
 import { buildShellHtml } from "./http-utils.js";
+import { projectName } from "./project-name.js";
 import { imageCacheDir, socialCacheDir } from "./image-route.js";
 import { socialDir } from "./storefront/social-images.js";
 import { loadPatternPackages } from "./packages.js";
@@ -716,7 +717,7 @@ async function buildOnce(
 
       // ---- 6. One shell page per route ----
       const runtime: ShellRuntime = {
-        mode: "static", basePath, builtAt: now().toISOString(), pdVersion: opts.pdVersion,
+        mode: "static", project: projectName(project), basePath, builtAt: now().toISOString(), pdVersion: opts.pdVersion,
         ...(includeAudit ? {} : { audit: false }),
       };
       // Through the writer like every other file: the base path is applied there, once, and a route whose

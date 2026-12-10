@@ -14,7 +14,7 @@ test.describe("Nav Rail — Show packages", () => {
     // Every test starts from the default (packages shown, the box checked), whatever an earlier test stored.
     await page.addInitScript(() => {
       if (!sessionStorage.getItem("pd-e2e-show-packages-reset")) {
-        localStorage.removeItem("pd-view-state");
+        localStorage.removeItem("pd-view-state:test-bench");
         sessionStorage.setItem("pd-e2e-show-packages-reset", "1");
       }
     });

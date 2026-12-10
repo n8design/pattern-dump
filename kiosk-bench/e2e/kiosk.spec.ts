@@ -242,6 +242,23 @@ test.describe("the navigation", () => {
     await expect(tab.getByLabel("Show deprecated")).not.toBeChecked();
     await expect(tab.getByLabel("Show removed")).toBeChecked();
     await tab.close();
+    // Under the project's name (the bench's site folder has no package.json: the folder's name), so another project
+    // served from this address keeps its own.
+    expect(await page.evaluate(() => [localStorage.getItem("pd-filter-deprecated:site"),
+      localStorage.getItem("pd-filter-removed:site"), localStorage.getItem("pd-filter-removed")]))
+      .toEqual(["0", "1", null]);
+  });
+
+  test("a filter kept before 1.0.2, under the key without the project's name, is read once and dropped", async ({ page }) => {
+    await page.goto("/components/swatch/");
+    await page.evaluate(() => {
+      localStorage.removeItem("pd-filter-removed:site");
+      localStorage.setItem("pd-filter-removed", "1");
+    });
+    await page.reload();
+    await expect(page.getByLabel("Show removed")).toBeChecked();
+    expect(await page.evaluate(() => [localStorage.getItem("pd-filter-removed:site"), localStorage.getItem("pd-filter-removed")]))
+      .toEqual(["1", null]);
   });
 });
 

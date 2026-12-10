@@ -26,7 +26,7 @@ async function withStatuses(page: Page): Promise<void> {
   // Every test starts from the defaults, whatever an earlier one stored.
   await page.addInitScript(() => {
     if (!sessionStorage.getItem("pd-e2e-status-filters-reset")) {
-      localStorage.removeItem("pd-view-state");
+      localStorage.removeItem("pd-view-state:test-bench");
       sessionStorage.setItem("pd-e2e-status-filters-reset", "1");
     }
   });

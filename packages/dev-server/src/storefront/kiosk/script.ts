@@ -10,7 +10,9 @@
 //   - A wide example (a `full` layout, decision B) is drawn at 80em and scaled to its column; its stage takes the
 //     scaled height. Without script it is drawn at the column's width.
 //
-// Every storage access is guarded: a blocked or full storage leaves the defaults.
+// Every storage access is guarded: a blocked or full storage leaves the defaults. Each key ends in the project's name
+// (`pd-component-theme:<project>`), so two projects served from one address keep their own; a value under the key
+// without it, from before 1.0.2, is read once, when the project has none of its own, and dropped.
 
 import type { ThemeSwitch } from "@pattern-dump/contracts";
 import { syncPreviewThemes } from "../theme-sync.js";
@@ -19,10 +21,24 @@ import { syncPreviewThemes } from "../theme-sync.js";
 export const COMPONENT_FRAMES = "figure.component-example iframe";
 
 /** Runs in the page, from its own source: it must not reference anything outside itself. */
-function componentPage(doc: Document, sync: ((names: string[]) => void) | null): void {
+function componentPage(doc: Document, sync: ((names: string[]) => void) | null, project: string | null): void {
   const storeIn = (which: "sessionStorage" | "localStorage") => ({
-    get(k: string): string | null { try { return window[which].getItem(k); } catch { return null; } },
-    set(k: string, v: string): void { try { window[which].setItem(k, v); } catch { /* storage blocked */ } },
+    get(k: string): string | null {
+      try {
+        const s = window[which];
+        if (project === null) return s.getItem(k);
+        const own = s.getItem(`${k}:${project}`);
+        const old = s.getItem(k);
+        if (old !== null) {
+          s.removeItem(k);
+          if (own === null) { s.setItem(`${k}:${project}`, old); return old; }
+        }
+        return own;
+      } catch { return null; }
+    },
+    set(k: string, v: string): void {
+      try { window[which].setItem(project === null ? k : `${k}:${project}`, v); } catch { /* storage blocked */ }
+    },
   });
   const store = storeIn("sessionStorage");
   const remembered = storeIn("localStorage");
@@ -64,11 +80,12 @@ function componentPage(doc: Document, sync: ((names: string[]) => void) | null):
 }
 
 /** The script for a page whose markup is `html`, with the design system's themes. */
-export function componentPageScript(html: string, themes: { names: readonly string[]; switch: ThemeSwitch } | undefined): string {
+export function componentPageScript(html: string, themes: { names: readonly string[]; switch: ThemeSwitch } | undefined,
+  project?: string): string {
   if (!html.includes(`class="component-`)) return "";
   const json = (v: unknown): string => JSON.stringify(v).replace(/</g, "\\u003c");
   const sync = themes && themes.names.length > 1
     ? `function(names){(${syncPreviewThemes.toString()})(document,names,${json(themes.switch)},${json(COMPONENT_FRAMES)},"#component-theme");}`
     : "null";
-  return `<script>(${componentPage.toString()})(document,${sync});</script>`;
+  return `<script>(${componentPage.toString()})(document,${sync},${json(project ?? null)});</script>`;
 }

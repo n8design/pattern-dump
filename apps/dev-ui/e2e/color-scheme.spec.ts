@@ -25,7 +25,7 @@ test.describe("Colours: Auto, Light, Dark", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       if (!sessionStorage.getItem("pd-e2e-color-scheme-reset")) {
-        localStorage.removeItem("pd-view-state");
+        localStorage.removeItem("pd-view-state:test-bench");
         sessionStorage.setItem("pd-e2e-color-scheme-reset", "1");
       }
     });

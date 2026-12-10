@@ -302,6 +302,26 @@ describe("reconcile: themeOverride write-through", () => {
   });
 });
 
+// ─── reconcile — a stored theme the project doesn't have ────────────────────
+
+describe("reconcile: a stored theme must be one the project has", () => {
+  const ctx = (themes: string[]): ReconcileContext =>
+    ({ availableVariants: null, knownFolderPaths: new Set(), knownThemes: new Set(themes) });
+
+  it("keeps a stored theme the project has", () => {
+    expect(reconcile(DEFAULT_URL_STATE, { ...DEFAULT_LOCAL_STATE, theme: "dark" }, ctx(["dark", "light"])).local.theme).toBe("dark");
+  });
+
+  it("falls back to the default (\"\") for a theme the project doesn't have, or a project with none", () => {
+    expect(reconcile(DEFAULT_URL_STATE, { ...DEFAULT_LOCAL_STATE, theme: "Teams.light" }, ctx(["dark", "light"])).local.theme).toBe("");
+    expect(reconcile(DEFAULT_URL_STATE, { ...DEFAULT_LOCAL_STATE, theme: "Teams.light" }, ctx([])).local.theme).toBe("");
+  });
+
+  it("a valid ?theme= still wins over a stored theme the project doesn't have", () => {
+    expect(reconcile(DEFAULT_URL_STATE, { ...DEFAULT_LOCAL_STATE, theme: "Teams.light" }, ctx(["dark"]), "dark").local.theme).toBe("dark");
+  });
+});
+
 describe("navFilters.hidePackages persistence", () => {
   it("round-trips through toJSON/fromJSON and defaults to false", () => {
     const hidden = { ...DEFAULT_LOCAL_STATE, navFilters: { ...DEFAULT_LOCAL_STATE.navFilters, showPrivate: true, hidePackages: true } };

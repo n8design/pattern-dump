@@ -149,6 +149,9 @@ export interface PageAssembly {
   /** The symbol sets (`requireAssets`) of the page's layout and of the components it renders besides (`roots`), with
    *  each set no asset folder has (page-head.ts, pageSymbolSets). Without it, a page carries no symbol sets. */
   symbolSets?(roots: readonly string[]): Promise<PageSymbolSets>;
+  /** The project's name (project-name.ts): a component page keeps its theme and filters in the browser under it, so
+   *  two projects served from one address keep their own. Without it the page uses the keys without a name. */
+  project?: string;
   /** The project's preview themes and how they switch: a page carries its own data-theme into the previews it
    *  embeds (theme-sync.ts). Without it, or with no themes, the page gets no such script. */
   themes?: { names: readonly string[]; switch: ThemeSwitch };
@@ -194,7 +197,7 @@ export function fitterScript(): string {
 
 /** A component page's script (kiosk/script.ts), on its own line; empty on any other page. */
 function componentScript(a: PageAssembly, html: string): string {
-  const script = componentPageScript(html, a.themes);
+  const script = componentPageScript(html, a.themes, a.project);
   return script ? `\n${script}` : "";
 }
 

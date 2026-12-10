@@ -43,6 +43,7 @@ import { createMcpHandler, type McpHandler } from "./mcp/server.js";
 import { handleMcpHttp, mcpEndpoint } from "./mcp/http.js";
 
 /** A script with no entry point: a 404 that names where it was looked for, never stored. */
+import { projectName } from "./project-name.js";
 import { buildShellHtml, json, mimeType, sendWorkbenchFile, serveFile, servesShell, workbenchTitle } from "./http-utils.js";
 import { auditedComponentIds, baseComponentIds } from "./discovery-index.js";
 import { buildComponentTree, type TreeNotes } from "./component-tree.js";
@@ -1123,6 +1124,7 @@ async function routeRequest(
       const siteWorkbenchUrl = noWorkbench ? undefined : configured ?? (ctx.live ? ownWorkbench : undefined);
       const titles = model.components ? await componentTitles(ctx, discoveryMap) : undefined;
       const page = await assemblePage(target, model, {
+        project: projectName(cwd),
         ...(titles ? { kiosk: {
           graph: () => currentGraph(ctx, discovery), patternDirs, defaultTheme: cfg.defaultTheme, allowProperties: cfg.allowProperties,
           titleOf: (id: string) => titles.get(id) ?? id.split("/").at(-1)!,
@@ -1201,7 +1203,7 @@ async function routeRequest(
       res.end(`Not found: ${pathname}`);
       return;
     }
-    sendWorkbenchFile(req, res, buildShellHtml({ mode: "live", wsPort }, config.shell?.brand), "text/html; charset=utf-8");
+    sendWorkbenchFile(req, res, buildShellHtml({ mode: "live", wsPort, project: projectName(cwd) }, config.shell?.brand), "text/html; charset=utf-8");
 
   } catch (e) {
     failRequest(req, res, e);
