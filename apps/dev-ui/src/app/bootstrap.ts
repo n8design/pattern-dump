@@ -16,7 +16,7 @@ import { PD_ROUTES, privateComponentIds, WORKBENCH_ROUTES } from "@pattern-dump/
 import { dom } from "../core/dom.js";
 import { session } from "../core/session.js";
 import { brandTitle } from "../core/title.js";
-import { store, STORAGE_KEY } from "../core/store.js";
+import { migrateStoredState, store, STORAGE_KEY } from "../core/store.js";
 import { runRenderedA11yScan } from "../dock/a11y-scan.js";
 import { refreshDiagnostics } from "../dock/diagnostics.js";
 import { renderConsole, switchDockTab } from "../dock/tabs.js";
@@ -45,6 +45,7 @@ export async function init(): Promise<void> {
   mount();
   // The rail's link to the Tokens view, under the base path a static build is served at.
   dom.tokensLink.href = routeHref(WORKBENCH_ROUTES.tokens);
+  migrateStoredState();
   applyStoredColorSchemeEarly();
   // A static build made without the audit has no audit.json: no Audit tab (the stored-tab fallback
   // follows store.hydrate below, which would otherwise restore it).

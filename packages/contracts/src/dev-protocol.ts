@@ -1073,11 +1073,14 @@ export type ComponentDetailResponse = ComponentDetail & { document: string };
 // Previews are built with the project's default theme baked in; `theme` is dropped from the path and
 // the shell applies any other theme after load, exactly as it does live.
 
-/** How the shell document was served, inlined as `window.__pd` by whichever side produced it. */
+/** How the shell document was served, inlined as `window.__pd` by whichever side produced it. `project` names the
+ *  project, the same in `pd dev` and its build (its package.json name, else its folder's): the shell keeps its
+ *  settings in the browser under it, so two projects served from one address keep their own. */
 export type ShellRuntime =
-  | { mode: "live"; wsPort: number }
+  | { mode: "live"; wsPort: number; project?: string }
   | {
       mode: "static";
+      project?: string;
       /** Where the snapshot is hosted: "/" at a domain root, or "/sub/path/" (always slash-wrapped). */
       basePath: string;
       /** ISO timestamp of the build. */

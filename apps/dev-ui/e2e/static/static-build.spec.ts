@@ -34,7 +34,7 @@ test.describe("static build — built without the audit (--no-audit)", () => {
       const html = (await res.text()).replace('"mode":"static"', '"mode":"static","audit":false');
       await route.fulfill({ response: res, body: html });
     });
-    await page.addInitScript(() => localStorage.setItem("pd-view-state", JSON.stringify({ panelTab: "audit" })));
+    await page.addInitScript(() => localStorage.setItem("pd-view-state:test-bench", JSON.stringify({ panelTab: "audit" })));
     const auditRequests: string[] = [];
     page.on("request", r => { if (r.url().includes("audit.json")) auditRequests.push(r.url()); });
 

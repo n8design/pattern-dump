@@ -130,7 +130,7 @@ test("CVD params do not write to localStorage", async ({ page }) => {
 
   // Read the entire localStorage entry — CVD must not appear in it.
   const stored = await page.evaluate(() => {
-    const raw = localStorage.getItem("pd-view-state");
+    const raw = localStorage.getItem("pd-view-state:test-bench");
     return raw ?? "";
   });
   expect(stored).not.toContain("cvd");

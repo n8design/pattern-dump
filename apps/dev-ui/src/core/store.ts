@@ -12,7 +12,7 @@
 // ─── URL-canonical types ──────────────────────────────────────────────────
 
 import type { LayoutMode } from "@pattern-dump/contracts";
-import { routeFromPathname } from "./runtime.js";
+import { routeFromPathname, runtime } from "./runtime.js";
 
 /** Known ?vp= tokens. Absent or unrecognised → "fit". "fullscreen" opens the full-page dialog. */
 export type VpMode = "fit" | "content" | "mobile" | "tablet" | "desktop" | "fullscreen";
@@ -196,7 +196,25 @@ export const DEFAULT_LOCAL_STATE: LocalState = {
 
 // ─── Storage key ──────────────────────────────────────────────────────────
 
-export const STORAGE_KEY = "pd-view-state";
+/** The key before 1.0.2, one for every project served from an address. Read once, by migrateStoredState, and dropped. */
+export const LEGACY_STORAGE_KEY = "pd-view-state";
+
+/** This project's key: its name (ShellRuntime.project) after the old one, so two projects served from one address,
+ *  as pd dev on one port in turn, keep their own settings. A shell served without a name keeps the old key. */
+export const STORAGE_KEY = runtime.project ? `${LEGACY_STORAGE_KEY}:${runtime.project}` : LEGACY_STORAGE_KEY;
+
+/** Once, before anything reads the state: settings stored under the old key, shared by every project, become this
+ *  project's when it has none yet, and the old key is dropped. What this project doesn't have (a theme, a folder)
+ *  falls back to its default when the store hydrates (reconcile). */
+export function migrateStoredState(): void {
+  if (STORAGE_KEY === LEGACY_STORAGE_KEY) return;
+  try {
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy === null) return;
+    if (localStorage.getItem(STORAGE_KEY) === null) localStorage.setItem(STORAGE_KEY, legacy);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch { /* storage blocked: nothing kept, nothing to move */ }
+}
 
 // ─── Serialization (exported for unit tests) ─────────────────────────────
 
@@ -364,8 +382,10 @@ export function reconcile(
     [...local.navOpenPaths].filter(p => ctx.knownFolderPaths.has(p))
   );
 
+  // Rule 7: a stored theme this project doesn't have → its default (""), stored over, never applied
+  let theme = local.theme !== "" && !ctx.knownThemes.has(local.theme) ? "" : local.theme;
+
   // themeOverride one-shot: write through to theme, signal caller to strip param
-  let theme = local.theme;
   let stripThemeParam = false;
   if (themeOverride !== null && ctx.knownThemes.has(themeOverride)) {
     theme = themeOverride;

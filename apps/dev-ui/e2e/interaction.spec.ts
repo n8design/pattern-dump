@@ -84,10 +84,10 @@ async function drag(
   );
 }
 
-// Helper to read dims from the store's localStorage key (pd-view-state JSON).
+// Helper to read dims from the store's localStorage key (pd-view-state:test-bench JSON).
 async function readStoredDims(page: import("@playwright/test").Page) {
   return page.evaluate(() => {
-    const json = localStorage.getItem("pd-view-state");
+    const json = localStorage.getItem("pd-view-state:test-bench");
     if (!json) return null;
     const state = JSON.parse(json) as { dims?: Record<string, string> };
     return state.dims ?? null;

@@ -130,3 +130,7 @@ pair, `light dark` as both grounds side by side. A theme with neither shows a ha
 **Colours**, at the foot of the Nav Rail, sets that own look: **Auto**, the default, follows the system; **Light**
 and **Dark** keep the workbench in one scheme whatever the system says. The browser remembers the choice. The
 preview keeps the theme you picked in every one of them.
+
+The browser keeps these settings per project, under its `package.json` name (else its folder's): two projects
+served from one address in turn, such as `pd dev` on port 4000, keep their own. A remembered theme the project
+doesn't have is not applied; the preview shows the project's default.

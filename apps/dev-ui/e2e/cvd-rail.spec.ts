@@ -25,7 +25,7 @@ test("selecting a CVD type via the rail control does not write to localStorage",
   expect(await iframeFilter(page)).toMatch(/url\(["']?#cvd/);
 
   // CVD must not appear in localStorage.
-  const stored = await page.evaluate(() => localStorage.getItem("pd-view-state") ?? "");
+  const stored = await page.evaluate(() => localStorage.getItem("pd-view-state:test-bench") ?? "");
   expect(stored).not.toContain("cvd");
   expect(stored).not.toContain("deuteranopia");
 });
