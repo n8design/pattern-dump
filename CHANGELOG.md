@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.2 (2026-12-10)
+
+### Fixed
+
+- **With `site.index: false`, every HTML file the build writes now says `noindex`.** That includes the 404 page, the site's copies of the previews its pages show, and a workbench built with it. ([#371](https://github.com/n8design/pattern-dump/issues/371))
+- **The workbench no longer runs a script a browser kept from an earlier version.** In Safari this showed "Auto (light)" in a dark system and a colour-vision simulation that did nothing. ([#373](https://github.com/n8design/pattern-dump/issues/373))
+- **Each project keeps its own workbench and component-page settings in the browser.** Two projects served from one address no longer share them, and the first to load takes over the old settings. ([#374](https://github.com/n8design/pattern-dump/issues/374))
+- **A remembered theme the project doesn't have is no longer applied.** The preview shows the project's default instead. ([#374](https://github.com/n8design/pattern-dump/issues/374))
+
+### Changed
+
+- **The README links to "Local by design".** Pattern Dump sends no telemetry, no usage data and no requests of its own. ([#285](https://github.com/n8design/pattern-dump/pull/285))
+
 ## 1.0.1 (2026-12-09)
 
 ### Fixed
