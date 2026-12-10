@@ -24,6 +24,20 @@ import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 /** Navigate to a component and wait until the Stage says its document is ready (waitForStageReady). */
+/** The key that moves focus to the next control. Safari's Tab skips buttons and links by default, and its users press
+ *  Option-Tab to reach them: in WebKit the specs press Alt+Tab, as they do. */
+export const tabKey = (browserName: string): string => browserName === "webkit" ? "Alt+Tab" : "Tab";
+
+/** Move focus to `selector` with the keyboard alone, from the start of the page, as a keyboard user gets there. */
+export async function tabTo(page: Page, selector: string, browserName: string): Promise<void> {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  for (let i = 0; i < 50; i++) {
+    await page.keyboard.press(tabKey(browserName));
+    if (await page.evaluate(sel => document.activeElement?.matches(sel) ?? false, selector)) return;
+  }
+  throw new Error(`tabTo: ${selector} not reached in 50 presses of ${tabKey(browserName)}`);
+}
+
 export async function gotoComponent(page: Page, id: string, search = ""): Promise<void> {
   await page.goto(`/${id}${search}`);
   await waitForStageReady(page);

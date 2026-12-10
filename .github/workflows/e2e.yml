@@ -92,6 +92,11 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install chromium
 
+      # WebKit for the workbench's own controls in Safari's engine (the dev-ui project "webkit"). It needs system
+      # libraries the runner image doesn't have, so this one comes with its packages, from fresh package lists.
+      - name: Install WebKit
+        run: sudo apt-get update && npx playwright install --with-deps webkit
+
       # Pattern Dump packed as it is published, installed into a fresh project outside the repository
       # (pd init), then booted, audited and built there: what a user installing it gets. After the browsers:
       # it reads the website starter's built pages with axe in Chromium.
@@ -206,6 +211,11 @@ jobs:
         if: matrix.group.runner == 'playwright'
         # The browser only, as in the e2e job above.
         run: npx playwright install chromium
+
+      - name: Install WebKit
+        if: matrix.group.runner == 'playwright'
+        # With its system packages, as in the e2e job above.
+        run: sudo apt-get update && npx playwright install --with-deps webkit
 
       - name: Install the load generator
         # The runner image's package lists can be older than the mirrors: install from fresh ones, or a dependency's
