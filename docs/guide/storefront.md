@@ -2154,12 +2154,12 @@ version until the file is fixed.
 ### Browsers
 
 `pd dev` listens on `127.0.0.1` only, and the two host names have to reach it there. Checked so far:
-Chromium and Playwright's WebKit 26.4 reach all three addresses. Installed Firefox and Safari have not
+Chromium, Playwright's WebKit 26.4 and Safari 27.2 reach all three addresses. Installed Firefox has not
 been checked by hand yet.
 
-The known risk is Safari. Chromium and Firefox resolve `*.localhost` names themselves; Safari asks the
-system, and macOS answers `live.localhost` with the IPv6 address `::1` first. If Safari does not fall back
-to `127.0.0.1`, the site address does not load. The workaround is an entry in `/etc/hosts`:
+Chromium and Firefox resolve `*.localhost` names themselves; Safari asks the system, and macOS answers
+`live.localhost` with the IPv6 address `::1` first. Safari 27.2 falls back to `127.0.0.1`. If an older one
+does not, the site address does not load. The workaround is an entry in `/etc/hosts`:
 
 ```
 127.0.0.1  live.localhost pd.localhost
