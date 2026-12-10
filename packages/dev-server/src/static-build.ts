@@ -40,7 +40,7 @@ import { CARD_CHROMIUM_ARGS, renderCards } from "./storefront/social-render.js";
 import { PageCheckError, runPagesA11y, type PageA11yFinding } from "@pattern-dump/a11y";
 import { llmsTxt, workbenchRobotsTxt } from "./storefront/site-files.js";
 import { claimsOf, unclaimed } from "./storefront/site-output.js";
-import { readMounts } from "./storefront/mounts.js";
+import { keepsOutOfSearch, readMounts } from "./storefront/mounts.js";
 import { checkClasses } from "./storefront/class-check.js";
 import { checkProperties } from "./storefront/property-check.js";
 import { withNoindex } from "./storefront/base-path.js";
@@ -866,6 +866,14 @@ async function buildOnce(
     // the two are out of step, and the build says so.
     // Each output says it is Pattern Dump's (#248): written from 1.0 on, read by nothing yet. A later version replaces
     // only an output folder that carries it (#203).
+    // A site kept out of search engines (index: false) keeps out every HTML file this build writes for it: its pages
+    // carry noindex already, and so do the files written by other paths (the previews its pages show, 404.html) and
+    // the workbench built with it (its shell pages, previews and source views). Not the mounts: another tool's files,
+    // copied byte for byte.
+    if (storefront && !storefront.index) {
+      if (sfStage) await keepHtmlOutOfSearch(sfStage, new Set(mountFiles.map(f => join(sfStage, ...f.path.split("/").filter(Boolean)))));
+      if (buildWorkbench) await keepHtmlOutOfSearch(wbStage, new Set());
+    }
     if (buildWorkbench) await writeMarker(wbStage, opts.pdVersion);
     if (storefront && sfStage) await writeMarker(sfStage, opts.pdVersion);
     if (buildWorkbench) await putInPlace(wbStage, outDir);
@@ -912,6 +920,24 @@ async function buildOnce(
 
 /** The folder a build writes an output into before it takes the output's place: beside it, so on the same
  *  filesystem, and hidden. Named with the build's process, so a later build can tell a killed one's leftovers. */
+/** Give every HTML file under `dir` a robots noindex tag, except those in `skip` and those that say noindex already. */
+async function keepHtmlOutOfSearch(dir: string, skip: ReadonlySet<string>): Promise<void> {
+  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".html")) continue;
+    const file = join(entry.parentPath, entry.name);
+    if (skip.has(file)) continue;
+    const html = await readFile(file, "utf8");
+    if (keepsOutOfSearch(html)) continue;
+    // First in the head; a document without a head tag gets it first after the doctype, where a parser puts it in
+    // the head it makes.
+    const tag = `<meta name="robots" content="noindex">`;
+    const withTag = /<head(\s[^>]*)?>/i.test(html)
+      ? html.replace(/<head(\s[^>]*)?>/i, head => `${head}\n${tag}`)
+      : html.replace(/^(\s*<!doctype[^>]*>)?/i, start => `${start}${tag}`);
+    await writeFile(file, withTag);
+  }
+}
+
 function staged(output: string): string {
   return join(dirname(output), `.${basename(output)}.pd-build-${process.pid}`);
 }
