@@ -75,6 +75,12 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: "static/**" },
+    // The workbench's own controls in Safari's engine: the Colours choice and the colour-vision simulation.
+    {
+      name: "webkit",
+      testMatch: ["color-scheme.spec.ts", "cvd-*.spec.ts"],
+      use: { ...devices["Desktop Safari"] },
+    },
     {
       name: "themes-stylesheet",
       testMatch: "theme-switch.spec.ts",
