@@ -24,7 +24,7 @@ const DARK_MEDIA: Record<ColorSchemeChoice, string> = {
 const systemDark = (): MediaQueryList => window.matchMedia("(prefers-color-scheme: dark)");
 
 /** Auto names the scheme it follows now, "Auto (dark)" or "Auto (light)", and keeps up with the system
- *  while the page is open. */
+ *  while the page is open. The markup says only "Auto": without this script it shows less, never a wrong scheme. */
 function labelAuto(): void {
   const label = document.querySelector<HTMLElement>('.rail-scheme-option[for="pd-scheme-auto"]');
   if (!label) return;

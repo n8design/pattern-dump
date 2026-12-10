@@ -23,6 +23,7 @@ import {
   type ComponentDetailResponse, type ComponentTree, type ShellRuntime, type StorefrontPagesResponse, type ThemeSummary, type TreeNode,
 } from "@pattern-dump/contracts";
 import { startDevServer } from "./index.js";
+import { contentHash } from "./content-hash.js";
 import { buildShellHtml } from "./http-utils.js";
 import { imageCacheDir, socialCacheDir } from "./image-route.js";
 import { socialDir } from "./storefront/social-images.js";
@@ -721,7 +722,14 @@ async function buildOnce(
       // Through the writer like every other file: the base path is applied there, once, and a route whose
       // file is already written (by a capture) is not written over. That only happens when a pattern folder
       // shares its name with one of PD's own URL prefixes; the route then has no page, so it is reported.
-      const shell = buildShellHtml(runtime, config.shell?.brand);
+      // The shell links its own files with their content hash, as written (base path applied), so a browser that kept
+      // an earlier build's copy fetches the new one.
+      const stamps = new Map<string, string>();
+      for (const url of [PD_ROUTES.mainJs, PD_ROUTES.mainCss, PD_ROUTES.shikiCss, PD_ROUTES.codeCss]) {
+        const bytes = await readFile(join(wbStage, ...staticPathFor(url).split("/"))).catch(() => undefined);
+        if (bytes) stamps.set(url, contentHash(bytes));
+      }
+      const shell = buildShellHtml(runtime, config.shell?.brand, stamps);
       for (const route of routes) {
         const holder = await store(route, shell);
         if (holder !== null) {

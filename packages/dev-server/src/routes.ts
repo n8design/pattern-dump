@@ -535,6 +535,11 @@ async function sendStamped(req: IncomingMessage, held: HeldResponse, res: Server
   res.end(body);
 }
 
+/** The workbench's own files: each answered with Cache-Control: no-cache, as the shell page is. */
+const WORKBENCH_FILES: ReadonlySet<string> = new Set([
+  PD_ROUTES.mainJs, PD_ROUTES.mainCss, PD_ROUTES.shikiCss, PD_ROUTES.codeCss, PD_ROUTES.axeCore, PD_ROUTES.ruleTiers,
+]);
+
 /** Every route, on every host. */
 async function routeRequest(
   req: IncomingMessage,
@@ -581,6 +586,9 @@ async function routeRequest(
     }
 
     // --- Dev-UI SPA static assets (/_pd/ prefix) ---
+    // The workbench's own files have one address for every version of Pattern Dump: no-cache makes a browser ask
+    // again on each load, so it never runs a script kept from an earlier version with the stylesheet of this one.
+    if (WORKBENCH_FILES.has(pathname)) res.setHeader("Cache-Control", "no-cache");
     if (pathname === PD_ROUTES.mainJs) {
       return await serveFile(res, join(devUiDist, "main.js"), "application/javascript");
     }
@@ -1202,7 +1210,7 @@ async function routeRequest(
       res.end(`Not found: ${pathname}`);
       return;
     }
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
     res.end(buildShellHtml({ mode: "live", wsPort }, config.shell?.brand));
 
   } catch (e) {
