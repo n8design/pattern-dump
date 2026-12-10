@@ -31,12 +31,28 @@ describe("pd dev — the workbench's own files are never kept by a browser", () 
   }, 60_000);
   afterAll(async () => { await server?.close(); });
 
-  it("the shell page and its script, stylesheets, axe-core and rule tiers say no-cache", async () => {
-    for (const path of ["/", "/atoms/button", PD_ROUTES.mainJs, PD_ROUTES.mainCss, PD_ROUTES.codeCss, PD_ROUTES.shikiCss,
-      PD_ROUTES.axeCore, PD_ROUTES.ruleTiers]) {
+  const FILES = ["/", "/atoms/button", PD_ROUTES.mainJs, PD_ROUTES.mainCss, PD_ROUTES.codeCss, PD_ROUTES.shikiCss,
+    PD_ROUTES.axeCore, PD_ROUTES.ruleTiers];
+
+  it("the shell page and its script, stylesheets, axe-core and rule tiers say no-cache, with an ETag", async () => {
+    for (const path of FILES) {
       const res = await get(path);
       expect(res.status, path).toBe(200);
+      // no-cache, not no-store: a browser keeps the file and asks whether it changed.
       expect(res.headers.get("cache-control"), path).toBe("no-cache");
+      expect(res.headers.get("etag"), path).toMatch(/^"[0-9a-f]{10}"$/);
+    }
+  });
+
+  it("an unchanged file is a 304 with no body; another ETag gets the file", async () => {
+    for (const path of FILES) {
+      const etag = (await get(path)).headers.get("etag")!;
+      const again = await fetch(`http://127.0.0.1:${server.port}${path}`, { headers: { accept: "text/html", "if-none-match": etag } });
+      expect(again.status, path).toBe(304);
+      expect(await again.text(), path).toBe("");
+      expect(again.headers.get("etag"), path).toBe(etag);
+      const stale = await fetch(`http://127.0.0.1:${server.port}${path}`, { headers: { accept: "text/html", "if-none-match": `"0000000000"` } });
+      expect(stale.status, path).toBe(200);
     }
   });
 

@@ -10,8 +10,9 @@
 // callback, or a test.
 
 import { readFile } from "node:fs/promises";
-import type { ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { PD_ROUTE_PREFIX, PD_ROUTES, type ShellBrandConfig, type ShellRuntime } from "@pattern-dump/contracts";
+import { contentHash } from "./content-hash.js";
 
 /** Content-Type for a file extension; unknown extensions fall back to a download-safe default. */
 export function mimeType(ext: string): string {
@@ -63,6 +64,25 @@ export function escapeAttr(s: string): string {
 export function json(res: ServerResponse, status: number, data: unknown): void {
   res.writeHead(status, { "Content-Type": "application/json" });
   res.end(JSON.stringify(data));
+}
+
+/**
+ * One of the workbench's own files (its shell page, script, stylesheets, axe-core, rule tiers), which keep one address
+ * for every version of Pattern Dump. `no-cache` makes a browser ask again on each load, so it never runs a script kept
+ * from an earlier version with the stylesheet of this one; the ETag, the content hash, answers that question with a
+ * 304 and no body while the file is unchanged. Not `no-store`: an unchanged file is not sent again.
+ */
+export function sendWorkbenchFile(req: IncomingMessage, res: ServerResponse, body: string | Buffer, contentType: string): void {
+  const etag = `"${contentHash(body)}"`;
+  const headers = { "Content-Type": contentType, "Cache-Control": "no-cache", ETag: etag };
+  const asked = req.headers["if-none-match"];
+  if (asked !== undefined && asked.split(",").some(t => t.trim().replace(/^W\//, "") === etag)) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  res.writeHead(200, headers);
+  res.end(body);
 }
 
 /** Stream a file, or 404 if it cannot be read. Any read failure is a 404, not a 500 — a missing
