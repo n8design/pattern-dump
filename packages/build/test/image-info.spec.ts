@@ -61,3 +61,33 @@ describe("an SVG's size", () => {
     expect(svgSize(`<svg width="100%" height="50%"></svg>`)).toBeNull();
   });
 });
+
+describe("an animated GIF", () => {
+  // A 2 x 1 GIF, written byte by byte: a global colour table of two, then `frames` frames, each with a graphic control
+  // extension (a delay) and its image data, then the trailer. A frame's data is a 2-colour LZW stream for 2 pixels.
+  const gif = (frames: number): Uint8Array => {
+    const frame = [0x21, 0xf9, 4, 0x04, 10, 0, 0, 0, 0x2c, 0, 0, 0, 0, 2, 0, 1, 0, 0, 2, 2, 0x44, 0x01, 0];
+    return Uint8Array.from([
+      ...[..."GIF89a"].map(c => c.charCodeAt(0)), 2, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 255, 255, 255,
+      // The application extension (NETSCAPE2.0, loop forever) an animation carries.
+      ...(frames > 1 ? [0x21, 0xff, 11, ...[..."NETSCAPE2.0"].map(c => c.charCodeAt(0)), 3, 1, 0, 0, 0] : []),
+      ...Array.from({ length: frames }, () => frame).flat(), 0x3b,
+    ]);
+  };
+
+  it("is told from a still by its frames, as sharp counts them", async () => {
+    const sharp = await loadSharp();
+    for (const frames of [1, 2, 3]) {
+      const bytes = gif(frames);
+      expect((await sharp(bytes).metadata()).pages ?? 1, `${frames} frames`).toBe(frames);
+      const info = imageInfo(bytes);
+      expect(info, `${frames} frames`).toMatchObject({ raster: true, format: "gif", width: 2, height: 1 });
+      expect(info.raster && info.animated, `${frames} frames`).toBe(frames > 1 ? true : undefined);
+    }
+  });
+
+  it("counts as a still when its blocks don't follow the format", () => {
+    const bytes = gif(2);
+    expect(imageInfo(Uint8Array.from([...bytes.subarray(0, 19), 0x99, ...bytes.subarray(20)]))).not.toHaveProperty("animated");
+  });
+});

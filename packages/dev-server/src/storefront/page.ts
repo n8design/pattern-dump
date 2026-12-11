@@ -1135,8 +1135,11 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // they are warnings, so editing is never blocked. An external image is a note in both.
   // The layout's are the page's less the body's: a layout's partial block indents what it wraps, so the body can't
   // be cut out of the page as written. An image both have is the body's.
-  const ofBody = checkImages(finalBody);
-  const ofLayout = checkImages(html);
+  // An animated GIF is served as it is on purpose (image-service.ts: a WebP variant would keep its first frame only),
+  // so it is no raster finding.
+  const animated = (f: ImageFinding): boolean => f.kind === "raster" && /\.gif$/i.test(f.src) && imageLookup?.(f.src)?.kind === "single";
+  const ofBody = checkImages(finalBody).filter(f => !animated(f));
+  const ofLayout = checkImages(html).filter(f => !animated(f));
   for (const f of ofBody) {
     const i = ofLayout.findIndex(g => g.kind === f.kind && g.src === f.src);
     if (i >= 0) ofLayout.splice(i, 1);

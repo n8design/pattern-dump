@@ -12,6 +12,8 @@ import { imageSourceHash, loadSharp, SharpUnavailableError } from "./images.js";
 
 export type ImageIndexEntry =
   | { kind: "raster"; sourceHash: string; width: number; height: number }
+  /** An animated GIF: served as it is, never as variants, which would keep only its first frame. */
+  | { kind: "animated"; width: number; height: number }
   | { kind: "svg"; width: number; height: number }
   /** An SVG with no absolute width and height and no viewBox: its size can't be known. */
   | { kind: "svg-unsized" };
@@ -41,6 +43,7 @@ export function createImageIndexer(options: { loadSharp?: () => Promise<unknown>
   const read = async (path: string): Promise<ImageIndexEntry | null> => {
     const bytes = await readFile(path);
     const info = imageInfo(bytes);
+    if (info.raster && info.animated) return { kind: "animated", width: info.width, height: info.height };
     if (info.raster) return { kind: "raster", sourceHash: imageSourceHash(bytes), width: info.width, height: info.height };
     if (info.format !== "svg") return null;
     const size = svgSize(bytes.toString("utf8"));
