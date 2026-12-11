@@ -1,3 +1,4 @@
-// The one entry: the base layer's tokens, then the chip.
+// The one entry: the base layer's tokens and document rule, then the chip.
 @use "base/tokens";
+@use "base/document";
 @use "atoms/chip";
