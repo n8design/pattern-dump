@@ -290,9 +290,9 @@ export async function startDevServer(
   });
   // The symbol images in the asset roots' symbols/ folders (symbol-service.ts), for storefront pages.
   const symbols = createSymbolService({ assetRoots: cfg.assetRoots, live: opts.live !== false, shown: displayPath });
-  // A schema field named like a registered helper is an error the template can never show: said in the terminal,
-  // once per field for this server, the first time a render finds it (the workbench shows it on the component,
-  // a storefront page that uses the component fails, pd audit counts it).
+  // A schema field named like a registered helper, that its template writes bare, so it never shows: a warning, said
+  // in the terminal once per field for this server, the first time a render finds it (the workbench shows it on the
+  // component, pd audit counts it).
   const helperNamesSaid = new Set<string>();
   const reportHelperNames = (diagnostics: readonly Diagnostic[] | undefined): void => {
     for (const d of diagnostics ?? []) {
@@ -300,7 +300,7 @@ export async function startDevServer(
       const line = `${d.location?.file ?? "a schema"} (${d.path ?? "#"}): ${d.message}`;
       if (helperNamesSaid.has(line)) continue;
       helperNamesSaid.add(line);
-      say("components", `error: ${line}`, "error");
+      say("components", `warning: ${line}`, "warn");
     }
   };
   const buildRenderer: BuildRenderer = (registrars, data) => {
