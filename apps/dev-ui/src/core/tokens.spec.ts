@@ -5,7 +5,7 @@ import { columnsOf, mergedColumns } from "./tokens.js";
 type Value = TokenEntry["values"][number];
 const token = (name: string, values: Value[]): TokenEntry => ({
   name, path: null, origin: { project: true }, type: "color", description: null, deprecated: false,
-  values, declared: [], usedBy: [],
+  values, declared: [], usedBy: [], usedByBase: [],
 } as unknown as TokenEntry);
 /** A project with a light theme, a dark one, and a "system" theme in both schemes, as most have them. */
 const themes: TokensAnswer["themes"] = [

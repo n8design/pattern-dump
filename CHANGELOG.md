@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **The token view's Used by lists base styles too.** A rule such as `body` or a heading counts, with its file and selector (`usedByBase` in the tokens answer). ([#387](https://github.com/n8design/pattern-dump/issues/387))
+
 ## 1.0.2 (2026-12-10)
 
 ### Fixed

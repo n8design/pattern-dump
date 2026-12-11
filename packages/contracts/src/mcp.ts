@@ -79,4 +79,7 @@ export interface TokenEntry {
   declared: Array<{ file: string; line: number; selector: string; value: string }>;
   /** The components whose stylesheets read it, through the classes their templates write, sorted. */
   usedBy: string[];
+  /** The base styles that read it in a rule of no class (`body`, `a`, `h1`, `:root`): each stylesheet that belongs
+   *  to no component, with the rule's selector, sorted by file, then selector. Themes are not listed. */
+  usedByBase: Array<{ file: string; selector: string }>;
 }

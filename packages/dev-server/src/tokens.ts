@@ -163,13 +163,20 @@ async function readDtcgFile(file: string): Promise<DtcgRead> {
 }
 
 /** The components that read each custom property, through the classes their templates write (propertiesOf, from the
- *  property's side), or with a rule of their own stylesheet that styles no class. */
-function readersOf(graph: ProjectGraph): Map<string, Set<string>> {
+ *  property's side), or with a rule of their own stylesheet that styles no class; and the base styles that read it
+ *  in a rule of no class (a stylesheet of no component, not a theme), by file and selector. */
+function readersOf(graph: ProjectGraph): { readers: Map<string, Set<string>>; base: Map<string, Map<string, { file: string; selector: string }>> } {
   const readers = new Map<string, Set<string>>();
+  const base = new Map<string, Map<string, { file: string; selector: string }>>();
   const add = (property: string, component: string): void => {
     let set = readers.get(property);
     if (!set) readers.set(property, set = new Set());
     set.add(component);
+  };
+  const addBase = (property: string, file: string, selector: string): void => {
+    let map = base.get(property);
+    if (!map) base.set(property, map = new Map());
+    map.set(JSON.stringify([file, selector]), { file, selector });
   };
   for (const [nodeId, edges] of graph.in) {
     if (!nodeId.startsWith("property:")) continue;
@@ -177,13 +184,17 @@ function readersOf(graph: ProjectGraph): Map<string, Set<string>> {
     for (const e of edges as GraphEdge[]) {
       if (e.kind !== "uses-property") continue;
       const from = graph.nodes.get(e.from);
-      if (from?.kind === "stylesheet") { if (from.component) add(name, from.component.split("~")[0]!); continue; }
+      if (from?.kind === "stylesheet") {
+        if (from.component) add(name, from.component.split("~")[0]!);
+        else if (from.source !== "theme" && from.source !== "external") addBase(name, from.file, e.selector.replace(/\s+/g, " "));
+        continue;
+      }
       for (const b of graph.in.get(e.from) ?? []) {
         if (b.kind === "borrows" && b.from.startsWith("component:")) add(name, b.from.slice("component:".length));
       }
     }
   }
-  return readers;
+  return { readers, base };
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -258,7 +269,9 @@ export async function projectTokens(src: TokenSources): Promise<ProjectTokens> {
   const entryOf = (name: string, origin: GraphOrigin): DtcgEntry | undefined =>
     ("package" in origin ? described.get(origin.package)?.get(name) : undefined) ?? described.get("")?.get(name);
 
-  const readers = readersOf(graph);
+  const { readers, base } = readersOf(graph);
+  const byFileThenSelector = (a: { file: string; selector: string }, b: { file: string; selector: string }): number =>
+    cmp(a.file, b.file) || cmp(a.selector, b.selector);
   const tokens: TokenEntry[] = [...names].sort(cmp).map(name => {
     const origin = originOf(name);
     const entry = entryOf(name, origin);
@@ -268,6 +281,7 @@ export async function projectTokens(src: TokenSources): Promise<ProjectTokens> {
       values: rowsOf.flatMap(rows => rows(name)),
       declared: sites.get(name) ?? [],
       usedBy: [...readers.get(name) ?? []].sort(cmp),
+      usedByBase: [...base.get(name)?.values() ?? []].sort(byFileThenSelector),
     };
   });
 
