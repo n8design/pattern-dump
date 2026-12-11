@@ -140,7 +140,7 @@ Renders every component and every variant, each with its own data, and reports d
 system:
 
 - render errors;
-- data and schema checks (`UNFILLED_REQUIRED`, `SHAPE_MISMATCH`, `DATA_INVALID`, `SCHEMA_INVALID`, `HELPER_SHADOW`);
+- data and schema checks (`UNFILLED_REQUIRED`, `SHAPE_MISMATCH`, `DATA_INVALID`, `SCHEMA_INVALID`, `HELPER_SHADOW`, `BARE_ID`);
 - HTML validation;
 - inline styles: a `style` attribute in a template that sets anything other than custom properties
   (`INLINE_STYLE`, see [Custom properties](authoring.md#custom-properties));

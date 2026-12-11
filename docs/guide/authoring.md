@@ -99,18 +99,22 @@ Built in:
 
 | Helper | Use |
 |---|---|
-| `id` | `{{id 'label'}}` returns a stable id, unique per component instance, for `id`/`for`/`aria-*` pairs. Pass `base="…"` to an include to make the ids predictable. |
+| `id` | `{{id 'label'}}` returns a stable id, unique per component instance, for `id`/`for`/`aria-*` pairs. Pass `base="…"` to an include to make the ids predictable. A bare `{{id}}` reads the data's `id` field. |
 | `getId`, `getLastId`, `getLastNumericId` | PatternLab-compatible id helpers |
 | `eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `and`, `or`, `not` | Comparisons for `{{#if}}` |
 | `ifCond`, `isdefined`, `defaultValue` | Conditional and default-value helpers |
 
 Add your own with the `helpers` config option ([configuration.md](configuration.md#data-and-helpers)).
 
-**A field named like a helper is shadowed.** In a template, a bare `{{id}}` calls the `id` helper whenever there is
-one, so a field called `id` is never read there, at any depth (`{{#each palettes}}{{id}}{{/each}}` too). Read the
-field by its path, `{{this.id}}` (or `{{../id}}`, `{{@root.id}}`), or give it another name. A schema property named
-like a helper is an error (`SCHEMA_INVALID`), and a field in a component's data that a bare `{{name}}` would shadow
-is a warning (`HELPER_SHADOW`), both on the component's **Diagnostics** tab.
+**A field named like a helper is shadowed.** In a template, a bare `{{name}}` calls the helper `name` whenever there
+is one, so a field of that name is never read there, at any depth (`{{#each rows}}{{name}}{{/each}}` too). Read the
+field by its path, `{{this.name}}` (or `{{../name}}`, `{{@root.name}}`), or give it another name. A field read as an
+argument (`{{#if name}}`, `{{other name}}`) is read as it should be. A schema property that the template writes as a
+bare `{{name}}` is a warning (`SCHEMA_INVALID`), and so is a field in a component's data that it shadows
+(`HELPER_SHADOW`), both on the component's **Diagnostics** tab.
+
+The `id` helper is the exception: a bare `{{id}}` reads the data's `id` field, so a field called `id` is never
+shadowed. A bare `{{id}}` with no such field gives no usable id and is a warning (`BARE_ID`): write `{{id 'name'}}`.
 
 ## Docs and metadata: `<name>.md`
 

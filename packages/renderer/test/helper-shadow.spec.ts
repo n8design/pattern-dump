@@ -1,21 +1,29 @@
-// A data field a helper shadows (helper-shadow.ts): the demo's colour specimen, `{{id}}` inside `{{#each palettes}}`
-// with an `id` in each palette, is a HELPER_SHADOW warning at the template's line; a field read by its path is not.
+// A data field a helper shadows (helper-shadow.ts): a bare `{{slug}}` inside `{{#each palettes}}`, with a project
+// helper `slug` and a `slug` in each palette, is a HELPER_SHADOW warning at the template's line; a field read by its path
+// is not. The `id` helper reads its field when bare (#398), so the demo's colour specimen, `{{id}}` inside
+// `{{#each palettes}}` with an `id` in each palette, shows each palette's id and is no warning.
 import { describe, it, expect } from "vitest";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { createRenderer, helperShadows } from "../src/index.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const render = createRenderer({ patternsDir: join(here, "fixtures") });
+const render = createRenderer({ patternsDir: join(here, "fixtures"), helpers: { slug: (s: unknown) => String(s).toLowerCase() } });
 
 describe("HELPER_SHADOW", () => {
-  it("warns at the template's line when a bare {{id}} calls the helper and the data has an id", async () => {
-    const out = await render({ component: "atoms/palette-list" });
+  it("warns at the template's line when a bare {{slug}} calls the helper and the data has a slug", async () => {
+    const out = await render({ component: "atoms/palette-slugs" });
     expect(out.meta?.diagnostics?.filter(d => d.kind === "HELPER_SHADOW")).toEqual([{
       kind: "HELPER_SHADOW", severity: "warning", source: "render",
-      message: `{{id}} calls the helper "id", so the data's "palettes[].id" is never read here: write {{this.id}} to read the field, or give the field another name`,
-      location: { file: expect.stringMatching(/atoms\/palette-list\/palette-list\.hbs$/), line: 2, column: 14 },
+      message: `{{slug}} calls the helper "slug", so the data's "palettes[].slug" is never read here: write {{this.slug}} to read the field, or give the field another name`,
+      location: { file: expect.stringMatching(/atoms\/palette-slugs\/palette-slugs\.hbs$/), line: 2, column: 14 },
     }]);
+  });
+
+  it("a bare {{id}} in {{#each palettes}} reads each palette's id: no warning (#398)", async () => {
+    const out = await render({ component: "atoms/palette-list" });
+    expect(out.html).toContain(`<li class="p-retro">Retro</li>`);
+    expect(out.meta?.diagnostics?.filter(d => d.kind === "HELPER_SHADOW" || d.kind === "BARE_ID") ?? []).toEqual([]);
   });
 
   it("leaves a field read by its path alone: this., ../ and @root.", async () => {

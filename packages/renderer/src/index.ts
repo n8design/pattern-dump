@@ -188,6 +188,10 @@ const compare = (a: unknown, b: unknown): number => {
   return p < q ? -1 : p > q ? 1 : p <= q && p >= q ? 0 : NaN;
 };
 
+/** The helpers that read the context's field of their name when called bare (the `id` helper): neither a schema
+ *  property nor a data field of that name is shadowed. */
+const READS_FIELD_WHEN_BARE: ReadonlySet<string> = new Set(["id"]);
+
 /** Register core + legacy + project helpers on a Handlebars env.
  *  mintId, getLastId and getLastNumber are closures owned by the render call so they see the live currentBase. */
 function registerHelpers(
@@ -196,9 +200,18 @@ function registerHelpers(
   getLastId: () => string,
   getLastNumber: () => number,
   projectHelpers?: Record<string, (...args: unknown[]) => unknown>,
-  helperRegistrars?: Array<(handlebars: unknown) => void>
+  helperRegistrars?: Array<(handlebars: unknown) => void>,
+  bareIdWithoutField: (at: { line: number; column: number } | undefined) => void = () => {},
 ): void {
-  env.registerHelper("id", (name: string) => mintId(name));
+  // `{{id "name"}}` mints an id. A bare `{{id}}` reads the context's `id` field, as a field of any other name is read:
+  // Handlebars calls the helper first, so without this the field could never show. A bare `{{id}}` with no such field
+  // keeps what it always gave (the options object as the name, "…-object-object") and is reported, as a warning.
+  env.registerHelper("id", function (this: unknown, ...args: unknown[]): unknown {
+    if (args.length > 1) return mintId(args[0] as string);
+    if (typeof this === "object" && this !== null && Object.hasOwn(this, "id")) return (this as { id: unknown }).id;
+    bareIdWithoutField((args[0] as { loc?: { start?: { line: number; column: number } } } | undefined)?.loc?.start);
+    return mintId(args[0] as string);
+  });
 
   // Legacy shim (@deprecated — hTWOo migration, same API, now deterministic + scoped)
   env.registerHelper("getId", (name: string) => mintId(name));
@@ -505,7 +518,10 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
       const opts = args[args.length - 1] as { name: string; loc?: { start?: { line: number; column: number } } };
       throw new MissingHelperError(opts.name, opts.loc?.start?.line, opts.loc?.start?.column);
     });
-    registerHelpers(env, mintId, () => lastMintedId, () => minted, options.helpers, options.helperRegistrars);
+    // Each bare {{id}} that found no `id` field in its context, by where it is written: reported once each, as a warning.
+    const bareIds = new Map<string, { line: number; column: number } | undefined>();
+    registerHelpers(env, mintId, () => lastMintedId, () => minted, options.helpers, options.helperRegistrars,
+      at => { bareIds.set(at ? `${at.line}:${at.column}` : "", at); });
     registerImageHelper(env, options.images);
 
     // A template with {{pd-image}} is compiled from its AST with each call's image slot resolved against its
@@ -659,6 +675,16 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
 
     // ---- Diagnostics (M4.9 / M4.9-finalise) ----
     const diagnostics: Diagnostic[] = [...dataDiagnostics.values()];
+    for (const at of bareIds.values()) {
+      diagnostics.push({
+        kind: "BARE_ID",
+        severity: "warning",
+        source: "render",
+        message: `{{id}} has no name and its data has no "id" field, so it gives "…-object-object": write {{id "name"}} `
+          + `for an id of its own, or give the data an "id" field`,
+        ...(templateHbsPath ? { location: { file: display(templateHbsPath), ...(at ? { line: at.line, column: at.column + 1 } : {}) } } : {}),
+      });
+    }
 
     // HTML content-model validation (fragment-scoped — no doctype/shell noise).
     // Validated once per distinct markup for the store (a component's markup is rendered for its detail, its preview
@@ -717,7 +743,8 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
       }
 
       // A field named like a helper this render has registered, that the template writes bare (schema-helper-names.ts).
-      for (const p of checkSchemaHelperNames(schema, Object.keys(env.helpers), templateSrc)) {
+      // Not the helpers that read their field when bare (READS_FIELD_WHEN_BARE).
+      for (const p of checkSchemaHelperNames(schema, Object.keys(env.helpers).filter(h => !READS_FIELD_WHEN_BARE.has(h)), templateSrc)) {
         diagnostics.push({
           kind: "SCHEMA_INVALID",
           severity: "warning",
@@ -773,7 +800,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     // schema declares is the schema check's error already (SCHEMA_INVALID), and not said twice.
     const schemaNamed = new Set(diagnostics.filter(d => d.kind === "SCHEMA_INVALID" && d.path)
       .map(d => /\/properties\/([^/]+)$/.exec(d.path!)?.[1]).filter((n): n is string => !!n));
-    for (const s of helperShadows(templateSrc, data, Object.keys(env.helpers), schemaNamed)) {
+    for (const s of helperShadows(templateSrc, data, Object.keys(env.helpers), new Set([...schemaNamed, ...READS_FIELD_WHEN_BARE]))) {
       diagnostics.push({
         kind: "HELPER_SHADOW",
         severity: "warning",

@@ -55,9 +55,11 @@ describe("render() — every helper the render has", () => {
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), "pd-helper-names-"));
     for (const [rel, text] of Object.entries({
-      // Pattern Dump's own (id; eq, which the template doesn't write bare), Handlebars' (log; lookup, not bare), a
-      // project helper (shout), a registrar's (stamp). Each bare call is one that runs without arguments.
-      "atoms/own/own.hbs": `<p id="{{id}}">{{#if (eq title "T")}}{{title}}{{/if}}</p>\n`, "atoms/own/own.schema.json": schemaOf("id", "eq", "title"),
+      // Pattern Dump's own (getId; eq, which the template doesn't write bare; id, which reads its field when bare,
+      // #398), Handlebars' (log; lookup, not bare), a project helper (shout), a registrar's (stamp). Each bare call is
+      // one that runs without arguments.
+      "atoms/own/own.hbs": `<p id="{{id}}" class="{{getId}}">{{#if (eq title "T")}}{{title}}{{/if}}</p>\n`,
+      "atoms/own/own.schema.json": schemaOf("id", "getId", "eq", "title"),
       "atoms/stock/stock.hbs": `<p>{{log}}{{lookup this "title"}}</p>\n`, "atoms/stock/stock.schema.json": schemaOf("log", "lookup", "title"),
       "atoms/project/project.hbs": `<p>{{shout}}{{stamp}}{{title}}</p>\n`, "atoms/project/project.schema.json": schemaOf("shout", "stamp", "title"),
       // The n8d case: `icon` only as an argument, `id` by a path.
@@ -82,7 +84,7 @@ describe("render() — every helper the render has", () => {
 
   it("reports Pattern Dump's helpers as a SCHEMA_INVALID warning, naming the schema file", async () => {
     expect(await problems("atoms/own")).toEqual([
-      { kind: "SCHEMA_INVALID", severity: "warning", source: "schema", path: "#/properties/id", message: said("id"), location: { file: "atoms/own/own.schema.json" } },
+      { kind: "SCHEMA_INVALID", severity: "warning", source: "schema", path: "#/properties/getId", message: said("getId"), location: { file: "atoms/own/own.schema.json" } },
     ]);
   });
 

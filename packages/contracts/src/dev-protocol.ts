@@ -158,6 +158,8 @@ export type DiagnosticKind =
                          // or a property, at any depth, is named like a registered helper
   | "HELPER_SHADOW"      // a warning: the template's bare {{name}} calls a registered helper, so the data field of that
                          // name (at any depth) is never read there
+  | "BARE_ID"            // a warning: a bare {{id}} whose context has no `id` field, so it gives "…-object-object"
+                         // (a bare {{id}} reads that field when there is one)
   | "STYLE_BORROWED"     // info: the template uses a class another component owns, without including that component,
                          // so that component's stylesheet is linked too (one per borrowed owner)
   | "PROPERTY_UNDECLARED" // a warning: a rule for a class the template writes reads a custom property without a
