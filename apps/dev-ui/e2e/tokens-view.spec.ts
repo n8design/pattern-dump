@@ -86,6 +86,41 @@ test.describe("the Tokens view", () => {
     await expect(ready(page)).toBeVisible();
   });
 
+  test("a long id under Used by breaks only after a slash", async ({ page }) => {
+    // A narrow Stage and an id with hyphens and short segments, as Pattern Lab's numbered folders have them.
+    const id = "01-molecules/blocks/block-tile-with-a-longer-name/another-folder-level/one-more-nested-level/block-tile";
+    let name = "";
+    await page.route(`**${PD_ROUTES.tokens}*`, async route => {
+      const answer = await (await route.fetch()).json() as TokensAnswer;
+      const t = answer.tokens.find(x => x.usedBy.length > 0)!;
+      name = t.name;
+      t.usedBy = [id];
+      await route.fulfill({ json: answer });
+    });
+    await page.setViewportSize({ width: 900, height: 900 });
+    await openTokens(page);
+    const link = page.locator(`tr.token-row[data-token="${name}"] a.token-used-link`);
+    await expect(link).toHaveText(id);
+    await expect(link).toHaveAccessibleName(id);
+    // Where each line starts, measured on the text, whatever the markup: the top of each character's box.
+    const breaks = await link.evaluate(a => {
+      const chars: Array<{ ch: string; top: number }> = [];
+      const walker = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        for (let i = 0; i < n.textContent!.length; i++) {
+          const r = document.createRange();
+          r.setStart(n, i);
+          r.setEnd(n, i + 1);
+          chars.push({ ch: n.textContent![i]!, top: Math.round(r.getBoundingClientRect().top) });
+        }
+      }
+      return chars.flatMap((c, i) => (i > 0 && c.top > chars[i - 1]!.top ? [chars.slice(0, i).map(x => x.ch).join("")] : []));
+    });
+    // The id (longer than its column) wraps, and every line but the last ends with a slash.
+    expect(breaks.length).toBeGreaterThan(0);
+    for (const before of breaks) expect(before, before).toMatch(/\/$/);
+  });
+
   test("the Audit tab has the token section beside the findings, and links to the view", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
     await page.click(".panel-tabs button[data-tab='audit']");
