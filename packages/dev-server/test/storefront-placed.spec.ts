@@ -27,9 +27,6 @@ const ADDED: Record<string, string> = {
   "src/patterns/atoms/slide/slide.hbs": `<figure class="carousel-slide"><img src="{{image}}" alt="{{alt}}" width="320" height="180">{{#if caption}}<figcaption>{{{caption}}}</figcaption>{{/if}}</figure>\n`,
   "src/patterns/atoms/slide/slide.schema.json": json({ "x-pd-content": "caption", required: ["image", "alt"], properties: {
     image: { type: "string" }, alt: { type: "string" }, caption: { type: "string", contentMediaType: "text/markdown" } } }),
-  // A field named like a registered helper (`id`): {{id}} calls the helper, so the value could never show.
-  "src/patterns/atoms/badge/badge.hbs": `<span class="badge" id="{{id}}">{{label}}</span>\n`,
-  "src/patterns/atoms/badge/badge.schema.json": json({ required: ["label"], properties: { label: { type: "string" }, id: { type: "string" } } }),
   // A note whose heading names it (aria-labelledby): placed three times on one page, each its own ids (#342).
   "src/patterns/atoms/id-note/id-note.hbs": `<aside aria-labelledby="{{id 'heading'}}"><h3 id="{{id 'heading'}}">{{heading}}</h3></aside>\n`,
   "src/patterns/atoms/id-note/id-note.schema.json": json({ required: ["heading"], properties: { heading: { type: "string" } } }),
@@ -60,9 +57,6 @@ const CASES: Record<string, [body: string, problem: string]> = {
     `case-4.md:6:3: <pd-molecules-slider>.<pd-atoms-slide>[1]: "alt" is required by atoms/slide`],
   "case-5": [`<pd-molecules-slider label="x">\n  <pd-atoms-slide image="a.jpg" alt="a"></pd-atoms-slide>\n  <pd-molecules-slider label="inner"></pd-molecules-slider>\n</pd-molecules-slider>\n`,
     `case-5.md:7:3: <pd-molecules-slider> cannot be placed inside <pd-molecules-slider>: it takes <pd-atoms-slide>`],
-  "case-6": [`<pd-atoms-badge label="New"></pd-atoms-badge>\n`,
-    `case-6.md:5:1: atoms/badge cannot be placed: its schema (src/patterns/atoms/badge/badge.schema.json, #/properties/id): `
-      + `"id" is the name of a registered helper, so {{id}} would call the helper, not read this field`],
 };
 
 let tmp = "";

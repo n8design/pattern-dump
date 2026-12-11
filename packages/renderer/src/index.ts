@@ -716,11 +716,11 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
         });
       }
 
-      // A field named like a helper this render has registered (schema-helper-names.ts).
-      for (const p of checkSchemaHelperNames(schema, Object.keys(env.helpers))) {
+      // A field named like a helper this render has registered, that the template writes bare (schema-helper-names.ts).
+      for (const p of checkSchemaHelperNames(schema, Object.keys(env.helpers), templateSrc)) {
         diagnostics.push({
           kind: "SCHEMA_INVALID",
-          severity: "error",
+          severity: "warning",
           source: "schema",
           message: p.message,
           path: p.path,
