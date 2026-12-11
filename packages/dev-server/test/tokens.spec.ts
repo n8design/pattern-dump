@@ -97,6 +97,15 @@ describe("the tokens and their values", () => {
     expect(token(withFile.answer, "--color-border").usedBy).toEqual(["atoms/chip"]);
     expect(token(withFile.answer, "--color-surface").usedBy).toEqual([]);
   });
+
+  it("lists the base styles that read a token in a rule of no class, by file and selector", () => {
+    expect(token(withFile.answer, "--font-body").usedBy).toEqual([]);
+    expect(token(withFile.answer, "--font-body").usedByBase).toEqual([{ file: "src/styles/base/_document.scss", selector: "body" }]);
+    // A token another one reads on :root (an alias) is read by the base styles too.
+    expect(token(withFile.answer, "--color-text").usedByBase).toEqual([{ file: "src/styles/base/_tokens.scss", selector: ":root" }]);
+    // A component's own reads stay in usedBy, and a theme's are not listed.
+    expect(token(withFile.answer, "--color-border").usedByBase).toEqual([]);
+  });
 });
 
 describe("with a DTCG file", () => {
@@ -203,7 +212,7 @@ describe("the MCP tool and /api/tokens", () => {
     const all = await ask({});
     expect(all).toEqual(withFile.answer);
     expect(Object.keys(all)).toEqual(["version", "themes", "tokens"]);
-    expect(Object.keys(token(all, "--color-text"))).toEqual(["name", "path", "origin", "type", "description", "deprecated", "values", "declared", "usedBy"]);
+    expect(Object.keys(token(all, "--color-text"))).toEqual(["name", "path", "origin", "type", "description", "deprecated", "values", "declared", "usedBy", "usedByBase"]);
     const colours = await ask({ prefix: "--color-", theme: "dark" });
     expect(colours.themes).toEqual([{ name: "dark", scheme: "dark" }]);
     expect(colours.tokens.map(t => t.name)).toEqual(["--color-accent", "--color-border", "--color-ghost", "--color-surface", "--color-text"]);
