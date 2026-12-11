@@ -82,7 +82,7 @@ import { isPageImageUrl, pageImageFile } from "./storefront/page-images.js";
 import { sitemapEntries, sitemapXml, storefrontRobotsTxt, workbenchRobotsTxt } from "./storefront/site-files.js";
 import { assetsAt, mountedFile, mountProblems, readMounts, sitemapRoutes } from "./storefront/mounts.js";
 import { claimsOf, collisionOf, describeClaim, forMounts } from "./storefront/site-output.js";
-import { fileOfRoute, isFileRoute, redirectStub } from "./storefront/redirects.js";
+import { fileOfRoute, isFileRoute, outputKey, redirectStub } from "./storefront/redirects.js";
 import { assemblePage } from "./storefront/page.js";
 import type { SearchRecord } from "./storefront/search.js";
 import { pageBorrowedStyles, pageStylesheets, pageSymbolSets } from "./storefront/page-head.js";
@@ -282,8 +282,12 @@ function redirectsOf(model: { pages: readonly StorefrontPage[] }): Map<string, S
   let map = redirectMaps.get(model);
   if (!map) {
     map = new Map();
-    // By the file each is written to (fileOfRoute), so /old-page and /old-page/ are one forward, as on a static host.
-    for (const p of model.pages) for (const from of p.redirectFrom ?? []) if (!map.has(fileOfRoute(from))) map.set(fileOfRoute(from), p);
+    // By the file each is written to (fileOfRoute, outputKey), so /old-page and /old-page/ are one forward, as on a
+    // static host, and /old page/ is found when asked for as /old%20page/.
+    for (const p of model.pages) for (const from of p.redirectFrom ?? []) {
+      const key = outputKey(fileOfRoute(from));
+      if (!map.has(key)) map.set(key, p);
+    }
     redirectMaps.set(model, map);
   }
   return map;
@@ -1102,7 +1106,7 @@ async function routeRequest(
       // An old route a page lists in redirectFrom: the page that forwards to it, as pd build writes it. One that is a
       // file (/how-to/old.html) is asked for by that path; nothing else answers it, as pd build refuses a collision.
       const old = isFileRoute(pathname) ? pathname : route;
-      const movedTo = old === null ? undefined : redirectsOf(model).get(fileOfRoute(old));
+      const movedTo = old === null ? undefined : redirectsOf(model).get(outputKey(fileOfRoute(old)));
       if (movedTo && !model.problems.length) {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(redirectStub({ route: movedTo.route, title: movedTo.title, siteUrl, lang: cfg.storefront.lang }));
