@@ -34,6 +34,7 @@ import { createSnapshotWriter } from "./snapshot-writer.js";
 import { todayOf, type PageModel, type ScheduledPage } from "./storefront/pages.js";
 import { isPageImageUrl } from "./storefront/page-images.js";
 import { crawlStorefront, hostTransport } from "./storefront/crawl.js";
+import { decodePath } from "./contained-file.js";
 import { discoverThemeFiles } from "./themes.js";
 import { checkLinks, linkedWorkbenchRoutes } from "./storefront/links.js";
 import { checkPageBasics } from "./storefront/page-basics.js";
@@ -760,16 +761,20 @@ async function buildOnce(
     if (storefront && sfStage && sfGet && sfCrawl) {
       const sfOut = sfStage;
       // Every file this step writes is one the site's list of claims has (site-output.ts), which is what another
-      // tool's files are checked against. A file it doesn't have is a kind of output missing from that list.
+      // tool's files are checked against. A file it doesn't have is a kind of output missing from that list. Both
+      // compared decoded, as the writer writes them: an old route /old page/ is asked for as /old%20page/, and
+      // /my%20notes/ is written as my notes/.
+      const decoded = (path: string): string => path.split("/").map(part => decodePath(part) ?? part).join("/");
       const written = [
-        ...sfCrawl.urls.map(u => `/${staticPathFor(u)}`), ...[...symbolFiles.keys()].map(u => `/${staticPathFor(u)}`), "/.nojekyll",
+        ...sfCrawl.urls.map(u => decoded(`/${staticPathFor(u)}`)), ...[...symbolFiles.keys()].map(u => `/${staticPathFor(u)}`), "/.nojekyll",
         ...[...searchFiles?.keys() ?? []].map(path => `${SEARCH_PATH}${path}`), ...(storefront.llms ? ["/llms.txt"] : []),
       ];
       // The pages as the server listed them, which the crawl followed (tag and category pages too), and the images
       // beside them.
       const served = (await (await sfGet(PD_ROUTES.pages)).json()) as StorefrontPagesResponse;
       const listedFeeds = served.feeds ?? [];
-      const strays = unclaimed(claimsOf({ pages: served.pages, images: pageModel!.images }, listedFeeds), written);
+      const claims = claimsOf({ pages: served.pages, images: pageModel!.images }, listedFeeds).map(c => ({ ...c, path: decoded(c.path) }));
+      const strays = unclaimed(claims, written);
       if (strays.length) {
         throw new Error(`pd build: Pattern Dump was about to write files that its list of the site's files doesn't have, `
           + `so nothing was written. This is a fault in Pattern Dump, not in the project:\n${strays.map(f => `  - ${f}`).join("\n")}`);
