@@ -15,6 +15,7 @@
 - **An animated GIF stays animated.** It is served and written as it is, with its width and height and no WebP variants; a still GIF keeps its variants. ([#397](https://github.com/n8design/pattern-dump/issues/397))
 - **A project without a dark scheme gets one value column in the token view, "Value".** Without themes, the tokens answer has a dark row only when some token's dark value differs. ([#391](https://github.com/n8design/pattern-dump/issues/391))
 - **A bare `{{id}}` reads the data's `id` field.** Without one it gives what it gave before, and says so in a `BARE_ID` warning; `{{id 'name'}}` is unchanged. ([#398](https://github.com/n8design/pattern-dump/issues/398))
+- **`pd audit` counts variants apart from components.** "86 components and 53 variants checked", not "139 components"; the JSON report adds `totals.variants`. ([#404](https://github.com/n8design/pattern-dump/issues/404))
 
 ## 1.0.2 (2026-12-10)
 

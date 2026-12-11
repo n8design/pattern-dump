@@ -76,9 +76,12 @@ test.describe("Audit facet — corpus diagnostics", () => {
     await expect(page.locator(auditPanel)).toBeAttached({ timeout: 10_000 });
     await expect(page.locator(`${auditPanel} .audit-headline`)).not.toBeEmpty();
 
-    // Totals: five labelled stats, in the order renderAuditView emits them.
+    // Totals: labelled stats, in the order renderAuditView emits them; test-bench has variants, counted apart.
     await expect(page.locator(`${auditPanel} .audit-totals .audit-stat-label`))
-      .toHaveText(["Components", "Affected", "Clean", "Defects", "Render"]);
+      .toHaveText(["Components", "Variants", "Affected", "Clean", "Defects", "Render"]);
+    const [components, variants] = await page.locator(`${auditPanel} .audit-totals .audit-stat-value`).allTextContents();
+    await expect(page.locator(`${auditPanel} .audit-headline`))
+      .toHaveText(new RegExp(`^${components} components and ${variants} variants checked: `));
 
     // test-bench ships components with real findings (atoms/a11y-invalid among them), so both
     // pivots must be populated — the empty-state branches are NOT what we expect here.

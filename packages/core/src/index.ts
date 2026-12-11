@@ -3,7 +3,7 @@
 import { startDevServer, runDiagnosticsAudit, formatAudit, planExport, writeExport, writeThreadedIncluders, buildRewriteMap, deriveHandle, buildStaticSite, ensureScratchDir, renderSocialImages } from "@pattern-dump/dev-server";
 import { readProjectGraph, graphJson, describeOf, affectedOf } from "@pattern-dump/dev-server";
 import type { DevServerOptions, AuditFormat, StaticBuildReport } from "@pattern-dump/dev-server";
-import { PD_HOSTS, PD_ROUTES, type DiagnosticsGraph, type StorefrontPagesResponse } from "@pattern-dump/contracts";
+import { PD_HOSTS, PD_ROUTES, componentsAndVariants, isVariantId, type DiagnosticsGraph, type StorefrontPagesResponse } from "@pattern-dump/contracts";
 import { request as httpRequest } from "node:http";
 import { build as esbuild } from "esbuild";
 import { existsSync } from "node:fs";
@@ -287,12 +287,18 @@ export function auditSummaryLines(r: {
   graph: Pick<DiagnosticsGraph, "occurrences" | "components">; reaudited: number; reused: number;
   artifactPath: string; reportPath: string; imageWarning?: string;
 }): string[] {
-  const affected = new Set(r.graph.occurrences.map(o => o.component)).size;
+  const affected = new Set(r.graph.occurrences.map(o => o.component));
+  const all = r.graph.components.length;
+  const variants = r.graph.components.filter(c => isVariantId(c.id)).length;
+  const affectedVariants = [...affected].filter(isVariantId).length;
+  const across = variants === 0
+    ? `${affected.size}/${all} components`
+    : `${affected.size - affectedVariants}/${all - variants} components and ${affectedVariants}/${variants} variants`;
   return [
-    `[pd audit] re-audited ${r.reaudited}, reused ${r.reused} (of ${r.graph.components.length}).`,
+    `[pd audit] re-audited ${r.reaudited}, reused ${r.reused} (of ${variants === 0 ? all : `${all}: ${componentsAndVariants(all - variants, variants)}`}).`,
     `[pd audit] serialized graph: ${r.artifactPath}`,
     `[pd audit] report: ${r.reportPath}`,
-    `[pd audit] ${r.graph.occurrences.length} defects across ${affected}/${r.graph.components.length} components.`,
+    `[pd audit] ${r.graph.occurrences.length} defects across ${across}.`,
     ...(r.imageWarning ? [`[pd audit] warning: ${r.imageWarning}`] : []),
   ];
 }

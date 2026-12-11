@@ -380,7 +380,9 @@ export interface AuditRollup {
   subjectSha?: string;
   /** The headline sentence, plain (no markdown emphasis); renderers wrap/position it. */
   headline: string;
-  totals: { components: number; affected: number; cleanPct: number; defects: number };
+  /** `components`: everything checked, variants included (its meaning since version 1); `variants`: how many of them
+   *  are variants (`<component>~<variant>`), so the components alone are `components - variants`. */
+  totals: { components: number; variants: number; affected: number; cleanPct: number; defects: number };
   renderOutcomes: { ok: number; blank: number; error: number };
   rulesByBlast: AuditRuleRollup[];
   perComponent: AuditComponentRollup[];
@@ -397,14 +399,24 @@ export interface AuditRollup {
 }
 
 
+/** A variant's id is its component's id, `~` and the variant's name. */
+export const isVariantId = (id: string): boolean => id.includes("~");
+
+/** "86 components and 53 variants", or "51 components" when there are no variants. */
+export function componentsAndVariants(components: number, variants: number): string {
+  const c = `${components} ${components === 1 ? "component" : "components"}`;
+  return variants === 0 ? c : `${c} and ${variants} ${variants === 1 ? "variant" : "variants"}`;
+}
+
 /** The audit's headline: what was checked first, then what the static checks found, so a zero never
  *  reads as if nothing was checked. "51 components checked: no static defects found." / "74 components checked: 20
- *  static defects in 18 of them." Never a bare "clean": the defects are named static. */
-function auditHeadline(components: number, defects: number, affected: number): string {
-  const checked = `${components} ${components === 1 ? "component" : "components"} checked`;
+ *  static defects in 18 of them." Variants are counted apart: "86 components and 53 variants checked: …". Never a
+ *  bare "clean": the defects are named static. */
+function auditHeadline(total: number, variants: number, defects: number, affected: number): string {
+  const checked = `${componentsAndVariants(total - variants, variants)} checked`;
   return defects === 0
     ? `${checked}: no static defects found.`
-    : components === 1
+    : total === 1
       ? `${checked}: ${defects} static ${defects === 1 ? "defect" : "defects"}.`
       : `${checked}: ${defects} static ${defects === 1 ? "defect" : "defects"} in ${affected} of them.`;
 }
@@ -414,6 +426,7 @@ function auditHeadline(components: number, defects: number, affected: number): s
  *  the workbench audit facet call. */
 export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens } = {}): AuditRollup {
   const total = graph.components.length;
+  const variants = graph.components.filter(c => isVariantId(c.id)).length;
   const affected = new Set(graph.occurrences.map(o => o.component));
   const cleanPct = total > 0 ? Math.round((100 * (total - affected.size)) / total) : 100;
   const outcomes = graph.components.reduce<Record<string, number>>((a, c) => { a[c.render] = (a[c.render] ?? 0) + 1; return a; }, {});
@@ -446,8 +459,8 @@ export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: s
 
   return {
     ...(opts.subjectSha ? { subjectSha: opts.subjectSha } : {}),
-    headline: auditHeadline(total, graph.occurrences.length, affected.size),
-    totals: { components: total, affected: affected.size, cleanPct, defects: graph.occurrences.length },
+    headline: auditHeadline(total, variants, graph.occurrences.length, affected.size),
+    totals: { components: total, variants, affected: affected.size, cleanPct, defects: graph.occurrences.length },
     renderOutcomes: { ok: outcomes["ok"] ?? 0, blank: outcomes["blank"] ?? 0, error: outcomes["error"] ?? 0 },
     rulesByBlast,
     perComponent,

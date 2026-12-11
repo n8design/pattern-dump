@@ -93,7 +93,8 @@ export function renderAuditView(rollup: AuditRollup): HTMLElement {
     totals.appendChild(el("dt", "audit-stat-label", label));
     totals.appendChild(el("dd", "audit-stat-value", value));
   };
-  stat("Components", String(t.components));
+  stat("Components", String(t.components - (t.variants ?? 0)));
+  if (t.variants) stat("Variants", String(t.variants));
   stat("Affected", String(t.affected));
   stat("Clean", `${t.cleanPct}%`);
   stat("Defects", String(t.defects));

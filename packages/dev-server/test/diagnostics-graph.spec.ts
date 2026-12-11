@@ -236,7 +236,7 @@ describe("pd audit — report formats (--format md|text|json)", () => {
     expect(parsed.scope).toEqual(AUDIT_SCOPE);
     expect(parsed.scope.note).toBe(SCOPE_NOTE);
     // numbers as data, not strings — the smell the refactor fixed
-    expect(parsed.totals).toEqual({ components: 2, affected: 1, cleanPct: 50, defects: 2 });
+    expect(parsed.totals).toEqual({ components: 2, variants: 0, affected: 1, cleanPct: 50, defects: 2 });
     expect(parsed.renderOutcomes).toEqual({ ok: 1, blank: 1, error: 0 });
     // rulesByBlast sorted; tie broken by engine:ruleId
     expect(parsed.rulesByBlast.map((r: { engine: string; ruleId: string }) => `${r.engine}:${r.ruleId}`))

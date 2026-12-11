@@ -149,8 +149,10 @@ system:
   naming the handle and the component that keeps it.
 
 Each variant is an entry of its own, `atoms/button~secondary`, in the report and in a rule's count of components: a
-data overlay is checked with its data, a variant with markup of its own from its template. A handle collision is
-also named in the terminal, on the Console, and on that component's Diagnostics tab.
+data overlay is checked with its data, a variant with markup of its own from its template. The totals count them
+apart: "86 components and 53 variants checked". In the JSON report, `totals.components` counts both and
+`totals.variants` the variants. A handle collision is also named in the terminal, on the Console, and on that
+component's Diagnostics tab.
 
 After the findings, the report lists the style couplings: what each component borrows from another
 ([authoring.md](authoring.md#styles)) and whose classes its stylesheets style. Next to them are the custom
