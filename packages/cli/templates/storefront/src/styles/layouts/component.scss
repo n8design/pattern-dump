@@ -6,7 +6,7 @@
 // container queries in em, so they follow the reader's text size. Pattern Dump writes the page's markup; this only
 // arranges it, never with `order`.
 
-$hairline: 0.0625rem solid var(--color-border, #6b7280);
+$hairline: 0.0625rem solid var(--pd-site-border, #6b7280);
 $measure: 44rem;
 
 // The container is the outer element; the grid inside it is what its queries arrange (a query never styles its own
@@ -18,12 +18,12 @@ $measure: 44rem;
 // The navigation: a details, closed on narrow pages, above the content. Wide, a column whose summary is no control.
 .component-nav-fold > summary { font-weight: 700; cursor: pointer; padding-block: tokens.$space-xs; }
 .component-nav-groups, .component-nav-groups ul { margin: 0; padding: 0; list-style: none; }
-.component-nav-group { display: block; margin-block: tokens.$space-md tokens.$space-xs; color: var(--color-text-muted, #4b5563); font-size: 0.875rem; text-decoration: none; }
+.component-nav-group { display: block; margin-block: tokens.$space-md tokens.$space-xs; color: var(--pd-site-text-muted, #4b5563); font-size: 0.875rem; text-decoration: none; }
 .component-nav-groups ul li { padding-block: 0.125rem; }
 .component-nav-groups ul a { color: inherit; text-decoration: none; }
 .component-nav-groups ul a:hover { text-decoration: underline; }
 .component-nav-groups a[aria-current="page"] { font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
-.component-nav-status { color: var(--color-text-muted, #4b5563); font-size: 0.875em; }
+.component-nav-status { color: var(--pd-site-text-muted, #4b5563); font-size: 0.875em; }
 .component-nav-filter { display: flex; gap: tokens.$space-xs; align-items: center; margin: 0 0 tokens.$space-sm; font-size: 0.875rem; }
 
 // The filters work without script: deprecated shown by default, removed and drafts hidden; the page shown never is.
@@ -69,10 +69,10 @@ $measure: 44rem;
 .component-visually-hidden { position: absolute; inline-size: 0.0625rem; block-size: 0.0625rem; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .component-crumbs ol { display: flex; flex-wrap: wrap; gap: tokens.$space-sm; margin: 0 0 tokens.$space-md; padding: 0; list-style: none; font-size: 0.875rem; }
-.component-crumbs li + li::before { content: "/"; margin-inline-end: tokens.$space-sm; color: var(--color-text-muted, #4b5563); }
+.component-crumbs li + li::before { content: "/"; margin-inline-end: tokens.$space-sm; color: var(--pd-site-text-muted, #4b5563); }
 .component-title { display: flex; flex-wrap: wrap; gap: tokens.$space-xs tokens.$space-md; align-items: baseline; }
 .component-title h1 { margin: 0; line-height: 1.2; }
-.component-status { margin: 0; color: var(--color-text-muted, #4b5563); }
+.component-status { margin: 0; color: var(--pd-site-text-muted, #4b5563); }
 
 // The examples' theme: a radio group, each theme with its swatch and its name. The swatch's colours are the theme's own.
 .component-theme { display: flex; flex-wrap: wrap; gap: tokens.$space-sm tokens.$space-md; align-items: center; margin: tokens.$space-md 0 0; padding: 0; border: 0; }
@@ -88,11 +88,11 @@ $measure: 44rem;
 .component-example iframe { display: block; inline-size: 100%; border: 0; }
 .component-intro > .component-example { border-block: $hairline; }
 .component-example-stage { overflow: hidden; }
-.component-example figcaption { margin-block-start: tokens.$space-xs; color: var(--color-text-muted, #4b5563); font-size: 0.875rem; }
+.component-example figcaption { margin-block-start: tokens.$space-xs; color: var(--pd-site-text-muted, #4b5563); font-size: 0.875rem; }
 
 // "On this page": a list under the intro, between hairlines, until it has a column of its own.
 .component-toc { margin-block: tokens.$space-lg 0; padding-block: tokens.$space-md; border-block: $hairline; }
-.component-toc-title { margin: 0 0 tokens.$space-sm; color: var(--color-text-muted, #4b5563); font-size: 0.875rem; }
+.component-toc-title { margin: 0 0 tokens.$space-sm; color: var(--pd-site-text-muted, #4b5563); font-size: 0.875rem; }
 .component-toc ol { margin: 0; padding: 0; list-style: none; }
 .component-toc ol ol { padding-inline-start: tokens.$space-md; }
 .component-toc a { color: inherit; }
@@ -103,7 +103,7 @@ $measure: 44rem;
 .component-variants { border-block-start: $hairline; }
 .component-variant { padding-block: tokens.$space-md; border-block-end: $hairline; }
 .component-variant h3 { margin-block-start: 0; }
-.component-fallback { color: var(--color-text-muted, #4b5563); }
+.component-fallback { color: var(--pd-site-text-muted, #4b5563); }
 @container component-body (width >= 40em) {
   .component-variant { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: tokens.$space-lg; align-items: start; }
   .component-variant > :not(.component-example) { grid-column: 1; }
@@ -117,10 +117,10 @@ $measure: 44rem;
 .component-anatomy ol { margin: 0; padding-inline-start: tokens.$space-md; list-style: none; border-inline-start: $hairline; }
 .component-anatomy > ol { border: 0; padding: 0; }
 .component-anatomy li { padding-block: tokens.$space-xs; padding-inline-start: tokens.$space-sm; }
-.component-anatomy-tag, .component-anatomy-note, .component-anatomy-block, .component-where, .component-none { color: var(--color-text-muted, #4b5563); }
+.component-anatomy-tag, .component-anatomy-note, .component-anatomy-block, .component-where, .component-none { color: var(--pd-site-text-muted, #4b5563); }
 .component-anatomy-note, .component-anatomy-block, .component-where { font-size: 0.875rem; }
 .component-styles dl, .component-api { margin: 0; }
-.component-styles dt { margin-block-start: tokens.$space-md; color: var(--color-text-muted, #4b5563); font-size: 0.875rem; }
+.component-styles dt { margin-block-start: tokens.$space-md; color: var(--pd-site-text-muted, #4b5563); font-size: 0.875rem; }
 .component-styles dt:first-child { margin-block-start: 0; }
 .component-styles dd, .component-api dd { margin: tokens.$space-xs 0 0; }
 .component-api dt { margin-block-start: tokens.$space-md; }
@@ -128,7 +128,7 @@ $measure: 44rem;
 // The data table: a table while it fits, stacked below 40em of its own (the key, then one labelled value a line).
 .component-data-wrap { container: component-data / inline-size; }
 .component-data { border-collapse: collapse; inline-size: 100%; font-size: 0.9375rem; }
-.component-data caption { padding-block-end: tokens.$space-sm; color: var(--color-text-muted, #4b5563); font-size: 0.875rem; text-align: start; }
+.component-data caption { padding-block-end: tokens.$space-sm; color: var(--pd-site-text-muted, #4b5563); font-size: 0.875rem; text-align: start; }
 .component-data :is(th, td) { padding: tokens.$space-sm tokens.$space-md tokens.$space-sm 0; border-block-end: $hairline; text-align: start; vertical-align: top; }
 .component-data thead th { font-size: 0.875rem; }
 .component-data tbody th { font-weight: 400; }
@@ -140,7 +140,7 @@ $measure: 44rem;
   .component-data-wrap .component-data :is(th, td) { padding: 0; border: 0; }
   .component-data tbody th { margin-block-end: tokens.$space-xs; font-weight: 700; }
   .component-data td { display: flex; flex-wrap: wrap; gap: 0 tokens.$space-sm; padding-inline-start: tokens.$space-md; }
-  .component-cell-label { display: inline; min-inline-size: 4em; color: var(--color-text-muted, #4b5563); }
+  .component-cell-label { display: inline; min-inline-size: 4em; color: var(--pd-site-text-muted, #4b5563); }
 }
 
 .component-styleguide-link { margin-block: 3rem 0; padding-block-start: tokens.$space-md; border-block-start: $hairline; }
