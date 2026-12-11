@@ -28,7 +28,7 @@ import type { SearchRecord } from "./search.js";
 import { chooseRegion, layoutRegions, regionLandmarks, skinRegions } from "./regions.js";
 import { derivedToc, TOC_ID, tocAnchorProblems } from "./toc.js";
 import { placeTocItems, type PlacementDeps } from "./placed.js";
-import { isHelperNameProblem, itemsWrittenAsText, readProseSlot, renderPlainTemplate } from "@pattern-dump/renderer";
+import { itemsWrittenAsText, readProseSlot, renderPlainTemplate } from "@pattern-dump/renderer";
 import { basename } from "node:path";
 import { renderDoc, type DocRegions, type ProseImages, type SymbolImages } from "../markdown.js";
 import { readSchema, unreadableSchemas, type ObjectSchema, type PlacedProblem } from "./declared-values.js";
@@ -909,13 +909,6 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   let finalRegions = first.regions;
   let finalSymbols = first.symbols;
   if (isFailed(rendered)) return rendered;
-  // A layout field named like a registered helper can never be shown by its name: the page fails, as the
-  // workbench shows the same SCHEMA_INVALID on the layout.
-  const helperNamed = (rendered.meta?.diagnostics ?? []).filter(d => d.kind === "SCHEMA_INVALID" && isHelperNameProblem(d.message));
-  if (helperNamed.length) {
-    return fail(helperNamed.map(d => `${d.location?.file ?? checked.layoutId} (${d.path ?? "#"}): ${d.message}`));
-  }
-
   // A heading's anchor the layout has as an id too: the body again, with the layout's ids taken, so the
   // heading gets the next free suffix, and the layout again, with the anchors that now hold.
   // The components the page renders besides its layout: what it places, its listing's view, its queries' views.

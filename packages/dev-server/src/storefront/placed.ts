@@ -15,7 +15,7 @@ import { isDeepStrictEqual } from "node:util";
 import { createMarkdown } from "../code-blocks.js";
 import type { DiscoveryMap, Render } from "@pattern-dump/contracts";
 import { placementSchemaPath } from "../discovery-index.js";
-import { checkSchemaExtensions, isHelperNameProblem, parseJson, unescapedOutputs } from "@pattern-dump/renderer";
+import { checkSchemaExtensions, parseJson, unescapedOutputs } from "@pattern-dump/renderer";
 import type { CompositionRegistry } from "../composition.js";
 import { toPlaced, type PlacedBlock, type PlacedResolver, type PlacedTag } from "../placed-tags.js";
 import type { PageHeading } from "./derived.js";
@@ -117,13 +117,6 @@ async function schemaProblems(id: string, at: PlacedProblem["at"], deps: Placeme
       hasSchema: c => placementSchemaPath(c, deps.discoveryMap) !== undefined,
     })) {
       problems.push({ at, message: `${component} cannot be placed: its schema (${deps.shown(schemaPath)}, ${p.path}): ${p.message}` });
-    }
-    // A field named like a registered helper (the render's own check, schema-helper-names.ts): its value could
-    // never show, so the component can't be placed, as a layout with one fails its pages.
-    const rendered = await deps.render({ component }).catch(() => undefined);
-    for (const d of rendered?.meta?.diagnostics ?? []) {
-      if (d.kind !== "SCHEMA_INVALID" || !isHelperNameProblem(d.message)) continue;
-      problems.push({ at, message: `${component} cannot be placed: its schema (${deps.shown(schemaPath)}, ${d.path ?? "#"}): ${d.message}` });
     }
   }
   return problems;
