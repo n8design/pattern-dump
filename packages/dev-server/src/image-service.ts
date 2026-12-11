@@ -78,7 +78,8 @@ export function createImageService(options: ImageServiceOptions, load: () => Pro
   const lookup: ImageLookup = (src: string): ImageSource | undefined => {
     const entry = current?.index.entries.get(src);
     if (!entry) return undefined;
-    if (entry.kind === "svg") return { kind: "single", url: src, width: entry.width, height: entry.height };
+    // An SVG, and an animated GIF (its frames would be lost in a WebP variant): the file as it is, with its size.
+    if (entry.kind === "svg" || entry.kind === "animated") return { kind: "single", url: src, width: entry.width, height: entry.height };
     if (entry.kind === "svg-unsized") {
       return { kind: "unavailable", reason: `${src} is an SVG with no width and height and no viewBox, so its size can't be known: give it a width and height or a viewBox` };
     }
