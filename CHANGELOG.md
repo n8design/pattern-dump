@@ -11,6 +11,7 @@
 - **The token view's Used by lists base styles too.** A rule such as `body` or a heading counts, with its file and selector (`usedByBase` in the tokens answer). ([#387](https://github.com/n8design/pattern-dump/issues/387))
 - **A component id under a token's Used by breaks only after a slash.** Each part of its path stays whole. ([#389](https://github.com/n8design/pattern-dump/issues/389))
 - **A schema field named like a helper is a warning, and only where the template writes `{{name}}` bare.** A field read as an argument (`{{#if icon}}`, `{{icon icon}}`) is fine, and site pages and placements no longer fail on it. ([#392](https://github.com/n8design/pattern-dump/issues/392))
+- **An old route with a space or a character outside ASCII builds.** `redirectFrom: "/old about/"` no longer stops `pd build` without naming the page, and `pd dev` answers it. ([#395](https://github.com/n8design/pattern-dump/issues/395))
 - **A project without a dark scheme gets one value column in the token view, "Value".** Without themes, the tokens answer has a dark row only when some token's dark value differs. ([#391](https://github.com/n8design/pattern-dump/issues/391))
 
 ## 1.0.2 (2026-12-10)
