@@ -83,14 +83,16 @@ describe("pd build — the storefront's settings", () => {
     expect(await exists(out)).toBe(false);
   }, 60_000);
 
-  it("writes a forward at an old address from another generator: any case, an underscore, an escape, a file", async () => {
+  it("writes a forward at an old address from another generator: any case, an underscore, an escape, a space, a file", async () => {
     const root = await benchCopy();
     const about = join(root, "pages", "about.md");
     await save(about, (await readFile(about, "utf8")).replace("title: About\n",
-      `title: About\nredirectFrom: [/2019/My_Post/, "/my%20notes/", /Old_Pages/About.html, /old-page, /old.htm]\n`));
+      `title: About\nredirectFrom: [/2019/My_Post/, "/my%20notes/", "/old notes/", "/café/", /Old_Pages/About.html, /old-page, /old.htm]\n`));
     await build(root, join(root, "..", "wb-redirect-old"));
     const site = join(root, ".out", "site");
-    for (const file of ["2019/My_Post/index.html", "my notes/index.html", "Old_Pages/About.html", "old-page/index.html", "old.htm"]) {
+    // A space or a character outside ASCII written as it is (#395): the build asks for it escaped, as a browser does.
+    for (const file of ["2019/My_Post/index.html", "my notes/index.html", "old notes/index.html", "café/index.html", "Old_Pages/About.html",
+      "old-page/index.html", "old.htm"]) {
       expect(await readFile(join(site, file), "utf8"), file).toContain(`<meta http-equiv="refresh" content="0; url=/about/">`);
     }
   }, 60_000);
