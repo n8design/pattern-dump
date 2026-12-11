@@ -1,0 +1,6 @@
+:root {
+  --color-text: #111111;
+  --space-m: 1rem;
+}
+
+.badge { color: var(--color-text); padding: var(--space-m); }
