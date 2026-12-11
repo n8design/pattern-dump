@@ -14,7 +14,10 @@ import { isPageImageUrl } from "./page-images.js";
  *  asks for a site path ("/guides/setup/"); a site published under a path (`basePath`) is asked under it. */
 export function hostTransport(port: number, host: string, basePath = "/"): (liveUrl: string) => Promise<Response> {
   return liveUrl => new Promise((resolve, reject) => {
-    const path = basePath === "/" || !liveUrl.startsWith("/") ? liveUrl : `${basePath}${liveUrl.slice(1)}`;
+    const sitePath = basePath === "/" || !liveUrl.startsWith("/") ? liveUrl : `${basePath}${liveUrl.slice(1)}`;
+    // As a browser sends it: a space or a character outside ASCII percent-encoded (an old route may have them,
+    // `/old page/`), which node:http refuses unescaped. What is already escaped (%20) stays as it is.
+    const path = sitePath.replace(/[^\x21-\x7e]/gu, c => encodeURIComponent(c));
     const req = request({ host: "127.0.0.1", port, path, headers: { host: `${host}:${port}` } }, res => {
       const chunks: Buffer[] = [];
       res.on("data", (c: Buffer) => chunks.push(c));
@@ -102,7 +105,9 @@ export async function crawlStorefront(get: (liveUrl: string) => Promise<Response
 
   while (queue.length) {
     const url = queue.shift()!;
-    const res = await get(url);
+    // A request that fails outright is a problem at its address, never a build that stops without naming one.
+    let res: Response;
+    try { res = await get(url); } catch (e) { problems.push(`${url}: the request failed: ${e instanceof Error ? e.message : String(e)}`); continue; }
     const type = res.headers.get("content-type") ?? "";
     // The 404 page answers with 404 when it is sound; anything else answers 200.
     if (res.status !== (url === PD_ROUTES.notFound ? 404 : 200)) {
