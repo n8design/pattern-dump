@@ -8,6 +8,7 @@
 - **In Safari, Achromatopsia also applies to a preview that scrolls.** The Accessibility panel says which types Safari leaves in their own colours there. ([#379](https://github.com/n8design/pattern-dump/issues/379))
 - **A preview's frame is never shorter than its content.** Its height is rounded up, so a fraction of a pixel no longer makes it scroll. ([#381](https://github.com/n8design/pattern-dump/pull/381))
 - **The site skin's colours are its own.** A style guide's `--color-border` or `--color-text-muted` no longer changes the site's pages, and the token view no longer lists the skin's layouts as users. ([#385](https://github.com/n8design/pattern-dump/issues/385))
+- **A schema field named like a helper is a warning, and only where the template writes `{{name}}` bare.** A field read as an argument (`{{#if icon}}`, `{{icon icon}}`) is fine, and site pages and placements no longer fail on it. ([#392](https://github.com/n8design/pattern-dump/issues/392))
 
 ## 1.0.2 (2026-12-10)
 
