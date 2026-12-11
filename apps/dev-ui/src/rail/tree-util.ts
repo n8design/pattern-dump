@@ -49,14 +49,15 @@ export function splitSiteRoots(nodes: TreeNode[]): { own: TreeNode[]; site: Tree
 }
 
 /**
- * The Nav Rail's tree: the project's own folders first, in whatever taxonomy, then, for a project with a site, its
- * machinery under one more folder, "Site", with a line that says what it holds. The Site folder is built as any
- * folder is (a <details> row and a list), so it opens, closes, opens on a selection inside it and filters as they do;
- * it starts closed. Without a site, or with none of its folders, the tree is as it was.
+ * The Nav Rail's tree: the project's own folders first, in whatever taxonomy, then a site's machinery under one more
+ * folder, "Site", with a line that says what it holds. It groups whenever the tree has any of SITE_FOLDERS, whether
+ * this project builds the site or a separate site project installs it. The Site folder is built as any folder is
+ * (a <details> row and a list), so it opens, closes, opens on a selection inside it and filters as they do; it starts
+ * closed. With none of those folders, the tree is as it was.
  */
-export function buildRailHtml(nodes: TreeNode[], hasSite: boolean): string {
+export function buildRailHtml(nodes: TreeNode[]): string {
   const { own, site } = splitSiteRoots(nodes);
-  if (!hasSite || site.length === 0) return buildSidebarHtml(nodes, 0);
+  if (site.length === 0) return buildSidebarHtml(nodes, 0);
   return `${buildSidebarHtml(own, 0)}<li class="tree-node tree-site" data-path="${SITE_PATH}">
 <div class="tree-folder-row" data-depth="0"><details class="tree-details" data-depth="0"><summary class="tree-folder"><span class="disclosure-caret" aria-hidden="true">${svgIcon("chevron")}</span><span class="tree-folder-label">Site</span></summary></details></div>
 <p class="tree-site-description">${SITE_DESCRIPTION}</p>

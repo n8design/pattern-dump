@@ -966,7 +966,7 @@ export interface ShellClientConfig {
   themeSwitch: ThemeSwitch;
   /** The configured default theme — what an un-themed preview actually shows. "" when none. */
   defaultTheme: string;
-  /** Whether the project has a site (a `site` block): the Nav Rail then groups the site's folders under "Site". */
+  /** Whether the project has a site (a `site` block). The Nav Rail groups the site's folders under "Site" either way. */
   site: boolean;
 }
 

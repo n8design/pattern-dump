@@ -188,18 +188,23 @@ describe("buildRailHtml: the Site folder", () => {
     expect(site.map(n => n.path)).toEqual(["layouts", "partials", "views"]);
   });
 
-  it("with a site: the project's folders, then Site (closed) holding the site's", () => {
-    const html = buildRailHtml(roots, true);
+  it("the project's folders, then Site (closed) holding the site's", () => {
+    const html = buildRailHtml(roots);
     expect(html.indexOf(`data-path="components"`)).toBeLessThan(html.indexOf(`data-path="pd:site"`));
     expect(html.indexOf(`data-path="pd:site"`)).toBeLessThan(html.indexOf(`data-path="layouts"`));
     expect(html).toContain(`<span class="tree-folder-label">Site</span>`);
     expect(html).not.toMatch(/data-path="pd:site">[^]*?<details[^>]* open/);
   });
 
-  it("without a site, or a site with none of those folders, the tree as before", () => {
-    expect(buildRailHtml(roots, false)).toBe(buildSidebarHtml(roots, 0));
-    const own = roots.filter(r => r.path === "atoms");
-    expect(buildRailHtml(own, true)).toBe(buildSidebarHtml(own, 0));
+  it("groups one site folder on its own, as a style guide without a site block has them (#383)", () => {
+    const html = buildRailHtml(roots.filter(r => r.path === "atoms" || r.path === "partials"));
+    expect(html.indexOf(`data-path="atoms"`)).toBeLessThan(html.indexOf(`data-path="pd:site"`));
+    expect(html.indexOf(`data-path="pd:site"`)).toBeLessThan(html.indexOf(`data-path="partials"`));
+  });
+
+  it("with none of the site's folders, the tree as before", () => {
+    const own = roots.filter(r => r.path === "atoms" || r.path === "components");
+    expect(buildRailHtml(own)).toBe(buildSidebarHtml(own, 0));
   });
 });
 
