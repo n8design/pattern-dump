@@ -209,6 +209,15 @@
   list-style: none;
 }
 
+// An id breaks only after a slash (tokens-view.ts puts a <wbr> there): a segment stays whole, hyphens included.
+.token-used-id {
+  min-inline-size: 0;
+}
+
+.token-used-segment {
+  white-space: nowrap;
+}
+
 .token-used-link {
   display: inline-flex; // a list entry, not a link in a sentence: the 24px target (WCAG 2.5.8)
   align-items: center;
