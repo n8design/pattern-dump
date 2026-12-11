@@ -29,7 +29,7 @@ export function restoreNavOpenState(paths: ReadonlySet<string>): void {
 // ---- Tree: mount once, aria-current only ----
 
 export function mountSidebar(): void {
-  dom.sidebarTree.innerHTML = buildRailHtml(session.tree.roots, session.hasSite);
+  dom.sidebarTree.innerHTML = buildRailHtml(session.tree.roots);
   // Wire persistence to user clicks on <summary>, not toggle events.
   // The toggle event on <details> is a queued task (not synchronous), so a suppression
   // flag around programmatic opens (det.open = true) would reset before the event fires.
