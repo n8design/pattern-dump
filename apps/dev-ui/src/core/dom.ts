@@ -91,6 +91,7 @@ export interface Dom {
   a11yDetails: HTMLDetailsElement;
   cvdTypeGroup: HTMLElement;
   cvdSeveritySlider: HTMLInputElement;
+  cvdSafariNote: HTMLElement;
 }
 
 /** The shell's DOM references. Empty until initDom() runs; see the note above. */
@@ -168,6 +169,7 @@ export function initDom(app: HTMLElement): void {
   dom.a11yDetails        = app.querySelector(".a11y-picker") as HTMLDetailsElement;
   dom.cvdTypeGroup       = app.querySelector(".cvd-type-group") as HTMLElement;
   dom.cvdSeveritySlider  = app.querySelector(".cvd-severity-slider") as HTMLInputElement;
+  dom.cvdSafariNote      = app.querySelector(".cvd-safari-note") as HTMLElement;
   dom.fullpageDialog     = document.getElementById("fullpage-dialog") as HTMLDialogElement;
   dom.fullpageFrame      = document.getElementById("fullpage-frame")  as HTMLIFrameElement;
   dom.fullpageCloseBtn   = dom.fullpageDialog.querySelector(".fullpage-close") as HTMLButtonElement;

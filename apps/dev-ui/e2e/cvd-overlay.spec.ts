@@ -140,7 +140,8 @@ test("CVD params do not write to localStorage", async ({ page }) => {
 // ── Shared-link arrival: URL ?cvd= param restores filter on load ──────────────
 
 test("arriving with ?cvd= URL applies the filter on load", async ({ page }) => {
-  await gotoComponent(page, "atoms/button", "?cvd=achromatopsia:1.0");
+  // Deuteranopia: every engine draws it with the SVG filter (in Safari, Achromatopsia takes grayscale(): cvd-safari).
+  await gotoComponent(page, "atoms/button", "?cvd=deuteranopia:1.0");
   expect(await iframeFilter(page)).toMatch(/url\(["']?#cvd/);
 
   // Also confirm ?cvd= is not stripped from the URL (not a one-shot param).
