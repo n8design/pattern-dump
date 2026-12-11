@@ -9,6 +9,7 @@
 - **A preview's frame is never shorter than its content.** Its height is rounded up, so a fraction of a pixel no longer makes it scroll. ([#381](https://github.com/n8design/pattern-dump/pull/381))
 - **The site skin's colours are its own.** A style guide's `--color-border` or `--color-text-muted` no longer changes the site's pages, and the token view no longer lists the skin's layouts as users. ([#385](https://github.com/n8design/pattern-dump/issues/385))
 - **The token view's Used by lists base styles too.** A rule such as `body` or a heading counts, with its file and selector (`usedByBase` in the tokens answer). ([#387](https://github.com/n8design/pattern-dump/issues/387))
+- **A component id under a token's Used by breaks only after a slash.** Each part of its path stays whole. ([#389](https://github.com/n8design/pattern-dump/issues/389))
 - **An old route with a space or a character outside ASCII builds.** `redirectFrom: "/old about/"` no longer stops `pd build` without naming the page, and `pd dev` answers it. ([#395](https://github.com/n8design/pattern-dump/issues/395))
 
 ## 1.0.2 (2026-12-10)
