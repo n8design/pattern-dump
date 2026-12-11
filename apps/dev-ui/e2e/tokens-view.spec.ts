@@ -119,6 +119,8 @@ test.describe("the Tokens view", () => {
     // The id (longer than its column) wraps, and every line but the last ends with a slash.
     expect(breaks.length).toBeGreaterThan(0);
     for (const before of breaks) expect(before, before).toMatch(/\/$/);
+  });
+
   test("Used by names the base styles that read a token in a rule of no class", async ({ page }) => {
     // test-bench's base layer reads no token in such a rule, so the answer gets one (the server's side: tokens.spec.ts).
     const base = { file: "src/styles/00-base/_document.scss", selector: "body, h1" };
