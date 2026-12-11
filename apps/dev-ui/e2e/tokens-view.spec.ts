@@ -119,6 +119,22 @@ test.describe("the Tokens view", () => {
     // The id (longer than its column) wraps, and every line but the last ends with a slash.
     expect(breaks.length).toBeGreaterThan(0);
     for (const before of breaks) expect(before, before).toMatch(/\/$/);
+  test("Used by names the base styles that read a token in a rule of no class", async ({ page }) => {
+    // test-bench's base layer reads no token in such a rule, so the answer gets one (the server's side: tokens.spec.ts).
+    const base = { file: "src/styles/00-base/_document.scss", selector: "body, h1" };
+    let name = "";
+    await page.route(`**${PD_ROUTES.tokens}*`, async route => {
+      const answer = await (await route.fetch()).json() as TokensAnswer;
+      const t = answer.tokens.find(x => x.usedBy.length === 0)!;
+      name = t.name;
+      t.usedByBase = [base];
+      await route.fulfill({ json: answer });
+    });
+    await openTokens(page);
+    const cell = page.locator(`tr.token-row[data-token="${name}"] .token-used-by`);
+    await expect(cell.locator(".token-used-base")).toHaveText("Base styles: body, h1 in _document.scss");
+    await expect(cell.locator(".token-used-base code")).toHaveText("_document.scss");
+    await expect(cell.locator(".token-none")).toHaveCount(0);
   });
 
   test("the Audit tab has the token section beside the findings, and links to the view", async ({ page }) => {

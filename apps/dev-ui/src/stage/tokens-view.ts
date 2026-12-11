@@ -80,7 +80,7 @@ function tokenRow(t: TokenEntry, columns: ShownColumn[]): HTMLTableRowElement {
   const used = el("td", "token-used-by");
   used.setAttribute("role", "cell");
   used.dataset.label = "Used by";
-  if (t.usedBy.length === 0) used.append(el("span", "token-none", "No component reads it"));
+  if (t.usedBy.length === 0 && t.usedByBase.length === 0) used.append(el("span", "token-none", "Nothing reads it"));
   else {
     const list = el("ul", "token-used-list");
     list.setAttribute("role", "list");
@@ -97,6 +97,15 @@ function tokenRow(t: TokenEntry, columns: ShownColumn[]): HTMLTableRowElement {
       a.append(text);
       a.href = routeHref(`/${id.split("/").map(encodeURIComponent).join("/")}`);
       li.append(a);
+      list.append(li);
+    }
+    // Base styles: rules of no class, by file. The selectors are in the item's text, so a reader hears them too.
+    const byFile = new Map<string, string[]>();
+    for (const b of t.usedByBase) byFile.set(b.file, [...byFile.get(b.file) ?? [], b.selector]);
+    for (const [file, selectors] of byFile) {
+      const li = el("li", "token-used-base");
+      li.append(`Base styles: ${selectors.join(", ")} in `, el("code", undefined, file.split("/").pop()!));
+      li.title = file;
       list.append(li);
     }
     used.append(list);
