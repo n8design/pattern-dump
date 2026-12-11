@@ -16,17 +16,32 @@ import { store } from "../core/store.js";
 
 // ─── CVD overlay ─────────────────────────────────────────────────────────
 
+// Safari draws an SVG reference filter (`filter: url(#…)`) only over what is painted with the element itself: a part
+// of the preview drawn as its own layer keeps its colours. A frame whose document scrolls is one (even by part of a
+// pixel), and so are `position: fixed`, 3D transforms and `will-change`; then the whole frame stays unfiltered. CSS
+// filter functions are drawn with the layers and work there. No feature test can see this (the filter is applied as
+// far as any API reports), so it is told by the engine: WebKit, which is every browser on iOS too. Playwright's WebKit
+// draws the filter everywhere; only Safari itself shows the gap.
+const DROPS_LAYERED_SVG_FILTERS = /AppleWebKit\//.test(navigator.userAgent)
+  && !/(Chrome|Chromium|Edg)\//.test(navigator.userAgent);
+
 // The filter reaches every preview through one rule keyed on the root's data-cvd (_stage.scss): the stage's frame,
-// the tiles of a gallery (made later than this runs) and the full-page frame.
+// the tiles of a gallery (made later than this runs) and the full-page frame. The rule's value is --pd-cvd-filter.
 export function applyCvd(): void {
   const { type, severity } = store.url.cvd;
+  const root = document.documentElement;
   // Severity 0 changes no colour: no filter at all, rather than an identity matrix on every preview (#210).
   if (type === "none" || severity <= 0 || !dom.cvdFeMatrix) {
-    delete document.documentElement.dataset.cvd;
+    delete root.dataset.cvd;
+    root.style.removeProperty("--pd-cvd-filter");
     return;
   }
   dom.cvdFeMatrix.setAttribute("values", cvdMatrixToValues(computeCvdMatrix(type, severity)));
-  document.documentElement.dataset.cvd = type;
+  // Achromatopsia's ramp is grayscale()'s own (identity to Rec. 709 luminance), so in Safari it takes the CSS
+  // function, which every layer gets. The three Machado matrices have no CSS function: the note says so.
+  if (DROPS_LAYERED_SVG_FILTERS && type === "achromatopsia") root.style.setProperty("--pd-cvd-filter", `grayscale(${severity})`);
+  else root.style.removeProperty("--pd-cvd-filter");
+  root.dataset.cvd = type;
 }
 
 // Mirror of applyViewport()'s roving-tabindex block — keeps CVD type radiogroup conformant.
@@ -86,6 +101,7 @@ export function updateSignal(): void {
 }
 
 export function initA11yControl(): void {
+  dom.cvdSafariNote.hidden = !DROPS_LAYERED_SVG_FILTERS;
   // Sync slider to URL-hydrated severity (only when a non-none type is active).
   if (store.url.cvd.type !== "none") {
     dom.cvdSeveritySlider.value = String(store.url.cvd.severity);
