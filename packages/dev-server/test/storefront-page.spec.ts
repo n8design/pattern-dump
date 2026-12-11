@@ -222,7 +222,7 @@ describe("assemblePage — the link-preview image", () => {
 });
 
 describe("assemblePage — a layout field named like a helper", () => {
-  it("fails the page with the problem the workbench shows on the layout", async () => {
+  it("builds the page: the workbench shows the warning on the layout, and the page doesn't fail on it", async () => {
     // A skin of its own: one layout, whose schema declares `id`, which is Pattern Dump's id helper.
     const skin = join(tmp, "helper-skin");
     for (const [rel, text] of Object.entries({
@@ -237,10 +237,8 @@ describe("assemblePage — a layout field named like a helper", () => {
       discoveryMap, composition: await buildCompositionRegistry(skin, handleMap, discoveryMap),
       render: createRenderer({ patternsDir: skin, discoveryMap, handleMap }), site: undefined,
     });
-    expect(page.status).toBe(500);
-    expect(page.problems).toEqual([
-      `layouts/plain/plain.schema.json (#/properties/id): "id" is the name of a registered helper, so {{id}} would call the helper, not read this field`,
-    ]);
+    expect(page.status).toBe(200);
+    expect(page.problems).toEqual([]);
   });
 });
 

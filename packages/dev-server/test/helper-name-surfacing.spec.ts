@@ -1,6 +1,6 @@
-// A schema field named like a registered helper (`id`) can never be shown: besides the component's diagnostic, pd dev
-// says so in the terminal, once per field for the server, and pd audit re-audits a component when its schema
-// changes (the schema is part of the hash its cached verdict is kept under).
+// A schema field named like a registered helper (`id`) that the template writes bare is never shown: besides the
+// component's diagnostic, pd dev warns in the terminal, once per field for the server, and pd audit re-audits a
+// component when its schema changes (the schema is part of the hash its cached verdict is kept under).
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -19,7 +19,7 @@ const schema = (fields: string[]) => JSON.stringify({ properties: Object.fromEnt
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "pd-helper-names-"));
-  await save(join(root, "src/patterns/atoms/badge/badge.hbs"), `<span class="badge">{{label}}</span>\n`);
+  await save(join(root, "src/patterns/atoms/badge/badge.hbs"), `<span class="badge" id="{{id}}">{{label}}</span>\n`);
   await save(join(root, SCHEMA), schema(["label", "id"]));
 });
 afterAll(async () => {
@@ -29,13 +29,13 @@ afterAll(async () => {
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("a schema field named like a helper", () => {
-  it("is said in pd dev's terminal, once per field however often the component renders", async () => {
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("is a warning in pd dev's terminal, once per field however often the component renders", async () => {
+    const errors = vi.spyOn(console, "warn").mockImplementation(() => {});
     server = await startDevServer(validateConfig(defineConfig({ outDir: "./dist" }), "test"), root, { port: 0, live: false });
     for (let i = 0; i < 3; i++) expect((await fetch(`http://127.0.0.1:${server.port}/api/component/atoms/badge`)).status).toBe(200);
     const said = errors.mock.calls.map(c => String(c[0])).filter(l => l.includes("registered helper"));
-    expect(said).toEqual([`[components] error: ${SCHEMA} (#/properties/id): "id" is the name of a registered helper, `
-      + "so {{id}} would call the helper, not read this field"]);
+    expect(said).toEqual([`[components] warning: ${SCHEMA} (#/properties/id): "id" is the name of a registered helper, `
+      + "so {{id}} in the template calls the helper, not this field: write {{this.id}}, or give the field another name"]);
   });
 
   it("changes the component's audit hash when only its schema changes", async () => {
