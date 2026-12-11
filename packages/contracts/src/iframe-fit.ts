@@ -2,8 +2,8 @@
 // a preview: the workbench Stage, and (inlined) storefront pages.
 //
 // A preview cannot size its frame across the document boundary (iframes are replaced elements), so the
-// preview document posts `{ type: "pd-height", height }` with its documentElement.scrollHeight, and the
-// embedding page sets the frame's height from it. scrollHeight never drops below the frame's own height,
+// preview document posts `{ type: "pd-height", height }` with previewHeight(document) (its scrollHeight, rounded up),
+// and the embedding page sets the frame's height from it. scrollHeight never drops below the frame's own height,
 // so a frame must start small to be measured; that is the embedding page's job, not this module's.
 //
 // THE LOOP THIS MODULE EXISTS TO PREVENT. A preview's height can DEPEND on the frame's height —
@@ -105,6 +105,19 @@ export function createHeightFitter(adapter: HeightFitAdapter): HeightFitter {
       return null;
     },
   };
+}
+
+/** The height a preview's frame needs, in whole CSS pixels: `documentElement.scrollHeight`, or the root's box rounded
+ *  up when that is taller. scrollHeight is a whole number and Chromium rounds a box of 63.375px down to 63; a frame
+ *  that much too short scrolls by the fraction, which shows a scrollbar and, in Safari, draws the frame as its own
+ *  layer, so the colour-vision filter is dropped (#379). scrollHeight stays the floor: it counts glyph ink and
+ *  positioned content past the root's box, and the frame's own height. 1/64px is layout's own step, so a box a float
+ *  error over a whole pixel stays that pixel.
+ *  SELF-CONTAINED ON PURPOSE: the preview script inlines `previewHeight.toString()`, as storefront pages do the
+ *  fitter. */
+export function previewHeight(doc: Document): number {
+  const root = doc.documentElement;
+  return Math.max(root.scrollHeight, Math.ceil(root.getBoundingClientRect().height - 1 / 64));
 }
 
 /** The circular-growth rule, for callers without a fitter. The same function every fitter uses. */
