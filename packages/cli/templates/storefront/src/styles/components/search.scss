@@ -10,14 +10,14 @@
 // The button goes under the field when the row has no room for both: 20ch is what an input of size 20 asks for.
 .search-row { display: flex; flex-wrap: wrap; gap: tokens.$space-sm; }
 
-.search-input { flex: 1 1 20ch; min-inline-size: 0; padding: tokens.$space-sm; border: 1px solid var(--color-border, #6b7280); border-radius: tokens.$radius; font: inherit; }
+.search-input { flex: 1 1 20ch; min-inline-size: 0; padding: tokens.$space-sm; border: 1px solid var(--pd-site-border, #6b7280); border-radius: tokens.$radius; font: inherit; }
 
 .search-button,
 .search-more,
-.search-section { padding: tokens.$space-sm tokens.$space-md; border: 1px solid var(--color-border, #6b7280); border-radius: tokens.$radius; font: inherit; }
+.search-section { padding: tokens.$space-sm tokens.$space-md; border: 1px solid var(--pd-site-border, #6b7280); border-radius: tokens.$radius; font: inherit; }
 .search-status { margin-block: tokens.$space-md; }
 .search-results { margin: 0; padding: 0; list-style: none; }
 .search-result { margin-block: tokens.$space-md; }
 .search-result-title { margin: 0; font-size: 1.125rem; }
-.search-result-section { margin: 0; color: var(--color-text-muted, #4b5563); font-size: 0.875rem; }
+.search-result-section { margin: 0; color: var(--pd-site-text-muted, #4b5563); font-size: 0.875rem; }
 .search-result-teaser { margin: tokens.$space-xs 0 0; }

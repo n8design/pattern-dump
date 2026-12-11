@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **The site skin's colours are its own.** A style guide's `--color-border` or `--color-text-muted` no longer changes the site's pages, and the token view no longer lists the skin's layouts as users. ([#385](https://github.com/n8design/pattern-dump/issues/385))
+
 ## 1.0.2 (2026-12-10)
 
 ### Fixed
