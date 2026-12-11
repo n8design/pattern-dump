@@ -4,9 +4,9 @@
 // with its status in words and its description.
 
 .component-overview h1 { margin-block: 0 tokens.$space-sm; line-height: 1.2; }
-.component-coverage { margin-block: 0 tokens.$space-lg; color: var(--color-text-muted, #4b5563); }
+.component-coverage { margin-block: 0 tokens.$space-lg; color: var(--pd-site-text-muted, #4b5563); }
 .component-overview .component-list { margin: 0; padding: 0; list-style: none; }
-.component-overview .component-list li { padding-block: tokens.$space-sm; border-block-end: 0.0625rem solid var(--color-border, #6b7280); }
-.component-overview .component-status, .component-overview .component-description { color: var(--color-text-muted, #4b5563); }
+.component-overview .component-list li { padding-block: tokens.$space-sm; border-block-end: 0.0625rem solid var(--pd-site-border, #6b7280); }
+.component-overview .component-status, .component-overview .component-description { color: var(--pd-site-text-muted, #4b5563); }
 .component-overview .component-description { display: block; }
 .component-overview .component-visually-hidden { position: absolute; inline-size: 0.0625rem; block-size: 0.0625rem; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
