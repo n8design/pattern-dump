@@ -19,6 +19,67 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-11: The Site folder in every project
+
+- `_pd/main.js`: the Nav Rail groups `layouts/`, `partials/` and `views/` under Site whether or not the project has a
+  `site` block (test-bench has no `site` block and a `layouts/` folder).
+- `_tokens/index.html`, `atoms/a11y-invalid/index.html`, `atoms/anotherentry/index.html`,
+  `atoms/asset-demo/index.html`, `atoms/audit-clean/index.html`, `atoms/badge/index.html`,
+  `atoms/badge/variants/index.html`, `atoms/baseless-2/baseless-3/index.html`, `atoms/baseless-2/index.html`,
+  `atoms/baseless/index.html`, `atoms/broken-template/index.html`, `atoms/button/index.html`,
+  `atoms/button/variants/index.html`, `atoms/chip/index.html`, `atoms/chip/variants/index.html`,
+  `atoms/contrast-fail/index.html`, `atoms/cvd-reference/index.html`, `atoms/data-global/index.html`,
+  `atoms/data-invalid/index.html`, `atoms/data-override/index.html`, `atoms/dual/index.html`,
+  `atoms/dynpartial-demo/index.html`, `atoms/fixture-chip/index.html`, `atoms/font-demo/index.html`,
+  `atoms/global-script-demo/index.html`, `atoms/grounded/index.html`, `atoms/helper-demo/index.html`,
+  `atoms/html-invalid/index.html`, `atoms/icon/index.html`, `atoms/index.html`, `atoms/input/index.html`,
+  `atoms/input/variants/index.html`, `atoms/linker/index.html`, `atoms/md-specimen/index.html`,
+  `atoms/pkg-class-use/index.html`, `atoms/plain-css/index.html`, `atoms/preview-full/index.html`,
+  `atoms/ql-nested/index.html`, `atoms/responsive-demo/index.html`, `atoms/schema-guard/index.html`,
+  `atoms/style-mix/index.html`, `atoms/summary-invalid/index.html`, `atoms/symbol-demo/index.html`,
+  `atoms/tb-block-caller/index.html`, `atoms/tb-block/index.html`, `atoms/tb-guarded-block/index.html`,
+  `atoms/tb-guarded-caller/index.html`, `atoms/tb-root-list/index.html`, `atoms/tb-root-reader/index.html`,
+  `atoms/tbflat/index.html`, `atoms/tbflat/tbflat-a/index.html`, `atoms/tbflat/tbflat-b/index.html`,
+  `atoms/tbflat/tbflat-base/index.html`, `atoms/tbflat/tbflat-c/index.html`, `atoms/tbflat/tbflat-drift/index.html`,
+  `atoms/tbflat/tbflat-sibling/index.html`, `atoms/tbflat/tbflat-wrap/index.html`, `atoms/theme-demo/index.html`,
+  `atoms/toggle-demo/index.html`, `atoms/toggle-demo/variants/index.html`, `atoms/white-noise/index.html`,
+  `atoms/widgets/index.html`, `atoms/widgets/spinner/index.html`, `changed _tokens/index.html`, `changed
+  atoms/a11y-invalid/index.html`, `changed atoms/anotherentry/index.html`, `changed atoms/asset-demo/index.html`,
+  `changed atoms/audit-clean/index.html`, `changed atoms/badge/index.html`, `changed atoms/badge/variants/index.html`,
+  `changed atoms/baseless-2/baseless-3/index.html`, `changed atoms/baseless-2/index.html`, `changed
+  atoms/baseless/index.html`, `changed atoms/broken-template/index.html`, `changed atoms/button/index.html`, `changed
+  atoms/button/variants/index.html`, `changed atoms/chip/index.html`, `changed atoms/chip/variants/index.html`,
+  `changed atoms/contrast-fail/index.html`, `changed atoms/cvd-reference/index.html`, `changed
+  atoms/data-global/index.html`, `changed atoms/data-invalid/index.html`, `changed atoms/data-override/index.html`,
+  `changed atoms/dual/index.html`, `changed atoms/dynpartial-demo/index.html`, `changed
+  atoms/fixture-chip/index.html`, `changed atoms/font-demo/index.html`, `changed atoms/global-script-demo/index.html`,
+  `changed atoms/grounded/index.html`, `changed atoms/helper-demo/index.html`, `changed
+  atoms/html-invalid/index.html`, `changed atoms/icon/index.html`, `changed atoms/index.html`, `changed
+  atoms/input/index.html`, `changed atoms/input/variants/index.html`, `changed atoms/linker/index.html`, `changed
+  atoms/md-specimen/index.html`, `changed atoms/pkg-class-use/index.html`, `changed atoms/plain-css/index.html`,
+  `changed atoms/preview-full/index.html`, `changed atoms/ql-nested/index.html`, `changed
+  atoms/responsive-demo/index.html`, `changed atoms/schema-guard/index.html`, `changed atoms/style-mix/index.html`,
+  `changed atoms/summary-invalid/index.html`, `changed atoms/symbol-demo/index.html`, `changed
+  atoms/tb-block-caller/index.html`, `changed atoms/tb-block/index.html`, `changed atoms/tb-guarded-block/index.html`,
+  `changed atoms/tb-guarded-caller/index.html`, `changed atoms/tb-root-list/index.html`, `changed
+  atoms/tb-root-reader/index.html`, `changed atoms/tbflat/index.html`, `changed atoms/tbflat/tbflat-a/index.html`,
+  `changed atoms/tbflat/tbflat-b/index.html`, `changed atoms/tbflat/tbflat-base/index.html`, `changed
+  atoms/tbflat/tbflat-c/index.html`, `changed atoms/tbflat/tbflat-drift/index.html`, `changed
+  atoms/tbflat/tbflat-sibling/index.html`, `changed atoms/tbflat/tbflat-wrap/index.html`, `changed
+  atoms/theme-demo/index.html`, `changed atoms/toggle-demo/index.html`, `changed
+  atoms/toggle-demo/variants/index.html`, `changed atoms/white-noise/index.html`, `changed atoms/widgets/index.html`,
+  `changed atoms/widgets/spinner/index.html`, `changed index.html`, `changed kit/fixture-card/index.html`, `changed
+  kit/index.html`, `changed layouts/article-shell/index.html`, `changed layouts/index.html`, `changed
+  molecules/coupled/index.html`, `changed molecules/field/index.html`, `changed molecules/index.html`, `changed
+  molecules/media/index.html`, `changed organisms/buttonbar/index.html`, `changed organisms/card/index.html`, `changed
+  organisms/index.html`, `changed organisms/toolbar/index.html`, `changed pages/homepage/index.html`, `changed
+  pages/index.html`, `changed pages/vh-fill/index.html`, `index.html`, `kit/fixture-card/index.html`,
+  `kit/index.html`, `layouts/article-shell/index.html`, `layouts/index.html`, `molecules/coupled/index.html`,
+  `molecules/field/index.html`, `molecules/index.html`, `molecules/media/index.html`,
+  `organisms/buttonbar/index.html`, `organisms/card/index.html`, `organisms/index.html`,
+  `organisms/toolbar/index.html`, `pages/homepage/index.html`, `pages/index.html`, `pages/vh-fill/index.html`: the
+  stamp on `_pd/main.js` changes with it.
+
 ## 2026-12-11: A preview's height rounded up
 
 - `_pd/main.js`: the galleries size a tile by the preview's height rounded up (`previewHeight`).
