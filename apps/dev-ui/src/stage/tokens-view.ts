@@ -86,7 +86,15 @@ function tokenRow(t: TokenEntry, columns: ShownColumn[]): HTMLTableRowElement {
     list.setAttribute("role", "list");
     for (const id of t.usedBy) {
       const li = el("li");
-      const a = el("a", "token-used-link", id);
+      // An id breaks only after a slash: one inline run (the link's one flex item), each segment whole (a hyphen is no
+      // break), a break point after each "/". Inline, so the link's name reads as the id, with no spaces added.
+      const a = el("a", "token-used-link");
+      const text = el("span", "token-used-id");
+      id.split("/").forEach((segment, i, all) => {
+        if (i > 0) text.append(document.createElement("wbr"));
+        text.append(el("span", "token-used-segment", i < all.length - 1 ? `${segment}/` : segment));
+      });
+      a.append(text);
       a.href = routeHref(`/${id.split("/").map(encodeURIComponent).join("/")}`);
       li.append(a);
       list.append(li);
