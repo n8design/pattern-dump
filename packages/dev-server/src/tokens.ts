@@ -236,7 +236,13 @@ export async function projectTokens(src: TokenSources): Promise<ProjectTokens> {
       return { theme, scheme, value: null, problem };
     });
   };
-  if (themes.length === 0) rowsOf.push(rowsFrom(null, ["light", "dark"], [baseDecls]));
+  if (themes.length === 0) {
+    // Without themes, a dark row only when the project has a dark scheme: some token's dark value differs from its
+    // light one (light-dark(), a prefers-color-scheme: dark rule). Otherwise one row, the light one.
+    const both = rowsFrom(null, ["light", "dark"], [baseDecls]);
+    const hasDark = [...names].some(n => { const [light, dark] = both(n); return light!.value !== dark!.value; });
+    rowsOf.push(hasDark ? both : name => both(name).slice(0, 1));
+  }
   for (const t of themes) {
     const scheme = themeScheme(t.name, t.css).scheme ?? null;
     answerThemes.push({ name: t.name, scheme });

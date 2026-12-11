@@ -21,7 +21,8 @@ export async function fetchTokens(): Promise<TokensAnswer> {
 export interface TokenColumn { theme: string | null; scheme: "light" | "dark"; label: string }
 
 /** The value columns: one per theme and scheme the answer has, in its order (the theme picker's, light before dark),
- *  each named by the label rule as the theme picker names it ("System (light)", "High contrast"). */
+ *  each named by the label rule as the theme picker names it ("System (light)", "High contrast"). A project without
+ *  themes or a dark scheme has one column, "Value". */
 export function columnsOf(answer: TokensAnswer): TokenColumn[] {
   const seen = new Map<string, TokenColumn>();
   const twoSchemes = new Set(answer.themes.filter(t => t.scheme === "system").map(t => t.name));
@@ -34,7 +35,9 @@ export function columnsOf(answer: TokensAnswer): TokenColumn[] {
       seen.set(key, { theme: v.theme, scheme: v.scheme, label });
     }
   }
-  return [...seen.values()];
+  const columns = [...seen.values()];
+  if (columns.length === 1 && columns[0]!.theme === null) columns[0]!.label = "Value";
+  return columns;
 }
 
 /** What token `t` shows under column `c`: its value, "can't resolve" (with the reason where the view shows it), or

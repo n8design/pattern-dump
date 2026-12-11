@@ -30,6 +30,12 @@ beforeAll(async () => {
   [withFile, withoutFile] = await Promise.all([read(described), read(configWith())]);
 }, 60_000);
 
+/** A project without themes: the tokens fixture (it has a dark scheme), and tokens-light (it hasn't). */
+const noThemes = (dir: string): Promise<ProjectTokens> => buildProjectGraphAndTokens(resolveServerConfig(defineConfig({
+  sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist",
+  styles: { strategy: "parallel", dir: "./src/styles", entry: "main.scss" },
+}), fileURLToPath(new URL(`./fixtures/${dir}/`, import.meta.url)), {}, []), { live: true }).then(r => r.tokens);
+
 const token = (answer: TokensAnswer, name: string): TokenEntry => {
   const t = answer.tokens.find(x => x.name === name);
   if (!t) throw new Error(`no token ${name}`);
@@ -230,4 +236,17 @@ describe("the MCP tool and /api/tokens", () => {
   it("filters as the tool does without a server too", () => {
     expect(filterTokens(withFile.answer, { undescribed: true }).tokens.map(t => t.name)).toEqual(["--space-l"]);
   });
+});
+
+describe("a project without themes", () => {
+  it("has a light and a dark row per token when it has a dark scheme", async () => {
+    const { answer } = await noThemes("tokens");
+    expect(valuesOf(answer, "--color-text")).toEqual(["null/light: #111111", "null/dark: #eeeeee"]);
+  }, 60_000);
+
+  it("has only the light row when no token has a dark value of its own", async () => {
+    const { answer } = await noThemes("tokens-light");
+    expect(valuesOf(answer, "--color-text")).toEqual(["null/light: #111111"]);
+    expect(valuesOf(answer, "--space-m")).toEqual(["null/light: 1rem"]);
+  }, 60_000);
 });
