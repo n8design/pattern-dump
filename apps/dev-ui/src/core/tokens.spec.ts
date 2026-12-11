@@ -77,3 +77,16 @@ describe("the value columns as shown (#306)", () => {
     expect(labels([t])).toEqual(["Light", "Dark", "System (light)", "System (dark)"]);
   });
 });
+
+describe("the value columns of a project without themes", () => {
+  const plain = (values: Array<["light" | "dark", string]>): TokensAnswer =>
+    ({ themes: [], tokens: [token("--color-text", values.map(([scheme, value]) => ({ theme: null, scheme, value })))] } as unknown as TokensAnswer);
+
+  it("are Light and Dark with a dark scheme", () => {
+    expect(columnsOf(plain([["light", "#111111"], ["dark", "#eeeeee"]])).map(c => c.label)).toEqual(["Light", "Dark"]);
+  });
+
+  it("are one, Value, without one", () => {
+    expect(columnsOf(plain([["light", "#111111"]])).map(c => c.label)).toEqual(["Value"]);
+  });
+});
