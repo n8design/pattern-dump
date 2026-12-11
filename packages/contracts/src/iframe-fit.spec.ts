@@ -2,7 +2,7 @@
 // embedding page relies on, and the property storefront pages depend on — the factory's source runs on
 // its own, with no access to this module's scope.
 import { describe, it, expect } from "vitest";
-import { createHeightFitter, isCircularGrowth, type HeightFitAdapter } from "./iframe-fit.js";
+import { createHeightFitter, isCircularGrowth, previewHeight, type HeightFitAdapter } from "./iframe-fit.js";
 
 // The circular-height signature: the document keeps growing in response to the height we set.
 // (Moved unchanged from apps/dev-ui/src/stage/content-height.spec.ts.)
@@ -111,5 +111,34 @@ describe("createHeightFitter source, run on its own", () => {
     const isolated = new Function(`"use strict"; return (${source});`)() as typeof createHeightFitter;
     expect(isolated).not.toBe(createHeightFitter);
     expect(exercise(isolated)).toEqual(EXPECTED);
+  });
+});
+
+// A preview's height is posted in whole pixels. scrollHeight rounds a content box of 63.375px down to 63 in Chromium,
+// and a frame that much too short scrolls by a fraction: a stray scrollbar, and in Safari a frame drawn as its own
+// layer, which drops the colour-vision filter (#379). previewHeight rounds the content box up instead.
+describe("previewHeight", () => {
+  const doc = (scrollHeight: number, box: number): Document => ({
+    documentElement: { scrollHeight, getBoundingClientRect: () => ({ height: box }) },
+  }) as unknown as Document;
+
+  it("rounds a content box that ends part-way into a pixel up", () => {
+    expect(previewHeight(doc(63, 63.375))).toBe(64);
+    expect(previewHeight(doc(136, 136.391))).toBe(137);
+    expect(previewHeight(doc(34, 34.031))).toBe(35);
+  });
+
+  it("keeps a whole-pixel box as it is, though float arithmetic leaves it a hair over", () => {
+    expect(previewHeight(doc(72, 72))).toBe(72);
+    expect(previewHeight(doc(72, 72.000001))).toBe(72);
+  });
+
+  it("keeps scrollHeight where the overflow reaches past the root box (ink, positioned content, a frame taller than the content)", () => {
+    expect(previewHeight(doc(90, 63.375))).toBe(90);
+  });
+
+  it("runs from its own source, as the preview script inlines it", () => {
+    const isolated = new Function(`"use strict"; return (${previewHeight.toString()});`)() as typeof previewHeight;
+    expect(isolated(doc(63, 63.375))).toBe(64);
   });
 });

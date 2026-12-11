@@ -78,7 +78,7 @@ export default defineConfig({
     // The workbench's own controls in Safari's engine: the Colours choice and the colour-vision simulation.
     {
       name: "webkit",
-      testMatch: ["color-scheme.spec.ts", "cvd-*.spec.ts"],
+      testMatch: ["color-scheme.spec.ts", "cvd-*.spec.ts", "preview-height-subpixel.spec.ts"],
       use: { ...devices["Desktop Safari"] },
     },
     {

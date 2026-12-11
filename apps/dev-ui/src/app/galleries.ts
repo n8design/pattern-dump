@@ -12,7 +12,7 @@
 // is a separate document and the main preview's listener does not reach it.
 
 import type { FolderOverview, FolderOverviewFolder } from "@pattern-dump/contracts";
-import { previewUrl } from "@pattern-dump/contracts";
+import { previewHeight, previewUrl } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { session } from "../core/session.js";
 import { resourceUrl, routeHref } from "../core/runtime.js";
@@ -70,7 +70,7 @@ export async function buildVariantsGallery(): Promise<void> {
     f.dataset.pdVariant = v.variantParam ?? "";
     f.addEventListener("load", () => {
       if (store.local.theme) applyThemeToIframe(f, store.local.theme);
-      const h = f.contentDocument?.documentElement?.scrollHeight;
+      const h = f.contentDocument?.documentElement ? previewHeight(f.contentDocument) : undefined;
       resetContentHeight(f);
       if (typeof h === "number" && h > 0) f.style.setProperty("--vp-h", `${h}px`);
       measureContentWidth(f);
@@ -121,7 +121,7 @@ export function renderOverview(overview: FolderOverview): void {
     f.title = item.title;
     f.addEventListener("load", () => {
       if (store.local.theme) applyThemeToIframe(f, store.local.theme);
-      const h = f.contentDocument?.documentElement?.scrollHeight;
+      const h = f.contentDocument?.documentElement ? previewHeight(f.contentDocument) : undefined;
       resetContentHeight(f);
       if (typeof h === "number" && h > 0) f.style.setProperty("--vp-h", `${h}px`);
       measureContentWidth(f);

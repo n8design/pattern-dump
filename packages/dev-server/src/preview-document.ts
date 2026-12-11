@@ -12,7 +12,7 @@
 // per-component assets (closure, scripts and their versions, SVG symbols) come from document-layers.ts.
 
 import type { LayoutMode, ThemeSwitch } from "@pattern-dump/contracts";
-import { scriptUrl } from "@pattern-dump/contracts";
+import { previewHeight, scriptUrl } from "@pattern-dump/contracts";
 import { stylesheetLayers } from "./document-layers.js";
 import { escapeAttr, escapeHtml } from "./http-utils.js";
 
@@ -96,8 +96,9 @@ export function buildPreviewDocument(
   const bodyAttr = `${defaultTheme ? ` data-theme="${escapeAttr(defaultTheme)}"` : ""}${componentAttr}`;
   // The measurement script — the one thing PD adds to the body besides the markup, and it only READS
   // the page. The parent identifies which iframe sent a message via e.source.
-  //  - pd-height (both layouts): document.documentElement.scrollHeight, the only measurement that
-  //    captures glyph ink overflow beyond the line box and has margin collapse already applied.
+  //  - pd-height (both layouts): previewHeight (contracts' iframe-fit.ts): documentElement.scrollHeight, the only
+  //    measurement that captures glyph ink overflow beyond the line box and has margin collapse already applied,
+  //    or the root's box rounded up when it ends part-way into a pixel.
   //  - pd-width (centered only): how wide the content needs the viewport to be, so the Stage can size
   //    the iframe to it and centre it. Nothing in the document is restyled to find out; see
   //    CONTENT_WIDTH_SCRIPT. `at` is the width it was measured at: the Stage trusts only a measurement
@@ -109,7 +110,7 @@ export function buildPreviewDocument(
     ? `window.parent.postMessage({type:'pd-width',width:pdContentWidth(),at:window.innerWidth,scroll:document.documentElement.scrollWidth,doc:_d},'*');`
     : "";
   const resizeScript = layout === "centered" || layout === "full"
-    ? `<script>(function(){${layout === "centered" ? CONTENT_WIDTH_SCRIPT : ""}var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:document.documentElement.scrollHeight,doc:_d},'*');${widthPost}},50);}).observe(document.body);})();</script>`
+    ? `<script>(function(){${layout === "centered" ? CONTENT_WIDTH_SCRIPT : ""}var _d=null;try{_d=window.frameElement&&window.frameElement.getAttribute('data-pd-doc');}catch(e){}var _t;new ResizeObserver(function(){clearTimeout(_t);_t=setTimeout(function(){window.parent.postMessage({type:'pd-height',height:(${previewHeight.toString()})(document),doc:_d},'*');${widthPost}},50);}).observe(document.body);})();</script>`
     : "";
 
   const baseTag = baseHref ? `<base href="${escapeAttr(baseHref)}">` : "";
