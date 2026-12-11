@@ -220,3 +220,31 @@ describe("an asset and a page image with the same variant name", () => {
     expect(written).toEqual([...new Set(fromAssets.map(u => u.split("/").pop()!))].sort());
   }, 120_000);
 });
+
+describe("a GIF beside the pages", () => {
+  it("animated: served and written as it is, with its size and no variants; a still GIF gets its variants", async () => {
+    const { loadSharp } = await import("@pattern-dump/build");
+    const sharp = await loadSharp();
+    const frame = (r: number) => sharp({ create: { width: 40, height: 20, channels: 3, background: { r, g: 0, b: 0 } } }).png().toBuffer();
+    const animated = await sharp([await frame(255), await frame(0)], { join: { animated: true } }).gif({ delay: [100, 100] }).toBuffer();
+    expect((await sharp(animated).metadata()).pages).toBe(2);
+    const still = await sharp(await frame(128)).gif().toBuffer();
+    const root = join(tmp, "gif");
+    await project("gif", { "pages/index.md": `---\ntitle: Home\n---\n\n![Spinning](spin.gif)\n\n![Still](still.gif)\n` });
+    await save(join(root, "pages", "spin.gif"), animated);
+    await save(join(root, "pages", "still.gif"), still);
+
+    const { site } = await build(root);
+    const html = await readFile(join(site, "index.html"), "utf8");
+    const spin = /<img [^>]*alt="Spinning"[^>]*>/.exec(html)?.[0] ?? "";
+    expect(spin).toMatch(/^<img src="\/spin\.gif(\?v=[0-9a-f]+)?" width="40" height="20" /);
+    expect(spin).not.toContain("srcset");
+    expect((await readFile(join(site, "spin.gif"))).equals(animated)).toBe(true);
+    const stillTag = /<img [^>]*alt="Still"[^>]*>/.exec(html)?.[0] ?? "";
+    expect(stillTag).toMatch(/src="\/_pd\/images\/still\.[0-9a-f]{10}\.40\.webp"/);
+
+    // Under a base path too: the page builds, the GIF at its address under the base.
+    const docs = await build(root, "https://site.test/docs/");
+    expect(await readFile(join(docs.site, "index.html"), "utf8")).toMatch(/<img src="\/docs\/spin\.gif(\?v=[0-9a-f]+)?" width="40" height="20" /);
+  }, 120_000);
+});

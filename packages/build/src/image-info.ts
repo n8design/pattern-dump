@@ -10,7 +10,8 @@
 export type RasterFormat = "png" | "jpeg" | "gif" | "webp";
 
 export type ImageInfo =
-  | { raster: true; format: RasterFormat; width: number; height: number; orientation: number }
+  /** `animated`: a GIF of more than one frame (gifFrames), which a WebP variant would cut to its first. */
+  | { raster: true; format: RasterFormat; width: number; height: number; orientation: number; animated?: true }
   | { raster: false; format: "svg" | "unknown" };
 
 const ascii = (b: Uint8Array, at: number, n: number): string => String.fromCharCode(...b.subarray(at, at + n));
@@ -106,13 +107,34 @@ function webpSize(b: Uint8Array): { width: number; height: number } | null {
   return null;
 }
 
+/** Whether a GIF has more than one frame: its blocks walked after the header, counting image descriptors (0x2C), each
+ *  skipped with its colour table and data sub-blocks, extensions (0x21) skipped too, until the trailer (0x3B), a second
+ *  frame, or bytes that don't follow the format (then it counts as one frame: shown as a still, as before). */
+export function gifAnimated(b: Uint8Array): boolean {
+  if (b.length < 13) return false;
+  const table = (flags: number): number => (flags & 0x80 ? 3 * (1 << ((flags & 0x07) + 1)) : 0);
+  const subBlocks = (at: number): number => { while (at < b.length && b[at] !== 0) at += b[at]! + 1; return at + 1; };
+  let at = 13 + table(b[10]!);
+  let frames = 0;
+  while (at < b.length) {
+    const block = b[at]!;
+    if (block === 0x2c) {
+      if (++frames > 1) return true;
+      if (at + 10 > b.length) return false;
+      at = subBlocks(at + 10 + table(b[at + 9]!) + 1);
+    } else if (block === 0x21) at = subBlocks(at + 2);
+    else return false;
+  }
+  return false;
+}
+
 export function imageInfo(bytes: Uint8Array): ImageInfo {
   const b = bytes;
   if (b.length >= 24 && b[0] === 0x89 && ascii(b, 1, 3) === "PNG" && ascii(b, 12, 4) === "IHDR") {
     return { raster: true, format: "png", ...displayed({ width: u32be(b, 16), height: u32be(b, 20) }, pngOrientation(b)) };
   }
   if (b.length >= 10 && (ascii(b, 0, 6) === "GIF87a" || ascii(b, 0, 6) === "GIF89a")) {
-    return { raster: true, format: "gif", width: u16le(b, 6), height: u16le(b, 8), orientation: 1 };
+    return { raster: true, format: "gif", width: u16le(b, 6), height: u16le(b, 8), orientation: 1, ...(gifAnimated(b) ? { animated: true as const } : {}) };
   }
   if (b.length >= 4 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) {
     const size = jpegSize(b);
