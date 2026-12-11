@@ -339,6 +339,13 @@
 
 // The severity as a percentage beside the slider; a fixed width in ch so the slider doesn't move as the
 // number changes. Screen readers get the same through the slider's aria-valuetext.
+// Shown in Safari only (rail/a11y-control.ts): which types it can't draw on every preview.
+.cvd-safari-note {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: var(--pd-ink-muted);
+}
+
 .cvd-severity-value {
   min-inline-size: 4ch;
   text-align: end;
