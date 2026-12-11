@@ -41,7 +41,7 @@ interface Node { type?: string; [key: string]: unknown }
 
 /** Every bare one-name mustache of the template (a name, no path, arguments or hash), in template order: worked out
  *  once per template text. A template that doesn't parse has none (its render fails). */
-function bareCalls(template: string): ReadonlyArray<{ name: string; line: number; column: number }> {
+export function bareCalls(template: string): ReadonlyArray<{ name: string; line: number; column: number }> {
   return byTemplate("bare calls", template, () => {
     let ast: Node;
     try { ast = Handlebars.parse(template) as unknown as Node; } catch { return []; }

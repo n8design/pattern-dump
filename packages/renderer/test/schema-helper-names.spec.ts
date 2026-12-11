@@ -1,6 +1,7 @@
-// A schema field named like a registered helper (schema-helper-names.ts): `{{id}}` would call the helper,
-// never read the field. Checked at any depth against every helper the render has, and reported by render()
-// as SCHEMA_INVALID on the component.
+// A schema field named like a registered helper that the template writes as a bare `{{id}}` (schema-helper-names.ts):
+// that mustache calls the helper, never reads the field. Checked at any depth against every helper the render has,
+// and reported by render() as a SCHEMA_INVALID warning on the component. A field read as an argument
+// (`{{#if icon}}`, `{{icon icon}}`) or by a path (`{{this.id}}`) is read, and not reported.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,31 +10,37 @@ import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { checkSchemaHelperNames, createRenderer, isHelperNameProblem } from "../src/index";
 import { save } from "../../../test-support/save.js";
 
-const said = (name: string) => `"${name}" is the name of a registered helper, so {{${name}}} would call the helper, not read this field`;
-const check = (schema: unknown, helpers: string[]) => checkSchemaHelperNames(schema, helpers).map(p => `${p.path}: ${p.message}`);
+const said = (name: string) => `"${name}" is the name of a registered helper, so {{${name}}} in the template calls the helper, not this field: write {{this.${name}}}, or give the field another name`;
+const check = (schema: unknown, helpers: string[], template: string) => checkSchemaHelperNames(schema, helpers, template).map(p => `${p.path}: ${p.message}`);
 
 describe("checkSchemaHelperNames", () => {
-  it("finds a field at the top, inside an object, and inside a list's items", () => {
+  it("finds a field the template writes bare, at the top, inside an object, and inside a list's items", () => {
     expect(check({
       properties: {
         id: { type: "string" },
         meta: { type: "object", properties: { each: { type: "string" } } },
         rows: { type: "array", items: { type: "object", properties: { eq: { type: "boolean" }, label: { type: "string" } } } },
       },
-    }, ["id", "each", "eq"])).toEqual([
+    }, ["id", "each", "eq"], `<p id="{{id}}">{{#with meta}}{{each}}{{/with}}</p>{{#each rows}}{{eq}}{{/each}}`)).toEqual([
       `#/properties/id: ${said("id")}`,
       `#/properties/meta/properties/each: ${said("each")}`,
       `#/properties/rows/items/properties/eq: ${said("eq")}`,
     ]);
   });
 
-  it("passes fields no helper is named after, `anchor` among them", () => {
-    expect(check({ properties: { anchor: { type: "string" }, title: { type: "string" } } }, ["id", "eq", "if"])).toEqual([]);
+  it("passes a field the template reads as an argument or by a path", () => {
+    const schema = { properties: { icon: { type: "string" }, id: { type: "string" } } };
+    expect(check(schema, ["icon", "id"], `{{#if icon}}{{icon icon}}{{/if}}<p id="{{this.id}}">{{../id}}</p>`)).toEqual([]);
   });
 
-  it("passes a schema with no properties, and what is not a schema", () => {
-    expect(check({ type: "object" }, ["id"])).toEqual([]);
-    expect(check(null, ["id"])).toEqual([]);
+  it("passes fields no helper is named after, `anchor` among them", () => {
+    expect(check({ properties: { anchor: { type: "string" }, title: { type: "string" } } }, ["id", "eq", "if"], `{{anchor}}{{title}}`)).toEqual([]);
+  });
+
+  it("passes a schema with no properties, what is not a schema, and a template that doesn't parse", () => {
+    expect(check({ type: "object" }, ["id"], `{{id}}`)).toEqual([]);
+    expect(check(null, ["id"], `{{id}}`)).toEqual([]);
+    expect(check({ properties: { id: { type: "string" } } }, ["id"], `{{#if}}{{id}}`)).toEqual([]);
   });
 
   it("names its own problems, and no other message", () => {
@@ -48,10 +55,14 @@ describe("render() — every helper the render has", () => {
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), "pd-helper-names-"));
     for (const [rel, text] of Object.entries({
-      // Pattern Dump's own (id, eq), Handlebars' (lookup, with), a project helper (shout), a registrar's (stamp).
-      "atoms/own/own.hbs": `<p>{{title}}</p>\n`, "atoms/own/own.schema.json": schemaOf("id", "eq", "title"),
-      "atoms/stock/stock.hbs": `<p>{{title}}</p>\n`, "atoms/stock/stock.schema.json": schemaOf("lookup", "with", "title"),
-      "atoms/project/project.hbs": `<p>{{title}}</p>\n`, "atoms/project/project.schema.json": schemaOf("shout", "stamp", "title"),
+      // Pattern Dump's own (id; eq, which the template doesn't write bare), Handlebars' (log; lookup, not bare), a
+      // project helper (shout), a registrar's (stamp). Each bare call is one that runs without arguments.
+      "atoms/own/own.hbs": `<p id="{{id}}">{{#if (eq title "T")}}{{title}}{{/if}}</p>\n`, "atoms/own/own.schema.json": schemaOf("id", "eq", "title"),
+      "atoms/stock/stock.hbs": `<p>{{log}}{{lookup this "title"}}</p>\n`, "atoms/stock/stock.schema.json": schemaOf("log", "lookup", "title"),
+      "atoms/project/project.hbs": `<p>{{shout}}{{stamp}}{{title}}</p>\n`, "atoms/project/project.schema.json": schemaOf("shout", "stamp", "title"),
+      // The n8d case: `icon` only as an argument, `id` by a path.
+      "atoms/args/args.hbs": `{{#if icon}}<i>{{icon icon}}</i>{{/if}}<p id="{{this.id}}">{{title}}</p>\n`,
+      "atoms/args/args.schema.json": schemaOf("icon", "id", "title"),
     })) {
       await mkdir(dirname(join(root, rel)), { recursive: true });
       await save(join(root, rel), text);
@@ -63,24 +74,27 @@ describe("render() — every helper the render has", () => {
     const { discoveryMap, handleMap } = await buildDiscoveryMap(root);
     const render = createRenderer({
       patternsDir: root, discoveryMap, handleMap,
-      helpers: { shout: (s: unknown) => String(s).toUpperCase() },
+      helpers: { shout: (s: unknown) => String(s).toUpperCase(), icon: (s: unknown) => `[${String(s)}]` },
       helperRegistrars: [(hb: unknown) => { (hb as { registerHelper(n: string, f: () => string): void }).registerHelper("stamp", () => "x"); }],
     });
     return (await render({ component, data: { title: "T" } })).meta?.diagnostics?.filter(d => d.kind === "SCHEMA_INVALID") ?? [];
   };
 
-  it("reports Pattern Dump's helpers as SCHEMA_INVALID, naming the schema file", async () => {
+  it("reports Pattern Dump's helpers as a SCHEMA_INVALID warning, naming the schema file", async () => {
     expect(await problems("atoms/own")).toEqual([
-      { kind: "SCHEMA_INVALID", severity: "error", source: "schema", path: "#/properties/id", message: said("id"), location: { file: "atoms/own/own.schema.json" } },
-      { kind: "SCHEMA_INVALID", severity: "error", source: "schema", path: "#/properties/eq", message: said("eq"), location: { file: "atoms/own/own.schema.json" } },
+      { kind: "SCHEMA_INVALID", severity: "warning", source: "schema", path: "#/properties/id", message: said("id"), location: { file: "atoms/own/own.schema.json" } },
     ]);
   });
 
   it("reports Handlebars' built-ins", async () => {
-    expect((await problems("atoms/stock")).map(d => d.message)).toEqual([said("lookup"), said("with")]);
+    expect((await problems("atoms/stock")).map(d => d.message)).toEqual([said("log")]);
   });
 
   it("reports the project's helpers, by option and by registrar", async () => {
     expect((await problems("atoms/project")).map(d => d.message)).toEqual([said("shout"), said("stamp")]);
+  });
+
+  it("reports nothing for fields read as arguments or by a path", async () => {
+    expect(await problems("atoms/args")).toEqual([]);
   });
 });
