@@ -1,13 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.0.3 (2026-12-12)
+
+### Upgrading from 1.0.2
+
+- **A site skin copied by an earlier `pd init` renames two custom properties by hand.** Rename `--color-border` to `--pd-site-border` and `--color-text-muted` to `--pd-site-text-muted` in its styles, so the project's own tokens no longer override them. ([#385](https://github.com/n8design/pattern-dump/issues/385))
+- **`pd audit` reports lower component counts.** It counts variants apart now; nothing else changed. ([#404](https://github.com/n8design/pattern-dump/issues/404))
 
 ### Fixed
 
 - **The Nav Rail groups layouts, partials and views under Site in every project.** A style guide whose site is a separate project no longer lists them beside its own folders. ([#383](https://github.com/n8design/pattern-dump/issues/383))
 - **In Safari, Achromatopsia also applies to a preview that scrolls.** The Accessibility panel says which types Safari leaves in their own colours there. ([#379](https://github.com/n8design/pattern-dump/issues/379))
 - **A preview's frame is never shorter than its content.** Its height is rounded up, so a fraction of a pixel no longer makes it scroll. ([#381](https://github.com/n8design/pattern-dump/pull/381))
-- **The site skin's colours are its own, `--pd-site-border` and `--pd-site-text-muted`.** A skin copied by an earlier `pd init` gets the fix by renaming `--color-border` and `--color-text-muted` to those names. ([#385](https://github.com/n8design/pattern-dump/issues/385))
+- **The site skin's colours are its own, `--pd-site-border` and `--pd-site-text-muted`.** Its old names no longer collide with a project's tokens. ([#385](https://github.com/n8design/pattern-dump/issues/385))
 - **The token view's Used by lists base styles too.** A rule such as `body` or a heading counts, with its file and selector (`usedByBase` in the tokens answer). ([#387](https://github.com/n8design/pattern-dump/issues/387))
 - **A component id under a token's Used by breaks only after a slash.** Each part of its path stays whole. ([#389](https://github.com/n8design/pattern-dump/issues/389))
 - **A schema field named like a helper is a warning, and only where the template writes `{{name}}` bare.** A field read as an argument (`{{#if icon}}`, `{{icon icon}}`) is fine, and site pages and placements no longer fail on it. ([#392](https://github.com/n8design/pattern-dump/issues/392))
