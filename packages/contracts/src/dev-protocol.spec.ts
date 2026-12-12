@@ -173,7 +173,7 @@ const occ = (
 describe("buildAuditRollup — totals", () => {
   it("reports 100% clean for an empty corpus, not NaN", () => {
     const r = buildAuditRollup(graph());
-    expect(r.totals).toEqual({ components: 0, affected: 0, cleanPct: 100, defects: 0 });
+    expect(r.totals).toEqual({ components: 0, variants: 0, affected: 0, cleanPct: 100, defects: 0 });
   });
 
   it("counts affected components DISTINCTLY, not per occurrence", () => {
@@ -320,6 +320,15 @@ describe("buildAuditRollup — contract guarantees", () => {
     expect(buildAuditRollup(graph({ components: [comp("a")], occurrences: [occ("a", "r1"), occ("a", "r2")] })).headline)
       .toBe("1 component checked: 2 static defects.");
     for (const h of [one, many]) expect(h).not.toMatch(/\bclean\b/);
+  });
+
+  it("counts variants apart from components, in the headline and the totals", () => {
+    const g = graph({ components: [comp("a"), comp("a~big"), comp("a~small"), comp("b")], occurrences: [occ("a~big", "r1")] });
+    const r = buildAuditRollup(g);
+    expect(r.headline).toBe("2 components and 2 variants checked: 1 static defect in 1 of them.");
+    expect(r.totals).toEqual({ components: 4, variants: 2, affected: 1, cleanPct: 75, defects: 1 });
+    expect(buildAuditRollup(graph({ components: [comp("a"), comp("a~big")] })).headline)
+      .toBe("1 component and 1 variant checked: no static defects found.");
   });
 });
 
