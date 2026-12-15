@@ -27,7 +27,7 @@ import { contentHash } from "./content-hash.js";
 import { buildShellHtml } from "./http-utils.js";
 import { projectName } from "./project-name.js";
 import { imageCacheDir, socialCacheDir } from "./image-route.js";
-import { socialDir } from "./storefront/social-images.js";
+import { hasStaleCard, socialDir } from "./storefront/social-images.js";
 import { loadPatternPackages } from "./packages.js";
 import { resolveServerConfig, shadowedAssetRoots } from "./server-config.js";
 import { createSnapshotWriter } from "./snapshot-writer.js";
@@ -130,8 +130,9 @@ export interface StaticBuildReport {
   /** The site's social images (social-images.ts): the pages with a card, and where each card came from (rendered by
    *  this build, the cache, the committed folder). `missing`: one line per page whose card is missing or stale and
    *  couldn't be rendered (no Playwright, or no Chromium); each such page takes the site's image, `siteImage` says
-   *  whether there is one. Absent without site.socialImages. */
-  socialImages?: { pages: number; rendered: number; cached: number; committed: number; missing: string[]; siteImage: boolean };
+   *  whether there is one. `stale`: how many of those have a committed card made from other inputs (a page, its card
+   *  component or its styles changed since pd social). Absent without site.socialImages. */
+  socialImages?: { pages: number; rendered: number; cached: number; committed: number; missing: string[]; stale: number; siteImage: boolean };
   /** `--browser`: one line per image whose chosen variant doesn't fit the box it is laid out in. */
   images?: { warnings: string[] };
   /** The storefront's drafts left out of the build (a draft, and each page under a draft folder's index.md), by
@@ -332,7 +333,6 @@ async function buildOnce(
   // A storefront page's notes, once each however often the page is fetched: the report's notes.
   const storefrontNotes = new Set<string>();
   const server = await startDevServer(config, root, {
-    // The version is part of every social image's hash, so pd dev and pd build name a card alike.
     // Quiet: its address is a random port, gone when the build ends; the build's own lines say what it does (#331).
     port: 0, live: false, quiet: true, now, today, pagesOnce: true, version: opts.pdVersion, ...(skipped.has("html") ? { validateHtml: false } : {}),
     // A site without site.workbenchUrl (it builds no workbench) links to none, never to this build's own server.
@@ -419,8 +419,10 @@ async function buildOnce(
       // (it names a card only when its bytes are there), and the build says so, page by page.
       // With a browser every missing card was rendered (or the build stopped); without one, each is still missing.
       const missingLines = browser ? [] : missing.map(c => `${c.page}: no social image: its card is missing or stale and ${noRender}`);
+      let stale = 0;
+      if (!browser) for (const c of missing) if (await hasStaleCard(socialDir(storefront.pagesDir), c.route, c.hash)) stale++;
       socialSummary = { pages: cards.length, rendered, cached: inCache, committed: cards.filter(c => c.file !== undefined).length - inCache,
-        missing: missingLines, siteImage: storefront.image !== undefined };
+        missing: missingLines, stale, siteImage: storefront.image !== undefined };
     }
     // The crawler files: robots.txt at a host's root (a site under a path has none: crawlers would never read it);
     // the sitemap when the site has an address and is indexed.

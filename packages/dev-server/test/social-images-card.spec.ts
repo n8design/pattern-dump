@@ -215,8 +215,9 @@ describe("the hash: what decides the picture, and nothing else", () => {
     expect(await hashOf(root, "/guide/install/", { config: configFor(undefined, { title: "Other" }) })).not.toBe(base);
   });
 
-  it("changes with Pattern Dump's version", async () => {
-    expect(await hashOf(root, "/guide/install/", { version: "9.9.9" })).not.toBe(base);
+  // A committed card stays valid across upgrades: only what the card shows, and how cards are rendered (CARD_FORMAT).
+  it("doesn't change with Pattern Dump's version", async () => {
+    expect(await hashOf(root, "/guide/install/", { version: "9.9.9" })).toBe(base);
   });
 
   it("doesn't change with another component's stylesheet, or another page's text", async () => {
@@ -262,10 +263,10 @@ describe("where a card's bytes come from, and what carries it", () => {
 
   // A full pd build (median about 2.4 s on two CPUs under load), so the limit of the other build tests, not vitest's
   // 5 s default: a slow CI runner went past 5 s once in a burn-in.
-  it("pd build writes the card a page names, with its own version in the hash, and the social cache keeps only what it wrote", async () => {
+  it("pd build writes the card a page names, one made by another version too, and the social cache keeps only what it wrote", async () => {
     const root = await project();
-    // The build's server hashes with the build's version: a card made for another version isn't this build's.
-    const hash = (await hashOf(root, "/guide/install/", { version: "1.2.3" }))!;
+    // Made by one version, built by another: the same card, since the version isn't in its hash.
+    const hash = (await hashOf(root, "/guide/install/", { version: "1.2.2" }))!;
     const cache = socialCacheDir(root);
     const images = join(root, "node_modules", ".cache", "pattern-dump", "images");
     await save(join(cache, `${hash}.png`), png(3));

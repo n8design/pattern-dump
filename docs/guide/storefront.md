@@ -1940,8 +1940,9 @@ without `site.url` get none. Tag and category pages get the component itself.
 **Where it goes.** A social image is a PNG of 1200 x 630 at `/_pd/social/<route>/card.<hash>.png` (the home page's at
 `/_pd/social/card.<hash>.png`). The page's head names it in `og:image` (with its width and height) and
 `twitter:image`. The hash covers what decides the picture: the component's markup as rendered with the page's fields,
-its stylesheets and the fonts and images they load, Pattern Dump's version and how it is rendered. Any change to those
-makes a new one; nothing else does.
+its stylesheets and the fonts and images they load, and how Pattern Dump renders it. Any change to those makes a new
+one; nothing else does. Upgrading Pattern Dump keeps the committed ones, unless a release changes how cards are
+rendered, which its CHANGELOG then says.
 
 **How it is made.** `pd build` renders the social images it needs in Chromium, with the project's own Playwright
 (`npm install --save-dev playwright`), before it writes anything, and keeps them in
@@ -1961,7 +1962,7 @@ one social image has a problem.
 
 **Without Playwright.** A build that can't render a missing or stale social image doesn't stop: the page takes
 `site.image` (or none, with a `summary` card), each page is named in the report, and the report's last lines say how
-many pages went out without one.
+many pages went out without one, and how many of those have a stale committed card.
 
 The messages, as Pattern Dump writes them (`<page>` is the page's file in the pages folder, such as
 `guide/install.md`; `<component>` the configured component):
@@ -2009,7 +2010,7 @@ Chromium doesn't start
 : `<page>: no social image: its card is missing or stale and Chromium didn't start (<reason>): run pd social, or npx playwright install chromium`
 
 The report's line for those pages
-: `[pd build] NO SOCIAL IMAGE: <n> pages use the site image instead (run pd social, or install Playwright)`, or `<n> pages have no link-preview image` without `site.image`
+: `[pd build] NO SOCIAL IMAGE: <n> pages use the site image instead (run npx pd social and commit social/, or install Playwright)`, or `<n> pages have no link-preview image` without `site.image`. When committed cards are stale, it says how many before the parentheses: `; their cards are stale`, or `; <k> of them have stale cards`
 
 ### The 404 page
 
