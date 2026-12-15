@@ -135,8 +135,9 @@ test.describe("Two projects on one address keep their own settings", () => {
     });
     await open(page, "package-bench");
     await expect(page.locator("html")).toHaveAttribute("data-pd-scheme", "dark");
-    // package-bench has no themes: the stored one falls back to the default, and is stored over.
-    expect(await stored(page, "package-bench")).toMatchObject({ theme: "", colorScheme: "dark" });
+    // package-bench doesn't have it: the stored one falls back to the default, and is stored over. Polled: the old
+    // value is copied under the new key at once, and stored over only once the themes have loaded (hydrate).
+    await expect.poll(() => stored(page, "package-bench")).toMatchObject({ theme: "", colorScheme: "dark" });
     expect(await page.evaluate(() => localStorage.getItem("pd-view-state"))).toBeNull();
   });
 });
