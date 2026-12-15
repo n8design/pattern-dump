@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Committed social images stay valid when Pattern Dump is upgraded.** Its hash no longer covers the version, and `pd build` says how many pages have a stale card. ([#410](https://github.com/n8design/pattern-dump/issues/410))
+
 ## 1.0.3 (2026-12-12)
 
 ### Upgrading from 1.0.2

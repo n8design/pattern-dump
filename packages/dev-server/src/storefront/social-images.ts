@@ -9,7 +9,7 @@
 //   its own `socialImage`, nearest wins (folder-defaults.ts); `false` turns it off. Without it: the component itself.
 
 import { createHash } from "node:crypto";
-import { access } from "node:fs/promises";
+import { access, readdir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { DiscoveryMap } from "@pattern-dump/contracts";
 import { suggest } from "@pattern-dump/config";
@@ -104,8 +104,9 @@ export async function checkSocialComponent(component: string, discoveryMap: Disc
 // document base, the project's asset CSS and the variant's own closure; no theme layer). Its hash is taken over that
 // document stamped as the site serves it (asset-stamps.ts), so it covers everything that decides the picture and
 // nothing else: the template, its partials and helpers through what they render, the values, the variant's data,
-// every stylesheet's bytes and every font and image they load through their stamps. With Pattern Dump's version and
-// the render settings: a new version, or a new way of rendering, makes every card stale.
+// every stylesheet's bytes and every font and image they load through their stamps. With the card format and the
+// render settings, not Pattern Dump's version: an upgrade keeps every committed card that would look the same, and
+// only a change to how cards are rendered (CARD_FORMAT) makes them stale.
 
 /** A card as a page's head worked it out: its page (as messages name it), the variant, its hash, its document as the
  *  site serves it (stamped; site paths), and where its bytes are, when they are anywhere yet. */
@@ -114,6 +115,10 @@ export interface SocialCard {
   /** What the card is rendered with (cardValues): the overflow check looks for each field's text. */
   values?: Record<string, unknown>;
 }
+
+/** How Pattern Dump renders a card: part of every hash. Raised only when a release renders the same document into a
+ *  different picture, so committed cards stay valid across upgrades that don't. */
+export const CARD_FORMAT = 1;
 
 /** The size of every card, in CSS pixels at 1x. */
 export const CARD = { width: 1200, height: 630 } as const;
@@ -167,9 +172,9 @@ export function cardDocument(o: { lang: string; head: string; body: string }): s
   return `<!doctype html>\n<html lang="${o.lang}">\n<head>\n<meta charset="utf-8">\n${o.head}\n</head>\n<body>\n${o.body}\n</body>\n</html>\n`;
 }
 
-/** A card's hash: over its document stamped as the site serves it, Pattern Dump's version and the render settings. */
-export function cardHash(stampedDocument: string, version: string): string {
-  return createHash("sha256").update(`${RENDER_SETTINGS}\n${version}\n${stampedDocument}`).digest("hex").slice(0, 10);
+/** A card's hash: over its document stamped as the site serves it, the card format and the render settings. */
+export function cardHash(stampedDocument: string): string {
+  return createHash("sha256").update(`${RENDER_SETTINGS}\ncard format ${CARD_FORMAT}\n${stampedDocument}`).digest("hex").slice(0, 10);
 }
 
 /** Where `pd social` writes the site's cards, to be committed: `social/` beside the pages folder. */
@@ -188,4 +193,11 @@ export async function cardFile(route: string, hash: string, dirs: { cache: strin
     if (await access(file).then(() => true, () => false)) return file;
   }
   return undefined;
+}
+
+/** Whether the committed folder has a card for `route` made from other inputs (a `card.<hash>.png` under another
+ *  hash): the page's card is stale, not missing. */
+export async function hasStaleCard(dir: string, route: string, hash: string): Promise<boolean> {
+  const names = await readdir(join(dir, ...route.split("/").filter(Boolean))).catch(() => [] as string[]);
+  return names.some(n => /^card\.[0-9a-f]{10}\.png$/.test(n) && n !== `card.${hash}.png`);
 }

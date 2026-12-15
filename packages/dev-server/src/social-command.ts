@@ -23,7 +23,7 @@ import { committedCardFile, socialDir } from "./storefront/social-images.js";
 import { CARD_CHROMIUM_ARGS, renderCards } from "./storefront/social-render.js";
 
 export interface SocialImagesOptions {
-  /** Pattern Dump's version: part of every card's hash, as in pd build. */
+  /** Pattern Dump's version, for the server it starts (not part of a card's hash: social-images.ts). */
   pdVersion: string;
   /** Where Playwright comes from. Default: the project's own (loadProjectPlaywright). */
   loadPlaywright?: (root: string) => Promise<PlaywrightModule>;

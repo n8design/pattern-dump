@@ -217,8 +217,14 @@ export function buildReportLines(report: StaticBuildReport, workbenchUrl: string
   if (social?.missing.length) {
     const n = social.missing.length;
     const pages = `${n} page${n === 1 ? "" : "s"}`;
+    // A stale card is the usual case on a host that builds without a browser: the cards were committed, and a page,
+    // the card component or its styles changed since. Said with its count, so it isn't mistaken for a missing setup.
+    const k = social.stale;
+    const stale = k === 0 ? ""
+      : k === n ? `; ${n === 1 ? "its card is" : "their cards are"} stale`
+      : `; ${k} of them ${k === 1 ? "has a stale card" : "have stale cards"}`;
     lines.push(`[pd build] NO SOCIAL IMAGE: ${pages} ${social.siteImage ? `use${n === 1 ? "s" : ""} the site image instead` : `ha${n === 1 ? "s" : "ve"} no link-preview image`}`
-      + ` (run pd social, or install Playwright)`);
+      + `${stale} (run npx pd social and commit social/, or install Playwright)`);
   }
   // Last, so it is the line a reader sees: what this build did not check.
   if (report.skippedChecks) {

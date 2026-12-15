@@ -67,7 +67,7 @@ describe("a card that can't be made: the build goes on, and says so for every pa
     const root = await project();
     const report = await build(root, true, noPlaywright);
     const { missing, ...counts } = report.socialImages!;
-    expect(counts).toEqual({ pages: 2, rendered: 0, cached: 0, committed: 0, siteImage: true });
+    expect(counts).toEqual({ pages: 2, rendered: 0, cached: 0, committed: 0, stale: 0, siteImage: true });
     expect([...missing].sort()).toEqual([W1("guide/index.md"), W1("index.md")]);
     const head = await headOf(root, "/guide/");
     expect(meta(head, "og:image")).toMatch(/^https:\/\/example\.test\/assets\/share\.png\?v=[0-9a-f]{10}$/);
@@ -84,6 +84,14 @@ describe("a card that can't be made: the build goes on, and says so for every pa
     expect(meta(head, "og:image")).toBeUndefined();
     expect(meta(head, "twitter:image")).toBeUndefined();
     expect(meta(head, "twitter:card")).toBe("summary");
+  });
+
+  it("a committed card made from other inputs is counted as stale; a page with none isn't", async () => {
+    const root = await project();
+    await save(join(root, "social", "guide", "card.0123456789.png"), greyPng(12, 6));
+    const report = await build(root, true, noPlaywright);
+    expect(report.socialImages?.missing).toHaveLength(2);
+    expect(report.socialImages?.stale).toBe(1);
   });
 
   it("with a Chromium that won't start: why, in each page's line", async () => {
