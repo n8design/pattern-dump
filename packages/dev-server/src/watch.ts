@@ -1206,12 +1206,10 @@ async function reloadData(filePath: string): Promise<void> {
 async function reloadHelpers(filePath: string): Promise<void> {
   const bust = ++reloads;
   const registrars: HelperRegistrar[] = [];
-  const files: string[] = [];
   const failed: LoadProblem[] = [];
   for (const path of cfg.helperPaths) {
     const r = await readHelperRegistrars(path, { bust });
     registrars.push(...r.registrars);
-    files.push(...r.files);
     failed.push(...r.problems.filter(p => !p.missing));
     // A module that imports cleanly can still throw when it registers: run each once on a fresh
     // environment, as a render would, before any page renders with it.
@@ -1221,7 +1219,7 @@ async function reloadHelpers(filePath: string): Promise<void> {
     });
   }
   if (failed.length) { reloadFailed(filePath, "helpers", failed); return; }
-  warnReplacedBuiltIns(registrars, files, shown);
+  warnReplacedBuiltIns(registrars, shown);
   rendering.replace({ registrars });
   await reloadedOpenPages("components", `Helper changed: ${shown(filePath)}`);
 }

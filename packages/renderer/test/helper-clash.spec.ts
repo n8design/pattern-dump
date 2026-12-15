@@ -59,3 +59,16 @@ describe("a project helper named like a built-in", () => {
     expect(replacedBuiltInHelpers([all]).map(r => r.name)).toEqual([...BUILT_IN_HELPERS]);
   });
 });
+
+describe("a helper in the renderer's own map of project helpers (options.helpers)", () => {
+  it("replaces the short name too, and leaves pd-<name> calling Pattern Dump's", async () => {
+    const r = createRenderer({ patternsDir: tmp, helpers: {
+      getId: (name: unknown) => `map-${String(name)}`,
+      ifCond: (...args: unknown[]) => (args[args.length - 1] as { inverse(c: unknown): string }).inverse({}),
+      "pd-getId": () => "taken",
+    } });
+    expect((await r({ component: "atoms/namespaced" })).html).toBe(`<p id="pd-atoms-namespaced-x">then</p>`);
+    await expect(r({ component: "atoms/typo" })).rejects.toThrow(`ifCond: unknown operator "=>"`);
+    expect((await r({ component: "atoms/short" })).html).toBe(`<p id="map-x">else</p>`);
+  });
+});

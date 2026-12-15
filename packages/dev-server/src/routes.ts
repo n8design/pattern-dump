@@ -35,6 +35,7 @@ import { sameHostWorkbenchPath } from "@pattern-dump/config";
 import type { ResolvedConfig } from "./server-config.js";
 import { compositionFor, currentDiscovery, type ServerState } from "./server-state.js";
 import { createDisplayPath } from "./display-path.js";
+import { helperReplacements } from "./project-loaders.js";
 import { mdDiagnostics } from "./md-problems.js";
 import { buildGraph, graphJson, type ProjectGraph } from "./graph/build.js";
 import { gatherGraphInputs, graphThemes } from "./graph/inputs.js";
@@ -215,6 +216,7 @@ export function mcpHandlerFor(ctx: RouteContext): McpHandler {
         const saved = await readDiagnosticsArtifact(cfg.cwd);
         return saved ? { graph: saved.graph, from: "last-audit" as const } : null;
       },
+      replacedHelpers: () => helperReplacements(ctx.rendering.current.registrars, display),
       tokens: async () => (await currentTokens(ctx, await discovery())).answer,
       root: cfg.cwd, display,
     };

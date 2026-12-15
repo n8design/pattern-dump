@@ -116,7 +116,8 @@ Add your own with the `helpers` config option ([configuration.md](configuration.
 
 Every built-in is also registered as `pd-<name>` (`{{pd-id 'label'}}`, `{{pd-getId 'label'}}`,
 `{{#pd-ifCond a "==" b}}`, `{{#if (pd-eq a b)}}`), after the project's helpers, so a project can't replace it. Use
-that name where a template needs Pattern Dump's version.
+that name where a template needs Pattern Dump's version. The MCP's `checks` lists the same replacements as
+`replacedHelpers`, each with its module and its `pd-` name.
 
 **A field named like a helper is shadowed.** In a template, a bare `{{name}}` calls the helper `name` whenever there
 is one, so a field of that name is never read there, at any depth (`{{#each rows}}{{name}}{{/each}}` too). Read the

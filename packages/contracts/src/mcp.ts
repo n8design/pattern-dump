@@ -41,6 +41,10 @@ export interface ChecksAnswer {
   render?: RenderOutcome;
   findings?: Array<Pick<DiagnosticOccurrence, "engine" | "ruleId" | "severity" | "message">>;
   summary?: Pick<AuditRollup, "headline" | "totals" | "rulesByBlast">;
+  /** The built-in helpers the project's helper modules replace, as pd dev has them loaded now (not from the audit):
+   *  the helper, the module that replaces it, and the name that still calls Pattern Dump's (`pd-getId`). Left out
+   *  when there are none (#415). */
+  replacedHelpers?: Array<{ name: string; file: string; builtIn: string }>;
 }
 
 /**
