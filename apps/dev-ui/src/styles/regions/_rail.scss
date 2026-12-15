@@ -80,6 +80,8 @@
 // Theme picker — <details>/<summary> disclosure, same primitive as the nav tree.
 .theme-picker {
   border-bottom: thin solid var(--pd-border-rest);
+
+  &[hidden] { display: none; }
 }
 
 .theme-picker-summary {
