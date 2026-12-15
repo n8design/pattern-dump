@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A project without themes gets no theme row in the workbench.** The empty swatch and "(no theme)" are gone; the row appears once the project has a theme. ([#407](https://github.com/n8design/pattern-dump/issues/407))
+
 ## 1.0.3 (2026-12-12)
 
 ### Upgrading from 1.0.2

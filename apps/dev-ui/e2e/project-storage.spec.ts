@@ -6,9 +6,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { selectTheme } from "./helpers.js";
+import { save } from "../../../test-support/save.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(__dirname, "../../..");
@@ -95,6 +98,31 @@ test.describe("Two projects on one address keep their own settings", () => {
     await expect(page.locator("html")).toHaveAttribute("data-pd-scheme", "dark");
     await expect(page.locator(`input.theme-radio[value="brand-red"]`)).toBeChecked();
     expect(await stored(page, "test-bench")).toMatchObject({ theme: "brand-red", colorScheme: "dark" });
+  });
+
+  test("the theme row is there for a project with themes, and not at all for one without", async ({ page }) => {
+    test.setTimeout(60_000);
+    await serve("test-bench");
+    await open(page, "test-bench");
+    await expect(page.locator(".theme-picker")).toBeVisible();
+    await expect(page.locator("input.theme-radio")).not.toHaveCount(0);
+
+    // A project with no themes at all: no empty swatch, no "(no theme)", no row.
+    const root = await mkdtemp(path.join(tmpdir(), "pd-no-themes-"));
+    try {
+      await save(path.join(root, "package.json"), JSON.stringify({ name: "no-themes", private: true }));
+      await save(path.join(root, "pattern-dump.config.json"),
+        JSON.stringify({ sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./.out" }));
+      await save(path.join(root, "src/patterns/atoms/badge/badge.hbs"), `<span class="badge">Badge</span>\n`);
+      await serve(root);
+      await open(page, "no-themes");
+      await expect(page.locator(".theme-picker")).toBeHidden();
+      expect(await page.locator(".rail-group-preview").innerText()).not.toContain("(no theme)");
+      await expect(page.locator(".a11y-picker")).toBeVisible();
+    } finally {
+      await stop();
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   test("settings kept under the old key are read once and dropped; a theme the project lacks is not applied", async ({ page }) => {
