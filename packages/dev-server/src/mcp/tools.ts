@@ -21,6 +21,8 @@ export interface McpSource {
   tree(): Promise<ComponentTree>;
   /** The latest audit results, with where they come from, or null when there are none. Never starts an audit. */
   audit(): Promise<{ graph: DiagnosticsGraph; from: "workbench" | "last-audit" } | null>;
+  /** The built-in helpers the project's helper modules replace, as the server has them loaded now. */
+  replacedHelpers(): Array<{ name: string; file: string; builtIn: string }>;
   /** The design tokens as they are now (tokens.ts), unfiltered. */
   tokens(): Promise<TokensAnswer>;
   /** The project's root: a file a tool is given is resolved against it. */
@@ -97,7 +99,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
   },
   {
     name: "checks", title: "Checks",
-    description: "The latest audit results (markup, accessibility, schema): for one component its findings, or the project's summary. Reads results that exist; it never runs an audit.",
+    description: "The latest audit results (markup, accessibility, schema): for one component its findings, or the project's summary. Reads results that exist; it never runs an audit. replacedHelpers lists the built-in helpers (getId, ifCond, …) the project's helper modules replace, with the pd- name that still calls Pattern Dump's.",
     inputSchema: { type: "object", additionalProperties: false, properties: { id: { ...ID, description: "One component; without it, the whole project" } } },
     annotations: read,
   },
@@ -183,6 +185,9 @@ export async function callTool(name: string, args: Record<string, unknown>, sour
       unknownKeys(["id"]);
       const id = stringArg(args, "id", false);
       const latest = await source.audit();
+      // The project's helpers as loaded now: a template may run the project's getId where the audit saw no problem.
+      const replaced = source.replacedHelpers();
+      const replacedHelpers = replaced.length ? { replacedHelpers: replaced } : {};
       if (id !== undefined) {
         const graph = await source.graph();
         if (!graph.nodes.has(`component:${id}`) && !graph.nodes.has(`variant:${id}`)) {
@@ -192,16 +197,16 @@ export async function callTool(name: string, args: Record<string, unknown>, sour
       }
       if (!latest) {
         return { version: GRAPH_VERSION, from: null, ...(id !== undefined ? { id } : {}),
-          note: "No audit results yet: run pd audit, or open the workbench's Audit tab, then ask again." } satisfies ChecksAnswer;
+          note: "No audit results yet: run pd audit, or open the workbench's Audit tab, then ask again.", ...replacedHelpers } satisfies ChecksAnswer;
       }
       if (id === undefined) {
         const { headline, totals, rulesByBlast } = buildAuditRollup(latest.graph);
-        return { version: GRAPH_VERSION, from: latest.from, summary: { headline, totals, rulesByBlast } } satisfies ChecksAnswer;
+        return { version: GRAPH_VERSION, from: latest.from, summary: { headline, totals, rulesByBlast }, ...replacedHelpers } satisfies ChecksAnswer;
       }
       const node = latest.graph.components.find(c => c.id === id);
       const findings = latest.graph.occurrences.filter(o => o.component === id)
         .map(({ engine, ruleId, severity, message }) => ({ engine, ruleId, severity, message }));
-      return { version: GRAPH_VERSION, from: latest.from, id, ...(node ? { render: node.render } : {}), findings } satisfies ChecksAnswer;
+      return { version: GRAPH_VERSION, from: latest.from, id, ...(node ? { render: node.render } : {}), findings, ...replacedHelpers } satisfies ChecksAnswer;
     }
     case "tokens": {
       unknownKeys(["prefix", "type", "theme", "undescribed"]);

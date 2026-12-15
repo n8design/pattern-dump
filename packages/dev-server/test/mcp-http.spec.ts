@@ -124,6 +124,33 @@ describe("checks reads results that exist, and never runs an audit", () => {
   }, 60_000);
 });
 
+describe("checks names the built-in helpers the project's helper modules replace (#415)", () => {
+  it("with the module and the pd- name, with or without audit results; not at all without a clash", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pd-mcp-helpers-"));
+    try {
+      await save(join(dir, "package.json"), JSON.stringify({ name: "helper-clash", private: true }));
+      await save(join(dir, "src/patterns/atoms/clash/clash.hbs"), `<p id="{{getId 'x'}}">{{#ifCond 1 "=>" 1}}then{{else}}else{{/ifCond}}</p>\n`);
+      // Both forms: a module that registers (the Pattern Lab form) and one that exports named functions.
+      await save(join(dir, "src/helpers/ids.cjs"), "module.exports = (hb) => { hb.registerHelper('getId', n => 'project-' + n); };\n");
+      await save(join(dir, "src/helpers/conditions.mjs"),
+        "export function ifCond(a, op, b, options) { return op === '==' && a == b ? options.fn(this) : options.inverse(this); }\n");
+      const s = await startDevServer(defineConfig({ sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist", helpers: "./src/helpers", styles: { strategy: "parallel", dir: "./src/styles" } }), dir, { port: 0, wsPort: 0 });
+      const c = await httpClient(s.port);
+      const replacedHelpers = [
+        { name: "getId", file: "src/helpers/ids.cjs", builtIn: "pd-getId" },
+        { name: "ifCond", file: "src/helpers/conditions.mjs", builtIn: "pd-ifCond" },
+      ];
+      try {
+        expect((await call(c, "checks", {})).answer).toMatchObject({ from: null, replacedHelpers });
+        await (await fetch(`http://127.0.0.1:${s.port}/api/audit`)).text();
+        expect((await call(c, "checks", { id: "atoms/clash" })).answer).toMatchObject({ from: "workbench", render: "ok", replacedHelpers });
+        expect((await call(c, "checks", {})).answer).toMatchObject({ from: "workbench", replacedHelpers });
+      } finally { await c.close(); await s.close(); }
+    } finally { await rm(dir, { recursive: true, force: true }); }
+    expect((await call(client, "checks", {})).answer).not.toHaveProperty("replacedHelpers");
+  }, 60_000);
+});
+
 describe("where the MCP server answers, and to whom", () => {
   it("on its host at / and /mcp, and at /mcp on localhost and 127.0.0.1", async () => {
     for (const [host, path] of [["mcp.localhost", "/"], ["mcp.localhost", "/mcp"], ["localhost", "/mcp"], ["127.0.0.1", "/mcp"]] as const) {

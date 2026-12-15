@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **The MCP's `checks` names the built-in helpers the project replaces.** Its answer lists them as `replacedHelpers`, each with the module and the `pd-` name, as pd dev says in the terminal. ([#415](https://github.com/n8design/pattern-dump/issues/415))
+
 ## 1.0.4 (2026-12-15)
 
 ### Upgrading from 1.0.3

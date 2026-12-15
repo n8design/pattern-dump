@@ -41,31 +41,44 @@ export async function loadProjectHelpers(
   helperPaths: readonly string[], shown: (absPath: string) => string = p => p,
 ): Promise<Array<(hb: unknown) => void>> {
   const registrars: Array<(hb: unknown) => void> = [];
-  const files: string[] = [];
   for (const path of helperPaths) {
     const r = await readHelperRegistrars(path);
     for (const p of r.problems) say("components", p.missing ? `helpers path not found: ${p.file}` : `skipped helper module ${p.file}: ${p.message}`, "warn");
     registrars.push(...r.registrars);
-    files.push(...r.files);
   }
-  warnReplacedBuiltIns(registrars, files, shown);
+  warnReplacedBuiltIns(registrars, shown);
   return registrars;
+}
+
+/** The module each registrar readHelperRegistrars made came from. */
+const registrarFiles = new WeakMap<(hb: unknown) => void, string>();
+
+/** A built-in helper a project helper module replaces: the helper, the module (as `shown` names it) and the name that
+ *  still calls Pattern Dump's (#412, #415). */
+export interface HelperReplacement { name: string; file: string; builtIn: string }
+
+/** Which built-in helpers these registrars replace, each with the module that replaced it last. */
+export function helperReplacements(
+  registrars: ReadonlyArray<(hb: unknown) => void>, shown: (absPath: string) => string = p => p,
+): HelperReplacement[] {
+  return replacedBuiltInHelpers(registrars).map(({ name, by }) => {
+    const file = registrarFiles.get(registrars[by]!);
+    return { name, file: file === undefined ? "a helper module" : shown(file), builtIn: `pd-${name}` };
+  });
 }
 
 /** The replacements already said in this process, as "name file": a reload says only a new one. */
 const replacementsSaid = new Set<string>();
 
-/** Say, once each, which helper module replaces which built-in helper, and the name that still calls Pattern Dump's.
- *  `files[i]` is the module registrar `i` came from. */
+/** Say, once each, which helper module replaces which built-in helper, and the name that still calls Pattern Dump's. */
 export function warnReplacedBuiltIns(
-  registrars: ReadonlyArray<(hb: unknown) => void>, files: readonly string[], shown: (absPath: string) => string = p => p,
+  registrars: ReadonlyArray<(hb: unknown) => void>, shown: (absPath: string) => string = p => p,
 ): void {
-  for (const { name, by } of replacedBuiltInHelpers(registrars)) {
-    const file = files[by] ?? "a helper module";
+  for (const { name, file, builtIn } of helperReplacements(registrars, shown)) {
     if (replacementsSaid.has(`${name} ${file}`)) continue;
     replacementsSaid.add(`${name} ${file}`);
-    say("components", `${shown(file)} replaces the built-in helper ${name}: {{${name}}} calls the project's. `
-      + `{{pd-${name}}} still calls Pattern Dump's.`, "warn");
+    say("components", `${file} replaces the built-in helper ${name}: {{${name}}} calls the project's. `
+      + `{{${builtIn}}} still calls Pattern Dump's.`, "warn");
   }
 }
 
@@ -111,17 +124,21 @@ export async function readHelperRegistrars(helpersPath: string, opts: { bust?: n
       const mod = await import(href) as Record<string, unknown>;
       const def = (mod["default"] ?? mod) as unknown;
       if (typeof def === "function") {
-        registrars.push(recordingPartials(def as (hb: unknown) => void));
+        const registrar = recordingPartials(def as (hb: unknown) => void);
+        registrarFiles.set(registrar, file);
+        registrars.push(registrar);
         sources.push(file);
       } else if (def && typeof def === "object") {
         const named = Object.entries(def as Record<string, unknown>)
           .filter(([, v]) => typeof v === "function") as Array<[string, (...a: unknown[]) => unknown]>;
         if (named.length) {
           sources.push(file);
-          registrars.push(recordingPartials((hb: unknown) => {
+          const registrar = recordingPartials((hb: unknown) => {
             const h = hb as { registerHelper(n: string, f: (...a: unknown[]) => unknown): void };
             for (const [name, fn] of named) h.registerHelper(name, fn);
-          }));
+          });
+          registrarFiles.set(registrar, file);
+          registrars.push(registrar);
         }
       }
     } catch (e) {
