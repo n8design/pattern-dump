@@ -107,6 +107,10 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
   // change to the project's configured default carry through to anyone who never chose a theme. The
   // fix is presentational; stored state keeps its meaning.
   const currentTheme = activeThemeName();
+  // A project without themes gets no theme control at all: an empty swatch and "(no theme)" offered nothing to pick.
+  // The row is there once the project has a theme.
+  const picker = dom.themePickerList.closest(".theme-picker") as HTMLElement | null;
+  if (picker) picker.hidden = fetchedThemes.length === 0;
   // Each theme's own slot list: themes can come from different sources (the project and a pattern
   // package) that name their swatch properties differently.
   const defaultSlots = ["--bodyBackground", "--themePrimary", "--accent"];
@@ -119,7 +123,7 @@ export function populateThemePicker(fetchedThemes: ThemeSummary[], onThemeApplie
   const activeTheme = fetchedThemes.find(t => t.name === currentTheme);
   dom.themePickerSwatch.innerHTML = "";
   dom.themePickerSwatch.appendChild(buildThemeChip(activeTheme, slotsOf(activeTheme)));
-  // Still reachable — and then genuinely true — when the project configures no themes at all.
+  // "(no theme)" only for themes without a default, before one is picked.
   dom.themePickerCurrentName.textContent = currentTheme ? slugLabel(currentTheme) : "(no theme)";
   showReadout("");
 

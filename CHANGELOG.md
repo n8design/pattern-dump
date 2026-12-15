@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- **A project without themes gets no theme row in the workbench.** The empty swatch and "(no theme)" are gone; the row appears once the project has a theme. ([#407](https://github.com/n8design/pattern-dump/issues/407))
 - **Committed social images stay valid when Pattern Dump is upgraded.** Its hash no longer covers the version, and `pd build` says how many pages have a stale card. ([#410](https://github.com/n8design/pattern-dump/issues/410))
 
 ## 1.0.3 (2026-12-12)
