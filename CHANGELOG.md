@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.4 (2026-12-15)
+
+### Upgrading from 1.0.3
+
+- **Run `npx pd social` once more and commit `social/`.** A social image's hash changes with this release, so the committed cards are stale one last time; from now on an upgrade keeps them. ([#410](https://github.com/n8design/pattern-dump/issues/410))
 
 ### Fixed
 
