@@ -60,7 +60,7 @@ import { discoverThemeFiles, extractThemeTokens, surfaceThemeScheme, unknownThem
 // Read-only queries over the discovery index — no site reconstructs a component file path.
 import { baseComponentIds } from "./discovery-index.js";
 // Project helper/data loaders — one bad file is isolated and logged, never fatal.
-import { loadHelperRegistrars, loadGlobalData } from "./project-loaders.js";
+import { loadProjectHelpers, loadGlobalData } from "./project-loaders.js";
 // Set-level findings surfaced as generated side artifacts (collisions, flattening).
 import { createStanding, surfaceAssetRoots, surfaceCollisions, surfaceDefaultTheme, surfaceDocumentBase, surfaceFlattening, surfaceThemeNotes } from "./surfacing.js";
 // Headless `pd audit`. Re-exported: packages/core imports it.
@@ -269,8 +269,7 @@ export async function startDevServer(
   // against the root (the single resolution base). Loaded once at startup; the renderer invokes the
   // registrars per render against its env. Absent → core helpers only (test-bench unchanged).
   // Packages' helpers load first, so a project helper with the same name replaces a package's.
-  const helperRegistrars: Awaited<ReturnType<typeof loadHelperRegistrars>> = [];
-  for (const path of cfg.helperPaths) helperRegistrars.push(...await loadHelperRegistrars(path));
+  const helperRegistrars = await loadProjectHelpers(cfg.helperPaths, createDisplayPath(cwd, cfg.packages));
   // Global data (config.dataDir, and each package's) merged beneath component data; packages
   // first, so the project's own data wins.
   const globalData = cfg.dataDirs.length ? await loadGlobalData(cfg.dataDirs) : undefined;

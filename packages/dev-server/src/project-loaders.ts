@@ -13,7 +13,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { deepMerge } from "@pattern-dump/renderer";
+import { deepMerge, replacedBuiltInHelpers } from "@pattern-dump/renderer";
 import { recordingPartials } from "./partial-lookups.js";
 import { say } from "@pattern-dump/config/console";
 
@@ -31,6 +31,42 @@ export async function loadHelperRegistrars(helpersPath: string): Promise<Array<(
   const { registrars, problems } = await readHelperRegistrars(helpersPath);
   for (const p of problems) say("components", p.missing ? `helpers path not found: ${p.file}` : `skipped helper module ${p.file}: ${p.message}`, "warn");
   return registrars;
+}
+
+/**
+ * The helper registrars at every path, in order (packages' first, so the project's replace theirs), each module that
+ * failed to load said as a warning, and each built-in helper one of them replaces said once (#412).
+ */
+export async function loadProjectHelpers(
+  helperPaths: readonly string[], shown: (absPath: string) => string = p => p,
+): Promise<Array<(hb: unknown) => void>> {
+  const registrars: Array<(hb: unknown) => void> = [];
+  const files: string[] = [];
+  for (const path of helperPaths) {
+    const r = await readHelperRegistrars(path);
+    for (const p of r.problems) say("components", p.missing ? `helpers path not found: ${p.file}` : `skipped helper module ${p.file}: ${p.message}`, "warn");
+    registrars.push(...r.registrars);
+    files.push(...r.files);
+  }
+  warnReplacedBuiltIns(registrars, files, shown);
+  return registrars;
+}
+
+/** The replacements already said in this process, as "name file": a reload says only a new one. */
+const replacementsSaid = new Set<string>();
+
+/** Say, once each, which helper module replaces which built-in helper, and the name that still calls Pattern Dump's.
+ *  `files[i]` is the module registrar `i` came from. */
+export function warnReplacedBuiltIns(
+  registrars: ReadonlyArray<(hb: unknown) => void>, files: readonly string[], shown: (absPath: string) => string = p => p,
+): void {
+  for (const { name, by } of replacedBuiltInHelpers(registrars)) {
+    const file = files[by] ?? "a helper module";
+    if (replacementsSaid.has(`${name} ${file}`)) continue;
+    replacementsSaid.add(`${name} ${file}`);
+    say("components", `${shown(file)} replaces the built-in helper ${name}: {{${name}}} calls the project's. `
+      + `{{pd-${name}}} still calls Pattern Dump's.`, "warn");
+  }
 }
 
 /** A helper module or data file that did not load, and why: one readable line. */

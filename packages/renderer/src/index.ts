@@ -192,6 +192,13 @@ const compare = (a: unknown, b: unknown): number => {
  *  property nor a data field of that name is shadowed. */
 const READS_FIELD_WHEN_BARE: ReadonlySet<string> = new Set(["id"]);
 
+/** Pattern Dump's own helpers. A project helper of the same name replaces one (pd dev, pd build and pd audit say so);
+ *  each is also registered as `pd-<name>`, after the project's, so that name always calls Pattern Dump's (#412). */
+export const BUILT_IN_HELPERS: readonly string[] = [
+  "id", "getId", "getLastId", "getLastNumericId",
+  "eq", "ne", "lt", "gt", "lte", "gte", "and", "or", "not", "isdefined", "defaultValue", "ifCond",
+];
+
 /** Register core + legacy + project helpers on a Handlebars env.
  *  mintId, getLastId and getLastNumber are closures owned by the render call so they see the live currentBase. */
 function registerHelpers(
@@ -267,6 +274,8 @@ function registerHelpers(
     return result ? options.fn(this) : options.inverse(this);
   });
 
+  const builtIns = BUILT_IN_HELPERS.map(name => [name, env.helpers[name]] as const);
+
   if (projectHelpers) {
     for (const [name, fn] of Object.entries(projectHelpers)) {
       env.registerHelper(name, fn as (...args: unknown[]) => unknown);
@@ -282,6 +291,25 @@ function registerHelpers(
       catch (e) { console.warn("[components] project helper registrar failed:", e); }
     }
   }
+
+  // Last, so no project helper can take these names.
+  for (const [name, fn] of builtIns) env.registerHelper(`pd-${name}`, fn!);
+}
+
+/**
+ * The built-in helpers the project's helper registrars replace, each with the index of the registrar that replaced it
+ * last (the one a render uses). Run on a fresh environment, as a render would; a registrar that throws replaces nothing.
+ */
+export function replacedBuiltInHelpers(registrars: ReadonlyArray<(handlebars: unknown) => void>): Array<{ name: string; by: number }> {
+  const env = Handlebars.create();
+  registerHelpers(env, name => name, () => "", () => 0);
+  const replaced = new Map<string, number>();
+  registrars.forEach((register, i) => {
+    const before = BUILT_IN_HELPERS.map(name => env.helpers[name]);
+    try { register(env); } catch { return; }
+    BUILT_IN_HELPERS.forEach((name, k) => { if (env.helpers[name] !== before[k]) replaced.set(name, i); });
+  });
+  return BUILT_IN_HELPERS.filter(name => replaced.has(name)).map(name => ({ name, by: replaced.get(name)! }));
 }
 
 /**

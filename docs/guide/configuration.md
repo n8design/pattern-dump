@@ -153,7 +153,7 @@ How the site's images are encoded as WebP variants ([Site: Images](storefront.md
 | Option | Type | Description |
 |---|---|---|
 | `dataDir` | string | Every `*.json` in this folder is merged into one global data object, beneath each component's own data. Reloaded while `pd dev` runs |
-| `helpers` | string | A Handlebars helper module or a folder of them. A module either exports a function that receives `Handlebars` and registers helpers (the PatternLab form), or exports named functions. A changed helper module reloads while `pd dev` runs; a change to a file it imports asks for a restart |
+| `helpers` | string | A Handlebars helper module or a folder of them. A module either exports a function that receives `Handlebars` and registers helpers (the PatternLab form), or exports named functions. A changed helper module reloads while `pd dev` runs; a change to a file it imports asks for a restart. A helper named like a built-in replaces it, with a warning; the built-in stays available as `pd-<name>` ([authoring.md](authoring.md#helpers)) |
 
 ### Workbench
 

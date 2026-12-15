@@ -5,10 +5,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { defineConfig, validateConfig } from "@pattern-dump/config";
 import { buildStaticSite, runDiagnosticsAudit, startDevServer } from "@pattern-dump/dev-server";
 import { loadPatternPackages } from "../src/packages.js";
-import { loadHelperRegistrars } from "../src/project-loaders.js";
+import { loadHelperRegistrars, loadProjectHelpers } from "../src/project-loaders.js";
 import { save } from "../../../test-support/save.js";
 
 let tmp = "";
@@ -124,4 +125,28 @@ describe("the project's own helpers", () => {
       await server.close();
     }
   }, 60_000);
+});
+
+describe("a helper module that replaces a built-in helper (#412)", () => {
+  it("is said once per name and module, with the name that still calls Pattern Dump's", async () => {
+    const root = await project("clash", {
+      "helpers/ids.js": "module.exports = (hb) => { hb.registerHelper('getId', n => 'p-' + n); hb.registerHelper('shout', s => s); };\n",
+      "helpers/conditions.mjs": "export function ifCond() { return ''; }\n",
+    });
+    const warnings: string[] = [];
+    const spy = vi.spyOn(console, "warn").mockImplementation((...a: unknown[]) => { warnings.push(a.join(" ")); });
+    try {
+      const helpers = join(root, "node_modules", "@acme", "ds", "helpers");
+      const shown = (p: string): string => p.slice(helpers.length + 1);
+      const registrars = await loadProjectHelpers([helpers], shown);
+      expect(registrars).toHaveLength(2);
+      await loadProjectHelpers([helpers], shown);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(warnings.map(w => stripVTControlCharacters(w))).toEqual([
+      "[components] ids.js replaces the built-in helper getId: {{getId}} calls the project's. {{pd-getId}} still calls Pattern Dump's.",
+      "[components] conditions.mjs replaces the built-in helper ifCond: {{ifCond}} calls the project's. {{pd-ifCond}} still calls Pattern Dump's.",
+    ]);
+  });
 });
