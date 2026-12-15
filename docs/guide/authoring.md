@@ -106,6 +106,18 @@ Built in:
 
 Add your own with the `helpers` config option ([configuration.md](configuration.md#data-and-helpers)).
 
+**A project helper with a built-in's name replaces it.** Pattern libraries from Pattern Lab often bring their own
+`getId` or `ifCond`. Templates that call the short name get the project's helper, and `pd dev`, `pd build` and
+`pd audit` say so once per helper:
+
+```
+[components] src/helpers/ids.js replaces the built-in helper getId: {{getId}} calls the project's. {{pd-getId}} still calls Pattern Dump's.
+```
+
+Every built-in is also registered as `pd-<name>` (`{{pd-id 'label'}}`, `{{pd-getId 'label'}}`,
+`{{#pd-ifCond a "==" b}}`, `{{#if (pd-eq a b)}}`), after the project's helpers, so a project can't replace it. Use
+that name where a template needs Pattern Dump's version.
+
 **A field named like a helper is shadowed.** In a template, a bare `{{name}}` calls the helper `name` whenever there
 is one, so a field of that name is never read there, at any depth (`{{#each rows}}{{name}}{{/each}}` too). Read the
 field by its path, `{{this.name}}` (or `{{../name}}`, `{{@root.name}}`), or give it another name. A field read as an
