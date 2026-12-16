@@ -18,7 +18,8 @@
 // together as the GitHub Pages workflow does, served as plain files and read with axe in Chromium. Then a
 // content-only website on that starter (pd init --styleguide), its pages checked by init and built without a workbench. Then a
 // packed pattern package installed as a real copy: its compiled helpers render a page, pd dev does not
-// watch it, and a TypeScript helper path stops pd dev with the named error.
+// watch it, and a TypeScript helper path stops pd dev with the named error. Last, the oldest sass the peer range takes,
+// installed by the project: Pattern Dump compiles with it.
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, lstatSync } from "node:fs";
@@ -48,7 +49,10 @@ const PUBLISHED_NAMES = [
 ];
 /** The dependencies whose results can decide whether a run passes or fails: pinned exactly,
  *  raised only on purpose (CONTRIBUTING.md). */
-const DECIDING = ["axe-core", "esbuild", "html-validate", "jsdom", "node-html-parser", "sass"];
+const DECIDING = ["axe-core", "esbuild", "html-validate", "jsdom", "node-html-parser"];
+/** sass is the project's own (#418): a peer, from the oldest release Pattern Dump works with. */
+const SASS_PEER = "^1.72.0";
+const SASS_FLOOR = "1.72.0";
 
 const { values } = parseArgs({ options: { keep: { type: "boolean" }, project: { type: "string" } } });
 
@@ -118,6 +122,11 @@ check(sharpPkg.version === SHARP_VERSION && pdPkg.dependencies?.sharp === SHARP_
 const ranged = DECIDING.filter(dep => !/^\d+\.\d+\.\d+$/.test(pdPkg.dependencies?.[dep] ?? ""));
 check(ranged.length === 0, `${DECIDING.join(", ")} are pinned exactly`,
   ranged.map(dep => `${dep}: ${pdPkg.dependencies?.[dep] ?? "missing"}`).join(", "));
+// sass is the project's, not Pattern Dump's: a peer, which npm installed into the project beside it.
+check(pdPkg.peerDependencies?.sass === SASS_PEER && pdPkg.dependencies?.sass === undefined
+  && existsSync(join(project, "node_modules/sass/package.json")),
+  `sass is a peer (${SASS_PEER}), installed into the project`,
+  `peer ${pdPkg.peerDependencies?.sass}, dependency ${pdPkg.dependencies?.sass}`);
 // "$schema" is a key of the config's type, as the validator takes it: a .ts config that sets it type-checks.
 try {
   const ts = createRequire(import.meta.url)("typescript");
@@ -520,6 +529,23 @@ if (failures.length === 0 && tmp) {
   const named = `pattern package "pd-fixture-skin": its helpers are TypeScript (helpers/index.ts), which Node does not load from an installed package. Ship compiled helpers`;
   check(failed.status !== 0 && `${failed.stdout}${failed.stderr}`.includes(named),
     "a TypeScript helper path stops pd dev at startup with the named error", `${failed.status} ${(failed.stderr ?? "").slice(0, 500)}`);
+}
+
+// The oldest sass the peer range takes, as a project that pins it has it: installing it leaves Pattern Dump on the
+// project's version (no copy of its own), and pd build compiles the starter's styles with it.
+if (failures.length === 0 && tmp) {
+  try {
+    execFileSync("npm", ["install", "--no-audit", "--no-fund", "--save-dev", "--save-exact", `sass@${SASS_FLOOR}`], { cwd: project, stdio: "pipe" });
+    // sass exports no package.json: its version is read from the project's copy, and Pattern Dump has none of its own.
+    const version = JSON.parse(await readFile(join(project, "node_modules/sass/package.json"), "utf8")).version;
+    const own = existsSync(join(project, "node_modules/pattern-dump/node_modules/sass"));
+    check(version === SASS_FLOOR && !own, `pattern-dump uses the project's sass ${SASS_FLOOR}`, `project ${version}, own copy ${own}`);
+    execFileSync(pd, ["build", "--out", "site-sass-floor"], { cwd: project, stdio: "pipe" });
+    const css = await readFile(join(project, "site-sass-floor/_pd/components/atoms/button.css"), "utf8").catch(() => "");
+    check(css.length > 0, `pd build with sass ${SASS_FLOOR}`, "no _pd/components/atoms/button.css");
+  } catch (e) {
+    check(false, `pd build with sass ${SASS_FLOOR}`, String(e.stderr ?? e).slice(0, 800));
+  }
 }
 
 if (tmp && !values.keep) await rm(tmp, { recursive: true, force: true });

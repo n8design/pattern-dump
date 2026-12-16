@@ -32,12 +32,16 @@ const RUNTIME_RESOLVED = ["axe-core"];
 // Pinned to the exact version locked here, not a caret range. Every dependency whose results can decide whether a run
 // passes or fails (CONTRIBUTING.md, "Pinned dependencies"): axe-core, the release the
 // accessibility rule tiers were proven on (the check stops on any other), and jsdom, whose cascade is part of every
-// result it gives; html-validate, whose findings decide `pd audit`; sass, where a deprecation can become an error;
-// esbuild, which compiles the project's scripts and its config; node-html-parser, which reads the markup some
+// result it gives; html-validate, whose findings decide `pd audit`; esbuild, which compiles the project's scripts and its config; node-html-parser, which reads the markup some
 // findings come from. And two for their output: sharp's version is part of every image variant's key, so another
 // release could encode other bytes under the same URL, and markdown-it-deflist is the syntax of every page's markdown.
 // The rest only shape output and take a caret: the golden check catches what a release changes.
-const EXACT = new Set(["axe-core", "esbuild", "html-validate", "jsdom", "markdown-it-deflist", "node-html-parser", "sass", "sharp"]);
+const EXACT = new Set(["axe-core", "esbuild", "html-validate", "jsdom", "markdown-it-deflist", "node-html-parser", "sharp"]);
+// Provided by the project, not installed by Pattern Dump: sass compiles only the project's styles, so it is the
+// project's own compiler, the version its own build uses (#418). npm installs it when the project has none. The floor
+// is the oldest release whose ES module exports what Pattern Dump calls (NodePackageImporter, 1.72.0); verify-install.mjs
+// builds with it.
+const PEER = { sass: "^1.72.0" };
 
 await rm(outRoot, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
@@ -80,7 +84,9 @@ for (const output of Object.values(result.metafile.outputs)) {
   }
 }
 const dependencies = {};
+const peerDependencies = {};
 for (const dep of [...external].sort()) {
+  if (PEER[dep]) { peerDependencies[dep] = PEER[dep]; continue; }
   // Usually hoisted to the root; a version conflict nests it under the workspace that needs it
   // (html-validate lives in packages/renderer/node_modules). Those must agree, or pin by hand.
   const versions = new Set(Object.entries(lock.packages)
@@ -90,6 +96,10 @@ for (const dep of [...external].sort()) {
   if (versions.size > 1) throw new Error(`pack: workspaces lock "${dep}" at different versions (${[...versions].join(", ")})`);
   const [locked] = versions;
   dependencies[dep] = EXACT.has(dep) ? locked : `^${locked}`;
+}
+
+for (const dep of Object.keys(PEER)) {
+  if (!peerDependencies[dep]) throw new Error(`pack: the peer "${dep}" is not imported by the bundle any more: remove it from PEER`);
 }
 
 // ---- 3. The dev-ui bundle, next to the binary (dev-server/src/assets.ts looks for ./dev-ui/) ----
@@ -177,6 +187,7 @@ const pkg = {
   files: ["dist", "templates", "schemas", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md", "CHANGELOG.md"],
   engines: { node: ">=22.22" },
   dependencies,
+  peerDependencies,
 };
 await writeFile(join(stage, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
 await cp(join(repo, "LICENSE"), join(stage, "LICENSE"));
@@ -195,4 +206,5 @@ await writeFile(join(stage, "README.md"), readme);
 const tarball = execFileSync("npm", ["pack", "--silent", "--pack-destination", outRoot], { cwd: stage, encoding: "utf8" }).trim().split("\n").pop();
 console.log(`packed ${join(outRoot, tarball)}`);
 console.log(`  bin pd, ${Object.keys(dependencies).length} dependencies: ${Object.keys(dependencies).join(", ")}`);
+console.log(`  peer: ${Object.entries(peerDependencies).map(([d, r]) => `${d} ${r}`).join(", ")}`);
 
