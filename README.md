@@ -51,7 +51,8 @@ answering questions about a real style guide.
 
 ## Requirements
 
-Node.js 22.22 or later, and npm. Pattern Dump is free, under the MIT licence.
+Node.js 22.22 or later, and npm. Pattern Dump compiles Sass with the project's own `sass`, 1.72.0 or later; npm
+installs it when the project has none. Pattern Dump is free, under the MIT licence.
 
 ## Quick start
 

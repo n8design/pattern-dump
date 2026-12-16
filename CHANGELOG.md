@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Upgrading from 1.0.4
+
+- **Pattern Dump now uses the project's own `sass`, 1.72.0 or later.** Installing it no longer changes the project's version; a project on an older `sass` updates it first (`npm install --save-dev sass@latest`). ([#418](https://github.com/n8design/pattern-dump/issues/418))
+
 ### Fixed
 
 - **The MCP's `checks` names the built-in helpers the project replaces.** Its answer lists them as `replacedHelpers`, each with the module and the `pd-` name, as pd dev says in the terminal. ([#415](https://github.com/n8design/pattern-dump/issues/415))
