@@ -51,10 +51,12 @@ export type PatternLabEngine = "pattern-lab-handlebars" | "pattern-lab-mustache"
 
 /** What each `compat` value turns on. Both: an include's data and the body class, as Pattern Lab's frame and
  *  loader do whatever the engine; Mustache's name lookup only with the Mustache engine, since Handlebars has none. */
-export const PATTERN_LAB_COMPAT: Readonly<Record<PatternLabEngine, Readonly<PatternLabCompat>>> = Object.freeze({
-  "pattern-lab-handlebars": Object.freeze({ lookup: false, includeData: true, bodyClass: true }),
-  "pattern-lab-mustache": Object.freeze({ lookup: true, includeData: true, bodyClass: true }),
-});
+// A plain literal, not Object.freeze: a call is kept by the bundler, and would put this into the workbench's bundle,
+// which never reads it.
+export const PATTERN_LAB_COMPAT: Readonly<Record<PatternLabEngine, Readonly<PatternLabCompat>>> = {
+  "pattern-lab-handlebars": { lookup: false, includeData: true, bodyClass: true },
+  "pattern-lab-mustache": { lookup: true, includeData: true, bodyClass: true },
+};
 
 /**
  * Pattern Lab compatibility (`compat` in the config), behaviour by behaviour (#417). A migration aid: `pd audit` lists
