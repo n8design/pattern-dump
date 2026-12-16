@@ -85,6 +85,40 @@ another, the included one gets its own data with the including context merged ov
 the include (`{{> atoms-button label="Save" }}`) over that. So a field of the parent's with the same name as one of
 the child's wins inside the include even when it isn't passed.
 
+### Pattern Lab's rules
+
+A library migrated from Pattern Lab can rely on rules of Pattern Lab's that differ from the ones above. The `compat`
+setting turns them on, named by the template engine the project used in Pattern Lab: its `@pattern-lab/engine-*`
+dependency in `package.json`.
+
+| Pattern Lab engine | `compat` | Rules |
+|---|---|---|
+| `@pattern-lab/engine-handlebars` | `"pattern-lab-handlebars"` | An include's data, the body class |
+| `@pattern-lab/engine-mustache` | `"pattern-lab-mustache"` | An include's data, the body class, Mustache's name lookup |
+
+- **An include gets only the data it's given:** the including context and the arguments, not the included
+  component's own `.json`. The included component's own page still shows its own data.
+- **A body class from the data:** a component preview puts its data's `bodyClass` on `<body>`, as Pattern Lab's
+  preview frame does. Only the class: no title above the component.
+- **Mustache's name lookup:** a name the current data lacks is looked up in the data around it. A list of empty
+  items (`"items": [{}, {}]`) then shows the values around the list, and `{{# source }}{{ source }}{{/ source }}`
+  prints the source. Handlebars has no such lookup, so a project from Pattern Lab's Handlebars engine doesn't get it.
+
+The setting is for the migration. `pd audit` lists each component that relies on it, with the rule and the file to
+change:
+
+```
+3 places rely on Pattern Lab compatibility (compat: "pattern-lab-mustache"):
+  atoms/quote · name lookup · src/patterns/atoms/quote/quote.hbs
+  molecules/list · include data · src/patterns/molecules/list/list.hbs
+  organisms/dialog~open · body class · src/patterns/organisms/dialog/dialog~open.json
+```
+
+Change each one: the values in the including component's data for an include, a class in the markup for a body
+class, an `{{#if}}` or the value in the item's data for a name lookup. Once the audit lists none, remove the setting.
+A component whose markup differs on every render, such as one with a random id, can't be checked: the audit lists it
+apart.
+
 ### Schema
 
 `<name>.schema.json` is a JSON Schema for the component's data. It is shown in the Console's **Source**

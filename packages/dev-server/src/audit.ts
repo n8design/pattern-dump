@@ -13,7 +13,7 @@
 
 import { createImageService } from "./image-service.js";
 import type { PatternDumpConfig } from "@pattern-dump/config";
-import type { AuditStyle, AuditTokens, DiagnosticsGraph } from "@pattern-dump/contracts";
+import { PATTERN_LAB_COMPAT, type AuditStyle, type AuditTokens, type DiagnosticsGraph, type PatternLabAudit } from "@pattern-dump/contracts";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { createRenderer } from "@pattern-dump/renderer";
 import { assertInstalledAxe } from "@pattern-dump/a11y";
@@ -27,6 +27,7 @@ import { loadPatternPackages } from "./packages.js";
 import { createDisplayPath } from "./display-path.js";
 import { buildProjectGraphAndTokens } from "./graph/standalone.js";
 import { auditStyleOf } from "./graph/queries.js";
+import { patternLabReliance } from "./pattern-lab.js";
 
 /**
  * Headless `pd audit` — build (or hash-refresh) the diagnostics graph WITHOUT starting the HTTP server.
@@ -36,7 +37,10 @@ import { auditStyleOf } from "./graph/queries.js";
  */
 export async function runDiagnosticsAudit(
   config: PatternDumpConfig, cwd: string,
-): Promise<{ graph: DiagnosticsGraph; style: AuditStyle; tokens: AuditTokens; reaudited: string[]; reused: number; artifactPath: string; imageWarning?: string }> {
+): Promise<{
+  graph: DiagnosticsGraph; style: AuditStyle; tokens: AuditTokens; reaudited: string[]; reused: number; artifactPath: string;
+  imageWarning?: string; patternLab?: PatternLabAudit;
+}> {
   // Once for the whole audit, before any component: the producer would otherwise report the same mismatch as a
   // defect of every component.
   assertInstalledAxe();
@@ -52,12 +56,14 @@ export async function runDiagnosticsAudit(
     warn: message => { imageWarning ??= message; },
   });
   await images.ready("audit");
-  const render = createRenderer({
+  const renderer = createRenderer({
     patternsDir, patternRoots, themesDir: themesDir ?? undefined, defaultTheme,
     displayPath: createDisplayPath(cwd, cfg.packages), images: images.lookup,
     ...(helperRegistrars.length ? { helperRegistrars } : {}),
     ...(globalData ? { globalData } : {}),
-  }) as CheckRenderer;
+    ...(config.compat ? { patternLab: PATTERN_LAB_COMPAT[config.compat] } : {}),
+  });
+  const render = renderer as CheckRenderer;
 
   const discovery = await buildDiscoveryMap(patternRoots);
   // The composition registry: what each component includes, for the audit's cache keys, and the flattening pass.
@@ -73,5 +79,13 @@ export async function runDiagnosticsAudit(
   // the workbench's /api/audit has them: never findings, never counted. The design tokens likewise (tokens.ts).
   const project = await buildProjectGraphAndTokens(cfg, { live: true, discovery, composition: registry });
   const style = auditStyleOf(project.graph, auditedComponentIds(discovery), cfg.allowProperties);
-  return { graph, style, tokens: project.tokens.audit, reaudited, reused, artifactPath: graphArtifactPath(cwd), ...(imageWarning ? { imageWarning } : {}) };
+  // With Pattern Lab compatibility: what relies on it (pattern-lab.ts), every time, since a cached finding can't say.
+  const patternLab = config.compat
+    ? await patternLabReliance(renderer, config.compat, [...auditedComponentIds(discovery)].filter(id => !discovery.quarantineMap.has(id)).sort(),
+      discovery.discoveryMap, createDisplayPath(cwd, cfg.packages), cfg.dataDirs)
+    : undefined;
+  return {
+    graph, style, tokens: project.tokens.audit, reaudited, reused, artifactPath: graphArtifactPath(cwd),
+    ...(imageWarning ? { imageWarning } : {}), ...(patternLab ? { patternLab } : {}),
+  };
 }

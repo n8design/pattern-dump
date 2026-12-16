@@ -154,6 +154,7 @@ How the site's images are encoded as WebP variants ([Site: Images](storefront.md
 |---|---|---|
 | `dataDir` | string | Every `*.json` in this folder is merged into one global data object, beneath each component's own data. Reloaded while `pd dev` runs |
 | `helpers` | string | A Handlebars helper module or a folder of them. A module either exports a function that receives `Handlebars` and registers helpers (the PatternLab form), or exports named functions. A changed helper module reloads while `pd dev` runs; a change to a file it imports asks for a restart. A helper named like a built-in replaces it, with a warning; the built-in stays available as `pd-<name>` ([authoring.md](authoring.md#helpers)) |
+| `compat` | string | Render as Pattern Lab does, for a library migrating from it: `"pattern-lab-handlebars"` or `"pattern-lab-mustache"`, by the project's `@pattern-lab/engine-*`. An include gets only its caller's data, the data's `bodyClass` goes on a preview's `<body>`, and with Mustache a name is looked up in the data around it. `pd audit` lists what relies on it; remove the setting once it lists none ([authoring.md](authoring.md#pattern-labs-rules)) |
 
 ### Workbench
 

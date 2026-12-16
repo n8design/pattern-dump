@@ -159,6 +159,15 @@ export interface PatternDumpConfig {
    */
   helpers?: string;
   /**
+   * Render as Pattern Lab does, for a library migrating from it (#417), named by the engine it used there (its
+   * `@pattern-lab/engine-*` dependency). `"pattern-lab-handlebars"`: an include gets only the data its caller gives
+   * it, not its own `.json`, and a component preview puts its data's `bodyClass` on `<body>`.
+   * `"pattern-lab-mustache"`: the same, and Mustache's name lookup (a name the current context lacks is looked up in
+   * each enclosing one). A migration aid: `pd audit` lists each place that relies on it; switch it off once it lists
+   * none. Absent → Pattern Dump's own rules.
+   */
+  compat?: "pattern-lab-handlebars" | "pattern-lab-mustache";
+  /**
    * The always-injected document-base layer (M5-CSS-EXTERNAL §2.2: a preview links
    * closure + base + active theme). Names file or folder paths — e.g.
    * ['base/reset', 'base/root', 'base/font.base'] — relative to `styles.dir`; `"."` is the whole tree.

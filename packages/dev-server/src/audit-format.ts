@@ -7,7 +7,8 @@
 // contract (packages/core imports both), so index.ts re-exports them.
 
 import { AUDIT_JSON_VERSION, buildAuditRollup } from "@pattern-dump/contracts";
-import type { AuditJson, AuditRollup, AuditScope, AuditStyle, AuditTokens, DiagnosticsGraph } from "@pattern-dump/contracts";
+import type { AuditJson, AuditRollup, AuditScope, AuditStyle, AuditTokens, DiagnosticsGraph, PatternLabAudit } from "@pattern-dump/contracts";
+import { BEHAVIOUR_NAMES } from "./pattern-lab.js";
 
 /** The `pd audit` output formats. The renderers below serialize the shared `AuditRollup`
  *  (now defined in `@pattern-dump/contracts`, so the workbench facet renders from the same builder). */
@@ -80,6 +81,24 @@ function tokenLines(t: AuditTokens, bullet: string, code: (s: string) => string)
 }
 
 /** Markdown renderer. The part above the scope is guarded by a same-graph→same-md regression test. */
+/** The heading of what relies on Pattern Lab compatibility, with its count: "12 places rely on Pattern Lab
+ *  compatibility". */
+export function patternLabHeadline(p: PatternLabAudit): string {
+  const n = p.places.length;
+  return `${n} ${n === 1 ? "place relies" : "places rely"} on Pattern Lab compatibility (compat: "${p.compat}")`;
+}
+
+/** What relies on Pattern Lab compatibility, one line each (component, behaviour, the file to change), then what
+ *  couldn't be checked; and when nothing does, that it can be switched off. */
+function patternLabLines(p: PatternLabAudit, bullet: string, code: (s: string) => string): string[] {
+  const lines = p.places.map(r => `${bullet}${code(r.component)} · ${BEHAVIOUR_NAMES[r.behaviour]} · ${code(r.file)}`);
+  if (p.unchecked.length) {
+    lines.push(`${bullet}Not checked, their markup differs on each render (a random id?): ${p.unchecked.map(code).join(", ")}`);
+  }
+  if (!p.places.length && !p.unchecked.length) lines.push(`${bullet}Nothing relies on it: remove ${code(`compat: "${p.compat}"`)} from the config.`);
+  return lines;
+}
+
 function renderAuditMarkdown(r: AuditRollup): string {
   const lines: string[] = [];
   lines.push(`# Diagnostics audit${r.subjectSha ? ` · ${r.subjectSha}` : ""}`);
@@ -128,6 +147,12 @@ function renderAuditMarkdown(r: AuditRollup): string {
     lines.push(...t);
     if (t.length) lines.push("");
   }
+  if (r.patternLab) {
+    lines.push(`## ${patternLabHeadline(r.patternLab)}`);
+    lines.push("");
+    lines.push(...patternLabLines(r.patternLab, "- ", s => `\`${s}\``));
+    lines.push("");
+  }
   lines.push(...scopeMarkdown(r.scope));
   lines.push("");
   return lines.join("\n");
@@ -172,6 +197,11 @@ function renderAuditText(r: AuditRollup): string {
     lines.push(...tokenLines(r.tokens, "  ", s => s));
     lines.push("");
   }
+  if (r.patternLab) {
+    lines.push(`${patternLabHeadline(r.patternLab)}:`);
+    lines.push(...patternLabLines(r.patternLab, "  ", s => s));
+    lines.push("");
+  }
   lines.push(...scopeText(r.scope));
   lines.push("");
   return lines.join("\n");
@@ -184,7 +214,10 @@ function renderAuditJson(r: AuditRollup): string {
 }
 
 /** Serialize the audit report in the requested format. `md`/`text`/`json` all render one rollup. */
-export function formatAudit(graph: DiagnosticsGraph, format: AuditFormat = "md", opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens } = {}): string {
+export function formatAudit(
+  graph: DiagnosticsGraph, format: AuditFormat = "md",
+  opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens; patternLab?: PatternLabAudit } = {},
+): string {
   const rollup = buildAuditRollup(graph, opts);
   return format === "json" ? renderAuditJson(rollup)
     : format === "text" ? renderAuditText(rollup)

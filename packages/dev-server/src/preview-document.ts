@@ -90,10 +90,13 @@ export function buildPreviewDocument(
   // after a base edit fetches the new sheet. 0 (never changed) keeps the bare URL.
   baseCssVersion = 0,
   // title: the document's <title> (detail.ts, previewTitle), as every page has one; escaped here.
-  title?: string
+  title?: string,
+  // bodyClass: the class on <body> from the render's data, with Pattern Lab compatibility (RenderMeta.bodyClass).
+  bodyClass?: string
 ): string {
   const componentAttr = componentId ? ` data-component-id="${escapeAttr(componentId)}"` : "";
-  const bodyAttr = `${defaultTheme ? ` data-theme="${escapeAttr(defaultTheme)}"` : ""}${componentAttr}`;
+  const classAttr = bodyClass ? ` class="${escapeAttr(bodyClass)}"` : "";
+  const bodyAttr = `${classAttr}${defaultTheme ? ` data-theme="${escapeAttr(defaultTheme)}"` : ""}${componentAttr}`;
   // The measurement script — the one thing PD adds to the body besides the markup, and it only READS
   // the page. The parent identifies which iframe sent a message via e.source.
   //  - pd-height (both layouts): previewHeight (contracts' iframe-fit.ts): documentElement.scrollHeight, the only

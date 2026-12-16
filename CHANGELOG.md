@@ -6,6 +6,10 @@
 
 - **Pattern Dump now uses the project's own `sass`, 1.72.0 or later.** Installing it no longer changes the project's version; a project on an older `sass` updates it first (`npm install --save-dev sass@latest`). ([#418](https://github.com/n8design/pattern-dump/issues/418))
 
+### Added
+
+- **`compat` renders a library migrated from Pattern Lab by Pattern Lab's rules.** Set by its engine (`"pattern-lab-handlebars"` or `"pattern-lab-mustache"`), and `pd audit` lists what relies on it. ([#417](https://github.com/n8design/pattern-dump/issues/417))
+
 ### Fixed
 
 - **The MCP's `checks` names the built-in helpers the project replaces.** Its answer lists them as `replacedHelpers`, each with the module and the `pd-` name, as pd dev says in the terminal. ([#415](https://github.com/n8design/pattern-dump/issues/415))

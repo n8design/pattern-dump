@@ -1,6 +1,6 @@
 // @pattern-dump/core
 // Orchestration: load config, start dev server, run the diagnostics audit.
-import { startDevServer, runDiagnosticsAudit, formatAudit, planExport, writeExport, writeThreadedIncluders, buildRewriteMap, deriveHandle, buildStaticSite, ensureScratchDir, renderSocialImages } from "@pattern-dump/dev-server";
+import { startDevServer, runDiagnosticsAudit, formatAudit, patternLabHeadline, planExport, writeExport, writeThreadedIncluders, buildRewriteMap, deriveHandle, buildStaticSite, ensureScratchDir, renderSocialImages } from "@pattern-dump/dev-server";
 import { readProjectGraph, graphJson, describeOf, affectedOf } from "@pattern-dump/dev-server";
 import type { DevServerOptions, AuditFormat, StaticBuildReport } from "@pattern-dump/dev-server";
 import { PD_HOSTS, PD_ROUTES, componentsAndVariants, isVariantId, type DiagnosticsGraph, type StorefrontPagesResponse } from "@pattern-dump/contracts";
@@ -260,8 +260,8 @@ export async function runAudit(
   root: string, configPath?: string, format: AuditFormat = "md", opts: { strict?: boolean } = {},
 ): Promise<{ failed: boolean }> {
   const config = await loadConfig(root, configPath);
-  const { graph, style, tokens, reaudited, reused, artifactPath, imageWarning } = await runDiagnosticsAudit(config, root);
-  const report = formatAudit(graph, format, { style, tokens });
+  const { graph, style, tokens, reaudited, reused, artifactPath, imageWarning, patternLab } = await runDiagnosticsAudit(config, root);
+  const report = formatAudit(graph, format, { style, tokens, ...(patternLab ? { patternLab } : {}) });
   const ext = format === "json" ? "json" : format === "text" ? "txt" : "md";
   const reportPath = join(dirname(artifactPath), `diagnostics-report.${ext}`);
   await writeFile(reportPath, report, "utf-8");
@@ -269,7 +269,11 @@ export async function runAudit(
   console.log(report);
   // Meta lines: stderr for json (so stdout is pure JSON for CI), stdout otherwise.
   const meta = format === "json" ? console.error : console.log;
-  const lines = auditSummaryLines({ graph, reaudited: reaudited.length, reused, artifactPath, reportPath, ...(imageWarning ? { imageWarning } : {}) });
+  const lines = [
+    ...auditSummaryLines({ graph, reaudited: reaudited.length, reused, artifactPath, reportPath, ...(imageWarning ? { imageWarning } : {}) }),
+    // Not a defect and never failing the audit: the count of what to change before switching it off.
+    ...(patternLab ? [`[pd audit] ${patternLabHeadline(patternLab)}${patternLab.places.length || patternLab.unchecked.length ? ": see the report" : ": it can be switched off"}.`] : []),
+  ];
   const verdict = auditVerdict(graph.occurrences, opts.strict === true);
   meta(`${format === "json" ? "" : "\n"}${[...lines, ...(verdict ? [verdict] : [])].join("\n")}`);
   return { failed: verdict !== undefined };
