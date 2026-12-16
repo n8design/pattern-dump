@@ -20,7 +20,7 @@
 //   *                            — SPA shell
 import { createSymbolService, type SymbolReport } from "./symbol-service.js";
 import { ConfigError, suggest, type PatternDumpConfig } from "@pattern-dump/config";
-import { PD_HOSTS, type Diagnostic, type DiscoveryResult, type HmrMessage, type Render } from "@pattern-dump/contracts";
+import { PATTERN_LAB_COMPAT, PD_HOSTS, type Diagnostic, type DiscoveryResult, type HmrMessage, type Render } from "@pattern-dump/contracts";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 // Re-exported so the export/CLI orchestration (core) can key its report on the SAME handle derivation
 // as discovery/export, without core depending on discovery directly.
@@ -129,7 +129,7 @@ export type { DeferredFamily, ThreadedFamily, SkippedFamily, ExportPlan } from "
 // Preview-document composition — owns the honest-UA-page contract (CONTRIBUTING.md, "The preview is an honest page").
 // `pd audit` formatters. Re-exported below: `formatAudit` + `AuditFormat` are part of the
 // package contract (packages/core imports both); `formatAuditReport` is used by tests.
-export { formatAudit, formatAuditReport } from "./audit-format.js";
+export { formatAudit, formatAuditReport, patternLabHeadline } from "./audit-format.js";
 export type { AuditFormat } from "./audit-format.js";
 // Pure flattening detector — re-exported for the calibration harness and potential reuse.
 export { detectFlattening, deriveSkeleton, renderFlatteningReport, defaultMetric } from "./flattening.js";
@@ -316,6 +316,7 @@ export async function startDevServer(
           ...(opts.validateHtml === false ? { validateHtml: false } : {}),
           ...(registrars.length ? { helperRegistrars: [...registrars] } : {}),
           ...(data ? { globalData: data } : {}),
+          ...(config.compat ? { patternLab: PATTERN_LAB_COMPAT[config.compat] } : {}),
         });
         renderers.set(discovery, renderWith);
       }

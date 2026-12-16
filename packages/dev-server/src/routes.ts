@@ -843,7 +843,7 @@ async function routeRequest(
         }
         const quarantineEntry = discovery.quarantineMap.get(componentId);
         const checked = await checkComponent(componentId, variant, render, quarantineEntry);
-        const { previewHtml } = checked;
+        const { previewHtml, bodyClass } = checked;
         // The stylesheets it links by borrowing a class (info), and the custom properties it reads that nothing
         // declares (warnings): the detail only (diagnostics.ts).
         const diagnostics = quarantineEntry ? checked.diagnostics : [...checked.diagnostics,
@@ -879,7 +879,7 @@ async function routeRequest(
           // Named as its preview path and the graph name it: a variant by its own id (previewUrl).
           assets.scripts, assets.svgContents, assetsCss, variant ? `${componentId}~${variant}` : componentId, undefined, assets.scriptVersions,
           documentBaseEnabled && assets.baseRoots, themeSwitch, state.baseCssVersion,
-          await previewTitle(componentId, variant, discovery.discoveryMap, workbenchTitle(config.shell?.brand))
+          await previewTitle(componentId, variant, discovery.discoveryMap, workbenchTitle(config.shell?.brand)), bodyClass
         );
         json(res, 200, { ...detail, document: previewDoc, diagnostics } satisfies ComponentDetailResponse);
       } catch (e) {
@@ -971,7 +971,7 @@ async function routeRequest(
           componentId = requestedId.slice(0, tilde);
           variant = requestedId.slice(tilde + 1);
         }
-        const [{ html }, layout] = await Promise.all([
+        const [{ html, meta }, layout] = await Promise.all([
           render({ component: componentId, variant }),
           resolveLayoutMode(componentId, patternDirs, previewDiscoveryMap),
         ]);
@@ -987,7 +987,7 @@ async function routeRequest(
           // The document names what it renders: the variant's own id, however it was asked for (the detail's does too).
           assets.scripts, assets.svgContents, assetsCss, variant ? `${componentId}~${variant}` : requestedId, undefined, assets.scriptVersions,
           documentBaseEnabled && assets.baseRoots, themeSwitch, state.baseCssVersion,
-          await previewTitle(componentId, variant, previewDiscoveryMap, workbenchTitle(config.shell?.brand))
+          await previewTitle(componentId, variant, previewDiscoveryMap, workbenchTitle(config.shell?.brand)), meta?.bodyClass
         );
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(doc);

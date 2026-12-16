@@ -41,6 +41,36 @@ export interface RenderInput {
    *  are as in any render (`pd-<component>`). Not covered yet (#351): two components that each include the same
    *  partial twice, a layout's render beside a placement's, and `getLastNumericId`, which counts per render. */
   instance?: number;
+  /** The Pattern Lab behaviours for this render, over the renderer's (RendererOptions.patternLab): `pd audit` renders
+   *  with each off in turn, to find what relies on it. */
+  patternLab?: PatternLabCompat;
+}
+
+/** The values of `compat` in the config: Pattern Lab's rules, by the template engine the project used there. */
+export type PatternLabEngine = "pattern-lab-handlebars" | "pattern-lab-mustache";
+
+/** What each `compat` value turns on. Both: an include's data and the body class, as Pattern Lab's frame and
+ *  loader do whatever the engine; Mustache's name lookup only with the Mustache engine, since Handlebars has none. */
+// A plain literal, not Object.freeze: a call is kept by the bundler, and would put this into the workbench's bundle,
+// which never reads it.
+export const PATTERN_LAB_COMPAT: Readonly<Record<PatternLabEngine, Readonly<PatternLabCompat>>> = {
+  "pattern-lab-handlebars": { lookup: false, includeData: true, bodyClass: true },
+  "pattern-lab-mustache": { lookup: true, includeData: true, bodyClass: true },
+};
+
+/**
+ * Pattern Lab compatibility (`compat` in the config), behaviour by behaviour (#417). A migration aid: `pd audit` lists
+ * what relies on each, so it can be switched off once nothing does.
+ */
+
+export interface PatternLabCompat {
+  /** Mustache's name lookup: a name the current context lacks is looked up in each enclosing one (Handlebars'
+   *  own `compat: true`). */
+  lookup: boolean;
+  /** An include gets only the data its caller gives it (the context and the hash), not its own `.json`. */
+  includeData: boolean;
+  /** A component preview puts its data's `bodyClass` on `<body>` (RenderMeta.bodyClass). */
+  bodyClass: boolean;
 }
 
 /**
@@ -64,6 +94,9 @@ export interface RenderMeta {
   // a11y field removed in M4.11 — rendered findings are client-side only (axe in iframe).
   /** Schema-alignment diagnostics (M4.9); present only when component.schema.json is provided. */
   diagnostics?: import("./dev-protocol").Diagnostic[];
+  /** The `bodyClass` of the render's data, for the preview's `<body>`: only with Pattern Lab's body class on
+   *  (PatternLabCompat.bodyClass) and a non-empty string. */
+  bodyClass?: string;
 }
 
 export interface RenderOutput {
@@ -219,6 +252,8 @@ export interface RendererOptions {
    * the build report then says the HTML was not checked.
    */
   validateHtml?: boolean;
+  /** Pattern Lab compatibility (`compat`, PATTERN_LAB_COMPAT): the behaviours on. Left out, none. */
+  patternLab?: PatternLabCompat;
 }
 
 /** Factory: a configured renderer closes over its source root, keeping `render()` pure. */

@@ -55,6 +55,7 @@ const SHAPE: Shape = {
   globalScripts: "strings",
   dataDir: "string",
   helpers: "string",
+  compat: { values: ["pattern-lab-handlebars", "pattern-lab-mustache"] },
   documentBase: "strings",
   overviews: "boolean",
   shell: {

@@ -396,6 +396,31 @@ export interface AuditRollup {
   /** The project's design tokens and their findings, when the caller read them (pd audit, the workbench's /api/audit).
    *  Their count is their own, never part of `totals`. */
   tokens?: AuditTokens;
+  /** With `compat` (a Pattern Lab engine): what relies on it (#417), the list to work through before switching it off. Left
+   *  out without the setting. Never part of `totals`. */
+  patternLab?: PatternLabAudit;
+}
+
+/** What relies on Pattern Lab compatibility (#417). */
+export interface PatternLabAudit {
+  /** The config's `compat` value. */
+  compat: "pattern-lab-handlebars" | "pattern-lab-mustache";
+  /** Each place that relies on it; empty when nothing does. */
+  places: PatternLabReliance[];
+  /** Components and variants whose markup differs from one render to the next with the same data (a helper that
+   *  makes a random id), so whether they rely on it couldn't be told. */
+  unchecked: string[];
+}
+
+/** One place that relies on Pattern Lab compatibility (#417): a component or variant whose render changes with one of
+ *  the behaviours off. */
+export interface PatternLabReliance {
+  component: string;
+  /** Which behaviour makes the difference: Mustache's name lookup, an include's data, the preview's body class. */
+  behaviour: "lookup" | "includeData" | "bodyClass";
+  /** The file to change, as diagnostics name files: the template for `lookup` and `includeData`, the data file that
+   *  sets `bodyClass`. */
+  file: string;
 }
 
 
@@ -424,7 +449,7 @@ function auditHeadline(total: number, variants: number, defects: number, affecte
 /** Build the structured rollup from the graph — the numbers exist as data here, not only as strings.
  *  PURE: same graph → same rollup, no I/O or clock. The one builder both the CLI report renderers and
  *  the workbench audit facet call. */
-export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens } = {}): AuditRollup {
+export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens; patternLab?: PatternLabAudit } = {}): AuditRollup {
   const total = graph.components.length;
   const variants = graph.components.filter(c => isVariantId(c.id)).length;
   const affected = new Set(graph.occurrences.map(o => o.component));
@@ -470,6 +495,7 @@ export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: s
       undeclaredTotals: { properties: opts.style.undeclared.length, components: new Set(opts.style.undeclared.map(u => u.component)).size },
     } : {}),
     ...(opts.tokens ? { tokens: opts.tokens } : {}),
+    ...(opts.patternLab ? { patternLab: opts.patternLab } : {}),
   };
 }
 

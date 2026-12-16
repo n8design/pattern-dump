@@ -35,6 +35,9 @@ import { buildDiscoveryMap } from "@pattern-dump/discovery";
  *  include's indentation, which Handlebars otherwise adds to every line of its output, the content of a <pre>
  *  (a code block) included. */
 const COMPILE = { preventIndent: true } as const;
+/** As COMPILE, with Mustache's name lookup (Pattern Lab compatibility, PatternLabCompat.lookup): a name the current
+ *  context lacks is looked up in each enclosing one. */
+const COMPILE_LOOKUP = { preventIndent: true, compat: true } as const;
 
 // Fragment-scoped HTML content-model validator (M4.9 finalise).
 // Only content-model rules — no document-structure checks (no doctype/html/head noise).
@@ -483,6 +486,9 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     // A site page renders without sample data (RenderInput.sampleData): only what it is given reaches it. The files
     // are still read, so one that doesn't parse is reported as before.
     const samples = input.sampleData !== false;
+    // Pattern Lab compatibility (#417): the render's own choice (pd audit's), else the renderer's.
+    const patternLab = input.patternLab ?? options.patternLab;
+    const compileOptions = patternLab?.lookup ? COMPILE_LOOKUP : COMPILE;
     const ownData = entry.jsonPath ? await readData(entry.jsonPath) : undefined;
     const ownVariantData = variantJsonPath ? await readData(variantJsonPath) : undefined;
     const defaultData: Record<string, unknown> = (samples ? ownData : undefined) ?? {};
@@ -565,9 +571,9 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     };
     /** What compiles `src` (the template of `id`): its hash, and how to get the input when it isn't compiled yet. */
     const compileInput = async (src: string, id: string): Promise<{ key: string; input: () => string | hbs.AST.Program }> => {
-      if (!src.includes("pd-image")) return { key: templateKey(src, COMPILE), input: () => src };
+      if (!src.includes("pd-image")) return { key: templateKey(src, compileOptions), input: () => src };
       const schema = await schemaJson(id);
-      return { key: templateKey(src, COMPILE, `pd-image ${JSON.stringify(schema)}`), input: () => withImageSlots(src, schema) };
+      return { key: templateKey(src, compileOptions, `pd-image ${JSON.stringify(schema)}`), input: () => withImageSlots(src, schema) };
     };
 
     // Every discovered component as a partial: its files are read once for the store, in parallel, and each
@@ -575,7 +581,8 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     // lookup by name (a helper reading env.partials, like hTWOo's dynamicPartial) finds every component, and a
     // component no render calls is never compiled.
     // Iterates handleMap (handle → id) and looks up file paths in discoveryMap — no reconstruction.
-    const partialTable = await store.derived("partials", async () => (await Promise.all([...handleMap].map(async ([flatName, compId]) => {
+    // One table per compile mode: each entry's compiled template is keyed with the render's compile options.
+    const partialTable = await store.derived(patternLab?.lookup ? "partials lookup" : "partials", async () => (await Promise.all([...handleMap].map(async ([flatName, compId]) => {
       const compEntry = discoveryMap.get(compId);
       if (!compEntry?.hbsPath) return undefined; // skip synthesized base-less nodes (no template to register)
       try {
@@ -608,7 +615,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
           flatName,
           function(
             context: Record<string, unknown>,
-            opts: { hash?: Record<string, unknown>; fn?: (...args: unknown[]) => unknown; data?: Record<string, unknown> }
+            opts: { hash?: Record<string, unknown>; fn?: (...args: unknown[]) => unknown; data?: Record<string, unknown>; depths?: unknown[] }
           ) {
             // Determine this instance's base.
             const suppliedBase = opts?.hash?.base != null
@@ -636,8 +643,9 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
             const savedBase = currentBase;
             currentBase = thisBase;
 
+            // Pattern Lab's rule (PatternLabCompat.includeData): an include gets only what its caller gives it.
             const merged = mergeData(
-              samples ? capturedDefaults : {},
+              samples && !patternLab?.includeData ? capturedDefaults : {},
               context != null && typeof context === "object" && !Array.isArray(context)
                 ? (context as Record<string, unknown>)
                 : {}
@@ -655,13 +663,16 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
             // the page's data and `@index` etc. stay visible inside the partial. For a block call the
             // body is also the `@partial-block` data variable, which `{{#if @partial-block}}` reads.
             const data = { ...opts?.data, ...(opts?.fn ? { "partial-block": opts.fn } : {}) };
+            // With Mustache's name lookup, the caller's contexts (opts.depths, given only by templates compiled with
+            // `compat`) go on, so a name the include's data lacks is found in theirs.
+            const depths = opts?.depths ? { depths: opts.depths } : {};
             const runtime: Handlebars.RuntimeOptions = opts?.fn
-              ? { data, partials: { ...env.partials, "@partial-block": opts.fn as unknown as Handlebars.TemplateDelegate } }
-              : { data };
+              ? { data, ...depths, partials: { ...env.partials, "@partial-block": opts.fn as unknown as Handlebars.TemplateDelegate } }
+              : { data, ...depths };
             let result: string;
             try {
               if (!childTemplate) {
-                try { childTemplate = env.template(templateSpec(compile.key, compile.input, COMPILE)); } catch (e) {
+                try { childTemplate = env.template(templateSpec(compile.key, compile.input, compileOptions)); } catch (e) {
                   throw compileError(e, compId, display(hbsPath));
                 }
               }
@@ -686,7 +697,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
       let template: Handlebars.TemplateDelegate;
       try {
         const main = await compileInput(templateSrc, componentId);
-        template = env.template(templateSpec(main.key, main.input, COMPILE));
+        template = env.template(templateSpec(main.key, main.input, compileOptions));
       } catch (e) {
         throw compileError(e, input.component, templateHbsPath ? display(templateHbsPath) : undefined);
       }
@@ -854,8 +865,11 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
       }
     }
 
-    const meta: RenderMeta | undefined = diagnostics.length > 0
-      ? { componentId, variant, diagnostics }
+    // Pattern Lab's body class (PatternLabCompat.bodyClass): the `bodyClass` of this render's data, for the preview.
+    const bodyClass = patternLab?.bodyClass && typeof data.bodyClass === "string" && data.bodyClass.trim()
+      ? data.bodyClass.trim() : undefined;
+    const meta: RenderMeta | undefined = diagnostics.length > 0 || bodyClass
+      ? { componentId, variant, ...(diagnostics.length ? { diagnostics } : {}), ...(bodyClass ? { bodyClass } : {}) }
       : undefined;
 
     return { html, document: buildDocument(html, options), ...(meta ? { meta } : {}) };

@@ -41,7 +41,7 @@ import { ensureScratchDir, pdScratchDir } from "./scratch.js";
 
 /** The renderer as the check unit uses it — id + optional variant → html + optional diagnostics. */
 export type CheckRenderer = (input: { component: string; variant?: string }) =>
-  Promise<{ html: string; meta?: { diagnostics?: Diagnostic[] } }>;
+  Promise<{ html: string; meta?: { diagnostics?: Diagnostic[]; bodyClass?: string } }>;
 
 /**
  * The single per-component static-check unit. Renders a component's fragment and returns the
@@ -63,7 +63,7 @@ export async function checkComponent(
   variant: string | undefined,
   render: CheckRenderer,
   quarantineEntry: CollisionEntry | undefined,
-): Promise<{ previewHtml: string; diagnostics: Diagnostic[] }> {
+): Promise<{ previewHtml: string; diagnostics: Diagnostic[]; bodyClass?: string }> {
   if (quarantineEntry) {
     return {
       previewHtml: "",
@@ -83,7 +83,7 @@ export async function checkComponent(
     const renderDiags = result.meta?.diagnostics ?? [];
     // A11y structural producer (M4.10): runs node-side on the rendered fragment (alwaysOn tier).
     const a11yDiags = await runA11yProducer(previewHtml);
-    return { previewHtml, diagnostics: [...renderDiags, ...a11yDiags] };
+    return { previewHtml, diagnostics: [...renderDiags, ...a11yDiags], ...(result.meta?.bodyClass ? { bodyClass: result.meta.bodyClass } : {}) };
   } catch (e) {
     // A render error that knows where it happened (a missing helper: the template that called it) says so.
     const location = e instanceof Error && "location" in e ? (e as { location?: Diagnostic["location"] }).location : undefined;
