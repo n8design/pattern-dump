@@ -410,6 +410,8 @@ export interface PatternLabAudit {
   /** Components and variants whose markup differs from one render to the next with the same data (a helper that
    *  makes a random id), so whether they rely on it couldn't be told. */
   unchecked: string[];
+  /** How many components and variants were compared, `unchecked` among them (#423): what the count of places is out of. */
+  previews: number;
 }
 
 /** One place that relies on Pattern Lab compatibility (#417): a component or variant whose render changes with one of

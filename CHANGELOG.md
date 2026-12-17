@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **`pd audit` says how many previews its Pattern Lab count covers.** The heading gives the previews compared and those it couldn't check, and the JSON gives `previews`. ([#423](https://github.com/n8design/pattern-dump/issues/423))
+
 ## 1.1.1 (2026-12-17)
 
 ### Upgrading from 1.1.0

@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, validateConfig } from "@pattern-dump/config";
 import { runDiagnosticsAudit } from "../src/audit.js";
-import { formatAudit } from "../src/audit-format.js";
+import { formatAudit, patternLabHeadline } from "../src/audit-format.js";
 import { buildPreviewDocument } from "../src/preview-document.js";
 import { pdScratchDir } from "../src/scratch.js";
 import { save } from "../../../test-support/save.js";
@@ -65,13 +65,15 @@ describe("Pattern Lab compatibility (compat)", () => {
         { component: "organisms/dialog~open", behaviour: "bodyClass", file: "src/patterns/organisms/dialog/dialog~open.json" },
       ],
       unchecked: ["atoms/random"],
+      previews: 6,
     });
     const text = formatAudit(graph, "text", { patternLab: patternLab! });
-    expect(text).toContain(`4 places rely on Pattern Lab compatibility (compat: "pattern-lab-mustache"):\n`
+    expect(text).toContain(`4 places rely on Pattern Lab compatibility (compat: "pattern-lab-mustache"), in 5 of 6 previews; 1 couldn't be checked:\n`
       + `  atoms/quote · name lookup · src/patterns/atoms/quote/quote.hbs\n`);
     expect(text).toContain(`  organisms/dialog~open · body class · src/patterns/organisms/dialog/dialog~open.json\n`
       + `  Not checked, their markup differs on each render (a random id?): atoms/random\n`);
-    expect(JSON.parse(formatAudit(graph, "json", { patternLab: patternLab! })).patternLab.places).toHaveLength(4);
+    const json = JSON.parse(formatAudit(graph, "json", { patternLab: patternLab! })).patternLab;
+    expect([json.places.length, json.unchecked.length, json.previews]).toEqual([4, 1, 6]);
   }, 60_000);
 
   it("with Pattern Lab's Handlebars engine, checks no Mustache lookup", async () => {
@@ -83,8 +85,16 @@ describe("Pattern Lab compatibility (compat)", () => {
         { component: "organisms/dialog~open", behaviour: "bodyClass", file: "src/patterns/organisms/dialog/dialog~open.json" },
       ],
       unchecked: ["atoms/random"],
+      previews: 6,
     });
   }, 60_000);
+
+  it("the headline says what the count is out of, so two runs compare like with like", () => {
+    const p = (unchecked: string[]) => ({ compat: "pattern-lab-handlebars" as const, places: [], unchecked, previews: 40 });
+    expect(patternLabHeadline(p([]))).toBe(`0 places rely on Pattern Lab compatibility (compat: "pattern-lab-handlebars"), in all 40 previews`);
+    expect(patternLabHeadline(p(["a", "b"]))).toBe(
+      `0 places rely on Pattern Lab compatibility (compat: "pattern-lab-handlebars"), in 38 of 40 previews; 2 couldn't be checked`);
+  });
 
   it("is not in pd audit without the setting", async () => {
     const { patternLab, graph } = await runDiagnosticsAudit(config(), root);

@@ -108,7 +108,7 @@ The setting is for the migration. `pd audit` lists each component that relies on
 change:
 
 ```
-3 places rely on Pattern Lab compatibility (compat: "pattern-lab-mustache"):
+3 places rely on Pattern Lab compatibility (compat: "pattern-lab-mustache"), in all 24 previews:
   atoms/quote · name lookup · src/patterns/atoms/quote/quote.hbs
   molecules/list · include data · src/patterns/molecules/list/list.hbs
   organisms/dialog~open · body class · src/patterns/organisms/dialog/dialog~open.json
@@ -117,7 +117,7 @@ change:
 Change each one: the values in the including component's data for an include, a class in the markup for a body
 class, an `{{#if}}` or the value in the item's data for a name lookup. Once the audit lists none, remove the setting.
 A component whose markup differs on every render, such as one with a random id, can't be checked: the audit lists it
-apart.
+apart, and the heading says so (`in 22 of 24 previews; 2 couldn't be checked`), so two runs compare like with like.
 
 ### Schema
 
