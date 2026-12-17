@@ -46,6 +46,7 @@ export async function patternLabReliance(
   const setting = PATTERN_LAB_COMPAT[compat];
   const found: PatternLabReliance[] = [];
   const unchecked: string[] = [];
+  let previews = 0;
   for (const id of ids) {
     const tilde = id.indexOf("~");
     const component = tilde > 0 ? id.slice(0, tilde) : id;
@@ -56,6 +57,7 @@ export async function patternLabReliance(
     const template = own?.ownMarkup && own.hbsPath ? own.hbsPath : base.hbsPath;
     if (!template) continue;
 
+    previews++;
     const all = await outcome(render, component, variant, setting);
     const again = await outcome(render, component, variant, setting);
     if (again.html !== all.html) unchecked.push(id);
@@ -70,7 +72,7 @@ export async function patternLabReliance(
       found.push({ component: id, behaviour: "bodyClass", file: file ? display(file) : display(template) });
     }
   }
-  return { compat, places: found, unchecked };
+  return { compat, places: found, unchecked, previews };
 }
 
 /** How a behaviour is named in the report. */

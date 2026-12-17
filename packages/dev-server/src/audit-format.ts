@@ -81,11 +81,14 @@ function tokenLines(t: AuditTokens, bullet: string, code: (s: string) => string)
 }
 
 /** Markdown renderer. The part above the scope is guarded by a same-graph→same-md regression test. */
-/** The heading of what relies on Pattern Lab compatibility, with its count: "12 places rely on Pattern Lab
- *  compatibility". */
+/** The heading of what relies on Pattern Lab compatibility, with its count and what the count is out of (#423):
+ *  "12 places rely on Pattern Lab compatibility (compat: "pattern-lab-handlebars"), in all 40 previews", or "…, in 38
+ *  of 40 previews; 2 couldn't be checked", so two runs' counts compare like with like. */
 export function patternLabHeadline(p: PatternLabAudit): string {
   const n = p.places.length;
-  return `${n} ${n === 1 ? "place relies" : "places rely"} on Pattern Lab compatibility (compat: "${p.compat}")`;
+  const u = p.unchecked.length;
+  const of = u ? `in ${p.previews - u} of ${p.previews} previews; ${u} couldn't be checked` : `in all ${p.previews} previews`;
+  return `${n} ${n === 1 ? "place relies" : "places rely"} on Pattern Lab compatibility (compat: "${p.compat}"), ${of}`;
 }
 
 /** What relies on Pattern Lab compatibility, one line each (component, behaviour, the file to change), then what
