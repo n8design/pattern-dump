@@ -9,6 +9,7 @@
 ### Fixed
 
 - **`pd build` stops when a stylesheet or theme doesn't compile.** It names each file with the error and writes nothing; before, it wrote pages without that CSS and exited 0. ([#422](https://github.com/n8design/pattern-dump/issues/422))
+- **The schema check reports a type mismatch inside an object or a list item.** It names the field's path, like `items[1].title`, and gives a repeated one in a list once. ([#425](https://github.com/n8design/pattern-dump/issues/425))
 
 ## 1.1.0 (2026-12-16)
 
