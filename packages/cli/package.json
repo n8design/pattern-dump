@@ -1,6 +1,6 @@
 {
   "name": "@pattern-dump/cli",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "The pd command and the published pattern-dump package.",
   "type": "module",
