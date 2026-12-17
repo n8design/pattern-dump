@@ -125,7 +125,8 @@ apart.
 tab, and the merged data is checked against it on every render:
 
 - a property listed in `required` but missing is an error (`UNFILLED_REQUIRED`);
-- a property whose value doesn't match its `type` is a warning (`SHAPE_MISMATCH`).
+- a property whose value doesn't match its `type` is a warning (`SHAPE_MISMATCH`), at any depth: inside an object's
+  `properties` and a list's `items`. The warning names the field's path, like `items[1].title`.
 
 ### Helpers
 
