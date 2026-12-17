@@ -212,6 +212,10 @@ export interface DevServer {
   /** For pd build, not part of the HTTP contract: what a pattern .md sets that is read as something else, without
    *  stopping the build (a `status:` none of the four), each naming its file and line (md-problems.ts). */
   mdWarnings(): Promise<string[]>;
+  /** For pd build, not part of the HTTP contract: every stylesheet and theme that didn't compile when the server
+   *  started, each as its file and the compiler's first line. Said in the terminal as it happens; pd build stops on
+   *  them (#422), since a build without them writes pages with no CSS of their own. */
+  styleProblems(): string[];
   /** For pd build, not part of the HTTP contract: every symbol image, what can't be used, and what to say about it. */
   symbols(): Promise<SymbolReport>;
   /** For pd build, not part of the HTTP contract: the site's pages as this server reads them, the model its routes
@@ -373,7 +377,8 @@ export async function startDevServer(
 
 
 
-  // Pre-compile all known themes.
+  // Pre-compile all known themes. One that doesn't compile is said here and kept for pd build (styleProblems).
+  const themeProblems: string[] = [];
   if (cfg.themeDirs.length) {
     for (const { name, dir } of await discoverThemeFiles(cfg.themeDirs, cfg.themeOrder, cwd)) {
       try {
@@ -384,6 +389,7 @@ export async function startDevServer(
         surfaceThemeScheme(name, css);
       } catch (e) {
         say("sass", `Theme compile error (${name}):`, "warn", e);
+        themeProblems.push(`${displayPath(join(dir, `${name}.theme.scss`))}: ${(e instanceof Error ? e.message : String(e)).split("\n")[0]}`);
         state.themeCss.set(name, "");
         state.themeTokens.set(name, Object.fromEntries(swatchSlots.map(s => [s, null])));
       }
@@ -558,6 +564,12 @@ export async function startDevServer(
     },
     async mdProblems() {
       return patternMdProblems((await currentDiscovery(state, patternRoots)).discoveryMap, editableMd, displayPath);
+    },
+    styleProblems() {
+      return [
+        ...tracker.startErrors.map(({ file, message }) => `${displayPath(file)}: ${message.split("\n")[0]}`),
+        ...themeProblems,
+      ];
     },
     async mdWarnings() {
       return patternMdProblems((await currentDiscovery(state, patternRoots)).discoveryMap, editableMd, displayPath, { severity: "warning" });
