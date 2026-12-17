@@ -18,8 +18,8 @@
 // together as the GitHub Pages workflow does, served as plain files and read with axe in Chromium. Then a
 // content-only website on that starter (pd init --styleguide), its pages checked by init and built without a workbench. Then a
 // packed pattern package installed as a real copy: its compiled helpers render a page, pd dev does not
-// watch it, and a TypeScript helper path stops pd dev with the named error. Last, the oldest sass the peer range takes,
-// installed by the project: Pattern Dump compiles with it.
+// watch it, and a TypeScript helper path stops pd dev with the named error. Last, the sass versions the peer range
+// takes, each installed by the project: the latest 2.x, the latest 1.x and the oldest. Pattern Dump compiles with each.
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, lstatSync } from "node:fs";
@@ -50,9 +50,11 @@ const PUBLISHED_NAMES = [
 /** The dependencies whose results can decide whether a run passes or fails: pinned exactly,
  *  raised only on purpose (CONTRIBUTING.md). */
 const DECIDING = ["axe-core", "esbuild", "html-validate", "jsdom", "node-html-parser"];
-/** sass is the project's own (#418): a peer, from the oldest release Pattern Dump works with. */
-const SASS_PEER = "^1.72.0";
+/** sass is the project's own (#418): a peer, from the oldest release Pattern Dump works with, through 2.x. */
+const SASS_PEER = ">=1.72.0 <3";
 const SASS_FLOOR = "1.72.0";
+/** What the project installs for each check: the latest of each major the range takes, and the floor, pinned. */
+const SASS_CHECKED = [{ spec: "^2", major: 2 }, { spec: "^1", major: 1 }, { spec: SASS_FLOOR, exact: true }];
 
 const { values } = parseArgs({ options: { keep: { type: "boolean" }, project: { type: "string" } } });
 
@@ -531,20 +533,27 @@ if (failures.length === 0 && tmp) {
     "a TypeScript helper path stops pd dev at startup with the named error", `${failed.status} ${(failed.stderr ?? "").slice(0, 500)}`);
 }
 
-// The oldest sass the peer range takes, as a project that pins it has it: installing it leaves Pattern Dump on the
-// project's version (no copy of its own), and pd build compiles the starter's styles with it.
-if (failures.length === 0 && tmp) {
+// Each sass the peer range takes, as a project that installs it has it: npm takes it without a peer warning, Pattern
+// Dump uses the project's copy (none of its own), and pd build compiles the starter's styles with it.
+for (const { spec, major, exact } of SASS_CHECKED) {
+  if (failures.length !== 0 || !tmp) break;
+  const name = `sass@${spec}`;
   try {
-    execFileSync("npm", ["install", "--no-audit", "--no-fund", "--save-dev", "--save-exact", `sass@${SASS_FLOOR}`], { cwd: project, stdio: "pipe" });
+    const installed = spawnSync("npm", ["install", "--no-audit", "--no-fund", "--save-dev", ...(exact ? ["--save-exact"] : []), name],
+      { cwd: project, encoding: "utf8" });
+    check(installed.status === 0 && !/ERESOLVE|peer dependency/i.test(`${installed.stdout}${installed.stderr}`),
+      `npm installs ${name} beside pattern-dump without a peer warning`, `${installed.status} ${(installed.stderr ?? "").slice(0, 800)}`);
     // sass exports no package.json: its version is read from the project's copy, and Pattern Dump has none of its own.
     const version = JSON.parse(await readFile(join(project, "node_modules/sass/package.json"), "utf8")).version;
     const own = existsSync(join(project, "node_modules/pattern-dump/node_modules/sass"));
-    check(version === SASS_FLOOR && !own, `pattern-dump uses the project's sass ${SASS_FLOOR}`, `project ${version}, own copy ${own}`);
-    execFileSync(pd, ["build", "--out", "site-sass-floor"], { cwd: project, stdio: "pipe" });
-    const css = await readFile(join(project, "site-sass-floor/_pd/components/atoms/button.css"), "utf8").catch(() => "");
-    check(css.length > 0, `pd build with sass ${SASS_FLOOR}`, "no _pd/components/atoms/button.css");
+    const right = exact ? version === spec : Number(version.split(".")[0]) === major;
+    check(right && !own, `pattern-dump uses the project's sass ${version} (${name})`, `project ${version}, own copy ${own}`);
+    const out = `site-sass-${version}`;
+    execFileSync(pd, ["build", "--out", out], { cwd: project, stdio: "pipe" });
+    const css = await readFile(join(project, out, "_pd/components/atoms/button.css"), "utf8").catch(() => "");
+    check(css.length > 0, `pd build with sass ${version}`, `no ${out}/_pd/components/atoms/button.css`);
   } catch (e) {
-    check(false, `pd build with sass ${SASS_FLOOR}`, String(e.stderr ?? e).slice(0, 800));
+    check(false, `pd build with ${name}`, String(e.stderr ?? e).slice(0, 800));
   }
 }
 

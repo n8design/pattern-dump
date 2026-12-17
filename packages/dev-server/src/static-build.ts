@@ -359,6 +359,13 @@ async function buildOnce(
       throw new Error(`pd build: a pattern .md has problems, so nothing was written:\n${mdProblems.map(p => `  - ${p}`).join("\n")}`);
     }
 
+    // A stylesheet or theme that doesn't compile leaves its components without their CSS: no build, with or without
+    // a site, rather than one that looks finished (#422). Each was also said in the terminal as it failed.
+    const styleProblems = server.styleProblems();
+    if (styleProblems.length) {
+      throw new Error(`pd build: ${styleProblems.length === 1 ? "a stylesheet doesn't" : `${styleProblems.length} stylesheets don't`} compile, so nothing was written:\n${styleProblems.map(p => `  - ${p}`).join("\n")}`);
+    }
+
     // Symbol images: each one's standalone file (/_pd/symbols/<stem>.svg), read before anything is written. A source
     // that can't be used, or that uses a token the base layer lacks, stops the build; each is written into every output.
     const symbols = await server.symbols();
