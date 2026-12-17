@@ -1,10 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Upgrading from 1.1.0
+
+- **A project's `sass` can now be any version from 1.72.0 to 2.x.** To update it, install within that range: `npm install --save-dev "sass@>=1.72.0 <3"`. ([#424](https://github.com/n8design/pattern-dump/issues/424))
+
+### Fixed
+
+- **`pd build` stops when a stylesheet or theme doesn't compile.** It names each file with the error and writes nothing; before, it wrote pages without that CSS and exited 0. ([#422](https://github.com/n8design/pattern-dump/issues/422))
+
 ## 1.1.0 (2026-12-16)
 
 ### Upgrading from 1.0.4
 
-- **Pattern Dump now uses the project's own `sass`, 1.72.0 or later.** Installing it no longer changes the project's version; a project on an older `sass` updates it first (`npm install --save-dev sass@latest`). ([#418](https://github.com/n8design/pattern-dump/issues/418))
+- **Pattern Dump now uses the project's own `sass`, 1.72.0 or later.** Installing it no longer changes the project's version; a project on an older `sass` updates it first (`npm install --save-dev "sass@^1.72.0"`). ([#418](https://github.com/n8design/pattern-dump/issues/418))
 
 ### Added
 

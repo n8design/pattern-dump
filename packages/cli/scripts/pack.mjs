@@ -39,9 +39,10 @@ const RUNTIME_RESOLVED = ["axe-core"];
 const EXACT = new Set(["axe-core", "esbuild", "html-validate", "jsdom", "markdown-it-deflist", "node-html-parser", "sharp"]);
 // Provided by the project, not installed by Pattern Dump: sass compiles only the project's styles, so it is the
 // project's own compiler, the version its own build uses (#418). npm installs it when the project has none. The floor
-// is the oldest release whose ES module exports what Pattern Dump calls (NodePackageImporter, 1.72.0); verify-install.mjs
-// builds with it.
-const PEER = { sass: "^1.72.0" };
+// is the oldest release whose ES module exports what Pattern Dump calls (NodePackageImporter, 1.72.0); 2.x is taken
+// too (#424: it drops only the legacy API and the default export, neither used). verify-install.mjs builds with the
+// floor and with the latest of each major.
+const PEER = { sass: ">=1.72.0 <3" };
 
 await rm(outRoot, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });

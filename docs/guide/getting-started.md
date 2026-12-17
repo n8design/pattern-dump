@@ -5,7 +5,7 @@ static build.
 
 ![Your project's patterns, styles, themes, scripts and assets go into Pattern Dump, which gives you the live workbench (pd dev), an audit report (pd audit) and a static site (pd build)](how-it-works.svg)
 
-**Requirements:** Node.js 22.22 or later, and npm. Sass is compiled with the project's own `sass`, 1.72.0 or later,
+**Requirements:** Node.js 22.22 or later, and npm. Sass is compiled with the project's own `sass`, any version from 1.72.0 to 2.x,
 which npm installs when the project has none.
 
 ## 1. Create a project
