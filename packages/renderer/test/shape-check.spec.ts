@@ -1,5 +1,5 @@
-// render()'s shape check (SHAPE_MISMATCH, a warning): each top-level value the merged data holds for a
-// declared property has the type the schema names. A list is JSON's array — not an object, though
+// render()'s shape check (SHAPE_MISMATCH, a warning): each value the merged data holds for a declared property has
+// the type the schema names, at every depth: an object's properties and a list's items (#425). A list is JSON's array — not an object, though
 // typeof [] is "object" — so an array field holding a list passes, and one holding anything else, or an
 // object field holding a list, is a mismatch.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -18,6 +18,8 @@ const SCHEMA = JSON.stringify({
     ratio: { type: "number" },
     title: { type: "string" },
     either: { type: ["array", "string"] },
+    author: { type: "object", properties: { name: { type: "string" }, links: { type: "array", items: { type: "string" } } } },
+    items: { type: "array", items: { type: "object", properties: { title: { type: "string" }, count: { type: "integer" } } } },
   },
 });
 
@@ -56,6 +58,38 @@ describe("render() — the shape check", () => {
     expect(await mismatches({ count: 2.5, ratio: 3, title: 7 })).toEqual([
       `Field "count" expected integer but got number`,
       `Field "title" expected string but got number`,
+    ]);
+  });
+
+  it("reports a mismatch inside an object, with the field's path and its place in the schema", async () => {
+    expect(await mismatches({ author: { name: 7, links: ["a", 2] } })).toEqual([
+      `Field "author.name" expected string but got number`,
+      `Field "author.links[1]" expected string but got number`,
+    ]);
+  });
+
+  it("reports a mismatch in a list item, at the item", async () => {
+    expect(await mismatches({ items: [{ title: "One", count: 1 }, { title: 2, count: 2 }] })).toEqual([
+      `Field "items[1].title" expected string but got number`,
+    ]);
+  });
+
+  it("reports the same mismatch in many items of a list once, at the first, with the count", async () => {
+    const items = [{ title: "One" }, { title: 2 }, { title: 3 }, { title: "Four", count: 1.5 }, { title: 5 }];
+    expect(await mismatches({ items })).toEqual([
+      `Field "items[1].title" expected string but got number (and in 2 more items of the list)`,
+      `Field "items[3].count" expected integer but got number`,
+    ]);
+  });
+
+  it("points at the schema place, and doesn't look into a value of the wrong type", async () => {
+    const { discoveryMap, handleMap } = await buildDiscoveryMap(root);
+    const render = createRenderer({ patternsDir: root, discoveryMap, handleMap });
+    const found = ((await render({ component: "atoms/shape", data: { items: [{ title: 1 }], author: "Ann" } })).meta?.diagnostics ?? [])
+      .filter(d => d.kind === "SHAPE_MISMATCH").map(d => [d.message, d.path]);
+    expect(found).toEqual([
+      [`Field "author" expected object but got string`, "#/properties/author"],
+      [`Field "items[0].title" expected string but got number`, "#/properties/items/items/properties/title"],
     ]);
   });
 });

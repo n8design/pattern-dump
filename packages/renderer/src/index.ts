@@ -17,6 +17,7 @@ export { parseJson, type ParsedJson } from "./json";
 import { helperShadows } from "./helper-shadow";
 import { inlineStyles } from "./inline-style";
 import { parseJson } from "./json";
+import { shapeMismatchMessage, shapeMismatches, type ShapeNode } from "./shape-check";
 import { tagShapeProblems } from "./tag-shape";
 import { checkSchemaExtensions } from "./schema-extensions";
 import { SLOT_KEY, withImageSlots, type ImageSlot } from "./image-slots";
@@ -763,7 +764,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
       if (!parsedSchema?.ok) throw new Error("no schema");
       const schema = parsedSchema.value as {
         required?: string[];
-        properties?: Record<string, { type?: string | string[] }>;
+        properties?: Record<string, ShapeNode>;
       };
 
       // The placement extensions, and the template of a schema that uses them (schema-extensions.ts).
@@ -806,22 +807,15 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
         }
       }
 
-      for (const [key, def] of Object.entries(schema.properties ?? {})) {
-        const val = data[key];
-        if (val === undefined || val === null || !def.type) continue;
-        const types = Array.isArray(def.type) ? def.type : [def.type];
-        // A list is JSON's array, not an object: typeof [] is "object", so it is told apart first.
-        const jsType = Array.isArray(val) ? "array" : typeof val;
-        const jsonType = jsType === "number" ? (Number.isInteger(val) ? "integer" : "number") : jsType;
-        if (!types.includes(jsonType) && !types.includes(jsType)) {
-          diagnostics.push({
-            kind: "SHAPE_MISMATCH",
-            severity: "warning",
-            source: "schema",
-            message: `Field "${key}" expected ${types.join(" | ")} but got ${jsType}`,
-            path: `#/properties/${key}`,
-          });
-        }
+      // Every depth: an object's properties and a list's items (shape-check.ts).
+      for (const m of shapeMismatches(schema, data)) {
+        diagnostics.push({
+          kind: "SHAPE_MISMATCH",
+          severity: "warning",
+          source: "schema",
+          message: shapeMismatchMessage(m),
+          path: m.pointer,
+        });
       }
     } catch { /* no schema, or one that doesn't parse (reported above) */ }
 
