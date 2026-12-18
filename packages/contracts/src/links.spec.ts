@@ -4,9 +4,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import { save } from "../../../test-support/save.js";
-import { filesWithin, isInside, linkBounds, linkLeaves, linkLeavesSync, refusedLinkMessage } from "./links";
+import { filesWithin, isInside, linkBounds, linkLeaves, linkLeavesSync, refusedLinkMessage, slashRelative } from "./links";
 
 let tmp = "", project = "", walked = "", pkg = "";
 beforeAll(async () => {
@@ -101,5 +101,12 @@ describe("isInside", () => {
     expect(isInside("/a/assets/..x", "/a/assets")).toBe(true);
     expect(isInside("/a", "/a/assets")).toBe(false);
     expect(isInside("/a/assets-other/x", "/a/assets")).toBe(false);
+  });
+});
+
+describe("slashRelative", () => {
+  it("puts / between the segments of a Windows path", () => {
+    expect(slashRelative("C:\\site\\src\\patterns", "C:\\site\\src\\patterns\\pages\\example.hbs", win32)).toBe("pages/example.hbs");
+    expect(slashRelative("/site/src/patterns", "/site/src/patterns/pages/example.hbs")).toBe("pages/example.hbs");
   });
 });

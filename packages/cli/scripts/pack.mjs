@@ -120,7 +120,8 @@ await cp(join(cliDir, "schemas"), join(stage, "schemas"), { recursive: true });
 // copy inside this package, and extensionless relative specifiers gain .js so NodeNext consumers
 // resolve them too.
 const dtsTmp = join(outRoot, "dts");
-execFileSync(join(repo, "node_modules/.bin/tsc"), [
+// Through node, not node_modules/.bin, whose tsc is a shell script on Windows.
+execFileSync(process.execPath, [join(repo, "node_modules/typescript/bin/tsc"),
   "-p", join(repo, "packages/config/tsconfig.json"),
   "--declaration", "--emitDeclarationOnly", "--noEmit", "false", "--outDir", dtsTmp,
 ], { stdio: "inherit" });
@@ -204,7 +205,11 @@ if (/\{\{\w+\}\}/.test(readme)) throw new Error("pack: PACKAGE-README.md has an 
 await writeFile(join(stage, "README.md"), readme);
 
 // ---- 6. npm pack ---------------------------------------------------------------------------------
-const tarball = execFileSync("npm", ["pack", "--silent", "--pack-destination", outRoot], { cwd: stage, encoding: "utf8" }).trim().split("\n").pop();
+// The npm that runs this script (npm run pack:pd), through node: on Windows npm is npm.cmd, which needs a shell.
+const npmCli = process.env.npm_execpath;
+const npm = npmCli && /\.c?js$/.test(npmCli) ? [process.execPath, [npmCli]] : ["npm", []];
+const tarball = execFileSync(npm[0], [...npm[1], "pack", "--silent", "--pack-destination", outRoot], { cwd: stage, encoding: "utf8" })
+  .trim().split(/\r?\n/).pop();
 console.log(`packed ${join(outRoot, tarball)}`);
 console.log(`  bin pd, ${Object.keys(dependencies).length} dependencies: ${Object.keys(dependencies).join(", ")}`);
 console.log(`  peer: ${Object.entries(peerDependencies).map(([d, r]) => `${d} ${r}`).join(", ")}`);

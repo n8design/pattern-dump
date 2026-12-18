@@ -1,6 +1,6 @@
 import { readdir } from "node:fs/promises";
-import { join, basename, dirname, relative } from "node:path";
-import { linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
+import { join, basename, dirname, posix, relative, sep } from "node:path";
+import { linkBounds, linkLeaves, refusedLinkMessage, slashRelative, type PathApi } from "@pattern-dump/contracts/links";
 import type {
   DiscoveryEntry, DiscoveryResult, CollisionEntry, OrphanVariantEntry, OverrideEntry, PatternRoot,
 } from "@pattern-dump/contracts";
@@ -31,9 +31,24 @@ export function globToRegExp(glob: string): RegExp {
  * re-deriving an id and diverging. `relNoExt` is a component path without extension.
  */
 export function collapseComponentId(relNoExt: string): string {
-  const stem = basename(relNoExt);
-  const parent = dirname(relNoExt);
-  return stem === basename(parent) ? parent : relNoExt;
+  const stem = posix.basename(relNoExt);
+  const parent = posix.dirname(relNoExt);
+  return stem === posix.basename(parent) ? parent : relNoExt;
+}
+
+/**
+ * The id of a component template under its pattern root: the path between them with `/` between its segments on
+ * every system, `.hbs` dropped, the collapse rule applied. Every id discovery gives comes from here or from
+ * `variantBaseIdOf`. `path` is this system's; a test passes `path.win32`.
+ */
+export function componentIdOf(root: string, file: string, path: PathApi = { relative, sep }): string {
+  return collapseComponentId(slashRelative(root, file, path).replace(/\.hbs$/, "")); // "atoms/button/button" → "atoms/button"
+}
+
+/** The id of the base a variant file (`button~save.hbs`, `chip~danger.json`) belongs to: its base stem in the same folder. */
+export function variantBaseIdOf(root: string, file: string, path: PathApi = { relative, sep }): string {
+  const rel = slashRelative(root, file, path);
+  return collapseComponentId(posix.join(posix.dirname(rel), posix.basename(rel).split("~")[0]!));
 }
 
 /**
@@ -85,7 +100,7 @@ export async function buildDiscoveryMap(roots: string | PatternRoot[]): Promise<
   const refuse = async (path: string, rootDir: string): Promise<boolean> => {
     const b = boundsOf.get(rootDir)!;
     const out = await linkLeaves(path, b.bounds);
-    if (out) refused.set(path, refusedLinkMessage(relative(b.project, path).split("\\").join("/"), out, b.project));
+    if (out) refused.set(path, refusedLinkMessage(slashRelative(b.project, path), out, b.project));
     return out !== null;
   };
 
@@ -93,7 +108,7 @@ export async function buildDiscoveryMap(roots: string | PatternRoot[]): Promise<
     const excludes = (root.exclude ?? []).map(globToRegExp);
     const excluded = (abs: string, isDir: boolean): boolean => {
       if (!excludes.length) return false;
-      const rel = relative(root.dir, abs).split("\\").join("/");
+      const rel = slashRelative(root.dir, abs);
       return excludes.some(re => re.test(rel) || (isDir && re.test(`${rel}/`)));
     };
     const hbs: string[] = [];
@@ -154,7 +169,7 @@ export async function buildDiscoveryMap(roots: string | PatternRoot[]): Promise<
 
   // Derive slash id: apply the shared collapse rule — <dir>/<dir>.hbs → <dir>.
   function deriveId(absPath: string): string {
-    return collapseComponentId(relative(rootDir(absPath), absPath).replace(/\.hbs$/, "")); // e.g. "atoms/button/button" → "atoms/button"
+    return componentIdOf(rootDir(absPath), absPath);
   }
 
   // dash handle: <category>-<last-id-segment> (intermediate folders dropped; ~ preserved for variants).
@@ -209,11 +224,7 @@ export async function buildDiscoveryMap(roots: string | PatternRoot[]): Promise<
   for (const absPath of allHbsFiles) {
     const stem = basename(absPath, ".hbs");
     if (!stem.includes("~")) continue;
-    const dir = dirname(absPath);
-    const baseStem = stem.split("~")[0];
-    const relBase = relative(rootDir(absPath), join(dir, baseStem));
-    const parentRel = dirname(relBase);
-    const baseId = (baseStem === basename(parentRel)) ? parentRel : relBase;
+    const baseId = variantBaseIdOf(rootDir(absPath), absPath);
     const arr = variantHbsByBase.get(baseId) ?? [];
     arr.push(absPath);
     variantHbsByBase.set(baseId, arr);
@@ -258,9 +269,7 @@ export async function buildDiscoveryMap(roots: string | PatternRoot[]): Promise<
     const baseName = parts[0];
     const variantToken = parts[1];
     const dir = dirname(jsonPath);
-    const relBase = relative(rootDir(jsonPath), join(dir, baseName));
-    const parentRel = dirname(relBase);
-    const baseId = (baseName === basename(parentRel)) ? parentRel : relBase;
+    const baseId = variantBaseIdOf(rootDir(jsonPath), jsonPath);
     const variantId = `${baseId}~${variantToken}`;
 
     if (discoveryMap.has(variantId)) continue; // already registered as own-markup

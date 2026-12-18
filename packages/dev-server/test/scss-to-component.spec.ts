@@ -2,7 +2,8 @@
 // their folders (`00-atoms`); the prefix orders the tree and may appear on either side, the patterns
 // tree or the styles tree, or both.
 import { describe, it, expect } from "vitest";
-import { resolveScssToComponent } from "../src/style-index.js";
+import { win32 } from "node:path";
+import { resolveScssToComponent, resolveSharedModulePath } from "../src/style-index.js";
 
 const styles = "/p/src/styles";
 const at = (rel: string) => `${styles}/${rel}`;
@@ -45,5 +46,17 @@ describe("resolveScssToComponent", () => {
     const ids = new Set(["00-atoms/badge"]);
     expect(resolveScssToComponent(at("00-base/_reset.scss"), styles, ids)).toBeNull();
     expect(resolveScssToComponent(at("styles.scss"), styles, ids)).toBeNull();
+  });
+});
+
+describe("a Windows styles tree", () => {
+  const winStyles = "C:\\site\\src\\styles";
+  it("finds the component by its / id", () => {
+    const ids = new Set(["atoms/button", "pages/example"]);
+    expect(resolveScssToComponent(`${winStyles}\\01-atoms\\button\\_index.scss`, winStyles, ids, win32)).toBe("atoms/button");
+    expect(resolveScssToComponent(`${winStyles}\\pages\\_example.scss`, winStyles, ids, win32)).toBe("pages/example");
+  });
+  it("names a shared module with /", () => {
+    expect(resolveSharedModulePath(`${winStyles}\\00-base\\_tokens.scss`, winStyles, false, win32)).toBe("00-base/tokens");
   });
 });
