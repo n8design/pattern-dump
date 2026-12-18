@@ -144,8 +144,8 @@ jobs:
             kiosk-bench/test-results/
           retention-days: 7
 
-  # The packed package on Windows, where a file path has \ between its segments: the examples starter's pd build and
-  # pd audit, and the ids they name (scripts/ci/starter-ids.mjs). Node 24, the version the gates use.
+  # The packed package on Windows, where a file path has \ between its segments: pd build and pd audit on the examples
+  # starter and on the website starter, and the ids they name (scripts/ci/starter-ids.mjs). Node 24, as the gates.
   windows:
     name: pd build and audit (Windows)
     runs-on: windows-latest
@@ -175,6 +175,15 @@ jobs:
 
       - name: pd build and pd audit
         run: node scripts/ci/starter-ids.mjs "$RUNNER_TEMP/starter"
+
+      - name: Make the website starter from the tarball
+        run: |
+          tgz="$(ls "$GITHUB_WORKSPACE"/.pd-pack/*.tgz)"
+          cd "$RUNNER_TEMP"
+          npx --yes "--package=$tgz" pd init website --yes --no-git --no-examples --with-site --pd-source "$tgz"
+
+      - name: pd build and pd audit on the website starter
+        run: node scripts/ci/starter-ids.mjs "$RUNNER_TEMP/website" --site
 
   # Every spec a pull request adds or changes (and the watcher specs, when the harness or the dev-server
   # changes) runs 20 times with retries off, beside one CPU hog: the runner has two cores, and a test

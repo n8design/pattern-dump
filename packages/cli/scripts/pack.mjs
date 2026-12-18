@@ -12,7 +12,7 @@
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { builtinModules } from "node:module";
 
@@ -69,7 +69,8 @@ const result = await build({
     name: "externalise-third-party",
     setup(b) {
       b.onResolve({ filter: /^[^./]/ }, args => {
-        if (args.path.startsWith("@pattern-dump/")) return undefined;
+        // An absolute path is a file of ours: on Windows an entry point (D:\…) passes the filter too.
+        if (args.path.startsWith("@pattern-dump/") || isAbsolute(args.path)) return undefined;
         return { path: args.path, external: true };
       });
     },
