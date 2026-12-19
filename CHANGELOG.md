@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 (2026-12-19)
+
+### Upgrading from 1.1.0
+
+- **A project's `sass` can now be any version from 1.72.0 to 2.x.** To update it, install within that range: `npm install --save-dev "sass@>=1.72.0 <3"`. ([#424](https://github.com/n8design/pattern-dump/issues/424))
 
 ### Changed
 
@@ -8,21 +12,12 @@
 
 ### Fixed
 
+- **`pd build` stops when a stylesheet or theme doesn't compile.** It names each file with the error and writes nothing; before, it wrote pages without that CSS and exited 0. ([#422](https://github.com/n8design/pattern-dump/issues/422))
+- **The schema check reports a type mismatch inside an object or a list item.** It names the field's path, like `items[1].title`, and gives a repeated one in a list once. ([#425](https://github.com/n8design/pattern-dump/issues/425))
 - **On Windows, the workbench finds components by their address.** Component ids had `\` between their segments there, such as `pages\example`, and now have `/` on every system. ([#430](https://github.com/n8design/pattern-dump/issues/430))
 - **On Windows, `pd dev` follows new folders.** It warned that a file saved into a new folder might go unseen, and now follows such a folder as on macOS and Linux. ([#434](https://github.com/n8design/pattern-dump/issues/434))
 - **A social image keeps its hash when its template has Windows line endings.** CRLF counts as LF in the hash, so a checkout on Windows names the same committed card. ([#433](https://github.com/n8design/pattern-dump/issues/433))
 - **On Windows, the Audit tab no longer fails after a save during the first audit.** Two requests saved the audit's cache at once, and Windows refused one; now they take turns. ([#435](https://github.com/n8design/pattern-dump/issues/435))
-
-## 1.1.1 (2026-12-17)
-
-### Upgrading from 1.1.0
-
-- **A project's `sass` can now be any version from 1.72.0 to 2.x.** To update it, install within that range: `npm install --save-dev "sass@>=1.72.0 <3"`. ([#424](https://github.com/n8design/pattern-dump/issues/424))
-
-### Fixed
-
-- **`pd build` stops when a stylesheet or theme doesn't compile.** It names each file with the error and writes nothing; before, it wrote pages without that CSS and exited 0. ([#422](https://github.com/n8design/pattern-dump/issues/422))
-- **The schema check reports a type mismatch inside an object or a list item.** It names the field's path, like `items[1].title`, and gives a repeated one in a list once. ([#425](https://github.com/n8design/pattern-dump/issues/425))
 
 ## 1.1.0 (2026-12-16)
 
