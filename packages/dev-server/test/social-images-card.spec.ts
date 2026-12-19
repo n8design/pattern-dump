@@ -216,6 +216,15 @@ describe("the hash: what decides the picture, and nothing else", () => {
   });
 
   // A committed card stays valid across upgrades: only what the card shows, and how cards are rendered (CARD_FORMAT).
+  it("doesn't change with the line endings of the component's template or of the page (#433)", async () => {
+    const hbs = "src/patterns/components/social-image/social-image.hbs", page = "pages/guide/install.md";
+    const template = `<div class="card">\n  <h1>{{title}}</h1>\n</div>\n`;
+    const crlf = (text: string) => text.replace(/\n/g, "\r\n");
+    const lf = await hashOf(await project({ [hbs]: template }));
+    expect(lf).toMatch(/^[0-9a-f]{10}$/);
+    expect(await hashOf(await project({ [hbs]: crlf(template), [page]: crlf(FILES[page]!) }))).toBe(lf);
+  });
+
   it("doesn't change with Pattern Dump's version", async () => {
     expect(await hashOf(root, "/guide/install/", { version: "9.9.9" })).toBe(base);
   });
