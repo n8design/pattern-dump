@@ -1,13 +1,14 @@
 // The Sass dependency tracker records a partial by its real path, so an edit the watcher reports at the
 // real file finds the stylesheets that reached the partial through a link (a package's link in
 // node_modules, as a `@use` into another package does).
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createSassDependencyTracker } from "../src/index.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 let tmp = "";
 let styles = "";

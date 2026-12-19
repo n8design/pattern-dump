@@ -4,7 +4,7 @@
 // these are the two questions the server asks of that index, and neither reconstructs a path —
 // they look one up. No site outside discovery should be rebuilding `<id>/<name>.hbs`.
 
-import { resolve } from "node:path";
+import { resolve } from "@pattern-dump/contracts/path";
 import type { DiscoveryMap, DiscoveryResult } from "@pattern-dump/contracts";
 
 /** Component ids without variant segments — used to scope SCSS attribution. */

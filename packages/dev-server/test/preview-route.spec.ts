@@ -11,7 +11,7 @@
 //
 // Run with CI=true, so a missing snapshot fails instead of being written, and treat an obsolete snapshot
 // as a failure.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readdir, rm, stat, symlink, utimes } from "node:fs/promises";
@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "@pattern-dump/config";
 import { componentUrl, previewUrl, type ComponentDetailResponse, type ComponentTree, type ThemeSummary, type TreeNode } from "@pattern-dump/contracts";
 import { startDevServer, type DevServer } from "@pattern-dump/dev-server";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
 // Fixed, so any path that reached a document would be the same on every run.

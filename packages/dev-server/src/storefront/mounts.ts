@@ -9,8 +9,8 @@
 // A link inside a mount is published as the file it points to, when that is inside the mount; one that points
 // outside it, or nowhere, is a problem. So nothing published is a link.
 
-import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { lstat, readdir, readFile, stat } from "node:fs/promises";
+import { join, relative, sep, realpath } from "@pattern-dump/contracts/path";
 import { PD_ROUTE_PREFIX } from "@pattern-dump/contracts";
 import { assetFile } from "../asset-file.js";
 import { containedFile } from "../contained-file.js";

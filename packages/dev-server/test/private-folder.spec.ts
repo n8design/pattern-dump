@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join } from "@pattern-dump/contracts/path";
 import type { TreeNode } from "@pattern-dump/contracts";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { buildComponentTree } from "../src/component-tree.js";

@@ -20,7 +20,7 @@
 // Playwright is the project's own (`npm install --save-dev playwright`); Pattern Dump does not depend on it. Without
 // it, or without its Chromium, the build stops with a named error before anything is built.
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { pathToFileURL } from "node:url";
 import { axeScript, pageRuleTiers, severityOf } from "@pattern-dump/a11y";
 import { SEARCH_PATH } from "./search.js";

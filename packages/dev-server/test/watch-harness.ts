@@ -16,9 +16,8 @@
 // it before each test (storefront-bench/e2e/fixtures.ts). Barriers send no message, are ignored by git, and
 // never reach pd build output.
 import { appendFile, readFile, rm, stat } from "node:fs/promises";
-import { realpathSync } from "node:fs";
 import { existsSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { basename, join, realpathSync, relative, toPosix } from "@pattern-dump/contracts/path";
 import WebSocket from "ws";
 import type { PatternDumpConfig } from "@pattern-dump/config";
 import type { DevServer, DevServerOptions } from "@pattern-dump/dev-server";
@@ -213,7 +212,7 @@ export class Bench {
     const hFrom = handled.length;
     const touched = new Set<string>();
     this.touched = touched;
-    const stopObserving = observeSaves(path => { if (this.owns(path)) touched.add(path); });
+    const stopObserving = observeSaves(saved => { const path = toPosix(saved); if (this.owns(path)) touched.add(path); });
     try { await act(); } finally { stopObserving(); this.touched = undefined; }
     const onDisk = new Map<string, string | null>();
     if (!events) for (const rel of new Set([...touched].map(p => this.rel(p)))) onDisk.set(rel, await diskStamp(this.at(rel)));

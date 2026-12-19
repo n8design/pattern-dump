@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join } from "@pattern-dump/contracts/path";
 import { buildAllStyleData, documentBaseMatcher, missingDocumentBase } from "../src/style-index.js";
 import { recomputeComponentCss } from "../src/css-closure.js";
 import { save } from "../../../test-support/save.js";

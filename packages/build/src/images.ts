@@ -9,7 +9,7 @@
 // Variants are cached on disk by their key, so an image is encoded once until it changes.
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import type Sharp from "sharp";
 
 /** The sharp release Pattern Dump pins. A variant's key includes it: another release may encode other bytes. */

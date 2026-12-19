@@ -10,7 +10,7 @@
 
 import { createHash } from "node:crypto";
 import { access, readdir } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join } from "@pattern-dump/contracts/path";
 import type { DiscoveryMap } from "@pattern-dump/contracts";
 import { suggest } from "@pattern-dump/config";
 import { readSchema } from "./declared-values.js";

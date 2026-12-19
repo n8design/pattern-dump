@@ -4,7 +4,7 @@
 
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { nativePath, basename, dirname, join, relative, resolve } from "@pattern-dump/contracts/path";
 import { stripVTControlCharacters } from "node:util";
 import type { Command } from "../args.js";
 import { PD_PACKAGE_NAME, PD_VERSION } from "../distribution.js";
@@ -59,14 +59,14 @@ export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
   } else if (io.localBuild) {
     if (!io.localBuild.tarball) {
       io.log("✗ This pd runs from a Pattern Dump source checkout, and there is no packed build to install.");
-      io.log(`  Pack one first:  (cd ${io.localBuild.repo} && npm run pack:pd)`);
+      io.log(`  Pack one first:  (cd ${nativePath(io.localBuild.repo)} && npm run pack:pd)`);
       io.log("  or pass --pd-source <tarball or npm spec>. Nothing was written.");
       return 1;
     }
     dependency = `file:${io.localBuild.tarball}`;
-    io.log(`· Installing Pattern Dump from the local build ${io.localBuild.tarball}`);
+    io.log(`· Installing Pattern Dump from the local build ${nativePath(io.localBuild.tarball)}`);
     if (io.localBuild.stale) {
-      io.log(`  ! It is older than your latest build. For recent changes: (cd ${io.localBuild.repo} && npm run pack:pd)`);
+      io.log(`  ! It is older than your latest build. For recent changes: (cd ${nativePath(io.localBuild.repo)} && npm run pack:pd)`);
     }
   } else {
     dependency = dependencySpec(undefined, io.cwd);
@@ -77,7 +77,7 @@ export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
     try {
       packageJson = JSON.parse(await readFile(pkgPath, "utf8")) as Record<string, unknown>;
     } catch (e) {
-      io.log(`✗ ${pkgPath} is not valid JSON: fix it and run pd init again (${e instanceof Error ? e.message : e})`);
+      io.log(`✗ ${nativePath(pkgPath)} is not valid JSON: fix it and run pd init again (${e instanceof Error ? e.message : e})`);
       return 1;
     }
   }

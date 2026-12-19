@@ -2,7 +2,7 @@
 // asset folder (a content-only site with none of its own): the asset route serves it at /assets/<folder name>/…, so
 // the image index has it there too, and it gets its variants. Before, with one root the index knew only the
 // /assets/… mirror, and the page said the image "is not an image in the assets" for a URL that was served.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { copyFile, mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
@@ -12,6 +12,7 @@ import { defineConfig, validateConfig } from "@pattern-dump/config";
 import { PD_HOSTS } from "@pattern-dump/contracts";
 import { startDevServer, type DevServer } from "@pattern-dump/dev-server";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 const fixtures = fileURLToPath(new URL("../../build/test/fixtures/images/", import.meta.url));
 const config = validateConfig(defineConfig({

@@ -12,10 +12,9 @@
 // index it is GIVEN (the caller owns the map), which is what lets the HMR path patch ownership
 // incrementally per save instead of rebuilding the whole index.
 
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { isAbsolute, dirname, join, relative, resolve, sep, fileURLToPath } from "@pattern-dump/contracts/path";
 import { slashRelative, type PathApi } from "@pattern-dump/contracts/links";
 import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
 import { SourceMapConsumer } from "source-map";
@@ -179,7 +178,7 @@ export function resolveSharedModulePath(
   absPath: string, stylesDir: string, keepBarrel = false, path: PathApi = { relative, sep },
 ): string | null {
   const rel = slashRelative(stylesDir, absPath, path);
-  if (rel.startsWith("..")) return null;
+  if (rel.startsWith("..") || isAbsolute(rel)) return null; // absolute: on another drive (Windows)
   const parts = rel.replace(STYLESHEET_EXT, "").split("/");
   const normalized = parts.map((seg, i) =>
     i === parts.length - 1 ? seg.replace(/^_/, "") : seg
@@ -249,7 +248,7 @@ export function documentBaseMatcher(stylesDir: string, base: readonly string[] |
   if (entries.length === 0) return () => false;
   return absPath => {
     const rel = slashRelative(stylesDir, absPath);
-    if (rel.startsWith("..")) return false;
+    if (rel.startsWith("..") || isAbsolute(rel)) return false;
     const parts = rel.replace(/\.scss$/, "").split("/");
     parts[parts.length - 1] = parts[parts.length - 1].replace(/^_/, "");
     const file = parts.join("/");

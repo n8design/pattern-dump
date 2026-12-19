@@ -193,6 +193,58 @@ export function scriptFor(state: ServerState, scriptId: string): Lazy<string> {
   return script;
 }
 
+/**
+ * The keys of the state that aren't POSIX, each named by where it sits, sorted: empty when the rule holds. Every key
+ * (component ids, stylesheet and script paths, style roots) and every value that is an id or a path (the discovery's
+ * entries, the class owners, the module graph) uses `/` on every platform, because a path is converted where it is
+ * read from disk (paths.ts in the contracts). A watcher event or a page that looks something up in the form the
+ * platform gave it misses, so a `\` here is the first sign of a lookup that will miss. Text values (CSS, compiled
+ * scripts, diagnostics) aren't looked at: a `\` is legitimate there.
+ */
+export async function nonPosixKeys(state: ServerState): Promise<string[]> {
+  const bad: string[] = [];
+  const check = (where: string, s: string): void => { if (s.includes("\\")) bad.push(`${where}: ${s}`); };
+  const keys = (where: string, m: ReadonlyMap<string, unknown> | ReadonlySet<string> | null | undefined): void => {
+    for (const k of m?.keys() ?? []) check(where, k);
+  };
+  const entries = (where: string, m: ReadonlyMap<string, string> | null | undefined): void => {
+    for (const [k, v] of m ?? []) { check(where, k); check(where, v); }
+  };
+
+  check("lastComponentId", state.lastComponentId);
+  keys("perComponentCss", state.perComponentCss);
+  keys("baseCssBySource", state.baseCssBySource);
+  keys("entryBaseRules", state.entryBaseRules);
+  keys("lastGoodStyles", state.lastGoodStyles);
+  keys("styleErrors", state.styleErrors);
+  keys("themeCss", state.themeCss);
+  keys("themeTokens", state.themeTokens);
+  keys("scripts", state.scripts);
+  keys("auditSeeding", state.auditSeeding);
+  keys("audit", await state.audit.peek());
+  entries("classOwnerIndex", state.classOwnerIndex);
+  entries("baseProvenance", state.baseProvenance);
+  for (const [k, uses] of state.scssModuleGraph?.styleUsesModules ?? []) {
+    check("scssModuleGraph", k);
+    for (const u of uses) check("scssModuleGraph", u);
+  }
+
+  const dr = await state.discovery.peek();
+  if (dr) {
+    for (const [id, e] of dr.discoveryMap) {
+      check("discovery.discoveryMap", id);
+      for (const p of [e.hbsPath, e.jsonPath, e.mdPath, e.schemaPath, e.scssPath]) if (p) check(`discovery.discoveryMap[${id}]`, p);
+    }
+    entries("discovery.handleMap", dr.handleMap);
+    entries("discovery.hbsPathToId", dr.hbsPathToId);
+    keys("discovery.quarantineMap", dr.quarantineMap);
+    for (const c of dr.collisions) for (const s of [c.incumbentId, c.incumbentPath, c.quarantinedId, c.quarantinedPath]) check("discovery.collisions", s);
+    for (const o of dr.overrides) for (const s of [o.id, o.path, o.shadowedPath]) check("discovery.overrides", s);
+    for (const o of dr.orphanVariants) for (const s of [o.variantPath, o.basePath]) check("discovery.orphanVariants", s);
+  }
+  return bad.sort();
+}
+
 /** How long a request waits for discovery before the terminal says why. */
 export const DISCOVERY_SLOW_MS = 5_000;
 

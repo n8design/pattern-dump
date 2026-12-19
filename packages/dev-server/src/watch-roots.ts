@@ -3,7 +3,7 @@
 // is not inside `src/patterns`.
 
 import { statSync } from "node:fs";
-import { dirname, extname, join, resolve, sep } from "node:path";
+import { dirname, extname, join, resolve, sep } from "@pattern-dump/contracts/path";
 import { linkBounds, linkLeavesSync } from "@pattern-dump/contracts/links";
 import type { ResolvedConfig } from "./server-config.js";
 import { documentBaseMatcher, resolveScssToComponent } from "./style-index.js";

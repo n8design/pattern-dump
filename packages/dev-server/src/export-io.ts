@@ -11,7 +11,7 @@
 // Explicit arguments throughout; no server state.
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "@pattern-dump/contracts/path";
 import { slashRelative } from "@pattern-dump/contracts/links";
 import type { PatternDumpConfig } from "@pattern-dump/config";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";

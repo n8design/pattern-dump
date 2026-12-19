@@ -1,12 +1,13 @@
 // links.ts: the one rule for a link met while walking the project. Followed when it resolves inside the walked folder
 // or the project; refused when it leads anywhere else, or nowhere. Colocated in src/, as dev-protocol.spec.ts explains.
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, win32 } from "node:path";
 import { save } from "../../../test-support/save.js";
 import { filesWithin, isInside, linkBounds, linkLeaves, linkLeavesSync, refusedLinkMessage, slashRelative } from "./links";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 let tmp = "", project = "", walked = "", pkg = "";
 beforeAll(async () => {

@@ -7,8 +7,7 @@
 // packages/cli/src above it), so it keeps depending on the registry.
 
 import { existsSync, statSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, fileURLToPath } from "@pattern-dump/contracts/path";
 
 export interface LocalBuild {
   /** The Pattern Dump repository root. */

@@ -14,8 +14,7 @@
 //   Without a DTCG file the undescribed tokens are one note, not a finding each.
 
 import { readFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, resolve, fileURLToPath } from "@pattern-dump/contracts/path";
 import postcss from "postcss";
 import * as sass from "sass";
 import { SourceMapConsumer } from "source-map";

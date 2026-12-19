@@ -3,11 +3,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join } from "@pattern-dump/contracts/path";
 import type { SiteMountConfig } from "../src/server-config.js";
 import { mountCollisions, mountProblems, readMounts, sitemapRoutes } from "../src/storefront/mounts.js";
 import { claimsOf } from "../src/storefront/site-output.js";
 import { save } from "../../../test-support/save.js";
+import { itWithLinks } from "../../../test-support/symlinks.js";
 
 let tmp = "";
 beforeAll(async () => { tmp = await mkdtemp(join(tmpdir(), "pd-mounts-")); });
@@ -39,7 +40,7 @@ describe("readMounts", () => {
     expect(got).toMatchObject({ missing: [], problems: [] });
   });
 
-  it("publishes a link inside the mount as the file or folder it points to", async () => {
+  itWithLinks("publishes a link inside the mount as the file or folder it points to", async () => {
     const dir = await layout({ "tool/real/a.css": "a", "tool/b.css": "b" });
     await symlink(join(dir, "tool", "b.css"), join(dir, "tool", "same.css"));
     await symlink("real", join(dir, "tool", "alias"));
@@ -48,7 +49,7 @@ describe("readMounts", () => {
     expect(got.problems).toEqual([]);
   });
 
-  it("names a link out of the mount, a link to nothing and a link back up, and leaves each out", async () => {
+  itWithLinks("names a link out of the mount, a link to nothing and a link back up, and leaves each out", async () => {
     const dir = await layout({ "tool/a.css": "a", "secret.txt": "s" });
     await symlink(join(dir, "secret.txt"), join(dir, "tool", "out.txt"));
     await symlink(join(dir, "tool", "gone.css"), join(dir, "tool", "dangling.css"));

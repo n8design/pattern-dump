@@ -12,8 +12,8 @@
 
 import { copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
-import { realpathSync, statSync } from "node:fs";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { statSync } from "node:fs";
+import { nativePath, basename, dirname, join, relative, resolve, sep, realpathSync } from "@pattern-dump/contracts/path";
 import { createImageCache } from "@pattern-dump/build";
 import { ASSET_LINK_FIX, linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import { sameHostWorkbenchPath, type PatternDumpConfig, SKIPPABLE_CHECKS, type SkippableCheck } from "@pattern-dump/config";
@@ -247,25 +247,25 @@ async function buildOnce(
    *  still build into ./dist; outside it, the whole path. */
   const clearOfInputs = (name: string, out: string): void => {
     if ((lexicallyInside(out, project) ? relative(project, out) : out).split(/[\\/]/).includes("node_modules")) {
-      throw new Error(`pd build: ${name} ${out} is in a node_modules folder, which holds installed packages: choose another folder, like ./dist`);
+      throw new Error(`pd build: ${name} ${nativePath(out)} is in a node_modules folder, which holds installed packages: choose another folder, like ./dist`);
     }
     for (const { kind, path } of reads) {
       if (inside(out, path) || inside(path, out)) {
-        throw new Error(`pd build: ${name} ${out} overlaps ${kind} ${path}, which Pattern Dump reads: choose another folder`);
+        throw new Error(`pd build: ${name} ${nativePath(out)} overlaps ${kind} ${nativePath(path)}, which Pattern Dump reads: choose another folder`);
       }
     }
   };
   if (buildWorkbench) {
-    if (inside(project, outDir)) throw new Error(`pd build: --out ${outDir} would contain the project itself: choose a folder inside or beside it, like ./dist`);
+    if (inside(project, outDir)) throw new Error(`pd build: --out ${nativePath(outDir)} would contain the project itself: choose a folder inside or beside it, like ./dist`);
     clearOfInputs("--out", outDir);
   }
   // The storefront's own output root: the same rules, and apart from the workbench's.
   if (storefront) {
     const sfOut = storefront.outDir;
-    if (inside(project, sfOut)) throw new Error(`pd build: site.outDir ${sfOut} would contain the project itself: choose a folder inside or beside it`);
+    if (inside(project, sfOut)) throw new Error(`pd build: site.outDir ${nativePath(sfOut)} would contain the project itself: choose a folder inside or beside it`);
     clearOfInputs("site.outDir", sfOut);
     if (buildWorkbench && (inside(sfOut, outDir) || inside(outDir, sfOut))) {
-      throw new Error(`pd build: site.outDir ${sfOut} and --out ${outDir} overlap: the site and the workbench each need a folder of their own`);
+      throw new Error(`pd build: site.outDir ${nativePath(sfOut)} and --out ${nativePath(outDir)} overlap: the site and the workbench each need a folder of their own`);
     }
     // Pages link into the workbench at site.workbenchUrl, so a build that writes one needs its address. A site that
     // builds none may have none: a link into the workbench is then the page's error (markdown.ts).
@@ -903,8 +903,8 @@ async function buildOnce(
     if (storefront && sfStage) {
       await putInPlace(sfStage, storefront.outDir).catch((e: unknown) => {
         if (!buildWorkbench) throw e;
-        throw new Error(`pd build: the workbench in ${outDir} is this build's, but the site could not take its place in `
-          + `${storefront.outDir}: the two are out of step. The site in it is the earlier one; run pd build again.\n`
+        throw new Error(`pd build: the workbench in ${nativePath(outDir)} is this build's, but the site could not take its place in `
+          + `${nativePath(storefront.outDir)}: the two are out of step. The site in it is the earlier one; run pd build again.\n`
           + `  ${e instanceof Error ? e.message : String(e)}`, { cause: e });
       });
     }

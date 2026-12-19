@@ -14,6 +14,7 @@ import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import chokidar, { type FSWatcher } from "chokidar";
+import { toPosix } from "@pattern-dump/contracts";
 import { CHANGE_RECHECK_MS, chokidarBackend, chokidarWatches } from "../src/watch.js";
 import { save, saveInTwoSteps } from "../../../test-support/save.js";
 
@@ -111,7 +112,9 @@ describe("chokidar's own watcher, on a new folder", () => {
   const events: Array<{ event: string; path: string; watched: boolean }> = [];
   const closers = (): Map<string, unknown> => (w as unknown as { _closers: Map<string, unknown> })._closers;
   beforeAll(async () => {
-    root = realpathSync(await mkdtemp(join(tmpdir(), "pd-chokidar-dir-")));
+    // In POSIX form, as watch.ts gives chokidar its folders: on Windows chokidar keeps a root given with `\` under
+    // its `/` form, and `_closers` would not have the root as given.
+    root = toPosix(realpathSync(await mkdtemp(join(tmpdir(), "pd-chokidar-dir-"))));
     // The options watch.ts uses, with chokidar's own watcher, which it uses everywhere but with fsevents.
     w = chokidar.watch(root, { ignoreInitial: true, persistent: true, useFsEvents: false });
     w.on("all", (event: string, path: string) => events.push({ event, path, watched: closers().has(path) }));
@@ -132,7 +135,7 @@ describe("chokidar's own watcher, on a new folder", () => {
   it("has a Map of watches with an entry for the watched folder, which chokidarWatches reads", () => {
     expect(closers()).toBeInstanceOf(Map);
     expect(closers().has(root)).toBe(true);
-    expect(chokidarWatches(w, [root])).toBe(closers());
+    expect(chokidarWatches(w, [root])?.has(root)).toBe(true);
     // Not as expected: no Map, or a watched folder missing from it.
     expect(chokidarWatches({} as FSWatcher, [root])).toBeNull();
     expect(chokidarWatches(w, [root, tmp])).toBeNull();
@@ -144,6 +147,8 @@ describe("chokidar's own watcher, on a new folder", () => {
     await until(() => events.some(e => e.event === "addDir" && e.path === dir), "addDir");
     expect(events.find(e => e.event === "addDir" && e.path === dir)!.watched).toBe(false);
     await until(() => closers().has(dir), "_closers has the folder");
+    // PD asks in POSIX form; on Windows chokidar keeps a folder under the root with `\`.
+    expect(chokidarWatches(w, [root])?.has(dir.replaceAll("\\", "/"))).toBe(true);
   });
 
   it("reports a file saved into the folder once _closers has it", async () => {

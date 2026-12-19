@@ -8,7 +8,7 @@ import { request as httpRequest } from "node:http";
 import { build as esbuild } from "esbuild";
 import { existsSync } from "node:fs";
 import { readFile, writeFile, unlink, mkdir } from "node:fs/promises";
-import { basename, join, dirname, resolve, relative, isAbsolute } from "node:path";
+import { nativePath, basename, join, dirname, resolve, relative, isAbsolute, cwd, toPosix } from "@pattern-dump/contracts/path";
 import { tmpdir } from "node:os";
 import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
@@ -152,14 +152,14 @@ export function buildReportLines(report: StaticBuildReport, workbenchUrl: string
       : `[pd build] workbench: not built (build.workbench: false); the pages link to it at ${workbenchUrl}`);
   } else {
     lines.push(`[pd build] ${report.components} components → ${report.files} files, ${mb} MB in ${report.ms} ms`);
-    lines.push(`[pd build] ${report.outDir}  (served from ${report.basePath})`);
+    lines.push(`[pd build] ${nativePath(report.outDir)}  (served from ${report.basePath})`);
   }
   if (report.borrowedStyles) {
     const n = report.borrowedStyles;
     lines.push(`[pd build] styles: ${n} stylesheet${n === 1 ? "" : "s"} linked by a borrowed class (STYLE_BORROWED on the component's Diagnostics tab)`);
   }
   if (report.storefront) {
-    lines.push(`[pd build] site: ${report.storefront.pages} pages → ${report.storefront.files} files in ${report.storefront.outDir}  (served from ${report.storefront.basePath})`);
+    lines.push(`[pd build] site: ${report.storefront.pages} pages → ${report.storefront.files} files in ${nativePath(report.storefront.outDir)}  (served from ${report.storefront.basePath})`);
   }
   if (report.links) {
     lines.push(`[pd build] links: ${report.links.references} references on ${report.links.pages} pages, none broken`
@@ -334,7 +334,7 @@ function assertOutsideRoot(outDir: string, root: string): void {
   if (inside) {
     throw new Error(
       `--out must be outside --root (the root is read-only; export writes the corrected form elsewhere).\n` +
-      `  root: ${resolve(root)}\n  out:  ${resolve(outDir)}`,
+      `  root: ${nativePath(resolve(root))}\n  out:  ${nativePath(resolve(outDir))}`,
     );
   }
 }
@@ -403,7 +403,7 @@ export async function runAffected(root: string, configPath: string | undefined, 
 export async function runExport(root: string, configPath?: string, outDir?: string): Promise<void> {
   const config = await loadConfig(root, configPath);
   const patternsDir = resolve(root, config.patternsDir);
-  const sink = outDir ? resolve(process.cwd(), outDir) : await defaultExportDir(root);
+  const sink = outDir ? resolve(cwd(), outDir) : await defaultExportDir(root);
   assertOutsideRoot(sink, root);
 
   const plan = await planExport(config, root);
@@ -415,8 +415,8 @@ export async function runExport(root: string, configPath?: string, outDir?: stri
   // Slice 2: rewrite each threaded family's include sites into the sink (base+overlays already written).
   const { files: includerFiles, rewrites } = await writeThreadedIncluders(plan.threaded, patternsDir, sink);
 
-  console.log(`[pd export] patterns: ${patternsDir}`);
-  console.log(`[pd export] sink: ${sink}${outDir ? "" : " (default: pass --out <dir> for a durable target)"}`);
+  console.log(`[pd export] patterns: ${nativePath(patternsDir)}`);
+  console.log(`[pd export] sink: ${nativePath(sink)}${outDir ? "" : " (default: pass --out <dir> for a durable target)"}`);
   console.log(`[pd export] ${plan.collapse.length} family(ies) collapse (leaf, shape (a)); ${plan.threaded.length} threaded (include-consumed shape (a), slice 2); ${plan.deferred.length} deferred (§7 hazard, not shape (a): slice 3 / shape-(c) track); ${plan.skipped.length} skipped (leaf but not lossless shape (a)).`);
   console.log(`[pd export] wrote ${files.length} collapsed file(s) + ${includerFiles.length} rewritten includer(s) (${rewrites} include site(s) threaded):`);
   for (const f of files) console.log(`    ${f}`);
@@ -483,7 +483,7 @@ export async function runExport(root: string, configPath?: string, outDir?: stri
 export async function loadConfig(root: string, configPath?: string): Promise<PatternDumpConfig> {
   if (configPath) {
     if (!existsSync(configPath)) {
-      throw new ConfigError(`--config file not found: ${configPath}`);
+      throw new ConfigError(`--config file not found: ${nativePath(configPath)}`);
     }
     return validateConfig(await withRootManifest(root, await readConfigFile(configPath, configPath), configPath), configPath);
   }
@@ -492,7 +492,7 @@ export async function loadConfig(root: string, configPath?: string): Promise<Pat
   if (path) return validateConfig(await withRootManifest(root, await readConfigFile(path, basename(path)), basename(path)), basename(path));
 
   throw new ConfigError(
-    `No pattern-dump.config.ts or pattern-dump.config.json found in ${root} (and no --config given)`
+    `No pattern-dump.config.ts or pattern-dump.config.json found in ${nativePath(root)} (and no --config given)`
   );
 }
 
@@ -552,7 +552,7 @@ function firstLine(e: unknown): string {
 async function loadTsConfig(tsPath: string): Promise<unknown> {
   // A name of its own for every load: loads in the same millisecond (pd processes started together, or
   // several loads in one process) would otherwise write, import and delete one shared file.
-  const tmp = join(tmpdir(), `pd-config-${process.pid}-${randomUUID()}.mjs`);
+  const tmp = join(toPosix(tmpdir()), `pd-config-${process.pid}-${randomUUID()}.mjs`);
   try {
     await esbuild({
       entryPoints: [tsPath],

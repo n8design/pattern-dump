@@ -5,16 +5,19 @@ import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { resolveAxeCore, resolveDevUiDist } from "../src/assets.js";
 
+// A file URL on Windows names a drive.
+const drive = process.platform === "win32" ? "C:" : "";
+
 describe("resolveDevUiDist", () => {
   it("prefers a dev-ui/ folder next to the running module (the packaged layout)", () => {
-    const url = "file:///opt/app/node_modules/pattern-dump/dist/index.js";
-    const dir = resolveDevUiDist(url, p => p === "/opt/app/node_modules/pattern-dump/dist/dev-ui/main.js");
-    expect(dir).toBe("/opt/app/node_modules/pattern-dump/dist/dev-ui/");
+    const url = `file:///${drive && `${drive}/`}opt/app/node_modules/pattern-dump/dist/index.js`;
+    const dir = resolveDevUiDist(url, p => p === `${drive}/opt/app/node_modules/pattern-dump/dist/dev-ui/main.js`);
+    expect(dir).toBe(`${drive}/opt/app/node_modules/pattern-dump/dist/dev-ui/`);
   });
 
   it("falls back to apps/dev-ui/dist in the monorepo layout", () => {
-    const url = "file:///repo/packages/dev-server/dist/index.js";
-    expect(resolveDevUiDist(url, () => false)).toBe("/repo/apps/dev-ui/dist/");
+    const url = `file:///${drive && `${drive}/`}repo/packages/dev-server/dist/index.js`;
+    expect(resolveDevUiDist(url, () => false)).toBe(`${drive}/repo/apps/dev-ui/dist/`);
   });
 });
 

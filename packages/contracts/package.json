@@ -14,10 +14,14 @@
     "./links": {
       "types": "./dist/links.d.ts",
       "import": "./dist/links.js"
+    },
+    "./path": {
+      "types": "./dist/path.d.ts",
+      "import": "./dist/path.js"
     }
   },
   "scripts": {
-    "build": "esbuild src/index.ts src/links.ts --bundle --platform=node --format=esm --packages=external --external:@pattern-dump/* --outdir=dist && tsc -p tsconfig.build.json",
+    "build": "esbuild src/index.ts src/links.ts src/path.ts --bundle --platform=node --format=esm --packages=external --external:@pattern-dump/* --outdir=dist && tsc -p tsconfig.build.json",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src"

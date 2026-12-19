@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, nativePath } from "@pattern-dump/contracts/path";
 import type { HmrMessage } from "@pattern-dump/contracts";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { surfaceCollisions } from "../src/surfacing.js";
@@ -60,7 +60,7 @@ describe("a data-overlay variant with no base template", () => {
     expect(retained).toContainEqual(message);
     expect(retained.filter(m => m.type === "orphan-variant")).toHaveLength(2);
     expect(warn.mock.calls.map(c => String(c[0]))).toContainEqual(
-      `[components] ${join(dir, "atoms/pill/pill~loud.json")}: a data variant needs ${join(dir, "atoms/pill/pill.hbs")} to overlay, and there is none, so it is left out`,
+      `[components] ${nativePath(join(dir, "atoms/pill/pill~loud.json"))}: a data variant needs ${nativePath(join(dir, "atoms/pill/pill.hbs"))} to overlay, and there is none, so it is left out`,
     );
   });
 });

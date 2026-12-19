@@ -1,7 +1,7 @@
 // How a diagnostic names a source file: relative to the project root for the project's own files,
 // `<package name>/<path in the package>` for a package's, through its node_modules link or its real
 // folder alike. Never an absolute path, checked on test-bench as served.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
@@ -12,6 +12,7 @@ import { startDevServer, type DevServer } from "@pattern-dump/dev-server";
 import { createDisplayPath } from "../src/display-path.js";
 import testBenchConfig from "../../../test-bench/pattern-dump.config.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 let tmp = "";
 let project = "";

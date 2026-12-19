@@ -20,7 +20,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { appendFile, readdir, readFile } from "node:fs/promises";
-import { basename, dirname, extname, isAbsolute, join, resolve, sep } from "node:path";
+import { nativePath, basename, dirname, extname, isAbsolute, join, resolve, sep, toPosix, win32 } from "@pattern-dump/contracts/path";
 import chokidar, { type FSWatcher } from "chokidar";
 import { componentCssUrl, type DiscoveryResult, type HmrMessage } from "@pattern-dump/contracts";
 import { slashRelative } from "@pattern-dump/contracts/links";
@@ -108,15 +108,21 @@ export const NEW_FOLDER_CAP_MS = 2_000;
  *  `addDir` is handled, with no way to tell when its watch is there. */
 export const NEW_FOLDER_FALLBACK_MS: readonly number[] = [0, CHANGE_RECHECK_MS, 1_000];
 
+/** The folders chokidar has a watch on, asked by a path in POSIX form. */
+export interface ChokidarWatches { has(path: string): boolean }
+
 /**
- * The paths chokidar has a watch on, from its private `_closers` (`_addPathCloser` records a folder's watch
+ * The folders chokidar has a watch on, from its private `_closers` (`_addPathCloser` records a folder's watch
  * once `_handleDir` has returned, nodefs-handler.js 617-640), or null when that is not there as expected: a
  * Map, holding every folder in `roots` that exists. test/watcher-chokidar.spec.ts pins what this relies on.
+ * On Windows, chokidar 3.6 keeps a watched root in the form it was given and the folders under it with `\`, so
+ * a path is looked up in both forms.
  */
-export function chokidarWatches(watcher: FSWatcher, roots: readonly string[]): ReadonlyMap<string, unknown> | null {
+export function chokidarWatches(watcher: FSWatcher, roots: readonly string[]): ChokidarWatches | null {
   const closers = (watcher as unknown as { _closers?: unknown })._closers;
   if (!(closers instanceof Map)) return null;
-  return roots.filter(r => existsSync(r)).every(r => closers.has(r)) ? closers : null;
+  const watches: ChokidarWatches = { has: p => closers.has(p) || (process.platform === "win32" && closers.has(win32.normalize(p))) };
+  return roots.filter(r => existsSync(r)).every(r => watches.has(r)) ? watches : null;
 }
 
 /**
@@ -306,7 +312,9 @@ const sourceWatcher = sourcePages.size
   })
   : null;
 // A side watcher's event, through the dispatchers of `on` below; under PD_DEBUG=1 said as received first.
-const relay = (name: string, event: "change" | "add" | "unlink") => (path: string): void => {
+// Where a side watcher's path enters: in POSIX form from here on, as every path in PD (paths.ts in the contracts).
+const relay = (name: string, event: "change" | "add" | "unlink") => (reported: string): void => {
+  const path = toPosix(reported);
   debugWatch?.(`${name} watcher received ${event} ${shown(path)}`);
   dispatchers[event]?.(path);
 };
@@ -460,7 +468,7 @@ const queuedDirs = new Map<string, number>();
 let dirOrder = 0;
 // How new folders are rescanned, settled once chokidar is ready: not at all with fsevents (no gap), until
 // `_closers` has the folder's watch, or at NEW_FOLDER_FALLBACK_MS when `_closers` cannot be read.
-let newFolders: { readonly mode: "none" } | { readonly mode: "closers"; readonly watches: ReadonlyMap<string, unknown> } | { readonly mode: "timed" } = { mode: "none" };
+let newFolders: { readonly mode: "none" } | { readonly mode: "closers"; readonly watches: ChokidarWatches } | { readonly mode: "timed" } = { mode: "none" };
 // How the rescans queue what they find, and what has left: the `add`, `addDir`, `change` and `unlink` of `on` below,
 // as chokidar's would be.
 const dispatchers: { add?: (path: string) => void; addDir?: (path: string) => void; change?: (path: string) => void; unlink?: (path: string) => void } = {};
@@ -650,7 +658,9 @@ function on(event: "add" | "addDir" | "change" | "unlink" | "unlinkDir", handler
     enqueue({ event, path, start: () => start(path, fromRecheck) });
   };
   if (event === "add" || event === "addDir" || event === "change" || event === "unlink") dispatchers[event] = path => dispatch(path);
-  watcher.on(event, (path: string) => {
+  watcher.on(event, (reported: string) => {
+    // Where the main watcher's path enters: in POSIX form from here on, as every path in PD.
+    const path = toPosix(reported);
     debugWatch?.(`main watcher received ${event} ${shown(path)}`);
     if ((globalThis as { __testOnly_dropEvent?: TestOnlyDropEvent }).__testOnly_dropEvent?.(event, path)) {
       debugWatch?.(`dropped ${event} ${shown(path)}: by a test`);
@@ -716,7 +726,7 @@ function startCycle(dir: string): void {
   const began = Date.now();
   let step = 0;
   const live = (): boolean => !closed && cycles.get(dir) === cycle;
-  const watched = (watches: ReadonlyMap<string, unknown>): boolean =>
+  const watched = (watches: ChokidarWatches): boolean =>
     [dir, ...cycle.reported].every(p => watches.has(p) || !existsSync(p));
   const tick = async (): Promise<void> => {
     if (!live()) return;
@@ -1381,7 +1391,7 @@ on("change", async (filePath) => {
     // Invalidate caches so next request rebuilds with the new file state.
     invalidateDiscovery(state);
     if (!componentId) {
-      say("reload", `Could not resolve component for: ${filePath}`, "warn");
+      say("reload", `Could not resolve component for: ${nativePath(filePath)}`, "warn");
       return;
     }
     let rendered = false;

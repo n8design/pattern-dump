@@ -8,9 +8,9 @@
 // default is the cores less one, at most 8, and no more than a quarter of the memory allows.
 import { existsSync } from "node:fs";
 import { availableParallelism, totalmem } from "node:os";
-import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import { runPageA11y, type PageA11yFinding } from "./page.js";
+import { nativePath, fileURLToPath } from "@pattern-dump/contracts/path";
 
 /** Past this many workers the check got no faster, only bigger. */
 export const MOST_CHECK_WORKERS = 8;
@@ -38,7 +38,7 @@ function workerFile(): URL {
     const url = new URL(rel, import.meta.url);
     if (existsSync(fileURLToPath(url))) return url;
   }
-  throw new Error(`the accessibility check's worker (page-worker.js) is missing beside ${fileURLToPath(import.meta.url)}`);
+  throw new Error(`the accessibility check's worker (page-worker.js) is missing beside ${nativePath(fileURLToPath(import.meta.url))}`);
 }
 
 /** A message from a worker: a page's findings, or why its check failed. */

@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { request } from "node:http";
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join } from "@pattern-dump/contracts/path";
 import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
 import { validateConfig } from "@pattern-dump/config";

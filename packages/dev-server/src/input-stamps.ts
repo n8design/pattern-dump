@@ -5,7 +5,7 @@
 
 import { stat } from "node:fs/promises";
 import { filesWithin, linkBounds } from "@pattern-dump/contracts/links";
-import { relative, sep } from "node:path";
+import { relative, sep } from "@pattern-dump/contracts/path";
 
 export type InputStamps = Map<string, string>;
 

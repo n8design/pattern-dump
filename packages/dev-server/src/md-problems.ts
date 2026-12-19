@@ -7,7 +7,7 @@
 // site (component-meta.ts): a warning, the same way, which never stops a build.
 
 import { readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join } from "@pattern-dump/contracts/path";
 import { COMPONENT_STATUSES, type DiscoveryMap, type GeneralDiagnostic } from "@pattern-dump/contracts";
 import { frontmatterBody, frontmatterBodyOffset, frontmatterString, opensFrontmatter, readFrontmatterStrict } from "./frontmatter.js";
 import { workbenchOnly } from "./workbench-only.js";

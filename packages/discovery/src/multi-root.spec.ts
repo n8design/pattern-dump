@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { toPosix } from "@pattern-dump/contracts";
 import { buildDiscoveryMap, globToRegExp } from "./index.js";
 import { save } from "../../../test-support/save.js";
 
@@ -48,12 +49,12 @@ describe("buildDiscoveryMap — several roots", () => {
     await files(project, ["atoms/button/button.hbs"]);
     await files(lib, ["atoms/button/button.hbs"]);
     const r = await buildDiscoveryMap([{ dir: project }, { dir: lib, source: "@acme/lib" }]);
-    expect(r.discoveryMap.get("atoms/button")?.hbsPath).toBe(join(project, "atoms/button/button.hbs"));
+    expect(r.discoveryMap.get("atoms/button")?.hbsPath).toBe(toPosix(join(project, "atoms/button/button.hbs")));
     expect(r.collisions).toEqual([]);
     expect(r.quarantineMap.size).toBe(0);
     expect(r.overrides).toEqual([{
-      handle: "atoms-button", id: "atoms/button", path: join(project, "atoms/button/button.hbs"),
-      shadowedPath: join(lib, "atoms/button/button.hbs"), shadowedSource: "@acme/lib",
+      handle: "atoms-button", id: "atoms/button", path: toPosix(join(project, "atoms/button/button.hbs")),
+      shadowedPath: toPosix(join(lib, "atoms/button/button.hbs")), shadowedSource: "@acme/lib",
     }]);
   });
 
@@ -82,7 +83,7 @@ describe("buildDiscoveryMap — several roots", () => {
     root = await mkdtemp(join(tmpdir(), "pd-discovery-"));
     await files(root, ["atoms/x/x.hbs"]);
     const r = await buildDiscoveryMap(root);
-    expect(r.discoveryMap.get("atoms/x")).toMatchObject({ hbsPath: join(root, "atoms/x/x.hbs") });
+    expect(r.discoveryMap.get("atoms/x")).toMatchObject({ hbsPath: toPosix(join(root, "atoms/x/x.hbs")) });
     expect(r.discoveryMap.get("atoms/x")?.source).toBeUndefined();
     expect(r.overrides).toEqual([]);
   });

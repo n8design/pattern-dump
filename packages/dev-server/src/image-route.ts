@@ -8,7 +8,7 @@
 // The encoding (quality, effort) is the project's, or on the storefront's host the site's override, and is part of
 // the key. sharp that can't be loaded is a 500 naming it, which pd build reports as the page's problem.
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import type { ServerResponse } from "node:http";
 import {
   createImageCache, encodeWebp, imageSize, imageVariantKey, loadSharp, SharpUnavailableError,

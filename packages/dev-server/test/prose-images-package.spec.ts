@@ -1,7 +1,7 @@
 // An image from a pattern package's assets (its manifest's `assets`), used in a site page's markdown at the URL the
 // site serves it at: it gets its variants in the layout's slot like one of the site's own images. The demo's case: a
 // content-only site with its own assets folder and a style guide package that ships placeholder images.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { copyFile, mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
@@ -11,6 +11,7 @@ import { defineConfig, validateConfig } from "@pattern-dump/config";
 import { PD_HOSTS } from "@pattern-dump/contracts";
 import { startDevServer, type DevServer } from "@pattern-dump/dev-server";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 const fixtures = fileURLToPath(new URL("../../build/test/fixtures/images/", import.meta.url));
 const config = validateConfig(defineConfig({

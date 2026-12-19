@@ -12,7 +12,7 @@
 import { createHash } from "node:crypto";
 import { lstat, mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "@pattern-dump/contracts/path";
 
 /** The platform's per-user cache folder: `%LOCALAPPDATA%` on Windows; elsewhere `$XDG_CACHE_HOME` when it is set
  *  to an absolute path, else `~/Library/Caches` (macOS) or `~/.cache`. */

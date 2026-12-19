@@ -8,7 +8,7 @@
 // node. Sibling order is tree-order.ts's rule. No server state.
 
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import {
   privateComponentIds, type ComponentStatus, type ComponentTree, type DiscoveryMap, type LayoutMode, type TreeNode,
   slugLabel,

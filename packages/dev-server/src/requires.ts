@@ -13,7 +13,7 @@
 import type { PatternDirs } from "./pattern-dirs.js";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "@pattern-dump/contracts/path";
 import { ASSET_LINK_FIX, linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import type { DiscoveryMap } from "@pattern-dump/contracts";
 import { parsePartialsFromHbs } from "./hbs-partials.js";

@@ -11,7 +11,7 @@
 
 import { readdir, readFile, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { nativePath, join } from "@pattern-dump/contracts/path";
 import { pathToFileURL } from "node:url";
 import { deepMerge, replacedBuiltInHelpers } from "@pattern-dump/renderer";
 import { recordingPartials } from "./partial-lookups.js";
@@ -29,7 +29,7 @@ import { say } from "@pattern-dump/config/console";
  */
 export async function loadHelperRegistrars(helpersPath: string): Promise<Array<(hb: unknown) => void>> {
   const { registrars, problems } = await readHelperRegistrars(helpersPath);
-  for (const p of problems) say("components", p.missing ? `helpers path not found: ${p.file}` : `skipped helper module ${p.file}: ${p.message}`, "warn");
+  for (const p of problems) say("components", p.missing ? `helpers path not found: ${nativePath(p.file)}` : `skipped helper module ${nativePath(p.file)}: ${p.message}`, "warn");
   return registrars;
 }
 
@@ -43,7 +43,7 @@ export async function loadProjectHelpers(
   const registrars: Array<(hb: unknown) => void> = [];
   for (const path of helperPaths) {
     const r = await readHelperRegistrars(path);
-    for (const p of r.problems) say("components", p.missing ? `helpers path not found: ${p.file}` : `skipped helper module ${p.file}: ${p.message}`, "warn");
+    for (const p of r.problems) say("components", p.missing ? `helpers path not found: ${nativePath(p.file)}` : `skipped helper module ${nativePath(p.file)}: ${p.message}`, "warn");
     registrars.push(...r.registrars);
   }
   warnReplacedBuiltIns(registrars, shown);
@@ -118,7 +118,7 @@ export async function readHelperRegistrars(helpersPath: string, opts: { bust?: n
     try {
       let href = pathToFileURL(file).href;
       if (opts.bust !== undefined) {
-        delete require.cache[file];
+        delete require.cache[nativePath(file)]; // Node's key is the platform's form
         href += `?pd-reload=${opts.bust}`;
       }
       const mod = await import(href) as Record<string, unknown>;
@@ -163,7 +163,7 @@ function oneLine(e: unknown): string {
  */
 export async function loadGlobalData(dataDirs: string | string[]): Promise<Record<string, unknown>> {
   const { data, problems } = await readGlobalData(dataDirs);
-  for (const p of problems) say("components", p.missing ? `dataDir not found: ${p.file}` : `skipped _data file ${p.file.split(/[\\/]/).pop()}: ${p.message}`, "warn");
+  for (const p of problems) say("components", p.missing ? `dataDir not found: ${nativePath(p.file)}` : `skipped _data file ${p.file.split(/[\\/]/).pop()}: ${p.message}`, "warn");
   return data;
 }
 

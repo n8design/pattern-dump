@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { baseTokens } from "../src/css-tokens.js";
 import { createSymbolIndexer, prepareSymbol, spriteMarkup, standaloneSvg, type SymbolEntry, type SymbolSource } from "../src/symbols.js";
 import { save } from "../../../test-support/save.js";

@@ -1,13 +1,14 @@
 // An example's base layers (document-layers.ts, exampleBaseRoots) come from the style data: a root whose base declares
 // a token the example reads is linked. A stylesheet's save patches that data and leaves it to be built again; the next
 // preview builds it, and never reads it as missing, so it links the same base layers as before the save.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { defineConfig, validateConfig } from "@pattern-dump/config";
 import { Bench, closeAll } from "./watch-harness.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 let tmp = "";
 const PACKAGE: Record<string, string> = {

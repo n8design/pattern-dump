@@ -5,7 +5,7 @@
 // flags take the last value, and an unknown flag or a missing value is an error rather than being
 // silently ignored as the old hand-rolled scanner did.
 
-import { resolve } from "node:path";
+import { resolve } from "@pattern-dump/contracts/path";
 import { parseArgs } from "node:util";
 
 export type AuditFormat = "md" | "text" | "json";

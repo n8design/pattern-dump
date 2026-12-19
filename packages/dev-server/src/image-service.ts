@@ -10,7 +10,7 @@
 // The index is rebuilt when the generation changes (pd dev: every handled change; a file whose stat stamp holds keeps
 // its entry). pd build has one generation and reads every file fresh.
 import { filesWithin, linkBounds } from "@pattern-dump/contracts/links";
-import { relative, sep } from "node:path";
+import { relative, sep } from "@pattern-dump/contracts/path";
 import {
   createImageIndexer, imageVariantKeyFromSourceHash, loadSharp,
   type ImageEncoding, type ImageIndex,

@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { cssTextClasses, inlineStyleClasses, linkedStylesheets, readAssetStylesheets, styleAttributeProperties } from "../src/plain-stylesheets.js";
 import { save } from "../../../test-support/save.js";
 

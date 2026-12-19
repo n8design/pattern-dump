@@ -11,8 +11,9 @@
 // Only .hbs and .json files go through it: those are the files whose events drop the discovery. A component's .md
 // is read as before.
 import type { DiscoveryMap } from "@pattern-dump/contracts";
-import { readFile, realpath } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { parseJson } from "@pattern-dump/renderer";
+import { realpath } from "@pattern-dump/contracts/path";
 
 /** A schema as the storefront reads it: `schema` absent when there is no file, `error` when it can't be read. */
 export interface SchemaReading<T> { schema?: T; error?: string }

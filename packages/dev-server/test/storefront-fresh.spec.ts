@@ -4,7 +4,7 @@
 // longer reaches a page, so it has no case here. Each case
 // asks for the page first, so whatever is kept is filled, then makes one edit and waits until the watcher has
 // handled it (watch-harness.ts), then asks again.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { defineConfig, validateConfig } from "@pattern-dump/config";
 import { Bench, closeAll } from "./watch-harness.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 let tmp = "";
 let n = 0;

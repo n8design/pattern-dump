@@ -29,7 +29,7 @@ import { chooseRegion, layoutRegions, regionLandmarks, skinRegions } from "./reg
 import { derivedToc, TOC_ID, tocAnchorProblems } from "./toc.js";
 import { placeTocItems, type PlacementDeps } from "./placed.js";
 import { itemsWrittenAsText, readProseSlot, renderPlainTemplate } from "@pattern-dump/renderer";
-import { basename } from "node:path";
+import { basename } from "@pattern-dump/contracts/path";
 import { renderDoc, type DocRegions, type ProseImages, type SymbolImages } from "../markdown.js";
 import { readSchema, unreadableSchemas, type ObjectSchema, type PlacedProblem } from "./declared-values.js";
 import { ASSEMBLY_KEYS, checkPageFrontmatter, RESERVED_KEYS } from "./frontmatter-contract.js";

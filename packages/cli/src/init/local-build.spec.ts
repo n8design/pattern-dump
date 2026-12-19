@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { pathToFileURL } from "node:url";
 import { detectLocalBuild } from "./local-build.js";
 import { save } from "../../../../test-support/save.js";

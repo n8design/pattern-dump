@@ -6,8 +6,7 @@
 // workspace, a `file:` dependency), so both forms of each folder are tried. Packages are tried before the
 // project: a package may live inside the project's tree (test-bench/packages/pd-fixture-ui).
 
-import { realpathSync } from "node:fs";
-import { dirname, join, relative, sep, isAbsolute } from "node:path";
+import { dirname, join, relative, sep, isAbsolute, realpathSync } from "@pattern-dump/contracts/path";
 import type { ResolvedPackage } from "./packages.js";
 
 /** `rel` when `absPath` is inside `dir`, else null. */

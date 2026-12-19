@@ -7,9 +7,9 @@
 // Node only: a separate entry (`@pattern-dump/contracts/links`), so the browser bundles that import the contracts'
 // index never meet node:fs.
 
-import { lstatSync, realpathSync } from "node:fs";
-import { lstat, readdir, realpath, stat } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { lstatSync } from "node:fs";
+import { lstat, readdir, stat } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep, realpath, realpathSync } from "./path.js";
 
 /** The part of Node's `path` that `slashRelative` uses: this system's, or `path.win32` in a test. */
 export interface PathApi { relative(from: string, to: string): string; sep: string }

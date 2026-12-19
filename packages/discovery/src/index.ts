@@ -1,5 +1,5 @@
 import { readdir } from "node:fs/promises";
-import { join, basename, dirname, posix, relative, sep } from "node:path";
+import { join, basename, dirname, posix, relative, sep, toPosix } from "@pattern-dump/contracts/path";
 import { linkBounds, linkLeaves, refusedLinkMessage, slashRelative, type PathApi } from "@pattern-dump/contracts/links";
 import type {
   DiscoveryEntry, DiscoveryResult, CollisionEntry, OrphanVariantEntry, OverrideEntry, PatternRoot,
@@ -85,7 +85,10 @@ export function deriveHandle(id: string): string {
  * `overrides`); a handle held by the SAME root is a collision (quarantined, as before).
  */
 export async function buildDiscoveryMap(roots: string | PatternRoot[]): Promise<DiscoveryResult> {
-  const rootList: PatternRoot[] = typeof roots === "string" ? [{ dir: roots }] : roots;
+  // Where the platform's paths enter: from here on, POSIX only.
+  const rootList: PatternRoot[] = (typeof roots === "string" ? [{ dir: roots }] : roots).map(r => ({
+    ...r, dir: toPosix(r.dir), ...(r.projectRoot !== undefined ? { projectRoot: toPosix(r.projectRoot) } : {}),
+  }));
   // Collect all .hbs files from category directories (depth ≥ 1 from each root).
   // Sorted per root for deterministic sorted-path incumbent selection on handle collisions.
   const allHbsFiles: string[] = [];

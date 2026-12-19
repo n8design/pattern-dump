@@ -5,15 +5,15 @@
 // Each case runs on a fresh project, through watch-harness.ts (no waiting for quiet).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
-import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, realpathSync } from "@pattern-dump/contracts/path";
 import { defineConfig, validateConfig } from "@pattern-dump/config";
 import { loadPatternPackages } from "../src/packages.js";
 import { resolveServerConfig } from "../src/server-config.js";
 import { watchedRoots } from "../src/watch-roots.js";
 import { Bench, closeAll, handled, whenHandled } from "./watch-harness.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks, itWithLinks } from "../../../test-support/symlinks.js";
 
 let tmp = "";
 let n = 0;
@@ -98,7 +98,7 @@ const CASES: Case[] = [
   ]],
 ];
 
-describe("a linked package is watched like the project", () => {
+describeWithLinks("a linked package is watched like the project", () => {
   for (const [name, act, event, file, messages] of CASES) {
     for (const via of ["vendor/ds", "node_modules/@acme/ds"]) {
       it(`${name}, edited through ${via}`, async () => {
@@ -125,7 +125,7 @@ describe("an installed copy is not watched", () => {
     expect(roots.patterns).toEqual([join(b.root, "src", "patterns")]);
   }, 60_000);
 
-  it("handles no edit to it, and sends nothing", async () => {
+  itWithLinks("handles no edit to it, and sends nothing", async () => {
     const b = await project("copy");
     const result = await b.step(() => b.edit("node_modules/@acme/ds/patterns/atoms/chip/chip.hbs", "\n"), []);
     expect(result).toEqual({ messages: [], events: [] });

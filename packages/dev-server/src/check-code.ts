@@ -9,8 +9,7 @@
 
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join, relative, fileURLToPath } from "@pattern-dump/contracts/path";
 
 /** The packages whose code decides a verdict. */
 export const CHECK_PACKAGES = ["@pattern-dump/renderer", "@pattern-dump/a11y", "@pattern-dump/contracts"] as const;

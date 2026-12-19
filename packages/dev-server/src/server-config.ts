@@ -8,7 +8,7 @@
 // whose config paths are relative to their own root, not to PD's, and `--root` may differ from
 // `--config`; resolving in one place is what keeps that straight.
 
-import { basename, join, resolve } from "node:path";
+import { basename, join, resolve } from "@pattern-dump/contracts/path";
 import type { ImageEncoding } from "@pattern-dump/build";
 import { storefrontBasePath, type FeedPath, type PatternDumpConfig, type SiteFeeds, type SiteAuthor, type SiteCategory, type SiteOrganization, type SiteTermPages } from "@pattern-dump/config";
 import { PD_HOSTS, type ThemeSwitch } from "@pattern-dump/contracts";

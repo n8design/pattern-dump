@@ -3,7 +3,7 @@
 // have no entry, so a folder's index.md is looked up in every patterns folder, project first.
 
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 
 /** One patterns folder, or several in precedence order (project first). */
 export type PatternDirs = string | readonly string[];

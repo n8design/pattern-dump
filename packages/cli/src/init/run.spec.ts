@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { fileURLToPath } from "node:url";
 import { dependencySpec, npmErrorLines, runInit, type InitIO } from "./run.js";
 import { PD_VERSION } from "../distribution.js";
