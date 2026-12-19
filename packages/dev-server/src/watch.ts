@@ -20,9 +20,10 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { appendFile, readdir, readFile } from "node:fs/promises";
-import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, resolve, sep } from "node:path";
 import chokidar, { type FSWatcher } from "chokidar";
 import { componentCssUrl, type DiscoveryResult, type HmrMessage } from "@pattern-dump/contracts";
+import { slashRelative } from "@pattern-dump/contracts/links";
 import { compileSassFile } from "@pattern-dump/build";
 import { dryRunHelperRegistrar } from "@pattern-dump/renderer";
 import type { HotReloader } from "@pattern-dump/hotreloader";
@@ -1158,7 +1159,7 @@ async function handleMarkdown(filePath: string, event: "change" | "add" | "unlin
     }
     return undefined;
   };
-  const rel = relative(patternRootOf(filePath) ?? patternsDir, filePath);
+  const rel = slashRelative(patternRootOf(filePath) ?? patternsDir, filePath);
   // An .hbs/.json edit drops the cached discovery (routes rebuild it lazily); the owner lookup needs one.
   // An unlinked file is only in the map from BEFORE the rebuild; an added one only in the map after.
   let owner = ownerIn(event === "change" ? await currentDiscovery(state, patternRoots) : await cachedDiscovery(state));
@@ -1305,7 +1306,7 @@ async function handlePages(filePath: string, event: "change" | "add" | "unlink" 
   // A file of site.pages is the page at its route, wherever the file is; listed at more than one route, it is
   // several pages, so every page reloads.
   const sourceRoutes = sourcePages.get(resolve(filePath));
-  const rel = sourceRoutes !== undefined ? shown(filePath) : relative(pagesDir!, filePath).split(sep).join("/");
+  const rel = sourceRoutes !== undefined ? shown(filePath) : slashRelative(pagesDir!, filePath);
   if (sourceRoutes === undefined && rel.split("/").some(seg => seg.startsWith("."))) return true;
   const before = pagesPrint;
   pagesPrint = await pagesFingerprint();
@@ -1368,7 +1369,7 @@ on("change", async (filePath) => {
     // A file the tree does not have (treeFiles): handled as the add it is.
     const patternRoot = patternRootOf(filePath);
     if (patternRoot && !treeFiles.has(resolve(filePath))) {
-      if (ext === ".hbs") await rebuildAndSignalTree(`Pattern added: ${relative(patternRoot, filePath)}`);
+      if (ext === ".hbs") await rebuildAndSignalTree(`Pattern added: ${slashRelative(patternRoot, filePath)}`);
       else await handleComponentJson(filePath, "add");
       return;
     }
@@ -1496,7 +1497,7 @@ async function handleComponentJson(filePath: string, event: "add" | "unlink"): P
     }
     return undefined;
   };
-  const rel = relative(patternRootOf(filePath) ?? patternsDir, filePath);
+  const rel = slashRelative(patternRootOf(filePath) ?? patternsDir, filePath);
   let owner = event === "unlink" ? ownerIn(await cachedDiscovery(state)) : undefined;
   await rebuildAndSignalTree(`Data ${event === "add" ? "added" : "removed"}: ${rel}`);
   owner ??= ownerIn(await cachedDiscovery(state));
@@ -1523,7 +1524,7 @@ on("add", async (filePath) => {
   } else if ((ext === ".scss" && !addedTheme) || isPlainStylesheet(filePath)) {
     await handleComponentScss(filePath, true);
   } else if (ext === ".hbs" && patternRoot) {
-    await rebuildAndSignalTree(`Pattern added: ${relative(patternRoot, filePath)}`);
+    await rebuildAndSignalTree(`Pattern added: ${slashRelative(patternRoot, filePath)}`);
   } else if (ext === ".md" && patternRoot) {
     await handleMarkdown(filePath, "add");
   } else if (ext === ".json" && patternRoot) {
@@ -1578,7 +1579,7 @@ on("unlink", async (filePath) => {
     await everyPageChanged();
     changed("ts", `Script removed: ${scriptId} → srcdoc reload dispatched`);
   } else if (extname(filePath) === ".hbs" && patternRoot) {
-    await rebuildAndSignalTree(`Pattern removed: ${relative(patternRoot, filePath)}`);
+    await rebuildAndSignalTree(`Pattern removed: ${slashRelative(patternRoot, filePath)}`);
   } else if (extname(filePath) === ".md" && patternRoot) {
     await handleMarkdown(filePath, "unlink");
   } else if (extname(filePath) === ".json" && patternRoot) {
@@ -1602,7 +1603,7 @@ on("unlinkDir", async (dirPath) => {
   if (await handlePages(dirPath, "unlinkDir")) return;
   const patternRoot = patternRootOf(dirPath);
   if (patternRoot && dirPath !== patternRoot) {
-    await rebuildAndSignalTree(`Pattern dir removed: ${relative(patternRoot, dirPath)}`);
+    await rebuildAndSignalTree(`Pattern dir removed: ${slashRelative(patternRoot, dirPath)}`);
   }
 });
 

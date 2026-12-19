@@ -11,7 +11,8 @@
 // Explicit arguments throughout; no server state.
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { slashRelative } from "@pattern-dump/contracts/links";
 import type { PatternDumpConfig } from "@pattern-dump/config";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { detectFlattening, type FlatteningInput } from "./flattening.js";
@@ -92,7 +93,7 @@ export async function planExport(config: PatternDumpConfig, cwd: string): Promis
       hbsById.set(id, hbs);
       // Real patterns-relative path (no .hbs) — the collapsed id loses a base file's folder, so
       // family grouping must key on the path (see FamilyMember.relPath).
-      relPathById.set(id, relative(patternsDir, entry.hbsPath).replace(/\.hbs$/, ""));
+      relPathById.set(id, slashRelative(patternsDir, entry.hbsPath).replace(/\.hbs$/, ""));
       // The member's sibling defaults data — must ride into the collapse (D1 §6) or the base renders empty.
       if (entry.jsonPath) {
         try { dataJsonById.set(id, await readFile(entry.jsonPath, "utf-8")); } catch { /* no defaults */ }
@@ -220,8 +221,8 @@ export async function writeThreadedIncluders(
     const res = rewriteIncludes(src, map);
     if (res.rewrites === 0) continue; // no site matched (stale usedBy) — do not emit an unchanged copy
     rewrites += res.rewrites;
-    const rel = relative(patternsDir, hbsPath);
-    const outPath = join(sink, rel);
+    const rel = slashRelative(patternsDir, hbsPath);
+    const outPath = join(sink, ...rel.split("/"));
     await mkdir(dirname(outPath), { recursive: true });
     await writeFile(outPath, res.hbs, "utf-8");
     files.push(rel);

@@ -11,6 +11,17 @@ import { lstatSync, realpathSync } from "node:fs";
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
+/** The part of Node's `path` that `slashRelative` uses: this system's, or `path.win32` in a test. */
+export interface PathApi { relative(from: string, to: string): string; sep: string }
+
+/**
+ * The path from `from` to `to` with `/` between its segments on every system: how component ids, routes and messages
+ * name a file. `path` is this system's; a test passes `path.win32`.
+ */
+export function slashRelative(from: string, to: string, path: PathApi = { relative, sep }): string {
+  return path.relative(from, to).split(path.sep).join("/");
+}
+
 /** Whether `path` is `root` itself or lies inside it (both absolute and resolved). */
 export function isInside(path: string, root: string): boolean {
   const rel = relative(root, path);

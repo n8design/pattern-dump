@@ -12,7 +12,8 @@
 // index it is GIVEN (the caller owns the map), which is what lets the HMR path patch ownership
 // incrementally per save instead of rebuilding the whole index.
 
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { slashRelative, type PathApi } from "@pattern-dump/contracts/links";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import postcss from "postcss";
@@ -145,8 +146,10 @@ function strippedIds(componentIds: Set<string>): Map<string, string | null> {
  *  which is an entry of its own as a non-partial `.scss` is. */
 const STYLESHEET_EXT = /\.(scss|css)$/;
 
-export function resolveScssToComponent(absPath: string, stylesDir: string, componentIds: Set<string>): string | null {
-  const rel = relative(stylesDir, absPath);
+export function resolveScssToComponent(
+  absPath: string, stylesDir: string, componentIds: Set<string>, path: PathApi = { relative, sep },
+): string | null {
+  const rel = slashRelative(stylesDir, absPath, path);
   let normalized = rel
     .replace(STYLESHEET_EXT, "")
     .split("/")
@@ -172,8 +175,10 @@ export function resolveScssToComponent(absPath: string, stylesDir: string, compo
 // so the barrel is skipped (returns null) to avoid redundant paths. For CLASS-origin base
 // provenance (keepBarrel=true) the _index.scss is the AUTHORING file of the rule, not a shim,
 // so it must be named as the module (e.g. a class authored in 01-atoms/icons/_index.scss).
-export function resolveSharedModulePath(absPath: string, stylesDir: string, keepBarrel = false): string | null {
-  const rel = relative(stylesDir, absPath);
+export function resolveSharedModulePath(
+  absPath: string, stylesDir: string, keepBarrel = false, path: PathApi = { relative, sep },
+): string | null {
+  const rel = slashRelative(stylesDir, absPath, path);
   if (rel.startsWith("..")) return null;
   const parts = rel.replace(STYLESHEET_EXT, "").split("/");
   const normalized = parts.map((seg, i) =>
@@ -243,9 +248,9 @@ export function documentBaseMatcher(stylesDir: string, base: readonly string[] |
   const entries = (base ?? []).map(normalizeBaseEntry);
   if (entries.length === 0) return () => false;
   return absPath => {
-    const rel = relative(stylesDir, absPath);
+    const rel = slashRelative(stylesDir, absPath);
     if (rel.startsWith("..")) return false;
-    const parts = rel.replace(/\\/g, "/").replace(/\.scss$/, "").split("/");
+    const parts = rel.replace(/\.scss$/, "").split("/");
     parts[parts.length - 1] = parts[parts.length - 1].replace(/^_/, "");
     const file = parts.join("/");
     return entries.some(e => e === "" || file === e || file.startsWith(`${e}/`));
@@ -558,7 +563,7 @@ export async function buildAllStyleData(
       for (const dep of deps) {
         const depComp = resolveScssToComponent(dep, stylesDir, componentIds);
         if (depComp !== null && depComp !== compOwner) {
-          const rawRel = relative(stylesDir, dep).replace(STYLESHEET_EXT, "");
+          const rawRel = slashRelative(stylesDir, dep).replace(STYLESHEET_EXT, "");
           const modPath = rawRel.endsWith("/_index") ? rawRel.slice(0, -7) : rawRel;
           if (modPath) {
             const mArr = styleUsesModules.get(compOwner) ?? [];
