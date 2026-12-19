@@ -23,7 +23,7 @@
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
-    "lint:css": "stylelint 'templates/**/*.scss'"
+    "lint:css": "stylelint \"templates/**/*.scss\""
   },
   "devDependencies": {
     "@pattern-dump/contracts": "*",

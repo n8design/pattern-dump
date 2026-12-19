@@ -30,6 +30,6 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "eslint helpers scripts test e2e",
-    "lint:css": "stylelint 'styles/**/*.scss' 'demo/src/styles/**/*.scss'"
+    "lint:css": "stylelint \"styles/**/*.scss\" \"demo/src/styles/**/*.scss\""
   }
 }
