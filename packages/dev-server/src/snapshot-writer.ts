@@ -11,7 +11,7 @@
 // records its failure in `failures` instead, for the caller to turn into a build error.
 
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "@pattern-dump/contracts/path";
 import { PD_ROUTES, staticPathFor } from "@pattern-dump/contracts";
 import { decodePath, isInside } from "./contained-file.js";
 

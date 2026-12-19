@@ -1,5 +1,6 @@
 // `styles: false` on a package reference leaves that package's stylesheets out: no style root, and its
 // documentBase does not turn the base layer on. The rest of the package is still used.
+import { resolve } from "@pattern-dump/contracts/path";
 import { describe, it, expect, vi } from "vitest";
 import { defineConfig } from "@pattern-dump/config";
 import { resolveServerConfig } from "../src/server-config.js";
@@ -43,7 +44,7 @@ describe("package theme as the default", () => {
 
   it("a project themes folder still comes first", () => {
     const cfg = resolveServerConfig({ ...config, themes: { dir: "./themes", default: "dark" } }, "/project", {}, [withTheme]);
-    expect(cfg.themeDirs).toEqual(["/project/themes", "/nm/@acme/core/sass/themes"]);
+    expect(cfg.themeDirs).toEqual([resolve("/project/themes"), "/nm/@acme/core/sass/themes"]);
   });
 
   it("warns when the default matches no theme, naming the ones there are", () => {

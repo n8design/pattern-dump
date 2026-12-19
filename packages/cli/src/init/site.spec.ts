@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { loadConfig } from "@pattern-dump/core";
 import { resolveSitePackage } from "./site.js";
 import { save } from "../../../../test-support/save.js";

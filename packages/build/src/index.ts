@@ -5,11 +5,10 @@ import * as sass from "sass";
 import postcss from "postcss";
 import autoprefixer from "autoprefixer";
 import { build as esbuildBuild } from "esbuild";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
-import { basename, dirname, join, extname, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, extname, relative, resolve, sep, fileURLToPath, realpathSync } from "@pattern-dump/contracts/path";
 import { linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
-import { fileURLToPath } from "node:url";
 import type { Dirent } from "node:fs";
 
 // ---- SCSS compilation utilities ----

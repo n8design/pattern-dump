@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { copyFile, mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@pattern-dump/config";
 import { PD_HOSTS } from "@pattern-dump/contracts";

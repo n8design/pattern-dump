@@ -3,7 +3,7 @@
 // Without this, a typo (`"style"` for `"styles"`) surfaces as "Cannot read properties of
 // undefined" from whichever reader touches the key first.
 
-import { relative, resolve, sep } from "node:path";
+import { relative, resolve, sep } from "@pattern-dump/contracts/path";
 import { DATE_OPTIONS, SKIPPABLE_CHECKS, type PatternDumpConfig, type PatternDumpConfigInput } from "./index.js";
 
 type Rule =

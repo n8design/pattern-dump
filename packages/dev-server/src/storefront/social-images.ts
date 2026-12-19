@@ -10,7 +10,7 @@
 
 import { createHash } from "node:crypto";
 import { access, readdir } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join } from "@pattern-dump/contracts/path";
 import type { DiscoveryMap } from "@pattern-dump/contracts";
 import { suggest } from "@pattern-dump/config";
 import { readSchema } from "./declared-values.js";
@@ -172,9 +172,10 @@ export function cardDocument(o: { lang: string; head: string; body: string }): s
   return `<!doctype html>\n<html lang="${o.lang}">\n<head>\n<meta charset="utf-8">\n${o.head}\n</head>\n<body>\n${o.body}\n</body>\n</html>\n`;
 }
 
-/** A card's hash: over its document stamped as the site serves it, the card format and the render settings. */
+/** A card's hash: over its document stamped as the site serves it, the card format and the render settings. Line endings
+ *  count as LF: a browser renders CRLF the same, and a checkout on Windows can give a template either (#433). */
 export function cardHash(stampedDocument: string): string {
-  return createHash("sha256").update(`${RENDER_SETTINGS}\ncard format ${CARD_FORMAT}\n${stampedDocument}`).digest("hex").slice(0, 10);
+  return createHash("sha256").update(`${RENDER_SETTINGS}\ncard format ${CARD_FORMAT}\n${stampedDocument.replace(/\r\n/g, "\n")}`).digest("hex").slice(0, 10);
 }
 
 /** Where `pd social` writes the site's cards, to be committed: `social/` beside the pages folder. */

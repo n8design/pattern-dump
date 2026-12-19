@@ -3,11 +3,11 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
-import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, realpathSync } from "@pattern-dump/contracts/path";
 import { findPackageDir, loadPatternPackages } from "../src/packages.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks } from "../../../test-support/symlinks.js";
 
 let root = "";
 afterEach(async () => { if (root) await rm(root, { recursive: true, force: true }); root = ""; });
@@ -97,7 +97,7 @@ describe("loadPatternPackages", () => {
   });
 });
 
-describe("loadPatternPackages — links and copies", () => {
+describeWithLinks("loadPatternPackages — links and copies", () => {
   /** A package folder outside node_modules, linked into it the way npm links a `file:` dependency. */
   async function linked(base: string, name: string, json: Record<string, unknown>): Promise<{ real: string; link: string }> {
     const real = join(base, "vendor", name.replace("/", "-"));

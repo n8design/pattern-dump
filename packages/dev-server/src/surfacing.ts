@@ -15,7 +15,7 @@
 // console, plus BASE-LAYER.generated.md listing every unlisted, unowned base-layer file.
 
 import { readFile, writeFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { nativePath, join, relative } from "@pattern-dump/contracts/path";
 import type { CollisionEntry, CollisionMessage, DiscoveryMap, HmrMessage, OrphanVariantEntry, OrphanVariantMessage } from "@pattern-dump/contracts";
 import type { HotReloader } from "@pattern-dump/hotreloader";
 import { detectFlattening, renderFlatteningReport, type FlatteningInput } from "./flattening.js";
@@ -65,13 +65,13 @@ export async function surfaceCollisions(
   hotreloader.retain([...messages, ...orphans]);
   for (const [i, col] of collisions.entries()) {
     hotreloader.push(messages[i]);
-    say("components", `HANDLE_COLLISION: "${col.handle}" · incumbent: ${col.incumbentPath} · quarantined: ${col.quarantinedPath}`, "warn");
+    say("components", `HANDLE_COLLISION: "${col.handle}" · incumbent: ${nativePath(col.incumbentPath)} · quarantined: ${nativePath(col.quarantinedPath)}`, "warn");
   }
   for (const o of orphans) {
     hotreloader.push(o);
-    say("components", `${o.variantPath}: a data variant needs ${o.basePath} to overlay, and there is none, so it is left out`, "warn");
+    say("components", `${nativePath(o.variantPath)}: a data variant needs ${nativePath(o.basePath)} to overlay, and there is none, so it is left out`, "warn");
   }
-  if (collisions.length > 0) say("components", `collisions listed in ${join(pdScratchDir(cwd), "CONFLICTS.generated.md")}`, "warn");
+  if (collisions.length > 0) say("components", `collisions listed in ${nativePath(join(pdScratchDir(cwd), "CONFLICTS.generated.md"))}`, "warn");
   const md = collisions.length === 0
     ? "# Conflicts\n\nNo handle collisions detected.\n"
     : [
@@ -132,7 +132,7 @@ export async function surfaceFlattening(
 
   if (clusters.length) {
     const members = clusters.reduce((n, c) => n + c.members.length, 0);
-    say("components", `FLATTENED: ${clusters.length} cluster(s) across ${members} components: see ${join(pdScratchDir(cwd), "FLATTENED.generated.md")}`, "warn");
+    say("components", `FLATTENED: ${clusters.length} cluster(s) across ${members} components: see ${nativePath(join(pdScratchDir(cwd), "FLATTENED.generated.md"))}`, "warn");
   }
 
   // Never write into the (possibly read-only) project root — emit to the PD-owned scratch dir. A
@@ -186,7 +186,7 @@ export async function surfaceDocumentBase(roots: readonly StyleRoot[], outsideLi
   const files = [...outsideList].sort((a, b) => b[1] - a[1]);
   const rules = files.reduce((n, [, count]) => n + count, 0);
   const examples = files.slice(0, 3).map(([path]) => relative(cwd, path)).join(", ");
-  say("sass", `base layer: ${rules} rule(s) from ${files.length} file(s) that no component owns and documentBase does not list, e.g. ${examples} (all listed in ${report})`);
+  say("sass", `base layer: ${rules} rule(s) from ${files.length} file(s) that no component owns and documentBase does not list, e.g. ${examples} (all listed in ${nativePath(report)})`);
 }
 
 /** Warn about asset roots that an earlier root with the same folder name hides (see

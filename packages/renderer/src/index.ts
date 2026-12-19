@@ -29,7 +29,7 @@ import type {
 } from "@pattern-dump/contracts";
 import { HtmlValidate } from "html-validate";
 import Handlebars from "handlebars";
-import { basename, isAbsolute, relative, sep } from "node:path";
+import { basename, isAbsolute, relative, sep } from "@pattern-dump/contracts/path";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 
 /** How every template compiles. `preventIndent`: a partial included on a line of its own is not indented by the

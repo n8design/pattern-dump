@@ -2,7 +2,7 @@
 // else its folder's name. The same in pd dev and in pd build, and on every machine, so a deployed build keeps the
 // settings its visitors made; two projects served from one address (pd dev on one port, in turn) keep their own.
 import { readFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, join, resolve } from "@pattern-dump/contracts/path";
 
 export function projectName(root: string): string {
   try {

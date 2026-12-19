@@ -9,7 +9,7 @@
 // empty. One card with a problem and nothing is written or removed. pd build never writes into the folder.
 
 import { mkdir, readdir, rm, rmdir, writeFile } from "node:fs/promises";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join, relative, sep } from "@pattern-dump/contracts/path";
 import { createImageCache } from "@pattern-dump/build";
 import { PD_ROUTES, type StorefrontPagesResponse } from "@pattern-dump/contracts";
 import type { PatternDumpConfig } from "@pattern-dump/config";

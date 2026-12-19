@@ -30,7 +30,7 @@ async function listen(onFrame: (m: Received) => void = () => {}): Promise<{ fram
   const frames: Received[] = [];
   const ws = new WebSocket(`ws://127.0.0.1:${b.wsPort}`);
   ws.on("message", d => { const m = JSON.parse(String(d)) as Received; frames.push(m); onFrame(m); });
-  await new Promise<void>((resolve, reject) => { ws.once("open", () => resolve()); ws.once("error", reject); });
+  await new Promise<void>((resolve, reject) => { ws.once("message", () => resolve()); ws.once("error", reject); }); // hello, always the first
   return { frames, close: () => ws.close() };
 }
 const edited = async (rel: string, text: string) => {

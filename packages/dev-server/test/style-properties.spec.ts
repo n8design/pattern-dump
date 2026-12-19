@@ -4,7 +4,7 @@
 // for the rule that includes it, in the file that rule was written in.
 import { describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { buildAllStyleData } from "../src/style-index.js";
 
 const root = fileURLToPath(new URL("./fixtures/graph-properties/", import.meta.url));

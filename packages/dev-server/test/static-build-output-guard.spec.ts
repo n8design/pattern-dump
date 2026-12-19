@@ -14,6 +14,7 @@ import { validateConfig, type PatternDumpConfig, type SiteConfig } from "@patter
 import { buildStaticSite } from "@pattern-dump/dev-server";
 import benchConfig from "../../../storefront-bench/pattern-dump.config.js";
 import { save } from "../../../test-support/save.js";
+import { itWithLinks } from "../../../test-support/symlinks.js";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
 const DATA = `{"guard":"kept"}`;
@@ -150,7 +151,7 @@ describe("pd build — an output folder on an input", () => {
 });
 
 describe("pd build — the output's real path, and its marker (#248)", () => {
-  it("refuses --out that reaches the data folder through a linked parent folder, as it does the folder itself", async () => {
+  itWithLinks("refuses --out that reaches the data folder through a linked parent folder, as it does the folder itself", async () => {
     const root = await benchCopy();
     // A folder beside the project that is a link into it: `linked/_data` is the data folder under another name.
     const linked = join(root, "..", `linked-${n}`);

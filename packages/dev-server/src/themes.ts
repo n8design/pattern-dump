@@ -7,7 +7,7 @@
 // sources would make a swatch's provenance unknowable.
 
 import { readdir, readFile } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { nativePath, join, relative, sep } from "@pattern-dump/contracts/path";
 import { linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import type { ThemeScheme, ThemeSummary } from "@pattern-dump/contracts";
 import postcss from "postcss";
@@ -96,7 +96,7 @@ export async function extractThemeTokens(
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
       // ENOENT = no sidecar → fall through silently to CSS parse.
       // Any other error (e.g. malformed JSON) → warn loudly; don't silently mask.
-      say("sass", `extractThemeTokens: failed to parse ${jsonPath}:`, "warn", err);
+      say("sass", `extractThemeTokens: failed to parse ${nativePath(jsonPath)}:`, "warn", err);
     }
   }
 

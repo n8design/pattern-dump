@@ -4,7 +4,7 @@
 
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { join, relative, resolve, sep } from "node:path";
+import { join, relative, resolve, sep } from "@pattern-dump/contracts/path";
 import { manifestBlock, manifestOf } from "./manifest.js";
 
 export interface SiteSource {

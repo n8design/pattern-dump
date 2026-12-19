@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join } from "@pattern-dump/contracts/path";
 import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
 import { validateConfig, type PatternDumpConfig, type SitePage } from "@pattern-dump/config";

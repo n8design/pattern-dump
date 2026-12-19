@@ -2,7 +2,7 @@
 // resolves it inside the project, or inside the package folder being walked. Every link out of the project is left
 // out and named. Package resolution is unaffected: a `file:` dependency outside the project and a package kept
 // inside it (a submodule) both load through node_modules, links inside them included.
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, lstat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +15,7 @@ import { resolveServerConfig } from "../src/server-config.js";
 import { readPages } from "../src/storefront/pages.js";
 import { discoverThemeFiles } from "../src/themes.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 let tmp = "", project = "", outside = "", ext = "", sub = "";
 

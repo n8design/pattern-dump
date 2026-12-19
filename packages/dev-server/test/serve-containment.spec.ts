@@ -2,7 +2,7 @@
 // a request that names a file outside it, whether with "..", an encoded separator, a backslash or a link that
 // points out, gets a 404 and nothing of the file. Requests go over node:http with the path as written, since
 // a URL parser would fold some of these before they reach the server.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { request } from "node:http";
@@ -13,6 +13,7 @@ import { defineConfig, validateConfig } from "@pattern-dump/config";
 import type { DevServer } from "@pattern-dump/dev-server";
 import { freePort, startOnFreeWsPort } from "./free-ports.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 const MARKER = "PD-SECRET-MARKER";
 

@@ -11,8 +11,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join, fileURLToPath, toPosix } from "@pattern-dump/contracts/path";
 
 /** Locate the dev-ui bundle directory for the module at `moduleUrl`. `exists` is injectable so both
  *  layouts can be tested without building either. Returns a path ending in a separator. */
@@ -27,7 +26,7 @@ export function resolveDevUiDist(
 
 /** Absolute path of axe-core's browser build, resolved from the module at `moduleUrl`. */
 export function resolveAxeCore(moduleUrl: string): string {
-  return createRequire(moduleUrl).resolve("axe-core/axe.min.js");
+  return toPosix(createRequire(moduleUrl).resolve("axe-core/axe.min.js"));
 }
 
 /** The version of the axe-core resolveAxeCore serves, from its own package.json. */

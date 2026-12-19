@@ -23,7 +23,7 @@ import { checkCodeDigest } from "./check-code.js";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, writeFile, rename, rm, stat } from "node:fs/promises";
 import { filesWithin, linkBounds } from "@pattern-dump/contracts/links";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import type { CompositionRegistry } from "./composition.js";
 import { borrowedStyleMessage } from "./css-closure.js";
 import type { ProjectGraph } from "./graph/build.js";

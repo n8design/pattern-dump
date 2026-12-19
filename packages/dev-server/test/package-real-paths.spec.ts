@@ -1,7 +1,7 @@
 // A linked pattern package (a `file:` dependency: a link in node_modules to a folder elsewhere) is used
 // from its real folder everywhere: its pattern, style, theme, script, asset, data and helper roots, and
 // the file paths discovery finds in it. An installed copy is said to be one at startup.
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,6 +12,7 @@ import { startDevServer } from "@pattern-dump/dev-server";
 import { loadPatternPackages } from "../src/packages.js";
 import { resolveServerConfig } from "../src/server-config.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 let tmp = "";
 let project = "";

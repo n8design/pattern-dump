@@ -5,7 +5,7 @@
 // Shared by pd dev, pd build, pd audit and pd graph.
 
 import { readFile } from "node:fs/promises";
-import { join, sep } from "node:path";
+import { join, sep } from "@pattern-dump/contracts/path";
 import type { DiscoveryMap, DiscoveryResult, HandleMap } from "@pattern-dump/contracts";
 import type { CompositionRegistry } from "../composition.js";
 import { createMarkdown } from "../code-blocks.js";

@@ -5,7 +5,7 @@
 // its own module rather than living with any one of them.
 
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { readFolderFile, type PatternDirs } from "./pattern-dirs.js";
 import type { DiscoveryMap, LayoutMode } from "@pattern-dump/contracts";
 import { stripOrderPrefixes } from "@pattern-dump/discovery";

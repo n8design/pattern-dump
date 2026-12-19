@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { request } from "node:http";
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative } from "@pattern-dump/contracts/path";
 import { fileURLToPath } from "node:url";
 import { validateConfig, type PatternDumpConfig, type SiteConfig } from "@pattern-dump/config";
 import { buildStaticSite, startDevServer } from "@pattern-dump/dev-server";

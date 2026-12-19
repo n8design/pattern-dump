@@ -21,7 +21,7 @@
 // which is what makes concurrent renders safe.
 
 import { readFile } from "node:fs/promises";
-import { basename } from "node:path";
+import { basename } from "@pattern-dump/contracts/path";
 import type MarkdownIt from "markdown-it";
 import { previewUrl, type DiscoveryMap, type ImageLookup } from "@pattern-dump/contracts";
 import { imageTag, deepMerge, readExampleHeight, type ProseSlot } from "@pattern-dump/renderer";

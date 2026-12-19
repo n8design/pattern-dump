@@ -2,7 +2,7 @@
 // wrong with no error: its template reads a tag's fields while its sample data or schema gives strings (empty
 // <li></li>), or writes a tag whole while its schema declares objects ("[object Object]"). Only a contradiction is
 // reported: a component whose tags are strings, written as strings, is a design system's own business.
-import { basename } from "node:path";
+import { basename } from "@pattern-dump/contracts/path";
 import type { Diagnostic } from "@pattern-dump/contracts";
 import { itemFieldsRead, itemsWrittenAsText } from "./item-text";
 

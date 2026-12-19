@@ -2,8 +2,8 @@
 // folder the route serves from, as the file system resolves both (symlinks followed), or the route has no
 // file for it. A request the check refuses is answered like any missing file.
 
-import { realpath, stat } from "node:fs/promises";
-import { resolve } from "node:path";
+import { stat } from "node:fs/promises";
+import { resolve, realpath } from "@pattern-dump/contracts/path";
 import { isInside } from "@pattern-dump/contracts/links";
 
 export { isInside };

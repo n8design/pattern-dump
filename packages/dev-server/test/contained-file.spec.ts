@@ -1,12 +1,13 @@
 // contained-file.ts: a file a route serves must be inside the folder it serves from, as the file system
 // resolves both. Every way out is refused: "..", a backslash, a NUL, a sibling folder that shares the root's
 // name as a prefix, and a link inside the root that points outside it.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { containedFile, decodePath, isInside } from "../src/contained-file.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 let tmp = "", root = "";
 beforeAll(async () => {

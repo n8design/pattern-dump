@@ -12,7 +12,7 @@
 // (a project's helper among them) throws a TypeError instead of changing every later page.
 
 import { readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { TemplateCompileError } from "@pattern-dump/renderer";
 import type { PageModel } from "./pages.js";
 

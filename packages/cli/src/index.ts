@@ -2,13 +2,13 @@
 // @pattern-dump/cli — the `pd` binary. Parsing is pure (./args.ts); this file only runs the result.
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline/promises";
-import { fileURLToPath } from "node:url";
 import { parseCommand, USAGE } from "./args.js";
 import { runInit } from "./init/run.js";
 import { detectLocalBuild } from "./init/local-build.js";
 import { PD_PACKAGE_NAME, PD_VERSION } from "./distribution.js";
+import { cwd, fileURLToPath } from "@pattern-dump/contracts/path";
 
-const command = parseCommand(process.argv.slice(2), process.cwd());
+const command = parseCommand(process.argv.slice(2), cwd());
 
 /** Core (and with it the dev server) is loaded only by the commands that run it: `pd -v` and `pd help` print
  *  and exit without it. Loading it takes most of a cold start (about 0.75 s of 0.83 s idle, measured on Node 22). */
@@ -33,7 +33,7 @@ switch (command.kind) {
   case "init": {
     const rl = process.stdin.isTTY ? createInterface({ input: process.stdin, output: process.stdout }) : null;
     runInit(command, {
-      cwd: process.cwd(),
+      cwd: cwd(),
       // templates/ ships beside dist/ — the same relative position in this repo and in the package.
       templatesDir: fileURLToPath(new URL("../templates/", import.meta.url)),
       interactive: rl !== null,
@@ -128,7 +128,7 @@ switch (command.kind) {
     // An unknown id is exit code 1, with the nearest ids.
     const run = core().then(c => command.kind === "graph" ? c.runGraph(command.root, command.configPath, command.json)
       : command.kind === "describe" ? c.runDescribe(command.root, command.configPath, command.id, command.json)
-        : c.runAffected(command.root, command.configPath, command.targets, command.json, process.cwd()));
+        : c.runAffected(command.root, command.configPath, command.targets, command.json, cwd()));
     run.then(out => process.stdout.write(`${out}\n`, () => process.exit(0)))
       .catch((e) => { reportError(e); process.exit(1); });
     break;

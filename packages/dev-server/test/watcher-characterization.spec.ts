@@ -19,13 +19,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join } from "@pattern-dump/contracts/path";
 import { fileURLToPath } from "node:url";
 import { validateConfig } from "@pattern-dump/config";
 import testBenchConfig from "../../../test-bench/pattern-dump.config.js";
 import storefrontConfig from "../../../storefront-bench/pattern-dump.config.js";
 import { Bench, closeAll, handled, whenHandled } from "./watch-harness.js";
 import { saveInTwoSteps } from "../../../test-support/save.js";
+import { describeWithLinks } from "../../../test-support/symlinks.js";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
 let tmp = "";
@@ -68,7 +69,7 @@ async function storefrontBench(setup?: Act): Promise<Bench> {
   return b;
 }
 
-describe("the watcher on test-bench", () => {
+describeWithLinks("the watcher on test-bench", () => {
   // The files a step needs before it: the state the component's life reaches by then. Created unmeasured,
   // but each waits for its own events like a step, so none is still being handled when the step begins.
   const component = (b: Bench) => b.step(() => b.create("src/patterns/atoms/zz-char/zz-char.hbs", "<p>char</p>\n"),

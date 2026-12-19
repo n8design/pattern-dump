@@ -7,7 +7,7 @@
 // Explicit arguments; no server state.
 
 
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { readFolderFile, type PatternDirs } from "./pattern-dirs.js";
 import {
   isPrivateNode, type DiscoveryMap, type FolderOverview, type FolderOverviewFolder, type FolderOverviewItem, type LayoutMode,

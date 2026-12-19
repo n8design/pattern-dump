@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, toPosix } from "@pattern-dump/contracts/path";
 import { fileURLToPath } from "node:url";
 import { validateConfig, type PatternDumpConfig, type SiteConfig } from "@pattern-dump/config";
 import { buildStaticSite } from "@pattern-dump/dev-server";
@@ -118,7 +118,7 @@ describe("pd build — a workbench on the storefront's host", () => {
     const root = await benchCopy();
     const wb = join(root, "..", "wb-noindex");
     await buildAt(root, wb, config({ workbenchUrl: "/workbench/", index: false }));
-    const html = async (dir: string) => (await readdir(dir, { recursive: true })).map(String).filter(f => f.endsWith(".html")).sort();
+    const html = async (dir: string) => (await readdir(dir, { recursive: true })).map(toPosix).filter(f => f.endsWith(".html")).sort();
     const site = join(root, ".out", "site");
     const [siteFiles, wbFiles] = [await html(site), await html(wb)];
     // Each kind the build writes is there, so the check below reads them.

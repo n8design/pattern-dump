@@ -1,7 +1,7 @@
 // Symbol sets (`requireAssets: [id]` in a component's .md) are looked up in every asset folder, in order, the first
 // that has the file winning: the project's folders come before a package's. A preview inlines what it finds, hidden
 // with display:none as before; a set no folder has is left out of the preview, and reported to the caller.
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
@@ -10,6 +10,7 @@ import { defineConfig } from "@pattern-dump/config";
 import { startDevServer, type DevServer } from "@pattern-dump/dev-server";
 import { findSvgSets } from "../src/requires.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 const set = (id: string) => `<svg xmlns="http://www.w3.org/2000/svg"><symbol id="${id}" viewBox="0 0 16 16"><path d="M0 0h16v16H0z"/></symbol></svg>`;
 let root = "";

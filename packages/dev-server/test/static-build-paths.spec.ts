@@ -11,6 +11,7 @@ import { validateConfig } from "@pattern-dump/config";
 import testBenchConfig from "../../../test-bench/pattern-dump.config.js";
 import mountsBenchConfig from "../../../mounts-bench/site/pattern-dump.config.js";
 import { writeImages } from "../../../mounts-bench/make-images.js";
+import { describeWithLinks } from "../../../test-support/symlinks.js";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
 const testBench = join(repo, "test-bench");
@@ -50,7 +51,7 @@ describe("a test-bench build", () => {
   });
 });
 
-describe("a mounts-bench build", () => {
+describeWithLinks("a mounts-bench build", () => {
   let site = "";
   beforeAll(async () => {
     const dir = join(tmp, "mounts");

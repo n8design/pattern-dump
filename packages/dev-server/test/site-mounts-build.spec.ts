@@ -13,6 +13,7 @@ import { buildStaticSite } from "../src/static-build.js";
 import benchConfig from "../../../mounts-bench/site/pattern-dump.config.js";
 import { writeImages } from "../../../mounts-bench/make-images.js";
 import { save } from "../../../test-support/save.js";
+import { itWithLinks } from "../../../test-support/symlinks.js";
 
 const bench = fileURLToPath(new URL("../../../mounts-bench/", import.meta.url));
 const NOW = new Date("2026-11-25T12:00:00.000Z");
@@ -138,7 +139,7 @@ describe("what stops the build, with both paths named, writing nothing", () => {
     fails(d => rm(join(d, "other"), { recursive: true }),
       "site.mounts: ../other, published at /other/, doesn't exist: build it before the site (the other tool's build runs first), or remove the mount"));
 
-  it("a link out of the mount", { timeout: 120_000 }, () =>
+  itWithLinks("a link out of the mount", { timeout: 120_000 }, () =>
     fails(d => symlink(join(d, "site", "pages", "about.md"), join(d, "tool", "about.md")),
       "site.mounts: ../tool/about.md is a link to pages/about.md, outside ../tool: a mount publishes files, and a link is published as the file it points to, inside the mount; copy the file in, or remove the link"));
 

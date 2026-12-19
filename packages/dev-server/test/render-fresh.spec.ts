@@ -2,7 +2,7 @@
 // and an edit to any of them, in the project or in a linked package (through its real folder or the link), shows
 // on the next render. Each case renders once first, so whatever the renderer keeps is filled, then makes one edit
 // and waits until the watcher has handled it (watch-harness.ts), then renders again, read over HTTP.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -10,6 +10,7 @@ import { defineConfig, validateConfig } from "@pattern-dump/config";
 import { componentUrl, previewUrl, type ComponentDetail } from "@pattern-dump/contracts";
 import { Bench, closeAll } from "./watch-harness.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 let tmp = "";
 let n = 0;

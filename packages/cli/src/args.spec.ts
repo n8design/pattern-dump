@@ -2,9 +2,12 @@
 // replaced, so the move to util.parseArgs cannot quietly change what an existing invocation does.
 
 import { describe, expect, it } from "vitest";
+import { resolve } from "@pattern-dump/contracts/path";
 import { parseCommand, USAGE } from "./args.js";
 
-const cwd = "/work/project";
+/** An absolute path as a command resolves it: on Windows it gets the current drive. */
+const at = (path: string): string => resolve(path);
+const cwd = at("/work/project");
 
 describe("pd dev", () => {
   it("defaults the root to cwd and sets nothing else", () => {
@@ -13,7 +16,7 @@ describe("pd dev", () => {
 
   it("resolves --root and --config against cwd, independently", () => {
     expect(parseCommand(["dev", "--root", "../ds", "--config", "bench/pd.config.ts"], cwd)).toEqual({
-      kind: "dev", root: "/work/ds", configPath: "/work/project/bench/pd.config.ts",
+      kind: "dev", root: at("/work/ds"), configPath: at("/work/project/bench/pd.config.ts"),
     });
   });
 
@@ -53,9 +56,9 @@ describe("pd audit", () => {
 
 describe("pd build", () => {
   it("resolves --out and the root against the current folder, never --out against the root (#232); --base as given", () => {
-    expect(parseCommand(["build"], "/work/project")).toEqual({ kind: "build", root: "/work/project" });
-    expect(parseCommand(["build", "--root", "ds", "--out", "site", "--base=/docs/"], "/work/project"))
-      .toEqual({ kind: "build", root: "/work/project/ds", out: "/work/project/site", base: "/docs/" });
+    expect(parseCommand(["build"], at("/work/project"))).toEqual({ kind: "build", root: at("/work/project") });
+    expect(parseCommand(["build", "--root", "ds", "--out", "site", "--base=/docs/"], at("/work/project")))
+      .toEqual({ kind: "build", root: at("/work/project/ds"), out: at("/work/project/site"), base: "/docs/" });
   });
 
   it("--browser also checks the storefront's pages in Chromium; without it, nothing is set", () => {
@@ -91,7 +94,7 @@ describe("pd build", () => {
 describe("pd export", () => {
   it("resolves --out against the current folder, as pd build does (runExport checks it is outside the root)", () => {
     expect(parseCommand(["export", "--root", "ds", "--out", "../out"], cwd))
-      .toEqual({ kind: "export", root: "/work/project/ds", out: "/work/out" });
+      .toEqual({ kind: "export", root: at("/work/project/ds"), out: at("/work/out") });
   });
 });
 
@@ -99,7 +102,7 @@ describe("pd social", () => {
   it("takes --root and --config only, and is in the help", () => {
     expect(parseCommand(["social"], cwd)).toEqual({ kind: "social", root: cwd });
     expect(parseCommand(["social", "--root", "site", "--config", "pd.config.ts"], cwd))
-      .toEqual({ kind: "social", root: "/work/project/site", configPath: "/work/project/pd.config.ts" });
+      .toEqual({ kind: "social", root: at("/work/project/site"), configPath: at("/work/project/pd.config.ts") });
     expect(parseCommand(["social", "--out", "x"], cwd).kind).toBe("error");
     expect(parseCommand(["social", "--help"], cwd)).toEqual({ kind: "help", topic: "social" });
     expect(USAGE).toMatch(/^ {2}social +Render the site's social images into the project/m);
@@ -121,7 +124,7 @@ describe("pd init", () => {
 
   it("reads --styleguide <package>: a website on an existing style guide", () => {
     expect(parseCommand(["init", "--styleguide", "../styleguide"], cwd)).toEqual({ kind: "init", target: cwd, yes: false, site: "../styleguide" });
-    expect(parseCommand(["init", "site", "--styleguide=@acme/ui"], cwd)).toEqual({ kind: "init", target: "/work/project/site", yes: false, site: "@acme/ui" });
+    expect(parseCommand(["init", "site", "--styleguide=@acme/ui"], cwd)).toEqual({ kind: "init", target: at("/work/project/site"), yes: false, site: "@acme/ui" });
   });
 
   it("refuses --site, its name before 1.0, with or without a value, naming --styleguide and --with-site", () => {
@@ -149,7 +152,7 @@ describe("pd init", () => {
       "init", "../my-ds", "--name", "my-ds", "--brand=My DS", "--no-examples", "--no-install", "--git",
       "--pd-source", "./pattern-dump-0.1.0.tgz", "-y",
     ], cwd)).toEqual({
-      kind: "init", target: "/work/my-ds", yes: true, name: "my-ds", brand: "My DS",
+      kind: "init", target: at("/work/my-ds"), yes: true, name: "my-ds", brand: "My DS",
       examples: false, install: false, git: true, pdSource: "./pattern-dump-0.1.0.tgz",
     });
   });
@@ -190,7 +193,7 @@ describe("help and errors", () => {
 describe("pd graph, pd describe, pd affected", () => {
   it("pd graph: --root, --config and --json, no positional", () => {
     expect(parseCommand(["graph"], cwd)).toEqual({ kind: "graph", root: cwd, json: false });
-    expect(parseCommand(["graph", "--json", "--root", "../ds"], cwd)).toEqual({ kind: "graph", root: "/work/ds", json: true });
+    expect(parseCommand(["graph", "--json", "--root", "../ds"], cwd)).toEqual({ kind: "graph", root: at("/work/ds"), json: true });
     expect(parseCommand(["graph", "atoms/button"], cwd)).toMatchObject({ kind: "error" });
   });
 
@@ -208,7 +211,7 @@ describe("pd graph, pd describe, pd affected", () => {
 
   it("pd mcp: --root and --config, nothing else", () => {
     expect(parseCommand(["mcp"], cwd)).toEqual({ kind: "mcp", root: cwd });
-    expect(parseCommand(["mcp", "--root", "site"], cwd)).toEqual({ kind: "mcp", root: "/work/project/site" });
+    expect(parseCommand(["mcp", "--root", "site"], cwd)).toEqual({ kind: "mcp", root: at("/work/project/site") });
     expect(parseCommand(["mcp", "site"], cwd)).toMatchObject({ kind: "error" });
   });
 

@@ -9,7 +9,7 @@
 // A route has no extension, so an image can't take a page's place.
 
 import { readdir } from "node:fs/promises";
-import { join, posix } from "node:path";
+import { join, posix } from "@pattern-dump/contracts/path";
 import { PD_ROUTE_PREFIX } from "@pattern-dump/contracts";
 import { containedFile, decodePath } from "../contained-file.js";
 

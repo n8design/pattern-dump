@@ -36,7 +36,8 @@ describe("terminal", () => {
     expect(terminal(notTty, { FORCE_COLOR: "3" })).toEqual(pipe(24));
   });
 
-  it("a terminal: its depth, and no colour under NO_COLOR, NODE_DISABLE_COLORS, TERM=dumb or FORCE_COLOR=0", () => {
+  // Node gives 24 bits on Windows 10 and later whatever TERM says, so the depths TERM sets are checked elsewhere.
+  it.skipIf(process.platform === "win32")("a terminal: its depth, and no colour under NO_COLOR, NODE_DISABLE_COLORS, TERM=dumb or FORCE_COLOR=0", () => {
     expect(terminal(fakeTty, { TERM: "xterm-256color" })).toEqual(term(8));
     expect(terminal(fakeTty, { TERM: "xterm-256color", COLORTERM: "truecolor" })).toEqual(term(24));
     expect(terminal(fakeTty, { TERM: "xterm" })).toEqual(term(4));

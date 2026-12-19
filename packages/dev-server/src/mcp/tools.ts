@@ -4,7 +4,7 @@
 // pd describe and pd affected read it as pd build does (#233). Nothing here writes a file or starts an audit.
 
 import { graphPathOf } from "../display-path.js";
-import { isAbsolute, resolve } from "node:path";
+import { isAbsolute, resolve } from "@pattern-dump/contracts/path";
 import {
   COMPONENT_ROLES, GRAPH_VERSION, buildAuditRollup, privateComponentIds,
   type ChecksAnswer, type ComponentTree, type ComponentsAnswer, type ComponentNode, type DiagnosticsGraph, type DiscoveryMap,

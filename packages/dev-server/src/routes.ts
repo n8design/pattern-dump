@@ -21,7 +21,7 @@ import { dateFormatter } from "./storefront/date-text.js";
 import { atomXml, cachedFeedsOf, FEED_TYPES, feedLinksFor, rssXml } from "./storefront/feeds.js";
 import type { GitDates } from "./storefront/git-dates.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { basename, extname, join, relative } from "node:path";
+import { basename, extname, join, relative } from "@pattern-dump/contracts/path";
 import { readFile } from "node:fs/promises";
 import { exampleThemes } from "./storefront/kiosk/example-themes.js";
 import { PD_GENERATION_HEADER, PD_HOSTS, PD_PROTOCOL_HEADER, PD_PROTOCOL_VERSION, PD_ROUTE_PREFIX, PD_ROUTES, socialImageUrl, type DiscoveryMap, type DiscoveryResult, type ProjectGraphJson, type StorefrontPage, type TreeNode } from "@pattern-dump/contracts";

@@ -25,7 +25,7 @@
 // over a package's of the same handle, and it is reported as information.
 
 import { readdir, readFile, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { parse, type HTMLElement } from "node-html-parser";
 import postcss from "postcss";
 import { svgSize } from "@pattern-dump/build";

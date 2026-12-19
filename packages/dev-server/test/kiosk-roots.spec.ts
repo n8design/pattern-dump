@@ -1,13 +1,14 @@
 // Component pages when the site's skin and the design system are different roots, htwoo.io's shape: the design
 // system is the project (its own base layer, two themes switched by stylesheet), the skin a pattern package with
 // its own base layer and theme. pd build, read off the written files.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { mkdir, mkdtemp, readFile, rm, stat, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { validateConfig } from "@pattern-dump/config";
 import { buildStaticSite } from "@pattern-dump/dev-server";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 let root = "";
 const md = (fm: Record<string, string>, body = ""): string =>

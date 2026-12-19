@@ -32,7 +32,7 @@
 //   git log --follow -M --name-status -z --format=%x01%aI -- <file>
 
 import { execFile } from "node:child_process";
-import { basename, dirname, relative, sep } from "node:path";
+import { basename, dirname, relative, sep } from "@pattern-dump/contracts/path";
 
 export interface PageDates { created: string | null; modified: string | null }
 

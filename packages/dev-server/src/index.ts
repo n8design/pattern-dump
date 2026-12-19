@@ -46,8 +46,8 @@ const SILENT_RELOADER: HotReloader = {
 };
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
-import { basename, join, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { basename, join, sep, fileURLToPath } from "@pattern-dump/contracts/path";
+
 // HTTP/HTML leaf helpers. Kept in their own module because `escapeHtml` is shared by the Markdown
 // renderer, the preview-document composer and the shell builder — a shared leaf, so extracting any
 // of those later cannot create a cycle back through index.ts. Not re-exported: internal to the
@@ -83,7 +83,7 @@ export { BrowserUnavailableError } from "./storefront/browser-checks.js";
 // All mutable server state in one typed object — the seam that lets routes and the watcher
 // stop sharing lexical scope. Its header documents the three hazards.
 import { reportUnresolvableScripts } from "./requires.js";
-import { applyStyleData, cachedDiscovery, compositionFor, createServerState, currentDiscovery, invalidateDiscovery, setDiscovery } from "./server-state.js";
+import { applyStyleData, cachedDiscovery, compositionFor, createServerState, currentDiscovery, invalidateDiscovery, nonPosixKeys, setDiscovery } from "./server-state.js";
 // Resolved paths + flags, derived once from PatternDumpConfig against the ONE resolution base.
 import { resolveServerConfig } from "./server-config.js";
 import { createImageService } from "./image-service.js";
@@ -225,6 +225,9 @@ export interface DevServer {
   /** For pd build and pd social, not part of the HTTP contract: each site page's social image, by route, as its head
    *  last worked it out (social-images.ts). A page gets one in here when it is served. */
   socialCards(): SocialCard[];
+  /** For tests, not part of the HTTP contract: the keys of the server's in-memory state that aren't POSIX (`\` in a
+   *  component id or a path), each named by where it sits; empty when the rule holds (server-state.ts nonPosixKeys). */
+  nonPosixKeys(): Promise<string[]>;
 }
 
 export interface StyleGuideSources {
@@ -559,6 +562,7 @@ export async function startDevServer(
     symbols: () => symbols.report(),
     pages: sitePages,
     socialCards: () => [...routeCtx.socialCards.values()],
+    nonPosixKeys: () => nonPosixKeys(state),
     async schemaProblems() {
       return unreadableSchemas((await currentDiscovery(state, patternRoots)).discoveryMap, displayPath);
     },

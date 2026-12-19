@@ -3,7 +3,7 @@
 // (`<stem>.schema.json`) is the component's schema, data (`<stem>.json`) is what it renders with, and
 // variant data (`<base>~<variant>.json`) is a variant of its own. Observed over HTTP after the watcher has
 // handled the file (watch-harness.ts), with the messages it sent.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -11,6 +11,7 @@ import { defineConfig, validateConfig } from "@pattern-dump/config";
 import { previewUrl } from "@pattern-dump/contracts";
 import { Bench, closeAll } from "./watch-harness.js";
 import { save } from "../../../test-support/save.js";
+import { describeWithLinks as describe } from "../../../test-support/symlinks.js";
 
 let tmp = "";
 let n = 0;

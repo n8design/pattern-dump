@@ -3,9 +3,10 @@
 import { describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { save } from "../../../test-support/save.js";
 import { outsideLinks, rootMatchers, within } from "../src/watch-roots.js";
+import { describeWithLinks } from "../../../test-support/symlinks.js";
 
 const project = "/site/src";
 const pkg = "/site/vendor/ds";
@@ -57,7 +58,7 @@ describe("rootMatchers", () => {
   });
 });
 
-describe("outsideLinks", () => {
+describeWithLinks("outsideLinks", () => {
   it("ignores a link out of the project, never a file, a link inside it, or a link inside a package outside it", async () => {
     const tmp = await realpath(await mkdtemp(join(tmpdir(), "pd-watch-links-")));
     try {

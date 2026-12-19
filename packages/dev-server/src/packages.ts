@@ -13,8 +13,8 @@
 // esbuild, Node's own imports) must agree on one path for each file. A package whose real folder is
 // itself inside a node_modules folder is an installed copy, not a link.
 
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, sep, realpathSync } from "@pattern-dump/contracts/path";
 import { manifestProblems, type PackageReference } from "@pattern-dump/config";
 import type { PackageManifest } from "@pattern-dump/contracts";
 import { say } from "@pattern-dump/config/console";

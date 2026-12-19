@@ -15,7 +15,7 @@
 //
 // From the discovery and the .md files alone, so the pages are known before anything renders (pages.ts).
 
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { privateComponentIds, type ComponentStatus, type ComponentTree, type DiscoveryMap, type TreeNode, slugLabel } from "@pattern-dump/contracts";
 import { KIOSK_SLUG, suggest } from "@pattern-dump/config";
 import { stripOrderPrefixes } from "@pattern-dump/discovery";

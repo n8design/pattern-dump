@@ -12,8 +12,7 @@
 // registry type — the arrow points one way, neither imports this module back.
 
 import type { PatternDirs } from "./pattern-dirs.js";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, resolve, fileURLToPath } from "@pattern-dump/contracts/path";
 import postcss from "postcss";
 import * as sass from "sass";
 import { SourceMapConsumer } from "source-map";

@@ -25,7 +25,7 @@
 // every page.
 
 import { readdir, readFile, stat } from "node:fs/promises";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { nativePath, isAbsolute, join, relative, sep } from "@pattern-dump/contracts/path";
 import { linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import { PD_ROUTES, type StorefrontNavItem, type StorefrontPage, type StorefrontPagesResponse, routeLabel } from "@pattern-dump/contracts";
 import { frontmatterBody, opensFrontmatter, readFrontmatterStrict, type FrontmatterReading } from "../frontmatter.js";
@@ -281,7 +281,7 @@ export async function readPages(pagesDir: string, opts: {
       if (e.code === "ENOENT" || e.code === "EISDIR" || e.code === "ENOTDIR") return null;
       throw e;
     });
-    if (text === null) { problems.push(`${entry}: there is no file ${src.file}`); continue; }
+    if (text === null) { problems.push(`${entry}: there is no file ${nativePath(src.file)}`); continue; }
     if (opensFrontmatter(text)) {
       problems.push(`${entry}: the file starts with a frontmatter block (its first line is ---), and a page from site.pages takes its `
         + `frontmatter from its entry: remove the block from the file, or move the file into the pages folder`);

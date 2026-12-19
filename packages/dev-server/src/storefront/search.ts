@@ -16,7 +16,7 @@
 //   - pd dev builds no index (a save stays as fast as it is): search works on the built site.
 
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "@pattern-dump/contracts/path";
 import { pathToFileURL } from "node:url";
 import { escapeAttr, escapeHtml } from "../http-utils.js";
 

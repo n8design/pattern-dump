@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative } from "@pattern-dump/contracts/path";
 import { fileURLToPath } from "node:url";
 import { validateConfig, type PatternDumpConfig } from "@pattern-dump/config";
 import { buildStaticSite } from "@pattern-dump/dev-server";

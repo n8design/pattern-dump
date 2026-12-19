@@ -2,10 +2,10 @@
 // (design-files.ts): once the first page has read them, more pages read none of them again. Counted on the dev-server's
 // own reads (the renderer has its own store), with every page of a small site asked for in turn.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { mkdtemp, realpath, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
-import { join, sep } from "node:path";
+import { join, realpath, sep } from "@pattern-dump/contracts/path";
 import { defineConfig, validateConfig } from "@pattern-dump/config";
 import { startDevServer } from "../src/index.js";
 import { save } from "../../../test-support/save.js";

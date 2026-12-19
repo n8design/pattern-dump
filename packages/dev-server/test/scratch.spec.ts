@@ -5,10 +5,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chmod, lstat, mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join } from "@pattern-dump/contracts/path";
 import { GRAPH_ARTIFACT_VERSION, graphArtifactPath, readDiagnosticsArtifact } from "../src/diagnostics.js";
 import { ensureScratchDir, pdScratchDir, userCacheDir } from "../src/scratch.js";
 import { save } from "../../../test-support/save.js";
+import { itWithLinks } from "../../../test-support/symlinks.js";
 
 const posix = process.platform !== "win32";
 let tmp = "";
@@ -55,7 +56,7 @@ describe("ensureScratchDir", () => {
     expect(await ensureScratchDir("/some/project", cache)).toBe(dir);
   });
 
-  it("refuses a scratch folder that is a link, naming it", async () => {
+  itWithLinks("refuses a scratch folder that is a link, naming it", async () => {
     const cache = join(tmp, "linked");
     const dir = pdScratchDir("/some/project", cache);
     await mkdir(join(cache, "pattern-dump"), { recursive: true, mode: 0o700 });

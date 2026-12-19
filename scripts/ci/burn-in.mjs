@@ -214,7 +214,11 @@ export function commandFor(job, runs, reportFile) {
   };
 }
 
+// What npx runs, for Windows: npx is npx.cmd there, which Node starts only through a shell.
+const BINS = { vitest: "node_modules/vitest/vitest.mjs", playwright: "node_modules/@playwright/test/cli.js" };
+
 function run(cmd, args, cwd) {
+  if (process.platform === "win32" && cmd === "npx") [cmd, args] = [process.execPath, [join(repo, BINS[args[0]]), ...args.slice(1)]];
   return new Promise(resolve => {
     const p = spawn(cmd, args, { cwd, stdio: "inherit", env: { ...process.env, CI: "1" } });
     p.on("exit", code => resolve(code ?? 1));

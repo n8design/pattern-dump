@@ -5,7 +5,7 @@
 //
 // Adjacency maps, both directions, every list sorted: the JSON is the same bytes for the same project.
 
-import { extname } from "node:path";
+import { extname } from "@pattern-dump/contracts/path";
 import {
   GRAPH_VERSION,
   type ComponentRole, type DiscoveryResult, type GraphEdge, type GraphNode, type GraphOrigin, type ProjectGraphJson,

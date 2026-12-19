@@ -2,8 +2,8 @@
 // Run: npm run classify --workspace @pattern-dump/a11y (bundled into dist/ with esbuild, then run with node), and
 // after every axe-core bump: the diff shows which rules changed tiers.
 import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { CANDIDATES, classifyComponents } from "./component-classifier.js";
+import { fileURLToPath } from "@pattern-dump/contracts/path";
 
 async function main() {
   const { axeVersion, results, alwaysOn, needsRendering } = await classifyComponents();
