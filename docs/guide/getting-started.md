@@ -106,6 +106,16 @@ npm run dev              # → http://localhost:4000
 
 Edits to templates, data, docs, styles, themes and scripts show up without a page reload.
 
+In WSL, keep the project on the Linux disk, such as in `~/my-design-system`. On a Windows drive (`/mnt/c/…`), Linux
+programs aren't told when a file changes: the open page doesn't update, and a changed stylesheet shows only after a restart
+of `pd dev`. If the project has to stay there, have Pattern Dump check the files for changes itself:
+
+```bash
+CHOKIDAR_USEPOLLING=1 npm run dev
+```
+
+An edit then shows after about a second.
+
 The workbench has four regions:
 
 | Region | What it holds |
