@@ -36,6 +36,7 @@ import type {
   RuleNode,
 } from "@pattern-dump/contracts";
 import { ensureScratchDir, pdScratchDir } from "./scratch.js";
+import { say } from "@pattern-dump/config/console";
 
 // ---- Per-component static check unit ----
 
@@ -293,13 +294,46 @@ export async function readDiagnosticsArtifact(root: string): Promise<PersistedDi
 // Written to a file beside it, then renamed over it. A rename within one folder replaces the file in one
 // step, so a reader (headless `pd audit`, another pd dev on the same root) sees the old artifact or the
 // new one, never part of one: a torn read parses as "no artifact" and costs a full re-audit.
+//
+// One write at a time per file: requests that shared an audit persist it at the same moment, and Windows refuses a
+// rename onto a file another rename is replacing (#435). Another process may have the file open for a moment
+// (`pd audit`, a virus scanner), so a refused rename is tried again. A write that fails all the same costs the next
+// cold start its cache, never the audit it belongs to: it is said once, until a write succeeds.
+// A refused scratch folder still throws: nothing may be written there, the audit's report neither.
+const lastWrite = new Map<string, Promise<void>>();
+const unsaved = new Set<string>();
+const RETRY_AFTER_MS = [20, 50, 100, 200];
+const HELD_BY_ANOTHER = new Set(["EPERM", "EACCES", "EBUSY"]);
 async function writeDiagnosticsArtifact(root: string, art: PersistedDiagnostics): Promise<void> {
-  await ensureScratchDir(root);
   const path = graphArtifactPath(root);
+  // In line as soon as it is called, so the last audit is also the last one written.
+  const write = (lastWrite.get(path) ?? Promise.resolve()).then(async () => {
+    await ensureScratchDir(root);
+    try {
+      await replaceArtifact(path, art, unsaved.has(path) ? [] : RETRY_AFTER_MS);
+      unsaved.delete(path);
+    } catch (e) {
+      if (unsaved.has(path)) return;
+      unsaved.add(path);
+      say("audit", `the audit is complete, but its cache couldn't be saved, so the next start has more to audit: ${e instanceof Error ? e.message : String(e)}`, "warn");
+    }
+  });
+  const settled = write.catch(() => {}); // a refused folder is the caller's to report, not the next write's
+  lastWrite.set(path, settled);
+  try { await write; } finally { if (lastWrite.get(path) === settled) lastWrite.delete(path); }
+}
+
+async function replaceArtifact(path: string, art: PersistedDiagnostics, retryAfter: readonly number[]): Promise<void> {
   const temp = `${path}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await writeFile(temp, JSON.stringify(art));
-    await rename(temp, path);
+    for (let tries = 0; ; tries++) {
+      try { await rename(temp, path); break; } catch (e) {
+        const ms = retryAfter[tries];
+        if (ms === undefined || !HELD_BY_ANOTHER.has((e as NodeJS.ErrnoException).code ?? "")) throw e;
+        await new Promise(resolve => setTimeout(resolve, ms));
+      }
+    }
   } catch (e) {
     await rm(temp, { force: true });
     throw e;

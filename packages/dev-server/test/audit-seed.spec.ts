@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { defineConfig, validateConfig } from "@pattern-dump/config";
 import { startDevServer } from "@pattern-dump/dev-server";
-import { pdScratchDir } from "../src/scratch.js";
+import { ensureScratchDir, pdScratchDir } from "../src/scratch.js";
 import { Bench, closeAll, handled, whenHandled } from "./watch-harness.js";
 import { save } from "../../../test-support/save.js";
 
@@ -72,6 +72,23 @@ describe("the persisted audit", () => {
       expect(findings(cold)).toEqual([]);
     } finally {
       await second.close();
+    }
+  }, 60_000);
+});
+
+describe("an audit whose cache can't be saved", () => {
+  it("is answered all the same", async () => {
+    const root = await site();
+    // A folder with a file in it, where the cache file belongs: no system renames a file over that.
+    await ensureScratchDir(root);
+    await mkdir(join(pdScratchDir(root), "diagnostics-graph.json", "taken"), { recursive: true });
+    const s = await startDevServer(config, root, { port: 0, live: false });
+    try {
+      const res = await fetch(`http://127.0.0.1:${s.port}/api/audit`);
+      expect(res.status).toBe(200);
+      expect(findings(await res.json() as Audit)).toContain("element-permitted-content");
+    } finally {
+      await s.close();
     }
   }, 60_000);
 });
