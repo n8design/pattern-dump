@@ -41,7 +41,7 @@ import { checkPageBasics } from "./storefront/page-basics.js";
 import { BrowserUnavailableError, launchChromium, loadProjectPlaywright, runBrowserChecks, VIEWPORTS, type PlaywrightModule, type PwBrowser } from "./storefront/browser-checks.js";
 import { CARD_CHROMIUM_ARGS, renderCards } from "./storefront/social-render.js";
 import { PageCheckError, runPagesA11y, type PageA11yFinding } from "@pattern-dump/a11y";
-import { llmsTxt, workbenchRobotsTxt } from "./storefront/site-files.js";
+import { llmsTxt, workbenchIndexed, workbenchRobotsTxt } from "./storefront/site-files.js";
 import { claimsOf, unclaimed } from "./storefront/site-output.js";
 import { keepsOutOfSearch, readMounts } from "./storefront/mounts.js";
 import { checkClasses } from "./storefront/class-check.js";
@@ -203,6 +203,8 @@ async function buildOnce(
   // build.workbench: false: a site whose workbench is published by another build (its style guide's) writes the
   // storefront only; outDir and the base path are not used.
   const buildWorkbench = config.build?.workbench ?? true;
+  // Search engines may index the workbench: not with build.index: false, nor with the site's index: false.
+  const indexWorkbench = workbenchIndexed(config);
   const outDir = resolve(opts.outDir);
   const cfg = resolveServerConfig(config, root, {}, loadPatternPackages(config.packages, root));
   if (!buildWorkbench && !cfg.storefront) {
@@ -751,16 +753,17 @@ async function buildOnce(
       // — which would silently remove _pd/ (the shell, its CSS, every theme and component stylesheet).
       await writeFile(join(wbStage, ".nojekyll"), "");
       report.files++;
-      // Crawlers: the workbench is searchable, its previews are not.
-      await writeFile(join(wbStage, "robots.txt"), workbenchRobotsTxt(basePath));
+      // Crawlers: the workbench is searchable, its previews are not; kept out of search engines, none of it is.
+      await writeFile(join(wbStage, "robots.txt"), workbenchRobotsTxt(basePath, indexWorkbench));
       report.files++;
       // Unless the storefront's own robots.txt, at this host's root, already keeps these previews out: a
       // workbench published on the storefront's host at this base path (with index: false, it keeps out everything),
       // when the storefront itself is at the host's root and so has a robots.txt.
       if (basePath !== "/" && (sameHostWorkbenchPath(storefront ?? undefined) !== basePath || sfBase !== "/")) {
+        const rule = `Disallow: ${basePath}${indexWorkbench ? "preview/" : ""}`;
         report.notes.push(`robots.txt is written to the workbench's root, but crawlers read it only at a host's root: `
-          + `with the base path ${basePath}, each preview carries a robots noindex tag instead; where you can, also add `
-          + `its rule (Disallow: ${basePath}preview/) to the robots.txt the host serves at /`);
+          + `with the base path ${basePath}, ${indexWorkbench ? "each preview carries" : "every HTML file carries"} a robots noindex tag instead; `
+          + `where you can, also add its rule (${rule}) to the robots.txt the host serves at /`);
       }
 
       await assertUnchanged("nothing was written");
@@ -893,10 +896,12 @@ async function buildOnce(
     // carry noindex already, and so do the files written by other paths (the previews its pages show, 404.html) and
     // the workbench built with it (its shell pages, previews and source views). Not the mounts: another tool's files,
     // copied byte for byte.
-    if (storefront && !storefront.index) {
-      if (sfStage) await keepHtmlOutOfSearch(sfStage, new Set(mountFiles.map(f => join(sfStage, ...f.path.split("/").filter(Boolean)))));
-      if (buildWorkbench) await keepHtmlOutOfSearch(wbStage, new Set());
+    // A workbench kept out (build.index: false, or the site's index: false) the same way: its shell pages, previews
+    // and source views. A source view has no head: its tag goes first, where a parser puts it in the head it makes.
+    if (storefront && !storefront.index && sfStage) {
+      await keepHtmlOutOfSearch(sfStage, new Set(mountFiles.map(f => join(sfStage, ...f.path.split("/").filter(Boolean)))));
     }
+    if (buildWorkbench && !indexWorkbench) await keepHtmlOutOfSearch(wbStage, new Set());
     if (buildWorkbench) await writeMarker(wbStage, opts.pdVersion);
     if (storefront && sfStage) await writeMarker(sfStage, opts.pdVersion);
     if (buildWorkbench) await putInPlace(wbStage, outDir);

@@ -82,6 +82,21 @@ path; another base path is an error. When the site itself is at its host's root,
 copying the workbench's `robots.txt` rule then doesn't appear: the site's own `robots.txt` carries it. With
 the site under a path, the note still appears, since that `robots.txt` isn't at the host's root.
 
+### Keeping it out of search engines
+
+By default search engines may index the workbench's pages, not its previews: `robots.txt` disallows
+`<base path>preview/`, and each preview carries a robots `noindex` tag. `build.index: false` keeps the whole workbench
+out, for a style guide that shouldn't show up in search results:
+
+```ts
+build: { index: false },
+```
+
+Every HTML file the build writes for the workbench then gets `<meta name="robots" content="noindex">`: its pages, its
+previews, and the source views of the Console, which have no `<head>`, so the tag goes first in the file.
+`robots.txt` disallows everything under the base path. Under a subpath, crawlers read `robots.txt` only at the host's
+root, so the build's note names the rule to add there.
+
 ### Leaving the audit out
 
 ```bash

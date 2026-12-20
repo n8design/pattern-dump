@@ -84,11 +84,18 @@ export function llmsTxt(model: PageModel, o: { title: string | undefined; siteUr
 
 /**
  * The workbench's robots.txt: the workbench stays searchable, its previews (/preview/ under the base path) do
- * not. Crawlers read robots.txt only at a host's root, so under a base path other than "/" the file in the
- * output's root takes effect only where the host serves it from its root (the build says so).
+ * not; kept out of search engines (`index` false, workbenchIndexed), nothing under the base path is. Crawlers read
+ * robots.txt only at a host's root, so under a base path other than "/" the file in the output's root takes effect
+ * only where the host serves it from its root (the build says so).
  */
-export function workbenchRobotsTxt(basePath: string): string {
-  return `User-agent: *\nDisallow: ${basePath}preview/\n`;
+export function workbenchRobotsTxt(basePath: string, index = true): string {
+  return `User-agent: *\nDisallow: ${basePath}${index ? "preview/" : ""}\n`;
+}
+
+/** Whether search engines may index the workbench: not with `build.index: false`, nor with a site's `index: false`,
+ *  which keeps the workbench built with it out too. */
+export function workbenchIndexed(config: { build?: { index?: boolean }; site?: { index?: boolean } }): boolean {
+  return config.build?.index !== false && config.site?.index !== false;
 }
 
 /**

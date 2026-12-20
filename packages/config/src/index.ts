@@ -211,9 +211,12 @@ export interface PatternDumpConfig {
    * for a site whose components come from a style guide package that publishes its own workbench, at
    * `site.workbenchUrl` (default: true). `outDir` and `basePath` are then not used. `graph: false` leaves the
    * project graph out of the workbench snapshot (`api/graph.json`, the same JSON as `pd graph --json`), for a project
-   * whose structure shouldn't be published; `pd graph` works either way (default: true).
+   * whose structure shouldn't be published; `pd graph` works either way (default: true). `index: false` keeps the
+   * workbench out of search engines: every HTML file `pd build` writes for it gets `noindex` (its pages, previews and
+   * source views), and its `robots.txt` disallows everything under the base path (default: true; a site with
+   * `index: false` keeps its workbench out too).
    */
-  build?: { outDir?: string; basePath?: string; audit?: boolean; skipChecks?: SkippableCheck[]; workbench?: boolean; graph?: boolean };
+  build?: { outDir?: string; basePath?: string; audit?: boolean; skipChecks?: SkippableCheck[]; workbench?: boolean; graph?: boolean; index?: boolean };
   /** `pd dev`: `clearScreen: false` keeps what the terminal showed before it starts. By default pd dev clears the
    *  visible screen once at start, on a terminal only, and earlier output stays in the scrollback. `--clear-screen`
    *  and `--no-clear-screen` on the command line win over it. */

@@ -80,7 +80,7 @@ import { decodePath } from "./contained-file.js";
 import { isOwnHost, ownHosts } from "./own-hosts.js";
 import { checkPageImage } from "./storefront/page-image.js";
 import { isPageImageUrl, pageImageFile } from "./storefront/page-images.js";
-import { sitemapEntries, sitemapXml, storefrontRobotsTxt, workbenchRobotsTxt } from "./storefront/site-files.js";
+import { sitemapEntries, sitemapXml, storefrontRobotsTxt, workbenchIndexed, workbenchRobotsTxt } from "./storefront/site-files.js";
 import { assetsAt, mountedFile, mountProblems, readMounts, sitemapRoutes } from "./storefront/mounts.js";
 import { claimsOf, collisionOf, describeClaim, forMounts } from "./storefront/site-output.js";
 import { fileOfRoute, isFileRoute, outputKey, redirectStub } from "./storefront/redirects.js";
@@ -1196,10 +1196,10 @@ async function routeRequest(
       return;
     }
 
-    // --- The workbench's robots.txt: searchable, its previews not ---
+    // --- The workbench's robots.txt: searchable, its previews not; with build.index: false, nothing ---
     if (pathname === PD_ROUTES.robots) {
       res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
-      res.end(workbenchRobotsTxt("/"));
+      res.end(workbenchRobotsTxt("/", workbenchIndexed(cfg.config)));
       return;
     }
 
