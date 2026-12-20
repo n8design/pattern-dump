@@ -39,6 +39,7 @@ const FIELDS: Field[] = [
   top("scripts", "scriptsDir"),
   top("globalScripts", "globalScripts", false),
   top("exclude", "exclude", false),
+  top("compat", "compat", false),
   { from: "assets", get: m => m["assets"], to: "assets.dir", read: c => at(c, "assets", "dir"),
     write: (c, v) => { child(c, "assets")["dir"] = v; }, paths: true },
   { from: "styles.dir", get: m => at(m, "styles", "dir"), to: "styles.dir", read: c => at(c, "styles", "dir"),

@@ -112,12 +112,15 @@ the package folder, and every field is optional:
     "themes": { "dir": "themes", "default": "light", "switch": "attribute" },
     "scripts": "scripts",                        // behaviour script sources (<id>.ts)
     "globalScripts": ["dialog"],                 // loaded into every preview
-    "exclude": ["**/legacy/**"]                  // templates shipped but not shown
+    "exclude": ["**/legacy/**"],                 // templates shipped but not shown
+    "compat": "pattern-lab-handlebars"           // Pattern Lab's rules, for these patterns only
   }
 }
 ```
 
 The fields mean the same as the project options of the same name ([configuration.md](configuration.md)).
+`compat` applies to the package's own components only, whatever the project sets
+([authoring.md](authoring.md#pattern-labs-rules)).
 
 A package can be split: one package with the patterns, and another with the styles and themes they need.
 List the second as a `peerDependency` of the first; Pattern Dump follows peer dependencies that have a
@@ -129,7 +132,7 @@ Make sure the folders named in `patternDump` are included in the package's `file
 to use describes its folders once, in `patternDump`. (`pd init` writes the field into a `package.json` it
 creates, naming the folders of the config it writes.) Its `pattern-dump.config.ts` takes every folder it doesn't
 name from there: `patterns` (as `patternsDir`), `data`, `helpers`, `assets` (as `assets.dir`), `styles` (with
-`entry`, `documentBase` and `tokens`), `themes`, `scripts` (as `scriptsDir`), `globalScripts` and `exclude`. Its config then
+`entry`, `documentBase` and `tokens`), `themes`, `scripts` (as `scriptsDir`), `globalScripts`, `exclude` and `compat`. Its config then
 holds only what is about the workbench, such as `outDir` and `build`:
 
 ```ts

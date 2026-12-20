@@ -164,7 +164,8 @@ export interface PatternDumpConfig {
    * it, not its own `.json`, and a component preview puts its data's `bodyClass` on `<body>`.
    * `"pattern-lab-mustache"`: the same, and Mustache's name lookup (a name the current context lacks is looked up in
    * each enclosing one). A migration aid: `pd audit` lists each place that relies on it; switch it off once it lists
-   * none. Absent → Pattern Dump's own rules.
+   * none. Absent → Pattern Dump's own rules. It covers the project's own components and those of every package that
+   * doesn't declare its own: a package's `patternDump.compat` applies to its components, whatever the project sets.
    */
   compat?: "pattern-lab-handlebars" | "pattern-lab-mustache";
   /**

@@ -5,13 +5,13 @@
 
 import { suggest } from "./validate.js";
 
-type Kind = "string" | "strings" | "string-or-strings" | "theme-switch";
+type Kind = "string" | "strings" | "string-or-strings" | "theme-switch" | "compat";
 interface Shape { keys: Record<string, Kind | Shape>; required?: string[] }
 
 const MANIFEST: Shape = {
   keys: {
     patterns: "string", data: "string", helpers: "string", assets: "strings", scripts: "string",
-    globalScripts: "strings", exclude: "strings",
+    globalScripts: "strings", exclude: "strings", compat: "compat",
     styles: { keys: { dir: "string", entry: "string-or-strings", documentBase: "strings", tokens: "string" }, required: ["dir"] },
     themes: { keys: { dir: "string", default: "string", switch: "theme-switch" }, required: ["dir"] },
   },
@@ -19,13 +19,14 @@ const MANIFEST: Shape = {
 
 const WANTED: Record<Kind, string> = {
   "string": "a string", "strings": "a list of strings", "string-or-strings": "a string or a list of strings",
-  "theme-switch": `"attribute" or "stylesheet"`,
+  "theme-switch": `"attribute" or "stylesheet"`, "compat": `"pattern-lab-handlebars" or "pattern-lab-mustache"`,
 };
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isStrings = (v: unknown): boolean => Array.isArray(v) && v.every(x => typeof x === "string");
 const fits: Record<Kind, (v: unknown) => boolean> = {
   "string": v => typeof v === "string", "strings": isStrings, "string-or-strings": v => typeof v === "string" || isStrings(v),
   "theme-switch": v => v === "attribute" || v === "stylesheet",
+  "compat": v => v === "pattern-lab-handlebars" || v === "pattern-lab-mustache",
 };
 
 /**

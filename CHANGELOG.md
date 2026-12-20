@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **A pattern package can declare the Pattern Lab rules its templates were written for.** `compat` in its `patternDump` field covers its own components, and the project's `compat` the rest, which `pd audit` lists. ([#448](https://github.com/n8design/pattern-dump/issues/448))
+
 ## 1.1.3 (2026-12-20)
 
 ### Fixed

@@ -84,3 +84,69 @@ describe("Pattern Lab compatibility", () => {
     expect((await r({ component: "atoms/quote" })).html).toBe(`<q>Hi</q><cite>Ada</cite>`);
   });
 });
+
+// A package that declares its own `compat` (patternLabBySource): its components keep it, the project's follow its own.
+describe("Pattern Lab compatibility of a package", () => {
+  let root = "";
+  const put = async (path: string, text: string): Promise<void> => {
+    await mkdir(join(root, path, ".."), { recursive: true });
+    await save(join(root, path), text);
+  };
+  beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), "pd-pattern-lab-pkg-"));
+    // The package: an item with its own data, a list that includes it, a quote that needs the lookup, a dialog.
+    await put("pkg/atoms/pkg-item/pkg-item.hbs", `<a href="{{ url }}">{{ headline }}</a>`);
+    await put("pkg/atoms/pkg-item/pkg-item.json", JSON.stringify({ headline: "Pkg own" }));
+    await put("pkg/molecules/pkg-list/pkg-list.hbs", `<ul>{{# items }}<li>{{> atoms-pkg-item }}</li>{{/ items }}</ul>`);
+    await put("pkg/molecules/pkg-list/pkg-list.json", JSON.stringify({ url: "/pkg", headline: "Pkg root", items: [{}] }));
+    await put("pkg/atoms/pkg-quote/pkg-quote.hbs", `{{# source }}<cite>{{ source }}</cite>{{/ source }}`);
+    await put("pkg/atoms/pkg-quote/pkg-quote.json", JSON.stringify({ source: "Ada" }));
+    await put("pkg/organisms/pkg-dialog/pkg-dialog.hbs", `<div>{{ text }}</div>`);
+    await put("pkg/organisms/pkg-dialog/pkg-dialog.json", JSON.stringify({ text: "Hi", bodyClass: "pkg-bg" }));
+    // The project: an item with its own data and a list of it, a list of the package's items, and a dialog.
+    await put("own/atoms/own-item/own-item.hbs", `<a href="{{ url }}">{{ headline }}</a>`);
+    await put("own/atoms/own-item/own-item.json", JSON.stringify({ headline: "Own" }));
+    await put("own/molecules/own-list/own-list.hbs", `<ul>{{# items }}<li>{{> atoms-own-item }}</li>{{/ items }}</ul>`);
+    await put("own/molecules/own-list/own-list.json", JSON.stringify({ url: "/own", headline: "Own root", items: [{}] }));
+    await put("own/molecules/mixed/mixed.hbs", `<ul>{{# items }}<li>{{> atoms-pkg-item }}</li>{{/ items }}</ul>`);
+    await put("own/molecules/mixed/mixed.json", JSON.stringify({ url: "/mixed", headline: "Mixed root", items: [{}] }));
+    await put("own/organisms/own-dialog/own-dialog.hbs", `<div>{{ text }}</div>`);
+    await put("own/organisms/own-dialog/own-dialog.json", JSON.stringify({ text: "Hi", bodyClass: "own-bg" }));
+  });
+  afterAll(async () => { if (root) await rm(root, { recursive: true, force: true }); });
+
+  const renderWith = (patternLab?: PatternLabCompat) => createRenderer({
+    patternsDir: join(root, "own"),
+    patternRoots: [{ dir: join(root, "own") }, { dir: join(root, "pkg"), source: "@acme/ui" }],
+    patternLabBySource: { "@acme/ui": MUSTACHE },
+    ...(patternLab ? { patternLab } : {}),
+  });
+
+  it("applies the package's to its own components only, with the project's off", async () => {
+    const r = renderWith();
+    // The package's list: its item gets only the list's data (include data), found by the lookup.
+    expect((await r({ component: "molecules/pkg-list" })).html).toBe(`<ul><li><a href="/pkg">Pkg root</a></li></ul>`);
+    expect((await r({ component: "atoms/pkg-quote" })).html).toBe(`<cite>Ada</cite>`);
+    expect((await r({ component: "organisms/pkg-dialog" })).meta?.bodyClass).toBe("pkg-bg");
+    // The project's own: Pattern Dump's rules, the item's own data beneath, no lookup (the url is the list's, out of
+    // the section's context), no body class.
+    expect((await r({ component: "molecules/own-list" })).html).toBe(`<ul><li><a href="">Own</a></li></ul>`);
+    expect((await r({ component: "organisms/own-dialog" })).meta?.bodyClass).toBeUndefined();
+  });
+
+  it("gives a package's component its rules where a project's component includes it", async () => {
+    // The included package item gets only its caller's data; the project's template has no lookup, so the
+    // section's context alone gives the url and headline: none.
+    expect((await renderWith()({ component: "molecules/mixed" })).html).toBe(`<ul><li><a href=""></a></li></ul>`);
+    // With the project's compat on too, the caller's template has the lookup and passes its contexts on.
+    expect((await renderWith(MUSTACHE)({ component: "molecules/mixed" })).html).toBe(`<ul><li><a href="/mixed">Mixed root</a></li></ul>`);
+  });
+
+  it("keeps the package's when a render turns the project's off, as pd audit does", async () => {
+    const r = renderWith(MUSTACHE);
+    expect((await r({ component: "molecules/pkg-list", patternLab: off("includeData") })).html)
+      .toBe(`<ul><li><a href="/pkg">Pkg root</a></li></ul>`);
+    expect((await r({ component: "molecules/own-list", patternLab: off("includeData") })).html)
+      .toBe(`<ul><li><a href="/own">Own</a></li></ul>`);
+  });
+});

@@ -95,6 +95,7 @@ import { assertAxeVersion } from "@pattern-dump/a11y";
 import { assertPortFree, describeBindError } from "./ports.js";
 export { PortInUseError } from "./ports.js";
 import { loadPatternPackages } from "./packages.js";
+import { patternLabBySource } from "./pattern-lab.js";
 import { createDisplayPath } from "./display-path.js";
 import { unreadableSchemas } from "./storefront/declared-values.js";
 import { patternMdProblems } from "./md-problems.js";
@@ -324,6 +325,7 @@ export async function startDevServer(
           ...(registrars.length ? { helperRegistrars: [...registrars] } : {}),
           ...(data ? { globalData: data } : {}),
           ...(config.compat ? { patternLab: PATTERN_LAB_COMPAT[config.compat] } : {}),
+          ...patternLabBySource(cfg.packages),
         });
         renderers.set(discovery, renderWith);
       }
