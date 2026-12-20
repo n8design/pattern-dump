@@ -10,6 +10,7 @@ import { runDiagnosticsAudit } from "../src/audit.js";
 import { formatAudit, patternLabHeadline } from "../src/audit-format.js";
 import { buildPreviewDocument } from "../src/preview-document.js";
 import { pdScratchDir } from "../src/scratch.js";
+import { patternLabBySource } from "../src/pattern-lab.js";
 import { save } from "../../../test-support/save.js";
 
 let root = "";
@@ -109,3 +110,55 @@ describe("Pattern Lab compatibility (compat)", () => {
     expect(buildPreviewDocument("<div></div>", [], "full", ["light"], "light")).toContain(`<body data-theme="light">`);
   });
 });
+
+// A pattern package that declares its own `compat` (patternDump.compat): its components keep it, and pd audit lists only
+// what the project's own setting covers, since the project can't change the package's.
+describe("Pattern Lab compatibility a package declares", () => {
+  let pkgRoot = "";
+  beforeAll(async () => {
+    pkgRoot = await mkdtemp(join(tmpdir(), "pd-pattern-lab-package-"));
+    const files: Record<string, string> = {
+      "node_modules/@acme/ui/package.json": JSON.stringify({
+        name: "@acme/ui", version: "1.0.0", patternDump: { patterns: "patterns", compat: "pattern-lab-mustache" },
+      }),
+      // Relies on both, in the package.
+      "node_modules/@acme/ui/patterns/atoms/ui-item/ui-item.hbs": `<a href="{{ url }}">{{ headline }}</a>\n`,
+      "node_modules/@acme/ui/patterns/atoms/ui-item/ui-item.json": `{ "headline": "Item own" }\n`,
+      "node_modules/@acme/ui/patterns/molecules/ui-list/ui-list.hbs": `<ul>{{# items }}<li>{{> atoms-ui-item }}</li>{{/ items }}</ul>\n`,
+      "node_modules/@acme/ui/patterns/molecules/ui-list/ui-list.json": `{ "url": "/root", "headline": "Root", "items": [{}] }\n`,
+      // Relies on the lookup, in the project.
+      "src/patterns/atoms/quote/quote.hbs": `<p>{{# source }}<cite>{{ source }}</cite>{{/ source }}</p>\n`,
+      "src/patterns/atoms/quote/quote.json": `{ "source": "Ada" }\n`,
+    };
+    for (const [rel, text] of Object.entries(files)) await save(join(pkgRoot, rel), text);
+  });
+  afterAll(async () => {
+    if (!pkgRoot) return;
+    await rm(pdScratchDir(pkgRoot), { recursive: true, force: true });
+    await rm(pkgRoot, { recursive: true, force: true });
+  });
+  const withPackage = (compat?: Compat) => validateConfig(defineConfig({
+    sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist", packages: ["@acme/ui"],
+    styles: { strategy: "parallel", dir: "./src/styles" },
+    ...(compat ? { compat } : {}),
+  }), "audit");
+
+  it("pd audit lists the project's places only", async () => {
+    const { patternLab } = await runDiagnosticsAudit(withPackage("pattern-lab-mustache"), pkgRoot);
+    expect(patternLab?.places.map(p => `${p.component} ${p.behaviour}`)).toEqual(["atoms/quote lookup"]);
+    // Out of the project's own previews: the package's two aren't counted, nor rendered.
+    expect(patternLab?.previews).toBe(1);
+  });
+
+  it("is not in pd audit when only the package declares it", async () => {
+    expect((await runDiagnosticsAudit(withPackage(), pkgRoot)).patternLab).toBeUndefined();
+  });
+
+  it("gives the renderer each declaring package's behaviours by its name", () => {
+    expect(patternLabBySource([
+      { name: "@acme/ui", manifest: { compat: "pattern-lab-handlebars" } }, { name: "@acme/plain", manifest: {} },
+    ])).toEqual({ patternLabBySource: { "@acme/ui": { lookup: false, includeData: true, bodyClass: true } } });
+    expect(patternLabBySource([{ name: "@acme/plain", manifest: {} }])).toEqual({});
+  });
+});
+

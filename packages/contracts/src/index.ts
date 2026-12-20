@@ -42,7 +42,8 @@ export interface RenderInput {
    *  partial twice, a layout's render beside a placement's, and `getLastNumericId`, which counts per render. */
   instance?: number;
   /** The Pattern Lab behaviours for this render, over the renderer's (RendererOptions.patternLab): `pd audit` renders
-   *  with each off in turn, to find what relies on it. */
+   *  with each off in turn, to find what relies on it. A package that declares its own `compat` keeps its own
+   *  (RendererOptions.patternLabBySource). */
   patternLab?: PatternLabCompat;
 }
 
@@ -254,6 +255,11 @@ export interface RendererOptions {
   validateHtml?: boolean;
   /** Pattern Lab compatibility (`compat`, PATTERN_LAB_COMPAT): the behaviours on. Left out, none. */
   patternLab?: PatternLabCompat;
+  /** The behaviours of each pattern package that declares its own `compat` (PackageManifest.compat), by its npm name.
+   *  They apply to that package's components only: the rendered component's own for the body class and the name
+   *  lookup in its template, an included one's for its data and the lookup in its template. Every other component
+   *  follows `patternLab`. */
+  patternLabBySource?: Readonly<Record<string, PatternLabCompat>>;
 }
 
 /** Factory: a configured renderer closes over its source root, keeping `render()` pure. */
@@ -392,6 +398,9 @@ export interface PackageManifest {
   globalScripts?: string[];
   /** Globs (relative to `patterns`) of templates the package ships but does not want discovered. */
   exclude?: string[];
+  /** The Pattern Lab rules the package's templates were written for, as `compat` in a config. They apply to the
+   *  package's own components, so a project using it doesn't set them; the project's `compat` covers its own. */
+  compat?: PatternLabEngine;
 }
 
 // ---- Themes endpoint (not in dev-protocol — served by dev-server, consumed by dev-ui) ----

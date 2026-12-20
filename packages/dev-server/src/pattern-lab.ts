@@ -75,6 +75,16 @@ export async function patternLabReliance(
   return { compat, places: found, unchecked, previews };
 }
 
+/** The behaviours of each package that declares its own `compat` (PackageManifest.compat), by its npm name: the
+ *  renderer's `patternLabBySource`. Left out when none does. */
+export function patternLabBySource(packages: readonly { name: string; manifest: { compat?: PatternLabEngine } }[]):
+  { patternLabBySource: Record<string, PatternLabCompat> } | Record<string, never> {
+  const declared = packages.filter(p => p.manifest.compat);
+  return declared.length
+    ? { patternLabBySource: Object.fromEntries(declared.map(p => [p.name, PATTERN_LAB_COMPAT[p.manifest.compat!]])) }
+    : {};
+}
+
 /** How a behaviour is named in the report. */
 export const BEHAVIOUR_NAMES: Record<PatternLabReliance["behaviour"], string> = {
   lookup: "name lookup",

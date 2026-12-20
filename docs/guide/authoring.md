@@ -104,8 +104,13 @@ dependency in `package.json`.
   items (`"items": [{}, {}]`) then shows the values around the list, and `{{# source }}{{ source }}{{/ source }}`
   prints the source. Handlebars has no such lookup, so a project from Pattern Lab's Handlebars engine doesn't get it.
 
+A pattern package migrated from Pattern Lab declares the setting in its `patternDump` field instead
+([pattern-packages.md](pattern-packages.md#making-a-package)). It then applies to the package's components, and a
+project using the package doesn't set it: the project's own `compat` covers only its own components, and those of
+packages that declare none. Where a project's component includes a package's, each follows its own setting.
+
 The setting is for the migration. `pd audit` lists each component that relies on it, with the rule and the file to
-change:
+change. It lists only the components the project's setting covers, since a package's own is the package's to change:
 
 ```
 3 places rely on Pattern Lab compatibility (compat: "pattern-lab-mustache"), in all 24 previews:

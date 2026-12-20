@@ -19,6 +19,13 @@ describe("withOwnManifest — the config takes the folders its own package manif
     });
   });
 
+  it("takes the Pattern Lab rules the package declares, and refuses another value in the config", () => {
+    expect(withOwnManifest({ outDir: "./dist" }, { compat: "pattern-lab-mustache" }, where))
+      .toEqual({ outDir: "./dist", compat: "pattern-lab-mustache" });
+    expect(() => withOwnManifest({ compat: "pattern-lab-handlebars" }, { compat: "pattern-lab-mustache" }, where)).toThrow(
+      `"compat" is "pattern-lab-handlebars" in pattern-dump.config.ts, but "patternDump.compat" is "pattern-lab-mustache" in package.json`);
+  });
+
   it("keeps what the config sets beside what it takes: other keys of the same object", () => {
     expect(withOwnManifest({ outDir: "./dist", styles: { strategy: "parallel" }, assets: { css: ["x.css"] } },
       { styles: { dir: "styles" }, assets: ["media"] }, where))

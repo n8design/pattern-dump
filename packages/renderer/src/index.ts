@@ -25,7 +25,7 @@ import { checkSchemaHelperNames } from "./schema-helper-names";
 import { createSourceStore, deepFreeze, mergeData, PROTOTYPE_KEYS, templateKey, templateSpec, type SourceStore } from "./source-store";
 import type {
   CreateRenderer, RendererOptions, Diagnostic, RenderMeta,
-  ImageLookup, ImageSource,
+  ImageLookup, ImageSource, PatternLabCompat,
 } from "@pattern-dump/contracts";
 import { HtmlValidate } from "html-validate";
 import Handlebars from "handlebars";
@@ -487,9 +487,16 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     // A site page renders without sample data (RenderInput.sampleData): only what it is given reaches it. The files
     // are still read, so one that doesn't parse is reported as before.
     const samples = input.sampleData !== false;
-    // Pattern Lab compatibility (#417): the render's own choice (pd audit's), else the renderer's.
-    const patternLab = input.patternLab ?? options.patternLab;
-    const compileOptions = patternLab?.lookup ? COMPILE_LOOKUP : COMPILE;
+    // Pattern Lab compatibility (#417), per component: a package that declares its own (patternLabBySource) keeps it;
+    // every other component has the render's own choice (pd audit's), else the renderer's.
+    const projectPatternLab = input.patternLab ?? options.patternLab;
+    const patternLabOf = (id: string): PatternLabCompat | undefined => {
+      const tilde = id.indexOf("~");
+      const source = discoveryMap.get(id)?.source ?? (tilde > 0 ? discoveryMap.get(id.slice(0, tilde))?.source : undefined);
+      return (source !== undefined ? options.patternLabBySource?.[source] : undefined) ?? projectPatternLab;
+    };
+    const compileOptionsOf = (id: string): typeof COMPILE | typeof COMPILE_LOOKUP => patternLabOf(id)?.lookup ? COMPILE_LOOKUP : COMPILE;
+    const patternLab = patternLabOf(componentId);
     const ownData = entry.jsonPath ? await readData(entry.jsonPath) : undefined;
     const ownVariantData = variantJsonPath ? await readData(variantJsonPath) : undefined;
     const defaultData: Record<string, unknown> = (samples ? ownData : undefined) ?? {};
@@ -572,6 +579,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     };
     /** What compiles `src` (the template of `id`): its hash, and how to get the input when it isn't compiled yet. */
     const compileInput = async (src: string, id: string): Promise<{ key: string; input: () => string | hbs.AST.Program }> => {
+      const compileOptions = compileOptionsOf(id);
       if (!src.includes("pd-image")) return { key: templateKey(src, compileOptions), input: () => src };
       const schema = await schemaJson(id);
       return { key: templateKey(src, compileOptions, `pd-image ${JSON.stringify(schema)}`), input: () => withImageSlots(src, schema) };
@@ -582,8 +590,9 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     // lookup by name (a helper reading env.partials, like hTWOo's dynamicPartial) finds every component, and a
     // component no render calls is never compiled.
     // Iterates handleMap (handle → id) and looks up file paths in discoveryMap — no reconstruction.
-    // One table per compile mode: each entry's compiled template is keyed with the render's compile options.
-    const partialTable = await store.derived(patternLab?.lookup ? "partials lookup" : "partials", async () => (await Promise.all([...handleMap].map(async ([flatName, compId]) => {
+    // One table per compile mode of the components without a `compat` of their own (a package's own is the same for
+    // every render): each entry's compiled template is keyed with its compile options.
+    const partialTable = await store.derived(projectPatternLab?.lookup ? "partials lookup" : "partials", async () => (await Promise.all([...handleMap].map(async ([flatName, compId]) => {
       const compEntry = discoveryMap.get(compId);
       if (!compEntry?.hbsPath) return undefined; // skip synthesized base-less nodes (no template to register)
       try {
@@ -599,18 +608,19 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
         return {
           flatName, compId, hbsPath: compEntry.hbsPath, childData, childDataPath: compEntry.jsonPath, baseData, baseJsonPath,
           defaults: deepFreeze(mergeData(baseData.data, childData.data)),
-          compile: await compileInput(partialSrc, compId),
+          compile: await compileInput(partialSrc, compId), compileOptions: compileOptionsOf(compId),
         };
       } catch {
         return undefined; // directory without a matching .hbs — skip
       }
     }))).filter(p => p !== undefined));
 
-    for (const { flatName, compId, hbsPath, childData, childDataPath, baseData, baseJsonPath, defaults, compile } of partialTable) {
+    for (const { flatName, compId, hbsPath, childData, childDataPath, baseData, baseJsonPath, defaults, compile, compileOptions } of partialTable) {
       { // One stand-in per component: its compiled template is bound on its first call in this render.
         let childTemplate: Handlebars.TemplateDelegate | undefined;
         const capturedDefaults = defaults;
         const partialSlug = safePart(compId.replace(/[\\/]/g, "-"));
+        const includeData = patternLabOf(compId)?.includeData;
 
         env.registerPartial(
           flatName,
@@ -646,7 +656,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
 
             // Pattern Lab's rule (PatternLabCompat.includeData): an include gets only what its caller gives it.
             const merged = mergeData(
-              samples && !patternLab?.includeData ? capturedDefaults : {},
+              samples && !includeData ? capturedDefaults : {},
               context != null && typeof context === "object" && !Array.isArray(context)
                 ? (context as Record<string, unknown>)
                 : {}
@@ -698,7 +708,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
       let template: Handlebars.TemplateDelegate;
       try {
         const main = await compileInput(templateSrc, componentId);
-        template = env.template(templateSpec(main.key, main.input, compileOptions));
+        template = env.template(templateSpec(main.key, main.input, compileOptionsOf(componentId)));
       } catch (e) {
         throw compileError(e, input.component, templateHbsPath ? display(templateHbsPath) : undefined);
       }

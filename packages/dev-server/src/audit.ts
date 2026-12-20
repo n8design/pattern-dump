@@ -27,7 +27,7 @@ import { loadPatternPackages } from "./packages.js";
 import { createDisplayPath } from "./display-path.js";
 import { buildProjectGraphAndTokens } from "./graph/standalone.js";
 import { auditStyleOf } from "./graph/queries.js";
-import { patternLabReliance } from "./pattern-lab.js";
+import { patternLabBySource, patternLabReliance } from "./pattern-lab.js";
 
 /**
  * Headless `pd audit` — build (or hash-refresh) the diagnostics graph WITHOUT starting the HTTP server.
@@ -62,6 +62,7 @@ export async function runDiagnosticsAudit(
     ...(helperRegistrars.length ? { helperRegistrars } : {}),
     ...(globalData ? { globalData } : {}),
     ...(config.compat ? { patternLab: PATTERN_LAB_COMPAT[config.compat] } : {}),
+    ...patternLabBySource(cfg.packages),
   });
   const render = renderer as CheckRenderer;
 
@@ -80,8 +81,15 @@ export async function runDiagnosticsAudit(
   const project = await buildProjectGraphAndTokens(cfg, { live: true, discovery, composition: registry });
   const style = auditStyleOf(project.graph, auditedComponentIds(discovery), cfg.allowProperties);
   // With Pattern Lab compatibility: what relies on it (pattern-lab.ts), every time, since a cached finding can't say.
+  // Only what the project's `compat` covers: a package that declares its own keeps it, and the project can't change it.
+  const ownCompat = new Set(cfg.packages.filter(p => p.manifest.compat).map(p => p.name));
+  const coveredByProject = (id: string): boolean => {
+    const source = discovery.discoveryMap.get(id.split("~")[0]!)?.source;
+    return source === undefined || !ownCompat.has(source);
+  };
   const patternLab = config.compat
-    ? await patternLabReliance(renderer, config.compat, [...auditedComponentIds(discovery)].filter(id => !discovery.quarantineMap.has(id)).sort(),
+    ? await patternLabReliance(renderer, config.compat,
+      [...auditedComponentIds(discovery)].filter(id => !discovery.quarantineMap.has(id) && coveredByProject(id)).sort(),
       discovery.discoveryMap, createDisplayPath(cwd, cfg.packages), cfg.dataDirs)
     : undefined;
   return {
