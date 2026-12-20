@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A class written right after a Handlebars block in a tag is read again.** In `<td {{#if x}}class="c"{{/if}}>`, 1.1.2 missed `c`, so the project graph lost the borrows edge to its owner; the output was unchanged. ([#451](https://github.com/n8design/pattern-dump/issues/451))
+
 ## 1.1.2 (2026-12-20)
 
 ### Changed

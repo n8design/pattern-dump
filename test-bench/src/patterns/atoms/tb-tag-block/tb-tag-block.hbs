@@ -1,0 +1,6 @@
+<!--
+  Guard fixture for an attribute written right after a Handlebars block in a tag (#451). The class
+  df-button belongs to atoms/button; written right after an "if" block's opening tag, with no space
+  before class, it must still be read, so the project graph has this component's borrows edge to it.
+-->
+<button type="button" {{#if primary}}class="df-button"{{/if}}>{{label}}</button>
