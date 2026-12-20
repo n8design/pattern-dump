@@ -74,7 +74,7 @@
     "globals": "^17.14.0",
     "handlebars": "^4.7.10",
     "husky": "^9.1.7",
-    "nx": "^24.0.7",
+    "nx": "^24.1.1",
     "pagefind": "^1.6.0",
     "postcss": "^8.5.33",
     "sass": "^1.108.2",
@@ -87,6 +87,9 @@
     "ws": "^8.23.0"
   },
   "overrides": {
-    "playwright-core": "1.60.0"
+    "playwright-core": "1.60.0",
+    "nx": {
+      "minimatch": "^11.0.10"
+    }
   }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **node-html-parser is updated to 9.0.22, with css-select 7 and css-what 8.1.** Pattern Dump installs it at exactly that version; selector results and the built output are unchanged. ([#445](https://github.com/n8design/pattern-dump/issues/445))
+
 ## 1.1.1 (2026-12-19)
 
 ### Upgrading from 1.1.0
