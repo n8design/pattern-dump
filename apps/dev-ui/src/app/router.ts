@@ -18,6 +18,7 @@ import { documentTitle } from "../core/title.js";
 import { navigate, navigateOverview, navigateTokens, navigateUnknown, navigateVariants, swapVariant } from "./navigation.js";
 import { WORKBENCH_ROUTES } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
+import { patternLabRoute } from "./pattern-lab.js";
 
 
 function findTreeNode(path: string): TreeNode | null {
@@ -58,6 +59,15 @@ export async function routeFromCurrentLocation(): Promise<void> {
   }
 
   const path = routeFromPathname(window.location.pathname).slice(1);
+  // A Pattern Lab link to the start page (?p=atoms-button, ?p=viewall-atoms): the route it names, in place.
+  if (!path && !window.location.hash) {
+    const forward = await patternLabRoute(window.location.search);
+    if (forward) {
+      const [route, hash] = forward.route.split("#");
+      history.replaceState(history.state, "", routeHref(route!) + forward.search + (hash ? `#${hash}` : ""));
+      return routeFromCurrentLocation();
+    }
+  }
   // The root opens the configured start item (shell.start), in place: the URL names it, and Back leaves the workbench
   // rather than returning to an empty root.
   if (!path && !window.location.hash && session.startItem) {

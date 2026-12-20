@@ -42,6 +42,8 @@ import { BrowserUnavailableError, launchChromium, loadProjectPlaywright, runBrow
 import { CARD_CHROMIUM_ARGS, renderCards } from "./storefront/social-render.js";
 import { PageCheckError, runPagesA11y, type PageA11yFinding } from "@pattern-dump/a11y";
 import { llmsTxt, workbenchIndexed, workbenchRobotsTxt } from "./storefront/site-files.js";
+import { patternLabAddresses, patternLabAddressesOn } from "./pattern-lab-addresses.js";
+import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { claimsOf, unclaimed } from "./storefront/site-output.js";
 import { keepsOutOfSearch, readMounts } from "./storefront/mounts.js";
 import { checkClasses } from "./storefront/class-check.js";
@@ -694,6 +696,16 @@ async function buildOnce(
         log("… project graph");
       } else {
         log("… project graph left out (build.graph: false)");
+      }
+
+      // Pattern Lab's addresses (build.patternLabAddresses, on with compat): the ?p= map and each forwarding page.
+      if (patternLabAddressesOn(config)) {
+        const discovery = await buildDiscoveryMap(cfg.patternRoots);
+        const table = patternLabAddresses(cfg.patternsDir, discovery.discoveryMap, discovery.handleMap);
+        await capture(PD_ROUTES.patternLab);
+        for (const path of [...table.pages.keys()].sort()) await capture(`/${path.replace(/\/index\.html$/, "/")}`);
+        report.warnings.push(...table.warnings);
+        log(`… ${table.pages.size} Pattern Lab addresses`);
       }
 
       // ---- 5. Assets, copied as served: /assets/<root name>/…, and the single-root mirror. A root

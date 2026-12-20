@@ -120,7 +120,9 @@ change. It lists only the components the project's setting covers, since a packa
 ```
 
 Change each one: the values in the including component's data for an include, a class in the markup for a body
-class, an `{{#if}}` or the value in the item's data for a name lookup. Once the audit lists none, remove the setting.
+class, an `{{#if}}` or the value in the item's data for a name lookup. Once the audit lists none, remove the setting;
+set `build.patternLabAddresses: true` if links to Pattern Lab's old addresses should keep working
+([static-build.md](static-build.md#keeping-pattern-labs-addresses)).
 A component whose markup differs on every render, such as one with a random id, can't be checked: the audit lists it
 apart, and the heading says so (`in 22 of 24 previews; 2 couldn't be checked`), so two runs compare like with like.
 

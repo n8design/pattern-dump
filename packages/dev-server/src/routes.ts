@@ -24,7 +24,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, extname, join, relative } from "@pattern-dump/contracts/path";
 import { readFile } from "node:fs/promises";
 import { exampleThemes } from "./storefront/kiosk/example-themes.js";
-import { PD_GENERATION_HEADER, PD_HOSTS, PD_PROTOCOL_HEADER, PD_PROTOCOL_VERSION, PD_ROUTE_PREFIX, PD_ROUTES, socialImageUrl, type DiscoveryMap, type DiscoveryResult, type ProjectGraphJson, type StorefrontPage, type TreeNode } from "@pattern-dump/contracts";
+import { PD_GENERATION_HEADER, PD_HOSTS, PD_PROTOCOL_HEADER, PD_PROTOCOL_VERSION, PD_ROUTE_PREFIX, PD_ROUTES, socialImageUrl, type DiscoveryMap, type DiscoveryResult, type PatternLabAddresses, type ProjectGraphJson, type StorefrontPage, type TreeNode } from "@pattern-dump/contracts";
 import type {
   ApiError, AuditResponse, ComponentDetailResponse, ComponentTree, DiagnosticsGraph, FolderOverview, ImageLookup, TokensAnswer,
   RuleTiers, ShellClientConfig, StorefrontPagesResponse, ThemeSummary, VersionInfo,
@@ -45,6 +45,7 @@ import { handleMcpHttp, mcpEndpoint } from "./mcp/http.js";
 
 /** A script with no entry point: a 404 that names where it was looked for, never stored. */
 import { projectName } from "./project-name.js";
+import { patternLabAddresses, patternLabAddressesOn, patternLabPage } from "./pattern-lab-addresses.js";
 import { buildShellHtml, json, mimeType, sendWorkbenchFile, serveFile, servesShell, workbenchTitle } from "./http-utils.js";
 import { auditedComponentIds, baseComponentIds } from "./discovery-index.js";
 import { buildComponentTree, type TreeNotes } from "./component-tree.js";
@@ -728,6 +729,20 @@ async function routeRequest(
       const tree = await buildComponentTree(patternDirs, overviewsEnabled, discovery.discoveryMap, treeNotesFor(ctx));
       json(res, 200, tree satisfies ComponentTree);
       return;
+    }
+
+    // Pattern Lab's addresses (build.patternLabAddresses): what `?p=` names forward to, and the forwarding pages at
+    // patterns/<id>/<id>.rendered.html and a folder's patterns/<id>/index.html.
+    if ((pathname === PD_ROUTES.patternLab || pathname.startsWith("/patterns/")) && patternLabAddressesOn(cfg.config)) {
+      const discovery = await currentDiscovery(state, patternRoots);
+      const table = patternLabAddresses(cfg.patternsDir, discovery.discoveryMap, discovery.handleMap);
+      if (pathname === PD_ROUTES.patternLab) { json(res, 200, table.answer satisfies PatternLabAddresses); return; }
+      const page = table.pages.get(decodeURIComponent(pathname.slice(1)).replace(/\/$/, "/index.html"));
+      if (page) {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(patternLabPage(page));
+        return;
+      }
     }
 
     // The project graph (graph/), as its JSON: what `pd graph --json` prints and the static build writes.

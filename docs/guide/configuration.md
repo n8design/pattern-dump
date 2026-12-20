@@ -177,7 +177,7 @@ How the site's images are encoded as WebP variants ([Site: Images](storefront.md
 
 ### build
 
-Defaults for `pd build`; the command line overrides each, except `build.workbench` and `build.index`, which have no flag. See
+Defaults for `pd build`; the command line overrides each, except `build.workbench`, `build.index` and `build.patternLabAddresses`, which have no flag. See
 [static-build.md](static-build.md).
 
 | Option | Type | Default | Description |
@@ -186,6 +186,7 @@ Defaults for `pd build`; the command line overrides each, except `build.workbenc
 | `build.basePath` | string | `/` | Where the site will be hosted, such as `/docs/` |
 | `build.audit` | boolean | `true` | Include the corpus audit and the Audit tab |
 | `build.workbench` | boolean | `true` | `false` writes the site only: for a site whose components come from a style guide package that publishes its own workbench, at `site.workbenchUrl`. `outDir` and the base path are then not used, and there must be a site |
+| `build.patternLabAddresses` | boolean | `true` with `compat`, else `false` | Forwards Pattern Lab's addresses of the project's patterns (`?p=<name>`, `patterns/<id>/<id>.rendered.html`, a folder's `patterns/<id>/index.html`) to the workbench, so links to a style guide migrated from Pattern Lab keep working ([static-build.md](static-build.md#keeping-pattern-labs-addresses)) |
 | `build.index` | boolean | `true` | `false` keeps the workbench out of search engines: every HTML file `pd build` writes for it gets `noindex` (its pages, previews and source views), and its `robots.txt` disallows everything under the base path. A site with `index: false` keeps its workbench out too ([static-build.md](static-build.md#keeping-it-out-of-search-engines)) |
 
 ### site

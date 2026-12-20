@@ -828,6 +828,15 @@ export function overviewUrl(path: string): string {
 // "/" separators into %2F — and the server does not decode them. Theme names and script ids are
 // single segments, so those two are encoded by the builder and decoded by the server.
 
+/**
+ * Pattern Lab's `?p=<name>` names of the project's patterns and folders (`build.patternLabAddresses`), each with the
+ * workbench route it forwards to: `atoms-buttons-button` and `atoms-button` → `/atoms/buttons/button`, a variant's
+ * → `/<id>#<variant>`, `viewall-atoms` → `/atoms`, `all` → `/`.
+ */
+export interface PatternLabAddresses {
+  names: Record<string, string>;
+}
+
 /** Fixed-path routes. */
 export const PD_ROUTES = {
   /** GET → ComponentTree */
@@ -836,6 +845,8 @@ export const PD_ROUTES = {
   audit: "/api/audit",
   /** GET → ProjectGraphJson: the project graph (graph.ts). */
   graph: "/api/graph",
+  /** GET → PatternLabAddresses, with `build.patternLabAddresses` (404 without): what `?p=` names forward to. */
+  patternLab: "/api/pattern-lab",
   /** GET → ThemeSummary[] */
   themes: "/api/themes",
   /** GET → TokensAnswer (mcp.ts): the design tokens, as the MCP tool `tokens` answers without filters. */
