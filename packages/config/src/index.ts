@@ -214,9 +214,15 @@ export interface PatternDumpConfig {
    * whose structure shouldn't be published; `pd graph` works either way (default: true). `index: false` keeps the
    * workbench out of search engines: every HTML file `pd build` writes for it gets `noindex` (its pages, previews and
    * source views), and its `robots.txt` disallows everything under the base path (default: true; a site with
-   * `index: false` keeps its workbench out too).
+   * `index: false` keeps its workbench out too). `patternLabAddresses` forwards Pattern Lab's addresses of the
+   * project's patterns to the workbench (`?p=<name>`, `patterns/<id>/<id>.rendered.html`, a folder's
+   * `patterns/<id>/index.html`), so links to a style guide migrated from Pattern Lab keep working (default: on when
+   * the project sets `compat`).
    */
-  build?: { outDir?: string; basePath?: string; audit?: boolean; skipChecks?: SkippableCheck[]; workbench?: boolean; graph?: boolean; index?: boolean };
+  build?: {
+    outDir?: string; basePath?: string; audit?: boolean; skipChecks?: SkippableCheck[]; workbench?: boolean; graph?: boolean; index?: boolean;
+    patternLabAddresses?: boolean;
+  };
   /** `pd dev`: `clearScreen: false` keeps what the terminal showed before it starts. By default pd dev clears the
    *  visible screen once at start, on a terminal only, and earlier output stays in the scrollback. `--clear-screen`
    *  and `--no-clear-screen` on the command line win over it. */

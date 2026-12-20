@@ -97,6 +97,29 @@ previews, and the source views of the Console, which have no `<head>`, so the ta
 `robots.txt` disallows everything under the base path. Under a subpath, crawlers read `robots.txt` only at the host's
 root, so the build's note names the rule to add there.
 
+### Keeping Pattern Lab's addresses
+
+A style guide migrated from Pattern Lab has links to its old addresses: `?p=atoms-button` on the start page,
+`patterns/<id>/<id>.rendered.html`, a folder's `patterns/<id>/index.html`. With `compat` in the config, `pd build`
+forwards each of them to the workbench's page for the same pattern, so those links keep working
+([Pattern Lab's rules](authoring.md#pattern-labs-rules)). Set `build.patternLabAddresses: true` to keep them once
+`compat` is gone, or `false` to leave them out.
+
+| Pattern Lab's address | Goes to |
+|---|---|
+| `?p=<full id>`, `?p=<short name>` (`atoms-buttons-button`, `atoms-button`) | The component's page |
+| `?p=<full id>-<variant>`, `?p=<short name>-<variant>` | The component's page, at the variant |
+| `?p=viewall-<folder>`, `?p=<folder>` (`viewall-atoms-buttons`) | The folder's page |
+| `?p=all` | The start page |
+| `patterns/<full id>/<full id>.rendered.html`, `.markup-only.html` | The preview |
+| `patterns/<folder>/index.html` | The folder's page |
+
+A full id is the template's top folder, the folder under it and its name, joined by `-`; deeper folders are left
+out, as in Pattern Lab. Names with order prefixes (`00-atoms-01-buttons-00-button`) answer with and without them.
+Only the project's own patterns get addresses, since a package's old links are its own style guide's. When two
+templates share a full id (`button-wide.hbs` beside `button~wide.json`), that id is left out, and the build says so.
+`?p=` is read by the workbench itself; the other addresses are pages that forward, which any static host serves.
+
 ### Leaving the audit out
 
 ```bash

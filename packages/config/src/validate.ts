@@ -63,7 +63,7 @@ const SHAPE: Shape = {
   },
   packages: "packages",
   exclude: "strings",
-  build: { keys: { outDir: "string", basePath: "string", audit: "boolean", skipChecks: "skip-checks", workbench: "boolean", graph: "boolean", index: "boolean" } },
+  build: { keys: { outDir: "string", basePath: "string", audit: "boolean", skipChecks: "skip-checks", workbench: "boolean", graph: "boolean", index: "boolean", patternLabAddresses: "boolean" } },
   // pd dev: whether it clears the terminal's screen when it starts.
   dev: { keys: { clearScreen: "boolean" } },
   images: IMAGES,
