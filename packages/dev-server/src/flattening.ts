@@ -25,6 +25,7 @@
 // only needs to sit in the empty gap above the sibling-family band.
 
 import { parse as parseHtml } from "node-html-parser";
+import { separateTagExpressions } from "./template-html.js";
 import type { HTMLElement } from "node-html-parser";
 
 // ---- Skeleton: tag-name + attribute-NAME structure, values/text/hbs-expr stripped ----
@@ -95,7 +96,7 @@ function stripHbsComments(hbs: string): string {
  *  it can drop a container element's class. That degrades the DELTA readout on those files, never the
  *  clustering (which keys on tag structure). A lossy delta is honest under-reporting, not a wrong cluster. */
 export function deriveSkeleton(hbs: string): Skeleton {
-  const doc = parseHtml(stripHbsComments(hbs));
+  const doc = parseHtml(separateTagExpressions(stripHbsComments(hbs)));
   const topElements = doc.childNodes.filter(isElement) as HTMLElement[];
 
   const tree = topElements.map(toSkelNode);

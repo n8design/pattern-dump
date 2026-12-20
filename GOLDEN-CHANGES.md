@@ -19,6 +19,17 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-20: A class after a Handlebars block in a tag
+
+test-bench has a new fixture, `atoms/tb-tag-block`. Its button writes `df-button`, a class of `atoms/button`, right
+after an `{{#if}}` in the tag (#451).
+- `atoms/tb-tag-block/index.html`, `preview/atoms/tb-tag-block/index.html`,
+  `api/component/atoms/tb-tag-block/index.json`, `source/atoms/tb-tag-block/rendered.html`,
+  `source/atoms/tb-tag-block/data.html`: the new component's page, preview, data and source views.
+- `api/graph.json`: its node, and its `borrows` edge to `class:df-button`. The edge is what this fixture guards.
+- `api/tree.json`, `api/overview/atoms/index.json`, `api/audit.json`: the new component in the tree, the atoms
+  overview and the audit.
+
 ## 2026-12-16: Pattern Lab compatibility
 
 - `_pd/main.js`: the audit's rollup, which the workbench's Audit view builds too, passes on what relies on Pattern

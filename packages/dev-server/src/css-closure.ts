@@ -18,6 +18,7 @@ import * as sass from "sass";
 import { SourceMapConsumer } from "source-map";
 import { sassPackageOptions } from "@pattern-dump/build";
 import { parsedHtml } from "./parsed-html.js";
+import { separateTagExpressions } from "./template-html.js";
 import type { DiscoveryMap, RelationshipsAvailable } from "@pattern-dump/contracts";
 import type { CompositionRegistry } from "./composition.js";
 import {
@@ -169,9 +170,11 @@ export function borrowedStyleMessage(componentId: string, b: BorrowedStyle): str
 /** Extract static CSS class names from a raw .hbs source.
  *  Uses node-html-parser; Handlebars expressions parse as harmless text nodes.
  *  Drops tokens that contain {{ or }} (dynamic). Keeps static base of e.g.
- *  "hoo-button" from class="hoo-button hoo-button--{{variant}}". */
+ *  "hoo-button" from class="hoo-button hoo-button--{{variant}}". An expression between a tag's attributes is set
+ *  apart from them first (template-html.ts), so `<td {{#if x}}class="c"{{/if}}>` gives "c". Rendered HTML, which has
+ *  no expressions, is parsed as it is. */
 export function extractUsedClasses(hbsSource: string): string[] {
-  const root = parsedHtml(hbsSource);
+  const root = parsedHtml(separateTagExpressions(hbsSource));
   const classes = new Set<string>();
   for (const el of root.querySelectorAll("[class]")) {
     const raw = el.getAttribute("class") ?? "";
