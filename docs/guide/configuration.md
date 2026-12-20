@@ -177,7 +177,7 @@ How the site's images are encoded as WebP variants ([Site: Images](storefront.md
 
 ### build
 
-Defaults for `pd build`; the command line overrides each, except `build.workbench`, which has no flag. See
+Defaults for `pd build`; the command line overrides each, except `build.workbench` and `build.index`, which have no flag. See
 [static-build.md](static-build.md).
 
 | Option | Type | Default | Description |
@@ -186,6 +186,7 @@ Defaults for `pd build`; the command line overrides each, except `build.workbenc
 | `build.basePath` | string | `/` | Where the site will be hosted, such as `/docs/` |
 | `build.audit` | boolean | `true` | Include the corpus audit and the Audit tab |
 | `build.workbench` | boolean | `true` | `false` writes the site only: for a site whose components come from a style guide package that publishes its own workbench, at `site.workbenchUrl`. `outDir` and the base path are then not used, and there must be a site |
+| `build.index` | boolean | `true` | `false` keeps the workbench out of search engines: every HTML file `pd build` writes for it gets `noindex` (its pages, previews and source views), and its `robots.txt` disallows everything under the base path. A site with `index: false` keeps its workbench out too ([static-build.md](static-build.md#keeping-it-out-of-search-engines)) |
 
 ### site
 
