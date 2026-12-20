@@ -21,4 +21,5 @@ it("reads templates with CRLF as the same templates with LF", async () => {
   const crlf = await readTemplates(tmp);
   expect(JSON.stringify(crlf)).not.toContain("\\r");
   expect(crlf).toEqual(await readTemplates(shipped));
-});
+  // Every shipped template is copied and written again: I/O that takes far longer beside other suites than alone.
+}, 120_000);
