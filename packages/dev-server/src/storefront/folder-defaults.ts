@@ -27,9 +27,9 @@
 import { CHILD_DEFAULTS, type FrontmatterMap, type FrontmatterValue } from "../frontmatter.js";
 import type { PageFile } from "./pages.js";
 
-/** Keys a folder can't set for its pages: one page's own (`title`, `order`, `redirectFrom`, `date`, `updated`, `canonical`), a
+/** Keys a folder can't set for its pages: one page's own (`title`, `order`, `redirectFrom`, `date`, `updated`, `canonical`, `listed`), a
  *  folder index's own (`sort`, `view`, `perPage`, `childLayout`, `childDefaults`), and what the storefront fills itself. */
-export const NOT_DEFAULTABLE = ["title", "order", "redirectFrom", "date", "updated", "sort", "view", "perPage", "canonical", "feed", "childLayout", CHILD_DEFAULTS,
+export const NOT_DEFAULTABLE = ["title", "order", "redirectFrom", "date", "updated", "sort", "view", "perPage", "canonical", "listed", "feed", "childLayout", CHILD_DEFAULTS,
   "body", "site", "page", "seo"] as const;
 const notDefaultable = new Set<string>(NOT_DEFAULTABLE);
 

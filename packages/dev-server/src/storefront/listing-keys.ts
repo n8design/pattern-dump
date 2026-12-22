@@ -149,6 +149,12 @@ export function readTerms(v: FrontmatterValue, index: TermIndex): Read<PageTerms
 /** `categories: [a, b]` (or one value): each a declared key or an old key of one (categories.ts). */
 export const readCategories = (v: FrontmatterValue, index: CategoryIndex): Read<PageCategories> => readTerms(v, index);
 
+/** `listed: false`: the page leaves its folder's listing (and so its pagination, its feed and the queries of that
+ *  folder), and stays in its folder otherwise. */
+export function readListed(v: FrontmatterValue): Read<boolean> {
+  return v === "true" || v === "false" ? { ok: true, value: v === "true" } : { ok: false, message: "listed must be true or false" };
+}
+
 export function readDraft(v: FrontmatterValue): Read<boolean> {
   return v === "true" || v === "false" ? { ok: true, value: v === "true" } : { ok: false, message: "draft must be true or false" };
 }

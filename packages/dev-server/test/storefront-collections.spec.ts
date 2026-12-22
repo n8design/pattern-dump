@@ -164,7 +164,7 @@ describe("readPages: what a listing shows of each page", () => {
     expect(model.entries.get("/articles/two/")).toEqual({ description: "The first words.", date: null, updated: null, image: null, tags: [], categories: [], draft: false, scheduled: false });
     // A value that fails its check is left out; the page's own check reports it.
     expect(model.entries.get("/articles/bad/")).toEqual({ description: "Body of Bad.", date: null, updated: null, image: null, tags: [], categories: [], draft: false, scheduled: false });
-    expect(model.folders.get("/articles/")).toEqual({ sort: "date", children: ["/articles/bad/", "/articles/one/", "/articles/two/"] });
+    expect(model.folders.get("/articles/")).toEqual({ sort: "date", children: ["/articles/bad/", "/articles/one/", "/articles/two/"], all: ["/articles/bad/", "/articles/one/", "/articles/two/"] });
   });
 
   it("lists a folder's direct pages and its subfolders by their index.md, in the folder's order", async () => {
@@ -177,7 +177,7 @@ describe("readPages: what a listing shows of each page", () => {
       "docs/guides/deep.md": page("Deep"),
     });
     const model = await readPages(root);
-    expect(model.folders.get("/docs/")).toEqual({ sort: "order", children: ["/docs/zeta/", "/docs/guides/", "/docs/alpha/"] });
+    expect(model.folders.get("/docs/")).toEqual({ sort: "order", children: ["/docs/zeta/", "/docs/guides/", "/docs/alpha/"], all: ["/docs/zeta/", "/docs/guides/", "/docs/alpha/"] });
     expect(model.folders.get("/docs/guides/")?.children).toEqual(["/docs/guides/deep/"]);
     expect(model.folders.get("/")?.children).toEqual(["/docs/"]);
   });

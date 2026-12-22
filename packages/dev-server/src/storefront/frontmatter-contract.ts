@@ -28,7 +28,7 @@ import { DEFAULT_LAYOUT, imageBase, type PageFile } from "./pages.js";
 import { isOldRoute } from "./redirects.js";
 import { isRelativePath, resolvePageImage } from "./page-images.js";
 import type { FrontmatterValue } from "../frontmatter.js";
-import { readChildLayout, readDate, readDraft, readFeed, readPerPage, readSort, readTerms, readUpdated, readView, type FeedSettings, type Read, type SortBy } from "./listing-keys.js";
+import { readChildLayout, readDate, readDraft, readFeed, readListed, readPerPage, readSort, readTerms, readUpdated, readView, type FeedSettings, type Read, type SortBy } from "./listing-keys.js";
 import { categoryIndex, termIndex, TERM_WORDS, type CategoryIndex, type TermIndex, type TermKind } from "./categories.js";
 import { declaredQueries } from "./query.js";
 import { checkChildDefaults, defaultsNote, NOT_DEFAULTABLE, originOf, placeOf } from "./folder-defaults.js";
@@ -57,6 +57,7 @@ export const RESERVED_KEYS = ["layout", "childLayout", "order", "redirectFrom", 
 export const SINCE_1_0: Readonly<Record<string, { version: string; does: string }>> = {
   perPage: { version: "1.2", does: "to split a folder's listing into pages" },
   canonical: { version: "1.2", does: "as the address search engines index the page at" },
+  listed: { version: "1.2", does: "to leave a page out of its folder's listing" },
 };
 
 /** The build's own `canonical` of a page that has one, unless its layout keeps the key (SINCE_1_0): its value as
@@ -91,6 +92,8 @@ export interface BuildKeys {
   sitemap?: boolean;
   /** Overrides for search engines only (seo.ts): the whole <title>, and the meta and og:description. */
   seo?: SeoOverrides;
+  /** false: the page leaves its folder's listing; it stays in its folder, the nav and the sitemap. */
+  listed?: boolean;
   /** The address search engines index the page at, as written: an absolute http(s) URL, or a route of the site. */
   canonical?: string;
   /** A declared author's key (site.authors): the page's author, a Person in its article's JSON-LD and page.author. */
@@ -243,6 +246,11 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
     const r = readAuthor(v("author")!, terms.authors ?? {});
     if (r.ok) out.author = r.value;
     else at("author", r.message);
+  }
+  if (v("listed") !== undefined && !layoutOwns.has("listed")) {
+    const r = readListed(v("listed")!);
+    if (r.ok) out.listed = r.value;
+    else at("listed", r.message);
   }
   if (v("canonical") !== undefined && !layoutOwns.has("canonical")) {
     const c = v("canonical")!;

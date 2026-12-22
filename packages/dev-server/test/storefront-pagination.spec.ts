@@ -134,6 +134,28 @@ describe("a paged listing", () => {
   });
 });
 
+describe("listed: false", () => {
+  it("leaves a page out of its folder's listing and its pages' count; it stays in its folder, the nav and the sitemap", async () => {
+    const { model, assemble } = await site(pagesWith("perPage: 2\n", { "articles/all.md": md("All", "listed: false\n") }));
+    expect(model.problems).toEqual([]);
+    expect(model.folders.get("/articles/")?.children).not.toContain("/articles/all/");
+    expect(model.folders.get("/articles/")?.all).toContain("/articles/all/");
+    // Five listed, so three pages, as without it.
+    expect(model.paged.size).toBe(2);
+    expect((await assemble("/articles/page/3/")).html).toContain(`<p>[five]</p>`);
+    expect(JSON.stringify(model.nav)).toContain("/articles/all/");
+    expect(sitemapEntries(model, "https://example.com/").map(e => e.url)).toContain("https://example.com/articles/all/");
+    const all = await assemble("/articles/all/");
+    expect(all.problems).toEqual([]);
+    expect(all.search?.section).toBe("Articles");
+  });
+
+  it("is true or false", async () => {
+    const { assemble } = await site(pagesWith("", { "articles/all.md": md("All", "listed: no\n") }));
+    expect((await assemble("/articles/all/")).problems).toEqual(["articles/all.md:3: listed must be true or false"]);
+  });
+});
+
 describe("perPage", () => {
   it("is a whole number from 1 to 1000, on a folder's index.md only", async () => {
     for (const [value, message] of [

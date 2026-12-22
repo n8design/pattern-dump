@@ -96,6 +96,11 @@ describe("which feeds a site has", () => {
     expect((await feeds({}, {}, "dev")).feeds[0]!.feed.entries.map(e => e.title)).toEqual(["New", "Mid", "Old"]);
   });
 
+  it("leaves out a page with listed: false, as its folder's listing does", async () => {
+    const r = await feeds({ "pages/articles/mid.md": fm(["title: Mid", "date: 2026-11-10", "listed: false"]) });
+    expect(r.feeds[0]!.feed.entries.map(e => e.title)).toEqual(["New", "Old"]);
+  });
+
   it("the site feed: the collections' pages together, newest first, to the limit", async () => {
     const site = (await feeds({}, { limit: 3 })).feeds.at(-1)!.feed;
     expect(site).toMatchObject({ source: "site.feeds", id: SITE, title: "Bench", subtitle: "The bench's home.", home: SITE });
