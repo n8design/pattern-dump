@@ -149,6 +149,12 @@ describe("perPage", () => {
       `articles/one.md:4: perPage splits a folder's listing into pages, so it belongs on the folder's index.md, not on a page`]);
   });
 
+  it("is a problem on a layout that shows no listing, which would repeat the page at every number", async () => {
+    const { assemble } = await site(pagesWith("", { "articles/index.md": md("Articles", "layout: page\nsort: date\nperPage: 2\n") }));
+    expect((await assemble("/articles/")).problems).toEqual([`articles/index.md:5: perPage splits the listing layout "page" shows, but it shows `
+      + `none (it declares neither page.children nor page.listing): remove perPage, or give the page a layout that shows its listing`]);
+  });
+
   it("can't page onto a page of the pages folder, or an old route a page forwards", async () => {
     const taken = await site(pagesWith("perPage: 2\n", { "articles/page/2.md": md("Two of them") }));
     expect(taken.model.problems).toContain(`articles/page/2.md is the page at /articles/page/2/, which is page 2 of its listing (perPage on articles/index.md): `

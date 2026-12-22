@@ -380,6 +380,11 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   }
   const reserved = reservedFor(declared);
   const build = buildKeys(layoutOwns);
+  // perPage pages the listing the layout shows: a layout that shows none would repeat the page at every number.
+  if (build.perPage !== undefined && !showsListing(schema)) {
+    at("perPage", `perPage splits the listing ${named} shows, but it shows none (it declares neither page.children nor page.listing): `
+      + `remove perPage, or give the page a layout that shows its listing`);
+  }
   // ---- the body slot: where the page's rendered markdown goes (x-pd-content, else body) ----
   const slot = bodySlotOf(schema);
   if (slot.problem) problems.push({ file: page.path, message: `${named} ${slot.problem}` });
@@ -429,6 +434,12 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   }
 
   return { layoutId, layoutName: layout, bodySlot, values: out, build, problems, notes };
+}
+
+/** Whether a layout's schema shows a listing: it declares page.children or page.listing. */
+export function showsListing(schema: unknown): boolean {
+  const page = (schema as { properties?: Record<string, { properties?: Record<string, unknown> }> } | undefined)?.properties?.["page"]?.properties;
+  return page !== undefined && (Object.hasOwn(page, "children") || Object.hasOwn(page, "listing"));
 }
 
 /** The body slot of a layout's schema: the property `x-pd-content` names, which must be a declared string with

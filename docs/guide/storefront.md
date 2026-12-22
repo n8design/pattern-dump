@@ -1035,7 +1035,8 @@ perPage: 20
 - **Left out:** the later pages are in no navigation, listing, feed, site search or `llms.txt`, and share page 1's
   social image.
 - **Checked:** `perPage` on a page that isn't a folder's `index.md` is a problem, as is a value that isn't a whole
-  number from 1 to 1000. A page in the pages folder at one of the addresses, or a `redirectFrom` that claims one, is
+  number from 1 to 1000, and `perPage` on a page whose layout shows no listing (neither `page.children` nor
+  `page.listing`). A page in the pages folder at one of the addresses, or a `redirectFrom` that claims one, is
   a problem naming both.
 
 ### Queries
