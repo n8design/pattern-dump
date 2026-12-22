@@ -1,0 +1,7 @@
+<nav class="pagination" aria-label="Pages">
+  <ul role="list">
+    {{#if prev}}<li><a rel="prev" href="{{prev}}">Previous</a></li>{{/if}}
+    {{#each links}}<li><a href="{{route}}"{{#if current}} aria-current="page"{{/if}}>{{number}}</a></li>{{/each}}
+    {{#if next}}<li><a rel="next" href="{{next}}">Next</a></li>{{/if}}
+  </ul>
+</nav>

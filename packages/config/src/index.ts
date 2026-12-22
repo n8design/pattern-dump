@@ -361,7 +361,8 @@ export interface SiteConfig {
   /**
    * A page per tag (`/tags/<key>/`) and an index of them (`/tags/`), each through the skin's `layouts/tag` and
    * `layouts/tags`. Left out: on when the skin has `layouts/tag`. `false`: off. `true` or an object: on, and a missing
-   * layout is a problem. `path`: the URL segment (default `tags`); `title`: the index page's title (default "Tags").
+   * layout is a problem. `path`: the URL segment (default `tags`); `title`: the index page's title (default "Tags");
+   * `perPage`: each tag page's listing split into pages of that many.
    */
   tagPages?: boolean | SiteTermPages;
   /** A page per category and an index of them, as tagPages (`layouts/category`, `layouts/categories`; default path
@@ -519,6 +520,9 @@ export interface SiteTermPages {
   path?: string;
   /** The index page's title. */
   title?: string;
+  /** Splits each term page's listing (`page.children`, `page.listing`) into pages of this many: page 2 on at
+   *  `/<path>/<key>/page/<n>/`. A whole number from 1 to 1000. A layout's queries are never paged. */
+  perPage?: number;
 }
 
 /** The organisation behind the site (`site.organization`). */

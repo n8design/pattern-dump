@@ -11,7 +11,7 @@ type Rule =
   | { values: readonly string[]; unsupported?: readonly string[] }
   | { keys: Shape; required?: readonly string[] }
   | "packages" | "logo" | "workbench-url" | "site-url" | "lang" | "asset-path" | "color-token" | "host" | "inset" | "plain-object" | "hbs-file"
-  | "quality" | "effort" | "date-format" | "count" | "feed-path" | "feeds" | "categories" | "tags" | "term-pages" | "skip-checks" | "component-id" | "mounts" | "kiosk" | "kiosk-sections" | "site-pages" | "heading-offset"
+  | "quality" | "effort" | "date-format" | "count" | "per-page" | "feed-path" | "feeds" | "categories" | "tags" | "term-pages" | "skip-checks" | "component-id" | "mounts" | "kiosk" | "kiosk-sections" | "site-pages" | "heading-offset"
   | "http-url" | "http-urls" | "authors";
 type Shape = Readonly<Record<string, Rule>>;
 
@@ -263,6 +263,10 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
     if (typeof value !== "number" || !Number.isInteger(value) || value < 1) fail("a whole number of 1 or more, such as 20");
     return;
   }
+  if (rule === "per-page") {
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 1000) fail("a whole number from 1 to 1000, such as 20");
+    return;
+  }
   if (rule === "mounts") {
     if (!Array.isArray(value)) { fail(`a list of { from, to }, such as [{ from: "../docs/tool", to: "/tool/" }]`); return; }
     value.forEach((m, i) => {
@@ -466,7 +470,7 @@ const FEEDS: Shape = {
 const SEGMENT = /^[a-z0-9-]+$/;
 const TERM: Shape = { label: "string", description: "string", aliases: "strings" };
 /** storefront.tagPages and storefront.categoryPages as an object. */
-const TERM_PAGES: Shape = { path: "string", title: "string" };
+const TERM_PAGES: Shape = { path: "string", title: "string", perPage: "per-page" };
 
 /** How the messages name a kind of term. */
 interface TermWords { one: string; example: string }

@@ -538,15 +538,19 @@ export async function readPages(pagesDir: string, opts: {
   // The later pages of each paged listing, after the folder's own pages; /<folder>page/1/ forwards to the folder.
   const claimed = new Map<string, string>();
   for (const f of files.values()) for (const old of redirectsOf(f)) claimed.set(outputKey(fileOfRoute(old)), f.path);
+  // A tag or category page's listing too, with site.tagPages.perPage (site.categoryPages.perPage).
+  const pagedTerms = [...generated.values()].flatMap(g => g.perPage === undefined || !g.listed ? []
+    : [{ page: { route: g.route, title: g.title, layout: g.layout }, path: `site.${g.kind}Pages`, perPage: g.perPage, total: g.listed.length }]);
   const paging = pagedPages({
-    listings: [...listings].flatMap(([folder, l]) => l.perPage === undefined ? []
-      : [{ page: pages.find(p => p.route === folder)!, path: files.get(folder)!.path, perPage: l.perPage, total: l.children.length }]),
+    listings: [...[...listings].flatMap(([folder, l]) => l.perPage === undefined ? []
+      : [{ page: pages.find(p => p.route === folder)!, path: files.get(folder)!.path, perPage: l.perPage, total: l.children.length }]), ...pagedTerms],
     files: new Map([...files.values()].map(f => [f.route, { path: f.path }])), claimed,
   });
   problems.push(...paging.problems);
   for (const [from, to] of paging.forwards) {
-    const page = pages.find(p => p.route === to)!;
-    page.redirectFrom = [...page.redirectFrom ?? [], from];
+    const page = pages.find(p => p.route === to);
+    if (page) page.redirectFrom = [...page.redirectFrom ?? [], from];
+    else generated.get(to)!.redirectFrom.push(from);
   }
   pages.push(...paging.pages);
   // The generated pages are pages of the site (crawled, in the sitemap), after the folder's.

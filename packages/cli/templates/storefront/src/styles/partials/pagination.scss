@@ -1,0 +1,7 @@
+@use "../base/tokens";
+
+// The links between the pages of a paged listing (partials/pagination).
+.pagination { margin-block: tokens.$space-lg 0; }
+.pagination ul { display: flex; flex-wrap: wrap; gap: tokens.$space-sm; margin: 0; padding: 0; list-style: none; }
+.pagination a { display: inline-block; min-inline-size: 2.75em; padding: tokens.$space-xs tokens.$space-sm; border: 1px solid var(--pd-site-border, #6b7280); border-radius: tokens.$radius; text-align: center; }
+.pagination a[aria-current="page"] { font-weight: 700; text-decoration: none; }

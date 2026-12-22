@@ -6,7 +6,10 @@
 //   /articles/page/2/    the next 20
 //   /articles/page/8/    the last ones
 //
-// A later page is the folder's index.md again, through its layout: the same title and body, the listing's next pages
+// A tag or category page's own listing is paged the same way, with site.tagPages.perPage (site.categoryPages.perPage):
+// /tags/css/page/2/. Its layout's queries are never paged.
+//
+// A later page is the folder's index.md again (or the term page), through its layout: the same title and body, the listing's next pages
 // (page.children, page.listing), and page.pagination to link them. It is in no nav, listing, feed, search index or
 // llms.txt; its <title> names its number, so no two pages share one.
 
@@ -18,7 +21,7 @@ export const PAGE_SEGMENT = "page";
 
 /** A later page of a paged listing: its folder, its number and the listing's size. */
 export interface PagedRoute {
-  /** The folder's route, whose index.md the page is. */
+  /** The folder's route, whose index.md the page is; or a tag or category page's route (terms.ts). */
   folder: string;
   /** Its number: 2 or more. */
   page: number;
@@ -77,7 +80,8 @@ export const pageTitle = (title: string, n: number, pages: number): string => `$
  * folder at one of their routes, or a page's redirectFrom that claims one (or the /page/1/ that forwards to the folder).
  */
 export function pagedPages(input: {
-  /** Each paged folder: its page (the index.md's summary), its perPage and how many pages it lists. */
+  /** Each paged listing: its page (the index.md's summary, or a term page's), what sets its perPage (the index.md's
+   *  path, or site.tagPages), its perPage and how many pages it lists. */
   listings: ReadonlyArray<{ page: StorefrontPage; path: string; perPage: number; total: number }>;
   /** Every page of the pages folder, by route, with its path. */
   files: ReadonlyMap<string, { path: string }>;

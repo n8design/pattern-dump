@@ -1,7 +1,7 @@
 # Upgrading to 0.5
 
 The examples here use the names of 0.5: `storefront` in the config, and `partials/base` for the frame. 1.0 renamed
-them; see [Upgrading to 1.0](upgrade.md).
+them; see [Upgrading to 1.0](upgrade.md#to-10).
 
 0.5 is the release for documentation sites: categories, tag pages, listings with cards and views, related pages,
 search, a sidebar with a table of contents. A few of those change what an existing 0.4 site writes, and some stop a
