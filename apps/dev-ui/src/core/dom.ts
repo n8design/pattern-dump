@@ -58,6 +58,7 @@ export interface Dom {
   panelContent: HTMLElement;
   railStatus: HTMLElement;
   railStatusLabel: HTMLElement;
+  railCredit: HTMLElement;
   schemeRadios: HTMLInputElement[];
   dockEl: HTMLElement;
   dockToggleBtn: HTMLButtonElement;
@@ -136,6 +137,7 @@ export function initDom(app: HTMLElement): void {
   dom.panelContent           = app.querySelector(".panel-content") as HTMLElement;
   dom.railStatus             = app.querySelector(".rail-status") as HTMLElement;
   dom.railStatusLabel        = dom.railStatus.querySelector(".rail-status-label") as HTMLElement;
+  dom.railCredit             = app.querySelector(".rail-credit") as HTMLElement;
   dom.schemeRadios           = [...app.querySelectorAll<HTMLInputElement>(".rail-scheme input[type='radio']")];
   dom.dockEl            = app.querySelector(".dock") as HTMLElement;
   dom.dockToggleBtn     = app.querySelector(".dock-toggle-btn") as HTMLButtonElement;

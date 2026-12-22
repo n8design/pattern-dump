@@ -287,7 +287,7 @@ describe("pd build — the storefront root", () => {
   });
 
   it("is what pd dev serves, apart from the live-reload client, the workbench's address and the site's", async () => {
-    const server = await startDevServer(config(), root, { port: 0, wsPort: 0 });
+    const server = await startDevServer(config(), root, { port: 0, wsPort: 0, version: "0.0.0-test" });
     try {
       for (const [route, file] of [["/", "index.html"], ["/about/", "about/index.html"], ["/guides/", "guides/index.html"], ["/guides/setup/", "guides/setup/index.html"],
         ["/articles/", "articles/index.html"], ["/articles/harbour/", "articles/harbour/index.html"]]) {

@@ -17,6 +17,7 @@ import { entriesOf, type Entry } from "./collections.js";
 import type { DatesMode, GitDates } from "./git-dates.js";
 import { readFeed } from "./listing-keys.js";
 import { routeFor, type PageModel } from "./pages.js";
+import { type Generator, generatorText, PD_HOME, PD_NAME } from "../generator.js";
 import { redirectsOf } from "./redirects.js";
 import { claimsOf, collisionOf, describeClaim } from "./site-output.js";
 import { escapeXml } from "./xml.js";
@@ -94,8 +95,9 @@ export function rssDate(day: string): string {
 const t = (name: string, text: string, attrs = ""): string => `<${name}${attrs}>${escapeXml(text)}</${name}>`;
 const a = (name: string, value: string | number): string => ` ${name}="${escapeXml(String(value))}"`;
 
-/** The feed as Atom 1.0. `self`: the feed's own absolute URL. */
-export function atomXml(feed: Feed, self: string): string {
+/** The feed as Atom 1.0. `self`: the feed's own absolute URL. `generator`: Pattern Dump as the config's `generator`
+ *  names it (generator.ts), null for none. */
+export function atomXml(feed: Feed, self: string, generator: Generator | null = { name: PD_NAME }): string {
   const lines = [
     `<?xml version="1.0" encoding="utf-8"?>`,
     `<feed xmlns="http://www.w3.org/2005/Atom">`,
@@ -106,7 +108,7 @@ export function atomXml(feed: Feed, self: string): string {
     ...(feed.author ? [`  <author>${t("name", feed.author.name)}${feed.author.url ? t("uri", feed.author.url) : ""}</author>`] : []),
     `  <link${a("rel", "alternate")}${a("type", "text/html")}${a("href", feed.home)}/>`,
     `  <link${a("rel", "self")}${a("type", FEED_TYPES.atom)}${a("href", self)}/>`,
-    `  ${t("generator", "Pattern Dump")}`,
+    ...(generator ? [`  ${t("generator", generator.name, `${a("uri", PD_HOME)}${generator.version ? a("version", generator.version) : ""}`)}`] : []),
     ...feed.entries.flatMap(e => [
       `  <entry>`,
       `    ${t("id", e.id)}`,
@@ -122,8 +124,8 @@ export function atomXml(feed: Feed, self: string): string {
   return `${lines.join("\n")}\n`;
 }
 
-/** The feed as RSS 2.0. `self`: the feed's own absolute URL. */
-export function rssXml(feed: Feed, self: string): string {
+/** The feed as RSS 2.0. `self`: the feed's own absolute URL. `generator`: as atomXml's. */
+export function rssXml(feed: Feed, self: string, generator: Generator | null = { name: PD_NAME }): string {
   const lines = [
     `<?xml version="1.0" encoding="utf-8"?>`,
     `<rss version="2.0"${a("xmlns:atom", "http://www.w3.org/2005/Atom")}${a("xmlns:dc", "http://purl.org/dc/elements/1.1/")}>`,
@@ -133,7 +135,7 @@ export function rssXml(feed: Feed, self: string): string {
     `    ${t("description", feed.subtitle ?? "")}`,
     ...(feed.language ? [`    ${t("language", feed.language)}`] : []),
     `    ${t("lastBuildDate", rssDate(feed.updated))}`,
-    `    ${t("generator", "Pattern Dump")}`,
+    ...(generator ? [`    ${t("generator", generatorText(generator))}`] : []),
     `    <atom:link${a("rel", "self")}${a("type", FEED_TYPES.rss)}${a("href", self)}/>`,
     ...feed.entries.flatMap(e => [
       `    <item>`,

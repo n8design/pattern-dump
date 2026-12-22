@@ -4,7 +4,7 @@
 // undefined" from whichever reader touches the key first.
 
 import { relative, resolve, sep } from "@pattern-dump/contracts/path";
-import { DATE_OPTIONS, SKIPPABLE_CHECKS, type PatternDumpConfig, type PatternDumpConfigInput } from "./index.js";
+import { DATE_OPTIONS, GENERATOR_SETTINGS, SKIPPABLE_CHECKS, type PatternDumpConfig, type PatternDumpConfigInput } from "./index.js";
 
 type Rule =
   | "string" | "strings" | "string-or-strings" | "boolean" | "tokens-file"
@@ -12,7 +12,7 @@ type Rule =
   | { keys: Shape; required?: readonly string[] }
   | "packages" | "logo" | "workbench-url" | "site-url" | "lang" | "asset-path" | "color-token" | "host" | "inset" | "plain-object" | "hbs-file"
   | "quality" | "effort" | "date-format" | "count" | "per-page" | "feed-path" | "feeds" | "categories" | "tags" | "term-pages" | "skip-checks" | "component-id" | "mounts" | "kiosk" | "kiosk-sections" | "site-pages" | "heading-offset"
-  | "http-url" | "http-urls" | "authors";
+  | "http-url" | "http-urls" | "authors" | "generator";
 type Shape = Readonly<Record<string, Rule>>;
 
 /** How responsive image variants are encoded: for the project, and overridden per site. */
@@ -59,8 +59,9 @@ const SHAPE: Shape = {
   documentBase: "strings",
   overviews: "boolean",
   shell: {
-    keys: { brand: { keys: { title: "string", logo: "logo", logoAlt: "string", href: "string" } }, start: "string", inset: "inset" },
+    keys: { brand: { keys: { title: "string", logo: "logo", logoAlt: "string", href: "string" } }, start: "string", inset: "inset", credit: "boolean" },
   },
+  generator: "generator",
   packages: "packages",
   exclude: "strings",
   build: { keys: { outDir: "string", basePath: "string", audit: "boolean", skipChecks: "skip-checks", workbench: "boolean", graph: "boolean", index: "boolean", patternLabAddresses: "boolean" } },
@@ -161,6 +162,10 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
   const fail = (expected: string) => problems.push(`"${at}" must be ${expected}`);
   if (rule === "string") { if (typeof value !== "string") fail("a string"); return; }
   if (rule === "boolean") { if (typeof value !== "boolean") fail("true or false"); return; }
+  if (rule === "generator") {
+    if (!(GENERATOR_SETTINGS as readonly unknown[]).includes(value)) fail(`"version" (Pattern Dump and its version), "name" (Pattern Dump alone) or false (none)`);
+    return;
+  }
   if (rule === "tokens-file") {
     if (value !== false && (typeof value !== "string" || value === "")) fail(`a path to the DTCG file, such as "src/styles/design.tokens.json", or false for none`);
     return;

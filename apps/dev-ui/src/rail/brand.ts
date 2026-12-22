@@ -4,7 +4,7 @@
 // nothing at all. Pure rail chrome: it reads `dom` and the config value it is handed, and touches no
 // other region.
 
-import type { ShellBrandConfig } from "@pattern-dump/contracts";
+import type { ShellBrandConfig, ShellClientConfig } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { brandDarkMedia } from "./scheme.js";
 
@@ -46,4 +46,14 @@ export function renderBrand(brand?: ShellBrandConfig | null): void {
   } else {
     dom.railBrandEl.appendChild(inner);
   }
+}
+
+/** The credit at the foot of the rail (shell.credit): Pattern Dump and its version, a link to its website. Hidden when
+ *  the project turned it off. */
+export function renderCredit(credit: ShellClientConfig["credit"] | undefined): void {
+  const link = dom.railCredit.querySelector("a") as HTMLAnchorElement;
+  dom.railCredit.hidden = !credit;
+  if (!credit) return;
+  link.href = credit.href;
+  link.textContent = credit.text;
 }

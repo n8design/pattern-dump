@@ -84,6 +84,16 @@ describe("configProblems", () => {
     }
   });
 
+  it("generator: \"version\", \"name\" or false; shell.credit: true or false", () => {
+    for (const ok of ["version", "name", false]) expect(configProblems({ ...valid, generator: ok }), String(ok)).toEqual([]);
+    for (const no of [true, "Pattern Dump", "off", null]) {
+      expect(configProblems({ ...valid, generator: no }), String(no))
+        .toEqual([`"generator" must be "version" (Pattern Dump and its version), "name" (Pattern Dump alone) or false (none)`]);
+    }
+    for (const ok of [true, false]) expect(configProblems({ ...valid, shell: { credit: ok } })).toEqual([]);
+    expect(configProblems({ ...valid, shell: { credit: "no" } })).toEqual([`"shell.credit" must be true or false`]);
+  });
+
   it("mcp.host: a host name of its own", () => {
     expect(configProblems({ ...valid, mcp: { host: "tools.localhost" } })).toEqual([]);
     expect(configProblems({ ...valid, mcp: { host: "http://tools.localhost:4000" } })).toEqual([`"mcp.host" must be a host name with no scheme, port or path, such as "live.localhost"`]);

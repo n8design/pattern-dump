@@ -13,6 +13,7 @@
 // never show on a real page. A layout that declares `page` gets what is derived for the page (derived.ts),
 // each declared sub-key present and null where nothing is.
 
+import { hasGeneratorMeta } from "../generator.js";
 import { closedDialogOnly } from "../closed-dialog.js";
 import { placementSchemaPath } from "../discovery-index.js";
 import { createHeightFitter, generationBehind, PD_ROUTES, type DiscoveryMap, type ImageLookup, type Render, type StorefrontNavItem, type ThemeSwitch, routeLabel } from "@pattern-dump/contracts";
@@ -115,6 +116,9 @@ export interface PageAssembly {
    *  why. Without it, no page gets a card. */
   socialCard?: (route: string, document: string, about: { page: string; variant: string; values: Record<string, unknown> }) =>
     Promise<{ path?: string; note?: string }>;
+  /** The `<meta name="generator">` tag (generator.ts, the config's `generator`), on every page of the site whose head
+   *  has none of its own. Absent or "" for none. */
+  generator?: string;
   /** storefront.head: the site's own head file, by its absolute path and as the config names it. */
   siteHead?: { path: string; name: string };
   /** The path the site is published under ("/project/"), put in front of its references on the way out
@@ -556,7 +560,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   if (isNotFound && !page) {
     const layoutId = (await layoutIndex(a.discoveryMap)).idOf(DEFAULT_LAYOUT) ?? `layouts/${DEFAULT_LAYOUT}`;
     if (!a.discoveryMap.has(layoutId)) {
-      return { status: 404, html: document(`<title>Page not found</title>`, BUILT_IN_NOT_FOUND_DOCUMENT, a.live, a.lang, a.basePath ?? "/"), problems: [],
+      return { status: 404, html: document(`<title>Page not found</title>${a.generator ? `\n${a.generator}` : ""}`, BUILT_IN_NOT_FOUND_DOCUMENT, a.live, a.lang, a.basePath ?? "/"), problems: [],
         notes: [`there is no ${NOT_FOUND_FILE} and no ${layoutId}, so the 404 page is a plain one of Pattern Dump's`] };
     }
     const declared = (await readSchema(a.discoveryMap.get(layoutId)?.schemaPath, designFiles(a.discoveryMap))).schema?.properties ?? {};
@@ -1135,6 +1139,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const head = [
     `<title>${escapeHtml(documentTitle({ seo, title, siteTitle }))}</title>`,
     ...(meta ? [`<meta name="description" content="${escapeAttr(meta.text)}">`] : []),
+    // Pattern Dump's, unless the site's head names a generator of its own.
+    ...(a.generator && !hasGeneratorMeta(`${headExtra}\n${siteHead}`) ? [a.generator] : []),
     // The 404 page is served at every address that has none: no address of its own, never indexed.
     ...seoTags({
       route, title, description: meta?.text, siteTitle, siteUrl: isNotFound ? undefined : a.siteUrl,

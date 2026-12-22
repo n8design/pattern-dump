@@ -128,10 +128,11 @@ export function workbenchTitle(brand: ShellBrandConfig | undefined): string {
  * `window.__pd` (ShellRuntime) is the only value the shell needs inline — how it was served: live,
  * with the live-reload port, or from a static build. Everything else it fetches. Its title is the
  * workbench's name (`brand`, the config's shell.brand), the same in `pd dev` and in a static build.
+ * `generator`: the `<meta name="generator">` tag (generator.ts), "" for none.
  * `stamps` maps a file it links to its content hash: a static build links `?v=<hash>`, as the site's pages do, so a
  * browser fetches the file again exactly when it changed. `pd dev` sends none and serves them with no-cache instead.
  */
-export function buildShellHtml(runtime: ShellRuntime, brand?: ShellBrandConfig, stamps: ReadonlyMap<string, string> = new Map()): string {
+export function buildShellHtml(runtime: ShellRuntime, brand?: ShellBrandConfig, stamps: ReadonlyMap<string, string> = new Map(), generator = ""): string {
   const at = (path: string): string => { const v = stamps.get(path); return v === undefined ? path : `${path}?v=${v}`; };
   return `<!DOCTYPE html>
 <html lang="en">
@@ -139,7 +140,7 @@ export function buildShellHtml(runtime: ShellRuntime, brand?: ShellBrandConfig, 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${escapeHtml(workbenchTitle(brand))}</title>
-<link rel="stylesheet" href="${at(PD_ROUTES.codeCss)}">
+${generator ? `${generator}\n` : ""}<link rel="stylesheet" href="${at(PD_ROUTES.codeCss)}">
 <link rel="stylesheet" href="${at(PD_ROUTES.mainCss)}">
 <link rel="stylesheet" href="${at(PD_ROUTES.shikiCss)}">
 </head>

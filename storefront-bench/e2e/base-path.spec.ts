@@ -29,7 +29,7 @@ test.beforeAll(async () => {
   tmp = await mkdtemp(join(tmpdir(), "pd-e2e-base-path-"));
   const config = validateConfig({ ...benchConfig, site: { ...benchConfig.site!, url: SITE_URL, outDir: join(tmp, "site") } }, "storefront-bench");
   await buildStaticSite(config, bench, { outDir: join(tmp, "workbench"), pdVersion: "0.0.0-test" });
-  dev = await startDevServer(config, bench, { port: 0, wsPort: 0, live: true });
+  dev = await startDevServer(config, bench, { port: 0, wsPort: 0, live: true, version: "0.0.0-test" });
   DEV = `http://live.localhost:${dev.port}`;
   host = spawn(process.execPath, [staticServer, "--dir", join(tmp, "site"), "--base", "/sub/", "--port", "0"], { stdio: ["ignore", "pipe", "inherit"] });
   STATIC = await new Promise<string>((resolve, reject) => {

@@ -22,7 +22,7 @@ import { refreshDiagnostics } from "../dock/diagnostics.js";
 import { renderConsole, switchDockTab } from "../dock/tabs.js";
 import { renderPanel } from "../inspector/panel.js";
 import { applyCvd, initA11yControl } from "../rail/a11y-control.js";
-import { renderBrand } from "../rail/brand.js";
+import { renderBrand, renderCredit } from "../rail/brand.js";
 import { applyStoredColorSchemeEarly, initColorScheme } from "../rail/scheme.js";
 import { populateThemePicker } from "../rail/theme.js";
 import { extractFolderPaths } from "../rail/tree-util.js";
@@ -98,6 +98,7 @@ export async function init(): Promise<void> {
   session.themeSwitch = shellConfig.themeSwitch;
   session.serverDefaultTheme = shellConfig.defaultTheme;
   renderBrand(shellConfig.shell?.brand);
+  renderCredit(shellConfig.credit);
   session.brandTitle = brandTitle(shellConfig.shell?.brand?.title);
   session.startItem = shellConfig.shell?.start ?? null;
   // The space around a component in the Stage (shell.inset, rem): the frame's own padding (_stage.scss).
