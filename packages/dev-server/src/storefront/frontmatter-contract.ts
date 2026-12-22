@@ -9,7 +9,7 @@
 // the meta description for search engines, overriding `title` and `description` there only; seo.ts) and `image` (its link-preview
 // image, a raster file in the assets or beside the page; checked against the files in page-image.ts) — and its listing keys
 // (listing-keys.ts): `date`, `updated`, `tags`, `categories` (declared in storefront.categories), `draft`, and `sort` and `view` on a
-// folder's index.md, `toc` (the table of contents, toc.ts), and `socialImage` (which variant of the social image
+// folder's index.md, `perPage` on a folder's index.md (its listing split into pages, pagination.ts), `toc` (the table of contents, toc.ts), and `socialImage` (which variant of the social image
 // component the page's link-preview image is rendered from, or `false` for none; social-images.ts). A layout cannot
 // declare any of them. Every other key must be declared by the chosen layout's schema — the
 // `<stem>.schema.json` beside `layouts/<name>/<name>.hbs` — and is coerced to the type the schema
@@ -28,7 +28,7 @@ import { DEFAULT_LAYOUT, imageBase, type PageFile } from "./pages.js";
 import { isOldRoute } from "./redirects.js";
 import { isRelativePath, resolvePageImage } from "./page-images.js";
 import type { FrontmatterValue } from "../frontmatter.js";
-import { readChildLayout, readDate, readDraft, readFeed, readSort, readTerms, readUpdated, readView, type FeedSettings, type Read, type SortBy } from "./listing-keys.js";
+import { readChildLayout, readDate, readDraft, readFeed, readPerPage, readSort, readTerms, readUpdated, readView, type FeedSettings, type Read, type SortBy } from "./listing-keys.js";
 import { categoryIndex, termIndex, TERM_WORDS, type CategoryIndex, type TermIndex, type TermKind } from "./categories.js";
 import { declaredQueries } from "./query.js";
 import { checkChildDefaults, defaultsNote, NOT_DEFAULTABLE, originOf, placeOf } from "./folder-defaults.js";
@@ -49,6 +49,19 @@ const HUGO_KEYS: Readonly<Record<string, string>> = {
 
 /** Keys the build owns: they are read by the storefront, never passed to the layout. */
 export const RESERVED_KEYS = ["layout", "childLayout", "order", "redirectFrom", "index", "image", "date", "updated", "tags", "categories", "draft", "sort", "view", "toc", "socialImage", "feed", "sitemap", "seo", "author"] as const;
+/**
+ * Keys the build reads since 1.0, each with the version that added it: reserved like the others, but a layout that
+ * declared one before keeps it (the 1.x promise). On its pages the key stays the layout's and the build doesn't read
+ * it; a note says so where a page sets it.
+ */
+export const SINCE_1_0: Readonly<Record<string, { version: string; does: string }>> = {
+  perPage: { version: "1.2", does: "to split a folder's listing into pages" },
+};
+
+/** The build's keys for a layout that declares `declared`: the reserved ones, and each key since 1.0 it doesn't declare. */
+export const reservedFor = (declared: Readonly<Record<string, unknown>>): string[] =>
+  [...RESERVED_KEYS, ...Object.keys(SINCE_1_0).filter(k => !Object.hasOwn(declared, k))];
+
 /** Keys the storefront fills for every page: a page cannot set them. */
 export const ASSEMBLY_KEYS = ["body", "nav", "site", "page"] as const;
 
@@ -93,6 +106,8 @@ export interface BuildKeys {
   sort?: SortBy;
   /** On a folder's index.md: the view its listing is shown in (views.ts checks that it is one). */
   view?: string;
+  /** On a folder's index.md: how many pages each page of its listing shows (pagination.ts). */
+  perPage?: number;
   /** The variant of the social image component its social image is rendered from; false for none. */
   socialImage?: string | false;
   /** On a folder's index.md: its feed off (false), or its own settings. */
@@ -116,7 +131,9 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
   /** The keys with others indented under them (`feed:`). */
   maps: Readonly<Record<string, Readonly<Record<string, FrontmatterValue>>>> = {},
   /** Where a value a folder's childDefaults gave came from, as a message names it (defaultsNote); "" for the page's own. */
-  from: (key: string) => string = () => ""): BuildKeys {
+  from: (key: string) => string = () => "",
+  /** The keys since 1.0 (SINCE_1_0) the page's layout declares itself: the layout's, not read here. */
+  layoutOwns: ReadonlySet<string> = new Set()): BuildKeys {
   const out: BuildKeys = {};
   const redirect = values["redirectFrom"];
   if (redirect !== undefined) {
@@ -189,6 +206,11 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
   take("draft", v("draft") === undefined ? undefined : readDraft(v("draft")!));
   take("sort", v("sort") === undefined ? undefined : readSort(v("sort")!, path));
   take("view", v("view") === undefined ? undefined : readView(v("view")!, path));
+  if (v("perPage") !== undefined && !layoutOwns.has("perPage")) {
+    const r = readPerPage(v("perPage")!, path);
+    if (r.ok) out.perPage = r.value;
+    else at("perPage", r.message);
+  }
   if (v("feed") !== undefined || maps["feed"] !== undefined) {
     const r = readFeed(v("feed"), maps["feed"], path);
     if (r.ok) out.feed = r.value;
@@ -274,8 +296,8 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   };
   const social: SocialChoice | undefined = socialComponent !== undefined
     ? { component: socialComponent, variants: socialVariants(socialComponent, discoveryMap) } : undefined;
-  const buildKeys = () => checkBuildKeys(values, page.path, at, { categories, tags, authors }, renamed, imageBase(page), social, page.frontmatter.maps,
-    key => { const o = originOf(page, key); return o ? defaultsNote(o) : ""; });
+  const buildKeys = (layoutOwns?: ReadonlySet<string>) => checkBuildKeys(values, page.path, at, { categories, tags, authors }, renamed, imageBase(page), social, page.frontmatter.maps,
+    key => { const o = originOf(page, key); return o ? defaultsNote(o) : ""; }, layoutOwns);
 
   // ---- layout: its own, else its folder's childLayout (pages.ts), else the default ----
   const index = await layoutIndex(discoveryMap);
@@ -348,7 +370,16 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
         + `not for its layout: rename it in the layout's schema` });
     }
   }
-  const build = buildKeys();
+  // A key the build reads since 1.0 that the layout declares stays the layout's (SINCE_1_0).
+  const layoutOwns = new Set(Object.keys(SINCE_1_0).filter(k => Object.hasOwn(declared, k)));
+  for (const key of layoutOwns) {
+    if (values[key] === undefined) continue;
+    const s = SINCE_1_0[key]!;
+    notes.push(`warning: ${where(key)}: layout "${layout}" declares "${key}", which Pattern Dump reads since ${s.version} ${s.does}: `
+      + `here it stays the layout's, so rename it in the layout's schema for the build to read it`);
+  }
+  const reserved = reservedFor(declared);
+  const build = buildKeys(layoutOwns);
   // ---- the body slot: where the page's rendered markdown goes (x-pd-content, else body) ----
   const slot = bodySlotOf(schema);
   if (slot.problem) problems.push({ file: page.path, message: `${named} ${slot.problem}` });
@@ -360,7 +391,7 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   // ---- every key the page sets ----
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(values)) {
-    if ((RESERVED_KEYS as readonly string[]).includes(key) || forQueries.includes(key)) continue;
+    if (reserved.includes(key) || forQueries.includes(key)) continue;
     if (key === "nav") continue; // nav: true or false, checked with the build's keys (checkBuildKeys)
     if (filled(key)) {
       at(key, key === bodySlot && key !== "body"
@@ -372,7 +403,7 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
     if (!prop) {
       const hugo = Object.hasOwn(HUGO_KEYS, key) ? `: ${HUGO_KEYS[key]}` : undefined;
       if (!hasSchema) { at(key, `"${key}" is not declared by ${named}, which has no schema${hugo ?? ""}`); continue; }
-      const near = suggest(key, [...Object.keys(declared), ...RESERVED_KEYS, ...forQueries]);
+      const near = suggest(key, [...Object.keys(declared), ...reserved, ...forQueries]);
       at(key, `"${key}" is not declared by ${named}${hugo ?? (near ? `: did you mean "${near}"?` : "")}`);
       continue;
     }
@@ -384,10 +415,10 @@ export async function checkPageFrontmatter(page: PageFile, discoveryMap: Discove
   // ---- keys with options under them: only a query of the layout takes them ----
   for (const key of Object.keys(page.frontmatter.maps ?? {})) {
     if (forQueries.includes(key) || key === "feed" || key === "seo") continue;
-    const known = Object.hasOwn(declared, key) || (RESERVED_KEYS as readonly string[]).includes(key) || (ASSEMBLY_KEYS as readonly string[]).includes(key);
+    const known = Object.hasOwn(declared, key) || reserved.includes(key) || (ASSEMBLY_KEYS as readonly string[]).includes(key);
     if (key === "sitemap") { at(key, `sitemap takes true or false, on the line: Hugo's sitemap: with disable: true under it is "sitemap: false" here`); continue; }
     if (known) { at(key, `"${key}" has keys indented under it, which only a query of the layout takes: write its value on the line`); continue; }
-    const near = suggest(key, [...Object.keys(declared), ...RESERVED_KEYS, ...forQueries]);
+    const near = suggest(key, [...Object.keys(declared), ...reserved, ...forQueries]);
     at(key, `"${key}" is not declared by ${named}${near ? `: did you mean "${near}"?` : ""}`);
   }
 

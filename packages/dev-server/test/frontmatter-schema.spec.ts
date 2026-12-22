@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { RESERVED_KEYS } from "../src/storefront/frontmatter-contract.js";
+import { RESERVED_KEYS, SINCE_1_0 } from "../src/storefront/frontmatter-contract.js";
 import { SEO_KEYS } from "../src/storefront/seo.js";
 import { CHILD_DEFAULTS, readFrontmatterStrict, type FrontmatterValue } from "../src/frontmatter.js";
 import { isOldRoute } from "../src/storefront/redirects.js";
@@ -12,7 +12,7 @@ import { OLD_ROUTES_REFUSED, OLD_ROUTES_TAKEN, OTHER_FILES } from "./redirect-ca
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
 interface Schema {
-  type?: string | string[]; const?: unknown; enum?: unknown[]; pattern?: string; minLength?: number; minimum?: number; $ref?: string;
+  type?: string | string[]; const?: unknown; enum?: unknown[]; pattern?: string; minLength?: number; minimum?: number; maximum?: number; $ref?: string;
   properties?: Record<string, Schema>; additionalProperties?: boolean; items?: Schema; anyOf?: Schema[];
   definitions?: Record<string, Schema>;
 }
@@ -31,6 +31,7 @@ function check(value: unknown, s: Schema, at: string): string[] {
   if (typeof value === "string" && s.pattern && !new RegExp(s.pattern).test(value)) out.push(`${at}: doesn't match ${s.pattern}`);
   if (typeof value === "string" && s.minLength !== undefined && value.length < s.minLength) out.push(`${at}: is too short`);
   if (typeof value === "number" && s.minimum !== undefined && value < s.minimum) out.push(`${at}: is below ${s.minimum}`);
+  if (typeof value === "number" && s.maximum !== undefined && value > s.maximum) out.push(`${at}: is above ${s.maximum}`);
   if (Array.isArray(value) && s.items) value.forEach((v, i) => out.push(...check(v, s.items!, `${at}[${i}]`)));
   if (type === "object") {
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
@@ -56,7 +57,7 @@ function frontmatterOf(md: string): Record<string, unknown> {
 describe("the page front matter schema", () => {
   it("names every key the build reads for a page, and seo: with exactly its keys", () => {
     const named = Object.keys(schema.properties!).sort();
-    expect(named).toEqual([...RESERVED_KEYS, "nav", CHILD_DEFAULTS, "title", "description"].sort());
+    expect(named).toEqual([...RESERVED_KEYS, ...Object.keys(SINCE_1_0), "nav", CHILD_DEFAULTS, "title", "description"].sort());
     expect(Object.keys(schema.properties!["seo"]!.properties!)).toEqual([...SEO_KEYS]);
     expect(schema.properties!["seo"]!.additionalProperties).toBe(false);
     // The layout declares the rest: any other key is the layout's to check.
@@ -86,6 +87,10 @@ describe("the page front matter schema", () => {
     expect(check({ tags: ["Design"] }, schema, "p")).toEqual(["p.tags: matches none of its forms"]);
     for (const route of ["/", "//", "/../x/", "/old.pdf"]) expect(check({ redirectFrom: route }, schema, "p")).toEqual(["p.redirectFrom: matches none of its forms"]);
     expect(check({ date: "2026-12-3" }, schema, "p")).toEqual([`p.date: doesn't match ^\\d{4}-\\d{2}-\\d{2}$`]);
+    expect(check({ perPage: 20 }, schema, "p")).toEqual([]);
+    expect(check({ perPage: 0 }, schema, "p")).toEqual(["p.perPage: is below 1"]);
+    expect(check({ perPage: 1001 }, schema, "p")).toEqual(["p.perPage: is above 1000"]);
+    expect(check({ perPage: 2.5 }, schema, "p")).toEqual(["p.perPage: is number, not integer"]);
   });
 
   it("takes and refuses the old addresses the build takes and refuses (redirect-cases.ts), but for what a pattern can't check", () => {

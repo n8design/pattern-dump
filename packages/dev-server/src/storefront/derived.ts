@@ -8,6 +8,7 @@
 import type { StorefrontNavItem, StorefrontPagesResponse } from "@pattern-dump/contracts";
 import type { Entry } from "./collections.js";
 import type { Category, Term } from "./categories.js";
+import type { Pagination } from "./pagination.js";
 
 /** A link to another page. */
 export interface PageLink { route: string; title: string }
@@ -29,7 +30,8 @@ export interface DerivedPage {
   updated: string | null;
   /** `updated` as the site writes it for readers. */
   updatedText: string | null;
-  /** A folder's index.md: its pages (collections.ts); [] on any other page. */
+  /** A folder's index.md: its pages (collections.ts), the ones of this page when the listing is paged; [] on any other
+   *  page. */
   children: Entry[];
   /** The page's date, YYYY-MM-DD: its own, else the day git first saw it. */
   date: string | null;
@@ -45,6 +47,9 @@ export interface DerivedPage {
   terms: TermPage[] | null;
   /** A folder's index.md: its pages rendered through the view it names (views.ts), as HTML; null on any other page. */
   listing: string | null;
+  /** A paged listing (perPage on its index.md, pagination.ts): this page's number, the pages' count and routes, and
+   *  the routes before and after it; null on any other page. */
+  pagination: Pagination | null;
   /** The layout's regions (regions.ts), by name: each one's HTML, null when the page puts nothing there. */
   regions: Record<string, string | null>;
   /** A component page or their overview (kiosk/): the component navigation, each group with its pages, each page with
@@ -85,7 +90,7 @@ export const ENTRY: Shape = {
 };
 
 /** The sub-keys of `page` Pattern Dump fills today. Each later step adds the keys it derives. */
-export const FILLED: readonly (keyof DerivedPage)[] = ["headings", "section", "breadcrumbs", "prev", "next", "created", "createdText", "updated", "updatedText", "children", "date", "dateText", "tags", "categories", "term", "terms", "listing", "regions", "components", "themes", "author"];
+export const FILLED: readonly (keyof DerivedPage)[] = ["headings", "section", "breadcrumbs", "prev", "next", "created", "createdText", "updated", "updatedText", "children", "date", "dateText", "tags", "categories", "term", "terms", "listing", "pagination", "regions", "components", "themes", "author"];
 
 /** Sub-keys Pattern Dump filled once and no longer does, with what to declare instead. */
 export const RETIRED: Readonly<Record<string, string>> = {

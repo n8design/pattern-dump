@@ -40,6 +40,7 @@ import { designFiles } from "./design-files.js";
 import { checkSite, SITE_SCHEMA_OWNER } from "./site.js";
 import { resolveNavigations } from "./navigations.js";
 import { checkPageDeclaration, FILLED, pageValue, positionOf, RETIRED, type DerivedPage, type PageHeading } from "./derived.js";
+import { entriesOfPage, pageTitle, paginationOf } from "./pagination.js";
 import { checkDeclaredQueries, declaredQueries, resolveQuery, type ResolvedQuery } from "./query.js";
 import { collidingHeadings, idsBesides } from "./anchors.js";
 import { dateFormatter, type DateFormat } from "./date-text.js";
@@ -525,6 +526,11 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // The site's "not found" page, at /404.html: its 404.md, or a built-in one through the default layout.
   const isNotFound = route === PD_ROUTES.notFound;
   let page = isNotFound ? model.notFound : model.files.get(route);
+  // A later page of a paged listing (pagination.ts): its folder's index.md again, at its own route. `own` is the route
+  // of the page file it is: the folder's for a later page, else the route itself.
+  const paged = isNotFound || page ? undefined : model.paged.get(route);
+  if (paged) page = model.files.get(paged.folder);
+  const own = paged?.folder ?? route;
   let source: string | undefined;
   // A tag or category page, or an index of them: generated, with no file.
   const generated = isNotFound || page ? undefined : model.generated.get(route);
@@ -752,11 +758,16 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // A listing's entries, and the page's own date and tags (collections.ts), for a layout that shows them.
   const listing: { children?: Entry[]; date?: string | null; dateText?: string | null; updated?: string | null; updatedText?: string | null; tags?: Term[]; categories?: Category[]; listing?: string | null;
     term?: GeneratedPage["term"] | null; terms?: GeneratedPage["terms"] | null; components?: DerivedPage["components"]; themes?: DerivedPage["themes"];
-    author?: DerivedPage["author"] } = {};
+    author?: DerivedPage["author"]; pagination?: DerivedPage["pagination"] } = {};
   // The layout's card for them (x-pd-card on page.children): every page of the listing is checked against it.
   const layoutCard = cardOf(layoutSchema?.properties?.["page"]?.properties?.["children"]);
+  // A paged listing (perPage on its index.md): this page's entries only, after the earlier pages'.
+  const perPage = isNotFound ? undefined : paged?.perPage ?? model.folders.get(own)?.perPage;
+  const pageNumber = paged?.page ?? 1;
+  const onThisPage = (entries: Entry[]): Entry[] => perPage === undefined ? entries : entriesOfPage(entries, pageNumber, perPage);
   if (declares("children")) {
-    const listed = isNotFound ? { entries: [], problems: [], notes: [] } : await entriesOf(route, model, { dates: a.dates, mode, dateFormat });
+    const listed = isNotFound ? { entries: [], problems: [], notes: [] } : await entriesOf(own, model, { dates: a.dates, mode, dateFormat });
+    listed.entries = onThisPage(listed.entries);
     listing.children = listed.entries;
     problems.push(...listed.problems);
     notes.push(...listed.notes);
@@ -783,8 +794,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     if (resolved.view) {
       let entries = listing.children;
       if (entries === undefined) {
-        const listed = await entriesOf(route, model, { dates: a.dates, mode, dateFormat });
-        entries = listed.entries;
+        const listed = await entriesOf(own, model, { dates: a.dates, mode, dateFormat });
+        entries = onThisPage(listed.entries);
         problems.push(...listed.problems);
         notes.push(...listed.notes);
       }
@@ -804,7 +815,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     if (!queryProblems.length) {
       for (const q of declaredQs) {
         if (isNotFound) { queries.push({ name: q.name, entries: [], problems: [], notes: [] }); continue; }
-        const r = await resolveQuery(q, { route, path: page.path, frontmatter: page.frontmatter, ...(page.defaults ? { defaults: page.defaults } : {}), layoutId: checked.layoutId, model,
+        const r = await resolveQuery(q, { route: own, path: page.path, frontmatter: page.frontmatter, ...(page.defaults ? { defaults: page.defaults } : {}), layoutId: checked.layoutId, model,
           discoveryMap: a.discoveryMap, dates: a.dates, mode, dateFormat,
           ...(generated ? { own: {
             tags: generated.kind === "tag" && generated.term ? [generated.term.key] : [],
@@ -817,7 +828,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     }
   }
   if (declares("date") || declares("dateText")) {
-    const dated = isNotFound ? { date: null, problems: [], notes: [] } : await dateOf(route, model, a.dates, mode);
+    const dated = isNotFound ? { date: null, problems: [], notes: [] } : await dateOf(own, model, a.dates, mode);
     listing.date = dated.date;
     listing.dateText = asText(dated.date);
     problems.push(...dated.problems);
@@ -828,11 +839,14 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     listing.updatedText = asText(listing.updated);
   }
   // A page's own tags and categories, with their pages' routes (the 404 page has no entry: its own, by key).
-  if (declares("tags")) listing.tags = model.entries.get(route)?.tags ?? (checked.build.tags ?? []).map(k => termOf(model.tags, k));
-  if (declares("categories")) listing.categories = model.entries.get(route)?.categories ?? (checked.build.categories ?? []).map(k => termOf(model.categories, k));
+  if (declares("tags")) listing.tags = model.entries.get(own)?.tags ?? (checked.build.tags ?? []).map(k => termOf(model.tags, k));
+  if (declares("categories")) listing.categories = model.entries.get(own)?.categories ?? (checked.build.categories ?? []).map(k => termOf(model.categories, k));
   if (declares("term")) listing.term = generated?.term ?? null;
   if (declares("author")) listing.author = checked.build.author !== undefined ? authorOf(checked.build.author, model.authors) : null;
   if (declares("terms")) listing.terms = generated?.terms ?? null;
+  if (declares("pagination")) {
+    listing.pagination = perPage === undefined ? null : paginationOf(own, pageNumber, paged?.total ?? model.folders.get(own)!.children.length, perPage);
+  }
   if (declares("components")) listing.components = componentPage && model.components ? kioskNav(model.components, route) : null;
   // The examples' themes as data, for a skin that shows them in a pattern of its own: each `{ name, swatch, default }`.
   if (declares("themes")) listing.themes = offered ? offered.names.map(name => ({ name, swatch: [...(offered.swatches?.[name] ?? [])], default: name === offered.default })) : null;
@@ -876,7 +890,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // What the layout gets: its declared values, null where the page sets none, then what the storefront fills.
   const siteData = {
     ...withDeclaredAbsentAsNull(site.values, siteDeclared),
-    ...(site.listed.length ? { navigations: resolveNavigations(site.navigations, site.listed, model, route,
+    ...(site.listed.length ? { navigations: resolveNavigations(site.navigations, site.listed, model, own,
       model.components ? { path: model.components.curation.path, routes: new Set(model.components.pages.keys()) } : undefined) } : {}),
     ...(site.categories ? { categories: model.categories.list } : {}),
     ...(a.siteWorkbenchUrl !== undefined ? { workbenchUrl: a.siteWorkbenchUrl } : {}),
@@ -889,7 +903,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const dataFor = (body: string, headings: PageHeading[]) => ({
     ...withDeclaredAbsentAsNull(checked.values, layoutDeclared, ["body", "nav", "site", "page", checked.bodySlot]),
     [checked.bodySlot]: body,
-    nav: markCurrent(model.nav, route),
+    nav: markCurrent(model.nav, own),
     site: siteData,
     ...(pageDeclaration.declared ? { page: pageValue(pageDeclaration.declared, { headings, ...positionOf(route, model), ...dates, ...listing, ...queryValues, regions: regionsOf(currentRegions) } as Partial<DerivedPage>) } : {}),
   });
@@ -1000,12 +1014,15 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     const markup = checkHeadMarkup(siteHead, { label, subject: "the site's head" });
     if (markup.length) { siteWide = [...siteWide, ...markup]; return fail(markup); }
   }
-  const title = typeof checked.values["title"] === "string" ? checked.values["title"] : isNotFound ? "Page not found" : routeLabel(route);
+  const ownTitle = typeof checked.values["title"] === "string" ? checked.values["title"] : isNotFound ? "Page not found" : routeLabel(own);
+  // A later page of a paged listing is named with its number wherever a title names the page: <title>, og:title, JSON-LD.
+  const title = paged ? pageTitle(ownTitle, paged.page, paged.pages) : ownTitle;
   const siteTitle = typeof site.values["title"] === "string" ? site.values["title"] : undefined;
   const description = typeof checked.values["description"] === "string" ? checked.values["description"] : undefined;
   // What search engines get (seo.ts): seo.title and seo.description over title and description, there only. A
   // component page's come from its component's .md, whatever its layout declares (kiosk/index.ts, KioskPage.meta).
-  const seo = checked.build.seo ?? componentPage?.meta.seo;
+  const ownSeo = checked.build.seo ?? componentPage?.meta.seo;
+  const seo = paged && ownSeo?.title !== undefined ? { ...ownSeo, title: pageTitle(ownSeo.title, paged.page, paged.pages) } : ownSeo;
   // Without a description of its own, a page written as a file is described by its body's first paragraph of prose
   // (teaser.ts, the one extractor), cut to what search results show; a component page by the kiosk (KioskPage.meta).
   const ownWords = page.file !== "" ? teaserOf(siteBody.text) : null;
@@ -1051,7 +1068,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       say(text);
     }
   }
-  const article = isNotFound ? undefined : articleOf(route, model, checked.build.date, checked.build.updated);
+  const article = isNotFound ? undefined : articleOf(own, model, checked.build.date, checked.build.updated);
   // site.organization for the JSON-LD (json-ld.ts), its address (default the site's) and logo absolute; only with the
   // site's address. Its logo is checked where it is written, on the home page, as the site's image is on every page.
   // The logo is checked with the site's address or without, as the site's image is.
@@ -1079,7 +1096,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   if (a.socialComponent !== undefined && a.socialCard && !isNotFound && a.siteUrl !== undefined
     && checked.build.image === undefined && checked.build.socialImage !== false) {
     const variantId = checked.build.socialImage ? `${a.socialComponent}~${checked.build.socialImage}` : a.socialComponent;
-    const values = cardValues({ title, description, section: sectionOf(route, model), date: checked.build.date,
+    const values = cardValues({ title: ownTitle, description, section: sectionOf(own, model), date: checked.build.date,
       dateText: checked.build.date === undefined ? undefined : dateFormat(checked.build.date), site: site.values },
       await variantData(variantId, a.discoveryMap));
     const missing = await missingFields(a.socialComponent, values, a.discoveryMap);
@@ -1090,7 +1107,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     } catch (e) {
       return fail([`${page.path}: the social image (${variantId}) doesn't render: ${renderError(e)}`]);
     }
-    const card = await a.socialCard(route, cardDocument({ lang: a.lang ?? "en", head: await a.head(variantId, body, []), body }),
+    // A paged listing's pages share page 1's card.
+    const card = await a.socialCard(own, cardDocument({ lang: a.lang ?? "en", head: await a.head(variantId, body, []), body }),
       { page: page.path, variant: variantId, values });
     if (card.path !== undefined) socialImage = { path: card.path, format: "png", width: CARD.width, height: CARD.height };
     if (card.note !== undefined) notes.push(card.note);
@@ -1183,7 +1201,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // symbols first, then the symbol sets its components need, hidden by size as the image sprite is.
   const sprite = (finalSymbols.length ? `${spriteMarkup(finalSymbols)}\n` : "")
     + iconSets.sets.map(s => `${hideSvgBySize(s.svg.trim())}\n`).join("");
-  const search: SearchRecord | undefined = isNotFound || generated || componentPage || checked.build.index === false ? undefined : {
+  const search: SearchRecord | undefined = isNotFound || generated || componentPage || paged || checked.build.index === false ? undefined : {
     route, title, body: finalBody, section: collectionOf(route, model), tags: (entry?.tags ?? []).map(t => t.label),
     categories: (entry?.categories ?? []).map(c => c.label), teaser: entry?.description ?? null, lang: a.lang ?? "en",
   };

@@ -332,14 +332,19 @@ lede: Three folders make a site.
 | `sort` | On a folder's `index.md` only: `date` lists the folder's pages newest first; `order`, the default, in the folder's order |
 | `feed` | On a folder's `index.md` only: `false` turns the folder's feed off; `limit`, `path`, or `atom` and `rss`, indented under `feed:`, set its own. See [Feeds](#feeds) |
 | `view` | On a folder's `index.md` only: the view its listing is shown in, `views/<name>` in the skin. See [Listing views](#listing-views) |
+| `perPage` | On a folder's `index.md` only: splits its listing into pages of that many, a whole number from 1 to 1000: `perPage: 20`. See [Pagination](#pagination) |
 | `toc` | `true` shows the table of contents in its region; `false` keeps it out, whatever the layout says. See [The table of contents](#the-table-of-contents) |
 | `socialImage` | The variant of the social image component the page's social image is rendered from, such as `guide`; `false` for none, so the page takes `site.image`. Without it, the component itself. See [Social images](#social-images) |
 | any other key | Must be declared by the layout's schema |
 
 `layout`, `childLayout`, `order`, `image`, `index`, `redirectFrom`, `date`, `updated`, `tags`, `categories`, `draft`,
-`sort`, `view`, `toc`, `socialImage`, `feed`, `sitemap`, `seo` and `author` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
-them (a layout shows them through `page.date`, `page.updated`, `page.tags`, `page.categories` and `page.author`). `nav: true` or
+`sort`, `view`, `perPage`, `toc`, `socialImage`, `feed`, `sitemap`, `seo` and `author` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
+them (a layout shows them through `page.date`, `page.updated`, `page.tags`, `page.categories`, `page.author` and `page.pagination`). `nav: true` or
 `false` belongs to the build as well; the layout still gets `nav`, the navigation, and may declare it.
+
+**A key the build reads since 1.2.** A layout that declared `perPage` before Pattern Dump read it keeps it: on its pages
+the key stays the layout's and the listing isn't paged. A page that sets it gets a warning naming the layout: rename the
+key in the layout's schema for the build to read it.
 
 **A schema for editors.** The package ships these keys as a JSON Schema,
 `node_modules/pattern-dump/schemas/page-frontmatter.schema.json`, with `title`, `description` and `seo:`. An editor
@@ -614,14 +619,15 @@ keys below, at any depth.
 | `createdText` | The day of `created` as the site writes it for readers, else `null` (see [Dates as text](#dates-as-text)) |
 | `updated` | The page's `updated`, `YYYY-MM-DD`, else `null`. Never git's last commit, see [Dates](#dates) |
 | `updatedText` | `updated` as the site writes it for readers, else `null` |
-| `children` | On a folder's `index.md`: the folder's pages, an entry each, sorted as its `sort` says (see [Collections](#collections)); `[]` on any other page |
+| `children` | On a folder's `index.md`: the folder's pages, an entry each, sorted as its `sort` says (see [Collections](#collections)); on a paged listing, this page's only; `[]` on any other page |
 | `date` | The page's `date`, else the day git first saw it (`YYYY-MM-DD`), else `null` |
 | `dateText` | `date` as the site writes it for readers, else `null` |
 | `tags` | The page's tags, in its order, each `{ key, label, description, route }` (see [Tags](#tags)), else `[]` |
 | `categories` | The page's categories, in its order, each `{ key, label, description, route }` (`description` `null` when the config gives none, `route` the category's page or `null`), else `[]` |
 | `term` | On a tag or category page: the tag or category, `{ key, label, description, route, count }` (see [Tag and category pages](#tag-and-category-pages)), else `null` |
 | `terms` | On the index of the tags or the categories: every one with a page, by label, each as `term`, else `null` |
-| `listing` | On a folder's `index.md`: the folder's pages rendered through the view its `view:` names, as HTML for `{{{page.listing}}}` (see [Listing views](#listing-views)); `null` on any other page |
+| `listing` | On a folder's `index.md`: the folder's pages rendered through the view its `view:` names, as HTML for `{{{page.listing}}}` (see [Listing views](#listing-views)); on a paged listing, this page's only; `null` on any other page |
+| `pagination` | On a paged listing: `{ page, pages, perPage, total, first, last, prev, next, links }`, each `links` item `{ number, route, current }` (see [Pagination](#pagination)); `null` on any other page |
 | `components` | On a component page: the component navigation, each group `{ title, route, components }` with each page `{ title, route, status, current }`, `status` `null` when its `.md` sets none (see [Component pages](#the-layouts)), else `null` |
 | `themes` | On a component page: the themes its examples are offered, each `{ name, swatch, default }` (`swatch` is the theme's swatch colours), else `null` |
 | `author` | The page's author (`author:`), `{ key, name, url }` from `site.authors` (`url` `null` when the config gives none), else `null` (see [Authors and the organisation](#authors-and-the-organisation)) |
@@ -985,6 +991,52 @@ them like any component.
 The starter (`pd init --with-site`) ships four plain views, each with its card in `components/`: `list` (title,
 date, teaser and tags), `grid` (cards with an image; every page needs one), `featured` (the first page large, the
 rest as the grid: with `sort: date`, the newest first) and `compact` (title and date only).
+
+### Pagination
+
+A long listing is split into pages with `perPage` on the folder's `index.md`:
+
+```md
+---
+title: Episodes
+layout: listing
+view: list
+sort: date
+perPage: 20
+---
+```
+
+| Address | |
+|---|---|
+| `/episodes/` | Page 1: the first 20 pages of the listing, in its sort order |
+| `/episodes/page/2/` | The next 20, and so on to the last page |
+| `/episodes/page/1/` | Forwards to `/episodes/`, as a [redirect](#redirects) does |
+
+- **Each page is the folder's `index.md` again,** through its layout: the same title and body, with `page.children`
+  and `page.listing` holding that page's part of the listing only.
+- **`page.pagination` links them.** `page` is this page's number and `pages` how many there are; `total` counts the
+  listing's pages and `perPage` is the setting. `first` and `last` are the first and last page's routes, `prev` and
+  `next` the neighbours' (`null` at either end), and `links` lists every page as `{ number, route, current }`:
+
+  ```hbs
+  {{#with page.pagination}}
+    <nav aria-label="Pages">
+      {{#if prev}}<a rel="prev" href="{{prev}}">Newer</a>{{/if}}
+      {{#each links}}<a href="{{route}}"{{#if current}} aria-current="page"{{/if}}>{{number}}</a>{{/each}}
+      {{#if next}}<a rel="next" href="{{next}}">Older</a>{{/if}}
+    </nav>
+  {{/with}}
+  ```
+
+  A listing that fits on one page has `pages: 1`; without `perPage`, `page.pagination` is `null`.
+- **For search engines** each page has its own canonical URL and sitemap entry. Its `<title>` and `og:title` add its
+  number to the title: "Episodes (2/8)", and to `seo.title` when the `index.md` sets one. The later pages are
+  indexed and in the sitemap as the `index.md` is: its `index: false` or `sitemap: false` covers them too.
+- **Left out:** the later pages are in no navigation, listing, feed, site search or `llms.txt`, and share page 1's
+  social image.
+- **Checked:** `perPage` on a page that isn't a folder's `index.md` is a problem, as is a value that isn't a whole
+  number from 1 to 1000. A page in the pages folder at one of the addresses, or a `redirectFrom` that claims one, is
+  a problem naming both.
 
 ### Queries
 
