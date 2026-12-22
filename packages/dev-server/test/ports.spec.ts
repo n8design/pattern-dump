@@ -59,9 +59,17 @@ describe("startDevServer on a taken port", () => {
 
   it("rejects with PortInUseError when the workbench port is taken, and releases live reload", async () => {
     const taken = await occupy("127.0.0.1");
-    const ws = await (async () => { const s = createServer(); await new Promise<void>(r => s.listen(0, r)); const p = (s.address() as { port: number }).port; await new Promise<void>(r => s.close(() => r())); return p; })();
-    await expect(startDevServer(config, testBench, { port: taken, wsPort: ws }))
-      .rejects.toMatchObject({ name: "PortInUseError", port: taken, message: expect.stringContaining("the workbench cannot start") });
+    const freePort = async () => { const s = createServer(); await new Promise<void>(r => s.listen(0, r)); const p = (s.address() as { port: number }).port; await new Promise<void>(r => s.close(() => r())); return p; };
+    // The live-reload port is free when picked, but another test can take it before the server starts (#465): then
+    // the error names it, so pick again.
+    let ws = 0;
+    let error: unknown;
+    for (let tries = 0; tries < 5; tries++) {
+      ws = await freePort();
+      error = await startDevServer(config, testBench, { port: taken, wsPort: ws }).then(s => s.close().then(() => undefined), (e: unknown) => e);
+      if ((error as { port?: number } | undefined)?.port !== ws) break;
+    }
+    expect(error).toMatchObject({ name: "PortInUseError", port: taken, message: expect.stringContaining("the workbench cannot start") });
     // The live-reload socket opened before the failure was closed again: its port is free on the address it
     // used (a probe on every interface could bind beside a socket still holding 127.0.0.1).
     const probe = createServer();
