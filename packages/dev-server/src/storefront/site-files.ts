@@ -25,6 +25,7 @@ export function sitemapEntries(model: PageModel, siteUrl: string): SitemapEntry[
     // A later page of a paged listing (pagination.ts): a page of its own, as its folder's page is in or out; no date
     // of its own, since which pages it lists changes with every new one.
     const paged = model.paged.get(p.route);
+    if (paged && model.generated.has(paged.folder)) return [{ url: new URL(p.route.slice(1), siteUrl).href, lastmod: null }];
     const file = model.files.get(paged?.folder ?? p.route);
     if (!file || file.frontmatter.values["index"] === "false" || file.frontmatter.values["sitemap"] === "false") return [];
     if (paged) return [{ url: new URL(p.route.slice(1), siteUrl).href, lastmod: null }];

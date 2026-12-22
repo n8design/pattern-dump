@@ -14,8 +14,9 @@
 //   redirectFrom, so the stub and its checks are every redirect's.
 // - The pages folder can't have a page at a generated route, and no page's redirectFrom may claim one.
 //
-// A term page lists its pages through a query its layout declares, with `tags: same` (`categories: same`): the page's
-// own terms, which for a term page is its term (query.ts).
+// A term page lists its pages as its own listing (page.children, page.listing; collections.ts termEntriesOf), newest
+// first, which `perPage` splits into pages (pagination.ts); or through a query its layout declares, with `tags: same`
+// (`categories: same`): the page's own terms, which for a term page is its term (query.ts). A query is never paged.
 
 import type { SiteTermPages } from "@pattern-dump/config";
 import type { TermIndex, TermKind } from "./categories.js";
@@ -38,6 +39,11 @@ export interface GeneratedPage {
   redirectFrom: string[];
   /** The newest `updated` (else `date`) of its pages, for the sitemap; null when none has one. */
   lastmod: string | null;
+  /** A term page's listing (page.children, page.listing): the routes of its published pages, by route (collections.ts
+   *  sorts them, newest first). */
+  listed?: string[];
+  /** A term page's listing split into pages of this many (site.tagPages.perPage, pagination.ts). */
+  perPage?: number;
 }
 
 /** What a term page shows of a published page: its route, its terms' keys and its dates. */
@@ -99,7 +105,8 @@ export function termPages(input: TermPagesInput): { pages: GeneratedPage[]; prob
       terms.push(term);
       const olds = [...index.aliases].filter(([, to]) => to === key).map(([from]) => `/${path}/${from}/`);
       own.push({ route: term.route, kind, role: "term", layout: k.term, title: term.label, description: term.description, term,
-        redirectFrom: olds, lastmod: newest(byKey.get(key)!) });
+        redirectFrom: olds, lastmod: newest(byKey.get(key)!), listed: byKey.get(key)!.map(s => s.route).sort(),
+        ...(o.perPage !== undefined ? { perPage: o.perPage } : {}) });
     }
     terms.sort((a, b) => collator.compare(a.label, b.label) || (a.key < b.key ? -1 : 1));
     if (hasIndex && terms.length) {

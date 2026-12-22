@@ -1028,7 +1028,8 @@ perPage: 20
   {{/with}}
   ```
 
-  A listing that fits on one page has `pages: 1`; without `perPage`, `page.pagination` is `null`.
+  A listing that fits on one page has `pages: 1`; without `perPage`, `page.pagination` is `null`. The starter's
+  `layouts/listing` shows it through `partials/pagination`.
 - **For search engines** each page has its own canonical URL and sitemap entry. Its `<title>` and `og:title` add its
   number to the title: "Episodes (2/8)", and to `seo.title` when the `index.md` sets one. The later pages are
   indexed and in the sitemap as the `index.md` is: its `index: false` or `sitemap: false` covers them too.
@@ -1192,23 +1193,35 @@ skin's layouts:
 
 | Route | Layout | What the layout gets |
 |---|---|---|
-| `/tags/<key>/` | `layouts/tag` | `title` (the label), `description` (when declared), `page.term` |
+| `/tags/<key>/` | `layouts/tag` | `title` (the label), `description` (when declared), `page.term`, `page.children`, `page.listing`, `page.pagination` |
 | `/tags/` | `layouts/tags` | `title` ("Tags"), `page.terms` |
 | `/categories/<key>/` | `layouts/category` | as a tag page |
 | `/categories/` | `layouts/categories` | `title` ("Categories"), `page.terms` |
 
-- **Their pages are a query** the layout declares, with `tags: same` (`categories: same`), so views, cards and every
-  check work as on any page:
+- **Their pages are their listing,** as on a folder's own page: `page.children`, and `page.listing` through the view the
+  layout names (`x-pd-view`, as there is no `index.md` to name one). Every published page with the tag, newest first,
+  a page with no date last:
+
+  ```json
+  "listing": { "x-pd-view": "list" }
+  ```
+
+- **Or a query** the layout declares, with `tags: same` (`categories: same`), so views, cards and every check work as
+  on any page. A query is never paged:
 
   ```json
   "pages": { "x-pd-query": { "tags": "same", "sort": "date", "view": "list" } }
   ```
 
+- **Paged:** `perPage` in `site.tagPages` (`site.categoryPages`) splits each one's listing into pages of that many, at
+  `/tags/<key>/page/<n>/`, as [Pagination](#pagination) does for a folder: `{ perPage: 20 }`. It needs a layout that
+  shows the listing (`page.children` or `page.listing`); on one that shows a query only, it is a problem.
+
 - **Published pages only.** Drafts and scheduled pages never count, in `pd dev` either: a tag only they have gets no
   page, and isn't in the index.
 - **On and off:** `site.tagPages` and `site.categoryPages`. Left out, the pages are there when the skin has
   the layout (`layouts/tag`; the index when it has `layouts/tags` too), and a skin without it gets none, with no
-  message. `false` turns them off. `true`, or `{ path, title }`, asks for them: a missing layout is then a problem.
+  message. `false` turns them off. `true`, or `{ path, title, perPage }`, asks for them: a missing layout is then a problem.
   `path` is the URL segment (`{ path: "topics" }` gives `/topics/css/`), `title` the index's title.
 - **Old keys forward.** `/tags/<old>/` of a declared tag's alias is a redirect to `/tags/<key>/`, like a page's
   `redirectFrom`.
@@ -1217,9 +1230,9 @@ skin's layouts:
 - They are in the sitemap (`lastmod`: the newest change of their pages) and have JSON-LD `CollectionPage`. They are
   not in the nav or any listing. The workbench lists them under their layout's pages, each naming what made it
   (`from site.tagPages`).
-- No pagination yet: a tag page lists every page with the tag.
 
-The starter (`pd init --with-site`) has plain `tag`, `tags`, `category` and `categories` layouts.
+The starter (`pd init --with-site`) has plain `tag`, `tags`, `category` and `categories` layouts; `tag` and `category`
+show their listing and its pages' links (`partials/pagination`).
 
 ### Scheduled pages
 

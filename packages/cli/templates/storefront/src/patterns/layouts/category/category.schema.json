@@ -22,13 +22,12 @@
         "term": {
           "description": "The category: its key, label, description, route and how many pages have it"
         },
-        "pages": {
-          "description": "Every page with the category, newest first, in the list view",
-          "x-pd-query": {
-            "categories": "same",
-            "sort": "date",
-            "view": "list"
-          }
+        "listing": {
+          "description": "Every published page with the category, newest first, in the list view",
+          "x-pd-view": "list"
+        },
+        "pagination": {
+          "description": "With perPage in site.categoryPages: this page's number and the links to the others"
         }
       }
     }

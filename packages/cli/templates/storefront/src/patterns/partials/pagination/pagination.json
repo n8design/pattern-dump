@@ -1,0 +1,15 @@
+{
+  "page": 2,
+  "pages": 3,
+  "perPage": 10,
+  "total": 25,
+  "first": "/articles/",
+  "last": "/articles/page/3/",
+  "prev": "/articles/",
+  "next": "/articles/page/3/",
+  "links": [
+    { "number": 1, "route": "/articles/", "current": false },
+    { "number": 2, "route": "/articles/page/2/", "current": true },
+    { "number": 3, "route": "/articles/page/3/", "current": false }
+  ]
+}

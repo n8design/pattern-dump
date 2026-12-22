@@ -193,7 +193,7 @@ Defaults for `pd build`; the command line overrides each, except `build.workbenc
 
 A website of real HTML pages, written from markdown, beside the workbench. Before 0.8.0 this object was called
 `storefront`, and `site.globals` was `storefront.site`. Since 1.0 a config with the old names fails, naming the new
-one for each key ([Upgrading to 1.0](upgrade.md)). `pd dev` serves it on its own
+one for each key ([Upgrading to 1.0](upgrade.md#to-10)). `pd dev` serves it on its own
 host and the workbench on `pd.localhost`, both from `/`; `pd build` writes it to its own folder. A page
 renders with the layout `layouts/<name>` from your patterns (`layout:` in its frontmatter, `page` when
 it has none). `site.pagesDir`, `patternsDir` and `site.outDir` must be three separate folders:
@@ -219,7 +219,7 @@ in [Site](storefront.md).
 | `site.organization` | object | (none) | The organisation behind the site, for search engines: `{ name, url?, logo?, profiles? }`. `name` is required; `url` defaults to `site.url`; `logo` is a raster image in the assets; `profiles` are absolute http(s) URLs. A JSON-LD `Organization` on the home page, every article's `publisher`. Needs `site.url` ([Site](storefront.md#authors-and-the-organisation)) |
 | `site.authors` | object | (none) | The people a page's `author:` may name, by key (lowercase letters, digits and hyphens): `{ julie: { name: "Julie Turner", url: "https://julieturner.net/" } }`. `name` is required. An article's JSON-LD `author`, and `page.author` for its layout ([Site](storefront.md#authors-and-the-organisation)) |
 | `site.tags` | object | (none) | The tags a page's `tags:` may name, declared as categories are: `{ css: { label: "CSS", aliases: ["styles"] } }`. Without it any tag works, labelled with its key ([Site](storefront.md#tags)) |
-| `site.tagPages` | boolean or object | on when the skin has `layouts/tag` | A page per tag at `/tags/<key>/` and an index at `/tags/`. `false`: off; `true` or `{ path, title }`: on, and a missing layout is a problem ([Site](storefront.md#tag-and-category-pages)) |
+| `site.tagPages` | boolean or object | on when the skin has `layouts/tag` | A page per tag at `/tags/<key>/` and an index at `/tags/`. `false`: off; `true` or `{ path, title, perPage }`: on, and a missing layout is a problem; `perPage` splits each tag page's listing into pages ([Site](storefront.md#tag-and-category-pages)) |
 | `site.categoryPages` | boolean or object | on when the skin has `layouts/category` | The same for categories, at `/categories/` |
 | `site.search` | boolean | on when the project has Pagefind | Search: `pd build` indexes every page's own content with Pagefind into `_pd/search/`. `true`: a build without Pagefind stops; `false`: off ([Site](storefront.md#search)) |
 | `site.feeds` | boolean or object | off | Feeds: each folder whose `index.md` has `sort: date` gets one, and the site one across them, at `feed.xml`. Needs `site.url`. `true` or `{ format, limit, collections, site, path, author }`; an Atom feed (the default format) needs `author.name` ([Site](storefront.md#feeds)) |

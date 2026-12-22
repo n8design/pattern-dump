@@ -339,3 +339,54 @@ describe("search and sharing", () => {
     expect(sitemapEntries(s.model, "https://example.com/").find(e => e.url === "https://example.com/tags/css/")).toEqual({ url: "https://example.com/tags/css/", lastmod: "2026-11-10" });
   });
 });
+
+describe("a tag page's own listing", () => {
+  const LISTED_TAG = {
+    "layouts/tag/tag.hbs": "{{#> partials-document}}<main><h1>{{title}}</h1><p>{{#each page.children}}[{{title}}]{{/each}}</p>"
+      + "{{#with page.pagination}}<nav>{{page}}/{{pages}} prev {{prev}} next {{next}}</nav>{{/with}}</main>{{/partials-document}}",
+    "layouts/tag/tag.schema.json": JSON.stringify({ properties: { title: { type: "string" }, description: { type: "string" },
+      page: { type: "object", properties: { term: {}, children: {}, pagination: {} } } } }),
+  };
+  const PAGES = {
+    "index.md": page("Home"),
+    "a.md": page("A", "date: 2026-11-01\ntags: [css]\n"),
+    "b.md": page("B", "date: 2026-11-03\ntags: [css]\n"),
+    "c.md": page("C", "tags: [css]\n"),
+    "d.md": page("D", "date: 2026-11-02\ntags: [css, html]\n"),
+  };
+
+  it("is the tag's published pages, newest first and a page with no date last, as page.children", async () => {
+    const s = await site(PAGES, { patterns: LISTED_TAG, mode: "build" });
+    const { page: p } = await s.assemble("/tags/css/");
+    expect(p.problems).toEqual([]);
+    expect(p.html).toContain("<p>[B][D][A][C]</p>");
+    expect(p.html).not.toContain("<nav>");
+  });
+
+  it("is split into pages by site.tagPages.perPage: /tags/<key>/page/<n>/, with /page/1/ forwarding to the tag's page", async () => {
+    const s = await site(PAGES, { patterns: LISTED_TAG, mode: "build", tagPages: { perPage: 3 } });
+    expect(s.model.problems).toEqual([]);
+    expect([...s.model.paged]).toEqual([["/tags/css/page/2/", { folder: "/tags/css/", page: 2, pages: 2, perPage: 3, total: 4 }]]);
+    expect(s.model.pages.find(p => p.route === "/tags/css/")?.redirectFrom).toEqual(["/tags/css/page/1/"]);
+    expect(s.model.pages.find(p => p.route === "/tags/css/page/2/")).toEqual({ route: "/tags/css/page/2/", title: "css (2/2)", layout: "tag" });
+    const first = (await s.assemble("/tags/css/")).page;
+    expect(first.html).toContain("<p>[B][D][A]</p><nav>1/2 prev  next /tags/css/page/2/</nav>");
+    const second = (await s.assemble("/tags/css/page/2/")).page;
+    expect(second.problems).toEqual([]);
+    expect(second.html).toContain("<h1>css</h1><p>[C]</p><nav>2/2 prev /tags/css/ next </nav>");
+    // html has one page: one page of its listing.
+    expect(s.model.paged.has("/tags/html/page/2/")).toBe(false);
+    expect(sitemapEntries(s.model, "https://example.com/").map(e => e.url)).toContain("https://example.com/tags/css/page/2/");
+  });
+
+  it("leaves a layout that lists the tag's pages through a query as it is, and perPage on one is a problem", async () => {
+    const plain = await site(PAGES, { mode: "build" });
+    const { page: p } = await plain.assemble("/tags/css/");
+    expect(p.problems).toEqual([]);
+    expect(p.html).toContain(`<a href="/a/">A</a></li><li><a href="/b/">B</a></li><li><a href="/c/">C</a></li><li><a href="/d/">D</a>`);
+    const paged = await site(PAGES, { mode: "build", tagPages: { perPage: 3 } });
+    expect((await paged.assemble("/tags/css/")).page.problems).toEqual([`site.tagPages.perPage splits the listing of each tag page, but layouts/tag `
+      + `shows none (it declares neither page.children nor page.listing, and its queries are never paged): show the tag's pages as page.listing, `
+      + `or remove perPage`]);
+  });
+});

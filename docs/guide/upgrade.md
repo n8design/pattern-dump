@@ -1,10 +1,48 @@
-# Upgrading to 1.0
+# Upgrading
+
+## To 1.2
+
+Every 1.x release keeps a 1.0 project working as it is. 1.2 adds pagination (see
+[Pagination](storefront.md#pagination)); a project uses it by changing its own layouts.
+
+### Paging tag and category pages
+
+A tag or category page now gets its own listing: `page.children`, and `page.listing` through a view. `perPage` in
+`site.tagPages` or `site.categoryPages` splits that listing into pages. A layout that lists the pages through a query
+(`page.pages` with `tags: same`, as the 1.0 and 1.1 starter's do) keeps working unchanged, but a query is never
+paged: with `perPage` set, that layout is a problem.
+
+To page a starter project's tag pages, change `layouts/tag` (and `layouts/category` the same way):
+
+1. In `tag.schema.json`, replace the `pages` query under `page` with the listing and its pages' links:
+
+   ```json
+   "listing": { "description": "Every published page with the tag, newest first", "x-pd-view": "list" },
+   "pagination": { "description": "This page's number and the links to the others" }
+   ```
+
+2. In `tag.hbs`, show the listing and the links:
+
+   ```hbs
+   {{> partials-term-listing content=page.listing pagination=page.pagination }}
+   ```
+
+3. In `tag.json`, the sample, rename `page.pages.listing` to `page.listing` and drop `page.pages.entries`.
+4. Copy `partials/pagination` (its `.hbs`, `.json` and `.md`) and `styles/partials/pagination.scss` from a new starter
+   (`pd init --with-site`), and add `{{#if pagination}}{{#with pagination}}{{> partials-pagination }}{{/with}}{{/if}}`
+   to `partials/term-listing` after the pages.
+5. Set `perPage` in the config: `site: { tagPages: { perPage: 20 } }`.
+
+A folder's listing is paged with `perPage: 20` on its `index.md`. For the starter's `layouts/listing`, declare
+`"pagination": {}` under `page` in its schema and pass `pagination=page.pagination` to `partials/term-listing`.
+
+## To 1.0
 
 1.0 removes the names that changed before it. Each old name below stops working in 1.0. An old config key, `pd init`
 flag or `partials/base` file fails with a message naming the new one. The old type names are gone, so TypeScript
 reports them as missing. Rename them, and the project runs as before.
 
-## Every rename
+### Every rename
 
 | Where | Old name | New name |
 |---|---|---|
@@ -19,7 +57,7 @@ reports them as missing. Rename them, and the project runs as before.
 | `pd init` | `--site <package>` | `--styleguide <package>` |
 | Skin | `partials/base` | `partials/document` |
 
-### The config
+#### The config
 
 A config with `storefront` fails to load. The message names the key and each key under it by its new name:
 
@@ -32,13 +70,13 @@ pattern-dump.config.ts: invalid config
 
 Rename `storefront` to `site`, and the `site` inside it to `globals`. Everything else under it keeps its name.
 
-### `pd init`
+#### `pd init`
 
 `--storefront` and `--no-storefront` fail, naming `--with-site` and `--without-site`. `--site`, with a value or
 without, fails naming `--styleguide <package>`, which makes a website on an existing style guide, and `--with-site`,
 which writes a website beside a new design system.
 
-### The page frame
+#### The page frame
 
 The frame every layout fills is `partials/document`. A project that has `partials/base` and no `partials/document`
 fails every site page with `partials/base is now partials/document: rename the file`. Rename the component's files and

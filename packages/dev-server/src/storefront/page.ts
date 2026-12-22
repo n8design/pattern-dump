@@ -32,7 +32,7 @@ import { itemsWrittenAsText, readProseSlot, renderPlainTemplate } from "@pattern
 import { basename } from "@pattern-dump/contracts/path";
 import { renderDoc, type DocRegions, type ProseImages, type SymbolImages } from "../markdown.js";
 import { readSchema, unreadableSchemas, type ObjectSchema, type PlacedProblem } from "./declared-values.js";
-import { ASSEMBLY_KEYS, checkPageFrontmatter, RESERVED_KEYS } from "./frontmatter-contract.js";
+import { ASSEMBLY_KEYS, checkPageFrontmatter, RESERVED_KEYS, showsListing } from "./frontmatter-contract.js";
 import { CARD, cardDocument, cardValues, checkSocialComponent, missingFields, missingFieldMessage, sectionOf, variantData } from "./social-images.js";
 import { DEFAULT_LAYOUT, NOT_FOUND_FILE, type PageFile, type PageModel } from "./pages.js";
 import { renderError, renderProblem } from "./pages-cache.js";
@@ -60,7 +60,7 @@ import { checkHeadMarkup, HEAD_PARTIAL } from "./head-partial.js";
 import { checkImages, type ImageFinding } from "./image-checks.js";
 import { checkLinks } from "./links.js";
 import { checkPageBasics } from "./page-basics.js";
-import { dateOf, entriesOf, type Entry } from "./collections.js";
+import { dateOf, entriesOf, termEntriesOf, type Entry, type EntryOptions } from "./collections.js";
 import { cardOf, checkEntries, readCard, withExtras } from "./cards.js";
 import { DEFAULT_VIEW_KEY, resolveView } from "./views.js";
 import { termOf, type Category, type Term } from "./categories.js";
@@ -525,15 +525,14 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     ({ status: 404, html: errorDocument(route, [`there is no page at ${route}`], a.live), problems: [`there is no page at ${route}`], notes: [] });
   // The site's "not found" page, at /404.html: its 404.md, or a built-in one through the default layout.
   const isNotFound = route === PD_ROUTES.notFound;
-  let page = isNotFound ? model.notFound : model.files.get(route);
-  // A later page of a paged listing (pagination.ts): its folder's index.md again, at its own route. `own` is the route
-  // of the page file it is: the folder's for a later page, else the route itself.
-  const paged = isNotFound || page ? undefined : model.paged.get(route);
-  if (paged) page = model.files.get(paged.folder);
+  // A later page of a paged listing (pagination.ts): its folder's index.md again (or its tag or category page), at its
+  // own route. `own` is the route of the page it is: the folder's (or term page's) for a later page, else the route.
+  const paged = isNotFound || model.files.has(route) ? undefined : model.paged.get(route);
   const own = paged?.folder ?? route;
+  let page = isNotFound ? model.notFound : model.files.get(own);
   let source: string | undefined;
   // A tag or category page, or an index of them: generated, with no file.
-  const generated = isNotFound || page ? undefined : model.generated.get(route);
+  const generated = isNotFound || page ? undefined : model.generated.get(own);
   const generatedProblems: string[] = [];
   if (generated) {
     const g = await generatedFile(generated, a.discoveryMap);
@@ -762,11 +761,19 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // The layout's card for them (x-pd-card on page.children): every page of the listing is checked against it.
   const layoutCard = cardOf(layoutSchema?.properties?.["page"]?.properties?.["children"]);
   // A paged listing (perPage on its index.md): this page's entries only, after the earlier pages'.
-  const perPage = isNotFound ? undefined : paged?.perPage ?? model.folders.get(own)?.perPage;
+  const perPage = isNotFound ? undefined : paged?.perPage ?? model.folders.get(own)?.perPage ?? generated?.perPage;
+  // site.tagPages.perPage pages the listing a term page's layout shows; its queries are never paged.
+  if (generated?.perPage !== undefined && !showsListing(layoutSchema)) {
+    problems.push(`site.${generated.kind}Pages.perPage splits the listing of each ${generated.kind} page, but ${checked.layoutId} shows none (it `
+      + `declares neither page.children nor page.listing, and its queries are never paged): show the ${generated.kind}'s pages as page.listing, `
+      + `or remove perPage`);
+  }
+  // A tag or category page's own listing: its term's pages (collections.ts termEntriesOf).
+  const listOf = (o: EntryOptions) => generated?.role === "term" ? termEntriesOf(own, model, o) : entriesOf(own, model, o);
   const pageNumber = paged?.page ?? 1;
   const onThisPage = (entries: Entry[]): Entry[] => perPage === undefined ? entries : entriesOfPage(entries, pageNumber, perPage);
   if (declares("children")) {
-    const listed = isNotFound ? { entries: [], problems: [], notes: [] } : await entriesOf(own, model, { dates: a.dates, mode, dateFormat });
+    const listed = isNotFound ? { entries: [], problems: [], notes: [] } : await listOf({ dates: a.dates, mode, dateFormat });
     listed.entries = onThisPage(listed.entries);
     listing.children = listed.entries;
     problems.push(...listed.problems);
@@ -794,7 +801,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     if (resolved.view) {
       let entries = listing.children;
       if (entries === undefined) {
-        const listed = await entriesOf(own, model, { dates: a.dates, mode, dateFormat });
+        const listed = await listOf({ dates: a.dates, mode, dateFormat });
         entries = onThisPage(listed.entries);
         problems.push(...listed.problems);
         notes.push(...listed.notes);
@@ -845,7 +852,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   if (declares("author")) listing.author = checked.build.author !== undefined ? authorOf(checked.build.author, model.authors) : null;
   if (declares("terms")) listing.terms = generated?.terms ?? null;
   if (declares("pagination")) {
-    listing.pagination = perPage === undefined ? null : paginationOf(own, pageNumber, paged?.total ?? model.folders.get(own)!.children.length, perPage);
+    listing.pagination = perPage === undefined ? null
+      : paginationOf(own, pageNumber, paged?.total ?? model.folders.get(own)?.children.length ?? generated?.listed?.length ?? 0, perPage);
   }
   if (declares("components")) listing.components = componentPage && model.components ? kioskNav(model.components, route) : null;
   // The examples' themes as data, for a skin that shows them in a pattern of its own: each `{ name, swatch, default }`.

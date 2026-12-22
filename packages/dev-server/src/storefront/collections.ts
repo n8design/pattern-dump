@@ -100,6 +100,23 @@ export async function entriesOf(folder: string, model: PageModel, o: EntryOption
   return { entries, problems: [...new Set(problems)], notes: [...new Set(notes)] };
 }
 
+/** The entries of a tag or category page (terms.ts): its term's published pages, newest first, a page with no date
+ *  last, ties by route, as a query with `sort: date` orders them. */
+export async function termEntriesOf(route: string, model: PageModel, o: EntryOptions): Promise<Listed> {
+  const listed = model.generated.get(route)?.listed ?? [];
+  const problems: string[] = [], notes: string[] = [];
+  const entries: Entry[] = [];
+  for (const r of listed) {
+    const got = await entryOf(r, model, o);
+    problems.push(...got.problems);
+    notes.push(...got.notes);
+    if (got.entry) entries.push(got.entry);
+  }
+  entries.sort((a, b) => a.date === b.date ? (a.route < b.route ? -1 : 1)
+    : a.date === null ? 1 : b.date === null ? -1 : a.date < b.date ? 1 : -1);
+  return { entries, problems: [...new Set(problems)], notes: [...new Set(notes)] };
+}
+
 export const COLLECTIONS_KEY = "collections";
 type Obj = Record<string, unknown>;
 

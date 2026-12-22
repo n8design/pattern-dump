@@ -532,7 +532,7 @@ describe("configProblems — storefront", () => {
 
   it("takes tagPages and categoryPages: true, false, or { path, title }", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
-    for (const ok of [true, false, {}, { path: "topics" }, { title: "Topics" }, { path: "t2", title: "All tags" }]) {
+    for (const ok of [true, false, {}, { path: "topics" }, { title: "Topics" }, { path: "t2", title: "All tags" }, { perPage: 20 }]) {
       expect(siteProblems({ ...base, tagPages: ok }), JSON.stringify(ok)).toEqual([]);
       expect(siteProblems({ ...base, categoryPages: ok }), JSON.stringify(ok)).toEqual([]);
     }
@@ -543,6 +543,11 @@ describe("configProblems — storefront", () => {
       `"site.categoryPages.path": the pages' first URL segment, so lowercase letters, digits and hyphens only, such as "topics"`,
       `unknown key "site.categoryPages.slug"`,
     ]);
+    for (const perPage of [0, 2.5, 1001, "20"]) {
+      expect(siteProblems({ ...base, tagPages: { perPage } }), String(perPage)).toEqual([
+        `"site.tagPages.perPage" must be a whole number from 1 to 1000, such as 20`,
+      ]);
+    }
     expect(siteProblems({ ...base, tagPages: { path: "topics" }, categoryPages: { path: "topics" } })).toEqual([
       `"site.tagPages.path" and "site.categoryPages.path" are both "topics": tag pages and category pages need a path each`,
     ]);
