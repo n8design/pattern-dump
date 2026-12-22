@@ -94,7 +94,16 @@ jobs:
 
       # WebKit for the workbench's own controls in Safari's engine (the dev-ui project "webkit"). It needs system
       # libraries the runner image doesn't have, so this one comes with its packages, from fresh package lists.
+      # A slow mirror or download once took 32 minutes here: ten minutes a try, and one more try.
       - name: Install WebKit
+        id: webkit
+        timeout-minutes: 10
+        continue-on-error: true
+        run: sudo apt-get update && npx playwright install --with-deps webkit
+
+      - name: Install WebKit, second try
+        if: steps.webkit.outcome == 'failure'
+        timeout-minutes: 10
         run: sudo apt-get update && npx playwright install --with-deps webkit
 
       # Pattern Dump packed as it is published, installed into a fresh project outside the repository
@@ -254,8 +263,16 @@ jobs:
         run: npx playwright install chromium
 
       - name: Install WebKit
+        id: webkit
         if: matrix.group.runner == 'playwright'
-        # With its system packages, as in the e2e job above.
+        # With its system packages, ten minutes a try and one more try, as in the e2e job above.
+        timeout-minutes: 10
+        continue-on-error: true
+        run: sudo apt-get update && npx playwright install --with-deps webkit
+
+      - name: Install WebKit, second try
+        if: matrix.group.runner == 'playwright' && steps.webkit.outcome == 'failure'
+        timeout-minutes: 10
         run: sudo apt-get update && npx playwright install --with-deps webkit
 
       - name: Install the load generator
