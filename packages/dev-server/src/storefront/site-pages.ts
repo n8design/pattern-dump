@@ -12,6 +12,7 @@ import { layoutIndex } from "./layout-index.js";
 import { readPages } from "./pages.js";
 import { readSchema } from "./declared-values.js";
 import { designFiles } from "./design-files.js";
+import { SINCE_1_0 } from "./frontmatter-contract.js";
 
 type Site = NonNullable<ResolvedConfig["storefront"]>;
 
@@ -28,20 +29,23 @@ export async function sitePagesRead(sf: Site, o: {
 }> {
   const index = o.discoveryMap ? await layoutIndex(o.discoveryMap) : undefined;
   const layouts = index ? [...index.names] : undefined;
-  // The layouts that declare perPage themselves (frontmatter-contract.ts, SINCE_1_0): their listings aren't paged.
-  const ownPerPage = new Set<string>();
+  // The layouts that declare a key the build reads since 1.0 themselves (frontmatter-contract.ts, SINCE_1_0): on their
+  // pages it stays theirs. By key, each with its layouts' names.
+  const layoutOwns = new Map<string, Set<string>>();
   for (const name of layouts ?? []) {
     const id = index!.idOf(name);
     const schema = id ? (await readSchema(o.discoveryMap!.get(id)?.schemaPath, designFiles(o.discoveryMap!))).schema : undefined;
-    if (schema?.properties && Object.hasOwn(schema.properties, "perPage")) ownPerPage.add(name);
+    for (const key of Object.keys(SINCE_1_0)) {
+      if (schema?.properties && Object.hasOwn(schema.properties, key)) layoutOwns.set(key, new Set([...layoutOwns.get(key) ?? [], name]));
+    }
   }
   const pages = (): ReturnType<typeof readPages> => readPages(sf.pagesDir, {
       workbenchPath: sameHostWorkbenchPath(sf), drafts: o.live ? "show" : "leave-out", scheduled: o.live || o.scheduled === "show" ? "show" : "leave-out",
       today: o.today, categories: sf.categories, tags: sf.tags, authors: sf.authors, tagPages: sf.tagPages, categoryPages: sf.categoryPages, sources: sf.pages,
-      project: o.project, ...(layouts ? { layouts: new Set(layouts) } : {}), ...(ownPerPage.size ? { ownPerPage } : {}),
+      project: o.project, ...(layouts ? { layouts: new Set(layouts) } : {}), ...(layoutOwns.size ? { layoutOwns } : {}),
     });
   return {
-    key: JSON.stringify([o.today, layouts ?? null, [...ownPerPage]]),
+    key: JSON.stringify([o.today, layouts ?? null, [...layoutOwns].map(([k, v]) => [k, [...v]])]),
     read: async () => {
       const model = await pages();
       // The component pages, after the site's own (and its tag and category pages), checked against all of them.

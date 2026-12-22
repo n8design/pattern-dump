@@ -3,7 +3,8 @@
 // llms.txt, for language models, which only pd build writes.
 
 import type { StorefrontFeed } from "@pattern-dump/contracts";
-import type { PageModel } from "./pages.js";
+import type { PageFile, PageModel } from "./pages.js";
+import { canonicalOf } from "./frontmatter-contract.js";
 import { escapeXml } from "./xml.js";
 
 /** A page in the sitemap: its absolute URL, and its last change when the page says. */
@@ -29,9 +30,18 @@ export function sitemapEntries(model: PageModel, siteUrl: string): SitemapEntry[
     const file = model.files.get(paged?.folder ?? p.route);
     if (!file || file.frontmatter.values["index"] === "false" || file.frontmatter.values["sitemap"] === "false") return [];
     if (paged) return [{ url: new URL(p.route.slice(1), siteUrl).href, lastmod: null }];
+    // A page indexed at another address (its own canonical) is that address's, not one of the sitemap's.
+    if (elsewhere(file, p.layout, model, siteUrl)) return [];
     const e = model.entries.get(p.route);
     return [{ url: new URL(p.route.slice(1), siteUrl).href, lastmod: e?.updated ?? e?.date ?? null }];
   });
+}
+
+/** Whether a page's own `canonical` names another address than its own (frontmatter-contract.ts). */
+function elsewhere(file: PageFile, layout: string, model: PageModel, siteUrl: string | undefined): boolean {
+  const c = canonicalOf(file, layout, model.layoutOwns);
+  if (c === undefined || c === file.route) return false;
+  return siteUrl === undefined || new URL(c.startsWith("/") ? c.slice(1) : c, siteUrl).href !== new URL(file.route.slice(1), siteUrl).href;
 }
 
 /** sitemap.xml (sitemaps.org 0.9): one <url> per entry, in the order given; <lastmod> only where known. */
@@ -53,10 +63,11 @@ export function sitemapXml(entries: readonly SitemapEntry[]): string {
  */
 export function llmsTxt(model: PageModel, o: { title: string | undefined; siteUrl: string | undefined; feeds?: readonly StorefrontFeed[] }): { text: string; pages: number } {
   const titles = new Map(model.pages.map(p => [p.route, p.title]));
+  const layoutOf = new Map(model.pages.map(p => [p.route, p.layout]));
   const listed = (route: string): boolean => {
     const file = model.files.get(route), entry = model.entries.get(route);
     return !!file && !!entry && !entry.draft && !entry.scheduled && file.frontmatter.values["index"] !== "false"
-      && file.frontmatter.values["sitemap"] !== "false";
+      && file.frontmatter.values["sitemap"] !== "false" && !elsewhere(file, layoutOf.get(route) ?? "", model, o.siteUrl);
   };
   const oneLine = (s: string): string => s.replace(/\s+/g, " ").trim();
   const linkText = (s: string): string => oneLine(s).replace(/[[\]\\]/g, m => `\\${m}`);

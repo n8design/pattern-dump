@@ -88,6 +88,8 @@ describe("the page front matter schema", () => {
     for (const route of ["/", "//", "/../x/", "/old.pdf"]) expect(check({ redirectFrom: route }, schema, "p")).toEqual(["p.redirectFrom: matches none of its forms"]);
     expect(check({ date: "2026-12-3" }, schema, "p")).toEqual([`p.date: doesn't match ^\\d{4}-\\d{2}-\\d{2}$`]);
     expect(check({ perPage: 20 }, schema, "p")).toEqual([]);
+    for (const c of ["https://example.com/post/", "/", "/articles/post/"]) expect(check({ canonical: c }, schema, "p"), c).toEqual([]);
+    for (const c of ["post/", "/post", "mailto:me@example.com", "https://example.com/#top"]) expect(check({ canonical: c }, schema, "p"), c).toHaveLength(1);
     expect(check({ perPage: 0 }, schema, "p")).toEqual(["p.perPage: is below 1"]);
     expect(check({ perPage: 1001 }, schema, "p")).toEqual(["p.perPage: is above 1000"]);
     expect(check({ perPage: 2.5 }, schema, "p")).toEqual(["p.perPage: is number, not integer"]);

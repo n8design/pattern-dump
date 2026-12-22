@@ -56,7 +56,15 @@ export const RESERVED_KEYS = ["layout", "childLayout", "order", "redirectFrom", 
  */
 export const SINCE_1_0: Readonly<Record<string, { version: string; does: string }>> = {
   perPage: { version: "1.2", does: "to split a folder's listing into pages" },
+  canonical: { version: "1.2", does: "as the address search engines index the page at" },
 };
+
+/** The build's own `canonical` of a page that has one, unless its layout keeps the key (SINCE_1_0): its value as
+ *  written. */
+export function canonicalOf(f: PageFile, layout: string, layoutOwns: ReadonlyMap<string, ReadonlySet<string>>): string | undefined {
+  const v = f.frontmatter.values["canonical"];
+  return typeof v === "string" && !layoutOwns.get("canonical")?.has(layout) ? v : undefined;
+}
 
 /** The build's keys for a layout that declares `declared`: the reserved ones, and each key since 1.0 it doesn't declare. */
 export const reservedFor = (declared: Readonly<Record<string, unknown>>): string[] =>
@@ -83,6 +91,8 @@ export interface BuildKeys {
   sitemap?: boolean;
   /** Overrides for search engines only (seo.ts): the whole <title>, and the meta and og:description. */
   seo?: SeoOverrides;
+  /** The address search engines index the page at, as written: an absolute http(s) URL, or a route of the site. */
+  canonical?: string;
   /** A declared author's key (site.authors): the page's author, a Person in its article's JSON-LD and page.author. */
   author?: string;
   /** true: the table of contents in its region (toc.ts); false: none, whatever the layout says. */
@@ -118,6 +128,14 @@ export interface BuildKeys {
  *  by that extension, never as the page that forwards, so only the host's own redirect rules can move it. */
 const otherFile = (r: unknown): r is string =>
   typeof r === "string" && /\/[^/]*[^/.]\.[A-Za-z0-9]+$/.test(r) && isOldRoute(r.replace(/\.[A-Za-z0-9]+$/, ".html"));
+
+/** An absolute http or https URL, with a host and no fragment. */
+function isAbsoluteHttp(v: string): boolean {
+  try {
+    const u = new URL(v);
+    return (u.protocol === "https:" || u.protocol === "http:") && u.host !== "" && u.hash === "" && !/\s/.test(v);
+  } catch { return false; }
+}
 
 /** The same rule as storefront.image in the config. */
 const ASSET_PATH = /^\/assets\/[^?#]+[^/?#]$/;
@@ -225,6 +243,12 @@ function checkBuildKeys(values: Record<string, FrontmatterValue>, path: string, 
     const r = readAuthor(v("author")!, terms.authors ?? {});
     if (r.ok) out.author = r.value;
     else at("author", r.message);
+  }
+  if (v("canonical") !== undefined && !layoutOwns.has("canonical")) {
+    const c = v("canonical")!;
+    if (typeof c === "string" && (isAbsoluteHttp(c) || isOldRoute(c) && c.endsWith("/"))) out.canonical = c;
+    else at("canonical", `canonical ${Array.isArray(c) ? "is a list" : `"${c}"`}: give one address, an absolute URL such as `
+      + `"https://example.com/post/", or a page of this site such as "/articles/post/"`);
   }
   if (v("seo") !== undefined || maps["seo"] !== undefined) {
     const r = readSeo(maps["seo"]);

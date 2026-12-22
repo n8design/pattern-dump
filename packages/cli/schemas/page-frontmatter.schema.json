@@ -180,6 +180,11 @@
       ],
       "description": "On a folder's index.md: the view its pages are listed in, by name."
     },
+    "canonical": {
+      "type": "string",
+      "pattern": "^(https?://[^\\s#]+|/([^\\s/]+/)*)$",
+      "description": "The address search engines index the page at: an absolute URL, or a page of this site such as /articles/post/."
+    },
     "perPage": {
       "type": "integer",
       "minimum": 1,
