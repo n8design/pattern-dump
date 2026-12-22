@@ -10,6 +10,8 @@ import { kioskModel } from "./kiosk/index.js";
 import type { ResolvedConfig } from "../server-config.js";
 import { layoutIndex } from "./layout-index.js";
 import { readPages } from "./pages.js";
+import { readSchema } from "./declared-values.js";
+import { designFiles } from "./design-files.js";
 
 type Site = NonNullable<ResolvedConfig["storefront"]>;
 
@@ -24,14 +26,22 @@ export async function sitePagesRead(sf: Site, o: {
 }): Promise<{
   key: string; read: () => ReturnType<typeof readPages>;
 }> {
-  const layouts = o.discoveryMap ? [...(await layoutIndex(o.discoveryMap)).names] : undefined;
+  const index = o.discoveryMap ? await layoutIndex(o.discoveryMap) : undefined;
+  const layouts = index ? [...index.names] : undefined;
+  // The layouts that declare perPage themselves (frontmatter-contract.ts, SINCE_1_0): their listings aren't paged.
+  const ownPerPage = new Set<string>();
+  for (const name of layouts ?? []) {
+    const id = index!.idOf(name);
+    const schema = id ? (await readSchema(o.discoveryMap!.get(id)?.schemaPath, designFiles(o.discoveryMap!))).schema : undefined;
+    if (schema?.properties && Object.hasOwn(schema.properties, "perPage")) ownPerPage.add(name);
+  }
   const pages = (): ReturnType<typeof readPages> => readPages(sf.pagesDir, {
       workbenchPath: sameHostWorkbenchPath(sf), drafts: o.live ? "show" : "leave-out", scheduled: o.live || o.scheduled === "show" ? "show" : "leave-out",
       today: o.today, categories: sf.categories, tags: sf.tags, authors: sf.authors, tagPages: sf.tagPages, categoryPages: sf.categoryPages, sources: sf.pages,
-      project: o.project, ...(layouts ? { layouts: new Set(layouts) } : {}),
+      project: o.project, ...(layouts ? { layouts: new Set(layouts) } : {}), ...(ownPerPage.size ? { ownPerPage } : {}),
     });
   return {
-    key: JSON.stringify([o.today, layouts ?? null]),
+    key: JSON.stringify([o.today, layouts ?? null, [...ownPerPage]]),
     read: async () => {
       const model = await pages();
       // The component pages, after the site's own (and its tag and category pages), checked against all of them.

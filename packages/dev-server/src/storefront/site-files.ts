@@ -10,7 +10,8 @@ import { escapeXml } from "./xml.js";
 export interface SitemapEntry { url: string; lastmod: string | null }
 
 /**
- * The sitemap's pages, by route, each but a page with `index: false` or `sitemap: false` (a component page's in its .md): its lastmod is the page's own `updated`, else its
+ * The sitemap's pages, by route, each but a page with `index: false` or `sitemap: false` (a component page's in its .md; a
+ * paged listing's later pages as their folder's index.md): its lastmod is the page's own `updated`, else its
  * own `date`, else left out. Git is never asked: its last commit counts a typo fix as a change.
  */
 export function sitemapEntries(model: PageModel, siteUrl: string): SitemapEntry[] {
@@ -21,8 +22,12 @@ export function sitemapEntries(model: PageModel, siteUrl: string): SitemapEntry[
     // A component page, or their overview (kiosk/): no date of its own; none with index: false in its .md.
     const component = model.components?.pages.get(p.route);
     if (component) return component.component?.index === false ? [] : [{ url: new URL(p.route.slice(1), siteUrl).href, lastmod: null }];
-    const file = model.files.get(p.route);
+    // A later page of a paged listing (pagination.ts): a page of its own, as its folder's page is in or out; no date
+    // of its own, since which pages it lists changes with every new one.
+    const paged = model.paged.get(p.route);
+    const file = model.files.get(paged?.folder ?? p.route);
     if (!file || file.frontmatter.values["index"] === "false" || file.frontmatter.values["sitemap"] === "false") return [];
+    if (paged) return [{ url: new URL(p.route.slice(1), siteUrl).href, lastmod: null }];
     const e = model.entries.get(p.route);
     return [{ url: new URL(p.route.slice(1), siteUrl).href, lastmod: e?.updated ?? e?.date ?? null }];
   });

@@ -1131,7 +1131,7 @@ async function routeRequest(
       }
       // /404.html, and every address with no page, is the site's 404 page with status 404, as a static host
       // serves it (a 404 page with problems is a 500 listing them).
-      const target = pathname === PD_ROUTES.notFound || route === null || (!model.problems.length && !model.files.has(route) && !model.generated.has(route) && !model.components?.pages.has(route))
+      const target = pathname === PD_ROUTES.notFound || route === null || (!model.problems.length && !model.files.has(route) && !model.generated.has(route) && !model.paged.has(route) && !model.components?.pages.has(route))
         ? PD_ROUTES.notFound : route;
       // In pd dev a page links to the workbench of this same process, whatever the config's build-time
       // URL; pd build passes that URL in, for the built site.

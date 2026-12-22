@@ -31,8 +31,9 @@ import { PD_ROUTES, type StorefrontNavItem, type StorefrontPage, type Storefront
 import { frontmatterBody, opensFrontmatter, readFrontmatterStrict, type FrontmatterReading } from "../frontmatter.js";
 import type { SitePageSource } from "../server-config.js";
 import { orderSiblings, parseOrder, type Orderable } from "../tree-order.js";
-import { redirectProblems, redirectsOf, workbenchPlace } from "./redirects.js";
-import { readChildLayout, readDate, readDraft, readSort, readTerms, readUpdated, type SortBy } from "./listing-keys.js";
+import { fileOfRoute, outputKey, redirectProblems, redirectsOf, workbenchPlace } from "./redirects.js";
+import { readChildLayout, readDate, readDraft, readPerPage, readSort, readTerms, readUpdated, type SortBy } from "./listing-keys.js";
+import { pagedPages, type PagedRoute } from "./pagination.js";
 import { termIndex, termOf, type Category, type CategoryIndex, type Term, type TermIndex } from "./categories.js";
 import type { SiteAuthor, SiteCategory, SiteTermPages } from "@pattern-dump/config";
 import { termPages, type GeneratedPage } from "./terms.js";
@@ -106,6 +107,8 @@ export interface FolderListing {
   sort: SortBy;
   /** Routes, in the folder's order (the nav's rule, at any depth). */
   children: string[];
+  /** `perPage` on its index.md: its listing is split into pages of that many (pagination.ts). */
+  perPage?: number;
 }
 
 export interface PageModel extends StorefrontPagesResponse {
@@ -137,6 +140,9 @@ export interface PageModel extends StorefrontPagesResponse {
   authors: Readonly<Record<string, SiteAuthor>>;
   /** The tag and category pages (terms.ts), by route: in `pages` too, never in `files`, the nav or a listing. */
   generated: Map<string, GeneratedPage>;
+  /** The later pages of each paged listing (pagination.ts), by route: in `pages` too, never in `files`, the nav or a
+   *  listing. Page 1 is the folder's own page. */
+  paged: Map<string, PagedRoute>;
   /** The component pages (kiosk/), in `pages` too, never in `files`, the nav or a listing: pd build only, with
    *  site.kiosk. Absent otherwise. */
   components?: KioskModel;
@@ -231,6 +237,9 @@ export async function readPages(pagesDir: string, opts: {
   tagPages?: boolean | SiteTermPages | undefined; categoryPages?: boolean | SiteTermPages | undefined;
   /** The skin's layouts, by name: tag and category pages are generated only when it is given (terms.ts). */
   layouts?: ReadonlySet<string> | undefined;
+  /** The layouts that declare `perPage` themselves, from before Pattern Dump read it: on their pages it stays the
+   *  layout's, and the listing isn't paged (frontmatter-contract.ts, SINCE_1_0). */
+  ownPerPage?: ReadonlySet<string> | undefined;
   /** site.pages: markdown files outside the pages folder, each a page at its route. */
   sources?: readonly SitePageSource[] | undefined;
   /** The project's root: a link in the pages folder is read only when it leads inside it (links.ts). Default: the
@@ -246,7 +255,7 @@ export async function readPages(pagesDir: string, opts: {
   const files = new Map<string, PageFile>();
   let notFound: PageFile | undefined;
   if (!await stat(pagesDir).then(s => s.isDirectory(), () => false)) {
-    return { pages: [], nav: [], files, entries: new Map(), folders: new Map(), drafts: [], draftsByDefaults: [], scheduled: [], categories, tags, authors, generated, images: [], problems: [`the pages folder ${pagesDir} does not exist`] };
+    return { pages: [], nav: [], files, entries: new Map(), folders: new Map(), drafts: [], draftsByDefaults: [], scheduled: [], categories, tags, authors, generated, paged: new Map(), images: [], problems: [`the pages folder ${pagesDir} does not exist`] };
   }
   const bodies = new Map<string, string>();
   const images: string[] = [];
@@ -519,15 +528,31 @@ export async function readPages(pagesDir: string, opts: {
   for (const folder of ["/", ...[...folders].sort()]) {
     const index = files.get(folder);
     if (!index) continue;
+    const perPage = ok(index.frontmatter.values["perPage"], v => readPerPage(v, index.path));
     listings.set(folder, {
       sort: ok(index.frontmatter.values["sort"], v => readSort(v, index.path)) ?? "order",
       children: ordered(folder).map(c => c.route).filter(r => files.has(r)),
+      ...(perPage !== undefined && !opts.ownPerPage?.has(pages.find(p => p.route === folder)!.layout) ? { perPage } : {}),
     });
   }
+  // The later pages of each paged listing, after the folder's own pages; /<folder>page/1/ forwards to the folder.
+  const claimed = new Map<string, string>();
+  for (const f of files.values()) for (const old of redirectsOf(f)) claimed.set(outputKey(fileOfRoute(old)), f.path);
+  const paging = pagedPages({
+    listings: [...listings].flatMap(([folder, l]) => l.perPage === undefined ? []
+      : [{ page: pages.find(p => p.route === folder)!, path: files.get(folder)!.path, perPage: l.perPage, total: l.children.length }]),
+    files: new Map([...files.values()].map(f => [f.route, { path: f.path }])), claimed,
+  });
+  problems.push(...paging.problems);
+  for (const [from, to] of paging.forwards) {
+    const page = pages.find(p => p.route === to)!;
+    page.redirectFrom = [...page.redirectFrom ?? [], from];
+  }
+  pages.push(...paging.pages);
   // The generated pages are pages of the site (crawled, in the sitemap), after the folder's.
   for (const g of generated.values()) {
     pages.push({ route: g.route, title: g.title, layout: g.layout, ...(g.redirectFrom.length ? { redirectFrom: g.redirectFrom } : {}) });
   }
   return { pages, nav, files: new Map(routes.map(r => [r, files.get(r)!])), entries, folders: listings, drafts, draftsByDefaults, scheduled, categories, tags, authors, generated,
-    images: images.sort(), problems, ...(notFound ? { notFound } : {}) };
+    paged: paging.routes, images: images.sort(), problems, ...(notFound ? { notFound } : {}) };
 }

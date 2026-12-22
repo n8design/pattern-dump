@@ -17,6 +17,7 @@ import { entriesOf, type Entry } from "./collections.js";
 import type { DatesMode, GitDates } from "./git-dates.js";
 import { readFeed } from "./listing-keys.js";
 import { routeFor, type PageModel } from "./pages.js";
+import { redirectsOf } from "./redirects.js";
 import { claimsOf, collisionOf, describeClaim } from "./site-output.js";
 import { escapeXml } from "./xml.js";
 
@@ -199,8 +200,8 @@ export async function feedsOf(model: PageModel, s: SiteFeedSettings, o: {
   const hidden = (route: string) => model.files.get(route)?.frontmatter.values["index"] === "false";
   // An entry's id never changes (RFC 4287 4.2.6): the page's oldest route, which is its first redirectFrom, else its
   // route. Where git knows the page's first path, a note says when that isn't the id's route.
-  const redirects = new Map(model.pages.map(p => [p.route, p.redirectFrom ?? []]));
-  const idRoute = (route: string) => redirects.get(route)?.[0] ?? route;
+  // The page's own redirectFrom: not the /page/1/ a paged listing forwards (pagination.ts), which is no old route of it.
+  const idRoute = (route: string) => { const f = model.files.get(route); return (f ? redirectsOf(f)[0] : undefined) ?? route; };
   const ids = new Map<string, string>();
   const checkId = async (route: string): Promise<void> => {
     const file = model.files.get(route);

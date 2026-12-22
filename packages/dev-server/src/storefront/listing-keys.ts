@@ -238,3 +238,16 @@ export function readSort(v: FrontmatterValue, path: string): Read<SortBy> {
   return v === "date" || v === "order" ? { ok: true, value: v }
     : { ok: false, message: `sort must be "date" (newest first) or "order" (the folder's order, the default)` };
 }
+
+/** The most pages a listing page shows: more is one long page again. */
+export const MAX_PER_PAGE = 1000;
+
+/** `perPage: 10` on a folder's index.md: its listing is split into pages of that many (pagination.ts). */
+export function readPerPage(v: FrontmatterValue, path: string): Read<number> {
+  if (!isFolderIndex(path)) {
+    return { ok: false, message: `perPage splits a folder's listing into pages, so it belongs on the folder's index.md, not on a page` };
+  }
+  const n = typeof v === "string" && /^\d+$/.test(v) ? Number(v) : NaN;
+  return n >= 1 && n <= MAX_PER_PAGE ? { ok: true, value: n }
+    : { ok: false, message: `perPage ${show(v)} is not a number of pages: write a whole number from 1 to ${MAX_PER_PAGE}, such as 20` };
+}
