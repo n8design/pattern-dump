@@ -338,12 +338,16 @@ export function seoTags(p: {
   article?: PageArticle | undefined;
   /** The feeds the page links to (feeds.ts feedLinksFor), each as a link rel="alternate". */
   feeds?: readonly FeedLink[];
+  /** The page's own `canonical` (an absolute URL, or a route of the site): canonical and og:url name it. */
+  canonical?: string | undefined;
 }): string[] {
   const tags: string[] = [];
   if (!p.index) tags.push(`<meta name="robots" content="noindex">`);
-  if (p.siteUrl === undefined) return tags;
+  // A canonical elsewhere needs no address of the site's own.
+  const absolute = p.canonical !== undefined && !p.canonical.startsWith("/") ? p.canonical : undefined;
+  if (p.siteUrl === undefined) return absolute !== undefined ? [...tags, `<link rel="canonical" href="${escapeAttr(absolute)}">`] : tags;
   const abs = (path: string) => new URL(path.replace(/^\//, ""), p.siteUrl).href;
-  const url = abs(p.route);
+  const url = absolute ?? abs(p.canonical ?? p.route);
   tags.push(
     `<link rel="canonical" href="${escapeAttr(url)}">`,
     `<meta property="og:type" content="${p.article ? "article" : "website"}">`,
@@ -867,6 +871,13 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   const named = new Set(problems.filter(p => p.includes(STRING_TAGS)).map(p => p.slice(0, p.indexOf(" ("))));
   problems.push(...(await tagsWrittenAsText([checked.layoutId, ...(view ? [view.id] : []), ...queries.flatMap(q => q.view ? [q.view.id] : [])]
     .filter(id => a.discoveryMap.has(id)), a)).filter(p => !(p.includes(STRING_TAGS) && named.has(p.slice(0, p.indexOf(" ("))))));
+  // A canonical route names a page of the site.
+  const canonical = checked.build.canonical;
+  if (canonical?.startsWith("/") && !model.pages.some(p => p.route === canonical)) {
+    const line = page.frontmatter.lines["canonical"];
+    problems.push(`${page.path}${line !== undefined ? `:${line}` : ""}: canonical "${canonical}" is no page of this site: name a page's route, `
+      + `or an absolute URL for a page elsewhere`);
+  }
   if (problems.length) return fail(problems);
   if (view) {
     try {
@@ -1129,6 +1140,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       route, title, description: meta?.text, siteTitle, siteUrl: isNotFound ? undefined : a.siteUrl,
       image: socialImage ?? (imageCheck?.ok ? imageCheck.image : undefined),
       index: !isNotFound && a.siteIndex !== false && checked.build.index !== false, article, feeds: isNotFound ? [] : a.feeds ?? [],
+      // The index.md's canonical is page 1's: a later page of its listing is its own.
+      canonical: paged ? undefined : checked.build.canonical,
     }),
     ...(a.siteUrl !== undefined && !isNotFound
       ? [jsonLdScript({ siteUrl: a.siteUrl, siteTitle, route, title, description, breadcrumbs: positionOf(route, model).breadcrumbs, modified, published, article,

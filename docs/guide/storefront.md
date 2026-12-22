@@ -322,6 +322,7 @@ lede: Three folders make a site.
 | `index` | `false` keeps the page out of search engines: `noindex`, and no sitemap entry |
 | `seo` | Overrides for search engines only, indented under it: `seo.title`, the whole `<title>` as written, and `seo.description`, the meta description and `og:description`. Nothing else changes. Not from `childDefaults`. See [Titles and descriptions for search engines](#titles-and-descriptions-for-search-engines) |
 | `sitemap` | `false` leaves the page out of the sitemap and `llms.txt` only: it stays indexed, with no `noindex`, and stays in site search and feeds. For a search page or a thank-you page. Can come from a folder's `childDefaults`. `sitemap: true` with `index: false` is a problem. See [Search engines and link previews](#search-engines-and-link-previews) |
+| `canonical` | The address search engines index the page at, when that isn't its own: an absolute URL for a page first published elsewhere (`canonical: https://medium.com/@me/post-123`), or the route of another page of the site (`canonical: /articles/post/`). Not from `childDefaults`. See [Search engines and link previews](#search-engines-and-link-previews) |
 | `redirectFrom` | Old routes that forward to the page, one or a list: `redirectFrom: [/setup/, /start/]`. An old route can also be a name without an extension (`/old-page`) or a file ending in `.html` or `.htm`. See [Redirects](#redirects) |
 | `date` | The page's date, a real calendar date written `YYYY-MM-DD`: what a listing sorts and shows, and its JSON-LD `datePublished`. Without it, the day git first saw the page. A date after today holds the page back from `pd build` until that day, see [Scheduled pages](#scheduled-pages). See [Collections](#collections) |
 | `updated` | The page's last real change, `YYYY-MM-DD`, set by its author: not before `date`. The only "last changed" date a reader or a search engine sees, see [Dates](#dates) |
@@ -338,12 +339,13 @@ lede: Three folders make a site.
 | any other key | Must be declared by the layout's schema |
 
 `layout`, `childLayout`, `order`, `image`, `index`, `redirectFrom`, `date`, `updated`, `tags`, `categories`, `draft`,
-`sort`, `view`, `perPage`, `toc`, `socialImage`, `feed`, `sitemap`, `seo` and `author` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
+`sort`, `view`, `perPage`, `canonical`, `toc`, `socialImage`, `feed`, `sitemap`, `seo` and `author` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
 them (a layout shows them through `page.date`, `page.updated`, `page.tags`, `page.categories`, `page.author` and `page.pagination`). `nav: true` or
 `false` belongs to the build as well; the layout still gets `nav`, the navigation, and may declare it.
 
-**A key the build reads since 1.2.** A layout that declared `perPage` before Pattern Dump read it keeps it: on its pages
-the key stays the layout's and the listing isn't paged. A page that sets it gets a warning naming the layout: rename the
+**Keys the build reads since 1.2.** A layout that declared `perPage` or `canonical` before Pattern Dump read it keeps
+it: on its pages the key stays the layout's, and the build doesn't read it (the listing isn't paged; the canonical URL
+is the page's own). A page that sets it gets a warning naming the layout: rename the
 key in the layout's schema for the build to read it.
 
 **A schema for editors.** The package ships these keys as a JSON Schema,
@@ -1875,7 +1877,14 @@ header does the same. `sitemap: false` on a page only leaves it out of the sitem
 search engines may still index it, as Hugo's `sitemap: { disable: true }` does (a page that still writes that
 form gets a message naming `sitemap: false`). `sitemap: true` with `index: false` is a problem.
 
-**`sitemap.xml`** lists every page in route order, except those with `index: false` or `sitemap: false`, the 404 page and the
+**A page indexed at another address.** `canonical` on a page names the address search engines index it at, in its
+canonical URL and `og:url`: an absolute URL for a page first published elsewhere, or the route of another page of the
+site for a copy of it. The page stays a page of the site, and stays in site search and feeds. It is left out of the
+sitemap and `llms.txt`, which name the other address's pages. A route that is no page of the site is a problem. An
+absolute URL is written without `site.url` too; a route needs it. On a paged listing's `index.md` it is page 1's: each
+later page is its own.
+
+**`sitemap.xml`** lists every page in route order, except those with `index: false`, `sitemap: false` or a `canonical` elsewhere, the 404 page and the
 redirect pages (and, from a mount, a page whose robots meta tag says `noindex` or `none`), each with a `lastmod` of its `updated`, else its `date`, else none. Git is not read for it. From a
 shallow clone, a `datePublished` git would give is left out of the JSON-LD and the build notes it once (in CI,
 check out with `fetch-depth: 0`). A layout that shows `page.created` still fails the build there.
