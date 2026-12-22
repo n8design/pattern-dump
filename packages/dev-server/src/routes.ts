@@ -18,6 +18,7 @@ import type { SymbolService } from "./symbol-service.js";
 import { standaloneSvg } from "./symbols.js";
 import { baseTokens } from "./css-tokens.js";
 import { dateFormatter } from "./storefront/date-text.js";
+import { generatorMeta, generatorOf, PD_HOME, PD_NAME } from "./generator.js";
 import { atomXml, cachedFeedsOf, FEED_TYPES, feedLinksFor, rssXml } from "./storefront/feeds.js";
 import type { GitDates } from "./storefront/git-dates.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -949,7 +950,8 @@ async function routeRequest(
       // ?theme= the preview falls back to it (see the /preview/ branch below), so without this the
       // shell had no way to know what it was showing and displayed "— no theme —" over a themed
       // document. Read-only: the client never sends it back.
-      json(res, 200, { shell: config.shell ?? null, themeSwitch, defaultTheme: defaultTheme ?? "", site: cfg.storefront !== null } satisfies ShellClientConfig);
+      json(res, 200, { shell: config.shell ?? null, themeSwitch, defaultTheme: defaultTheme ?? "", site: cfg.storefront !== null,
+        credit: config.shell?.credit === false ? null : { text: `${PD_NAME} ${ctx.version}`, href: PD_HOME } } satisfies ShellClientConfig);
       return;
     }
 
@@ -1089,7 +1091,8 @@ async function routeRequest(
             return;
           }
           res.writeHead(200, { "Content-Type": `${FEED_TYPES[found.format]}; charset=utf-8` });
-          res.end((found.format === "atom" ? atomXml : rssXml)(found.feed, new URL(pathname.slice(1), siteUrl).href));
+          res.end((found.format === "atom" ? atomXml : rssXml)(found.feed, new URL(pathname.slice(1), siteUrl).href,
+            generatorOf(config.generator, ctx.version)));
           return;
         }
       }
@@ -1172,6 +1175,7 @@ async function routeRequest(
         ...(feedSettings && target !== PD_ROUTES.notFound ? { feeds: feedLinksFor(target, (await siteFeeds()).feeds, siteUrl!,
           typeof storefront.site?.["title"] === "string" ? storefront.site["title"] : undefined) } : {}),
         siteIndex: cfg.storefront.index, requireDescription: cfg.storefront.requireDescription, basePath: cfg.storefront.basePath,
+        generator: generatorMeta(generatorOf(config.generator, ctx.version)),
         ...(cfg.storefront.head !== undefined ? { siteHead: { path: cfg.storefront.head, name: cfg.storefront.headName ?? cfg.storefront.head } } : {}),
         ...(cfg.storefront.image !== undefined ? { siteImage: cfg.storefront.image } : {}),
         ...(cfg.storefront.organization !== undefined ? { organization: cfg.storefront.organization } : {}),
@@ -1224,7 +1228,8 @@ async function routeRequest(
       res.end(`Not found: ${pathname}`);
       return;
     }
-    sendWorkbenchFile(req, res, buildShellHtml({ mode: "live", wsPort, project: projectName(cwd) }, config.shell?.brand), "text/html; charset=utf-8");
+    sendWorkbenchFile(req, res, buildShellHtml({ mode: "live", wsPort, project: projectName(cwd) }, config.shell?.brand, undefined,
+      generatorMeta(generatorOf(config.generator, ctx.version))), "text/html; charset=utf-8");
 
   } catch (e) {
     failRequest(req, res, e);

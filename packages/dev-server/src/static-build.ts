@@ -10,6 +10,7 @@
 //     is included — its <link>/<script>/url() references are root-relative too.
 //   - the shell: one shell page per route, carrying the static ShellRuntime instead of a port.
 
+import { generatorMeta, generatorOf } from "./generator.js";
 import { copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { statSync } from "node:fs";
@@ -754,7 +755,7 @@ async function buildOnce(
         const bytes = await readFile(join(wbStage, ...staticPathFor(url).split("/"))).catch(() => undefined);
         if (bytes) stamps.set(url, contentHash(bytes));
       }
-      const shell = buildShellHtml(runtime, config.shell?.brand, stamps);
+      const shell = buildShellHtml(runtime, config.shell?.brand, stamps, generatorMeta(generatorOf(config.generator, opts.pdVersion)));
       for (const route of routes) {
         const holder = await store(route, shell);
         if (holder !== null) {

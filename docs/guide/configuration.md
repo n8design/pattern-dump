@@ -166,6 +166,8 @@ How the site's images are encoded as WebP variants ([Site: Images](storefront.md
 | `shell.brand.logoAlt` | string | Alternative text for the logo |
 | `shell.brand.href` | string | Makes the brand a link |
 | `shell.start` | string | The component the workbench opens on at its root, by id (`layouts/home`). One that doesn't exist stops `pd dev` and `pd build`. Without it, the root shows the whole style guide: the text of `src/patterns/index.md`, then each top-level folder with its `index.md` text and a link to its folder page |
+| `shell.credit` | boolean | One line at the foot of the Nav Rail, under the connection status: "Pattern Dump" and its version, linking to [pattern-dump.design](https://pattern-dump.design/). Default `true`; `false` leaves it out. The site gets no credit from it |
+| `generator` | `"version"`, `"name"` or `false` | How the site's pages, its feeds and the workbench name the tool that built them, in `<meta name="generator">` and the feeds' `<generator>`: "Pattern Dump 1.2.0" (`"version"`, the default), "Pattern Dump" (`"name"`) or not at all (`false`). A generator tag of the site's own wins ([storefront.md](storefront.md#search-engines-and-link-previews)) |
 | `dev.clearScreen` | boolean | `pd dev` clears the terminal once when it starts. Default `true`; `false` keeps what it showed. `--no-clear-screen` and `--clear-screen` override it ([cli.md](cli.md#pd-dev)) |
 
 ### Pattern packages

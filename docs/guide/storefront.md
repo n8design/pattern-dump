@@ -1886,6 +1886,12 @@ sitemap and `llms.txt`, which name the other address's pages. A route that is no
 absolute URL is written without `site.url` too; a route needs it. On a paged listing's `index.md` it is page 1's: each
 later page is its own.
 
+**The generator.** Every page of the site, the 404 page included, names the tool that built it in
+`<meta name="generator" content="Pattern Dump 1.2.0">`, with or without `site.url`. So does the workbench, and each
+feed names it in its `<generator>`. `generator: "name"` in the config leaves the version out, and `generator: false`
+writes none ([configuration.md](configuration.md#workbench)). A generator tag in the skin's `partials/head` or in
+`site.head` wins: the page then has that one only. A redirect page and a component's preview get none.
+
 **`sitemap.xml`** lists every page in route order, except those with `index: false`, `sitemap: false` or a `canonical` elsewhere, the 404 page and the
 redirect pages (and, from a mount, a page whose robots meta tag says `noindex` or `none`), each with a `lastmod` of its `updated`, else its `date`, else none. Git is not read for it. From a
 shallow clone, a `datePublished` git would give is left out of the JSON-LD and the build notes it once (in CI,

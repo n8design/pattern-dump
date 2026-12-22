@@ -97,7 +97,15 @@ export interface ShellConfig {
   /** The space around a component in the Stage, in rem: the preview frame's own margin, so a component doesn't touch
    *  its edge. `0` for none. Layouts and partials, whole pages, get none. Default: 1. */
   inset?: number;
+  /** The workbench's credit: one line at the foot of the Nav Rail, "Pattern Dump" and its version, linking to Pattern
+   *  Dump's website. `false` leaves it out. Default: true. */
+  credit?: boolean;
 }
+
+/** What `<meta name="generator">` names: Pattern Dump and its version (`"version"`), Pattern Dump alone (`"name"`), or
+ *  nothing (`false`). */
+export const GENERATOR_SETTINGS = ["version", "name", false] as const;
+export type GeneratorSetting = (typeof GENERATOR_SETTINGS)[number];
 
 /**
  * A Pattern Dump project config.
@@ -191,6 +199,10 @@ export interface PatternDumpConfig {
   overviews?: boolean;
   /** Shell chrome configuration (brand slot, future: shell tokens). */
   shell?: ShellConfig;
+  /** How the site's pages, the site's feeds and the workbench name the tool that made them: `<meta name="generator">`
+   *  and the feeds' `<generator>`. `"version"`: "Pattern Dump 1.2.0"; `"name"`: "Pattern Dump"; `false`: none. A
+   *  generator tag of the site's own (its `partials/head` or `site.head`) wins. Default: `"version"`. */
+  generator?: GeneratorSetting;
   /**
    * Pattern packages installed in this project, used ALONGSIDE its own patterns. Each package
    * describes itself with a `patternDump` field in its package.json (see PackageManifest); peer

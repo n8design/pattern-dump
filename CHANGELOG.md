@@ -11,6 +11,7 @@
 - **Tag and category pages list their own pages, which `perPage` splits into pages.** Set it in `site.tagPages` or `site.categoryPages`; a layout's query stays unpaged. ([#461](https://github.com/n8design/pattern-dump/issues/461))
 - **`canonical` on a page names the address search engines index it at.** An absolute URL or another page's route; such a page leaves the sitemap and `llms.txt`. ([#464](https://github.com/n8design/pattern-dump/issues/464))
 - **`listed: false` leaves a page out of its folder's listing.** The page keeps its address, nav entry and sitemap entry, so an archive page can sit in the folder it lists. ([#467](https://github.com/n8design/pattern-dump/issues/467))
+- **Pages, feeds and the workbench name Pattern Dump as their generator, and the workbench credits it.** `<meta name="generator">` says "Pattern Dump" and its version, set by `generator`; the line at the foot of the Nav Rail turns off with `shell.credit: false`. ([#472](https://github.com/n8design/pattern-dump/issues/472))
 
 ## 1.1.3 (2026-12-20)
 

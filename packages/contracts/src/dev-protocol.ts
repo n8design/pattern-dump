@@ -1016,12 +1016,15 @@ export type ThemeSwitch = "attribute" | "stylesheet";
 /** GET /api/config — the server-declared settings the shell reads once at startup. */
 export interface ShellClientConfig {
   /** The project's `shell` config block, or null when it has none. */
-  shell: { brand?: import("./index").ShellBrandConfig; start?: string; inset?: number } | null;
+  shell: { brand?: import("./index").ShellBrandConfig; start?: string; inset?: number; credit?: boolean } | null;
   themeSwitch: ThemeSwitch;
   /** The configured default theme — what an un-themed preview actually shows. "" when none. */
   defaultTheme: string;
   /** Whether the project has a site (a `site` block). The Nav Rail groups the site's folders under "Site" either way. */
   site: boolean;
+  /** The workbench's credit at the foot of the Nav Rail: "Pattern Dump 1.2.0", linking to Pattern Dump's website.
+   *  null when `shell.credit` is false. */
+  credit: { text: string; href: string } | null;
 }
 
 /** One site page: a markdown file in `site.pagesDir`, at the route its path defines, or a file of `site.pages`, at its

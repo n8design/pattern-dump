@@ -714,6 +714,32 @@
   .rail-status-icon { display: none; }
 }
 
+// ---- The credit under the status line (shell.credit): Pattern Dump and its version, a link to its website ----
+// Muted like the static build's label; 1.5rem tall, the 24px target (WCAG 2.5.8). Room for its focus ring inside the
+// rail, which clips, as the Tokens link has: beside it, taken from the padding so its text lines up with the status
+// line's, and below it, at the rail's foot.
+.rail-credit {
+  margin: 0;
+  padding: 0 calc(0.5rem - var(--pd-focus-room)) max(0.25rem, var(--pd-focus-room));
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+.rail-credit-link {
+  display: inline-block;
+  min-block-size: 1.5rem;
+  line-height: 2; // 1.5rem at its 0.75rem
+  margin-inline: var(--pd-focus-room);
+  color: var(--pd-ink-muted);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--pd-ink);
+    text-decoration: underline;
+  }
+}
+
 // ---- Colours: Auto | Light | Dark, a segmented control at the foot under the connection status ----
 // Native radios underneath (one Tab stop, arrows within), visually hidden like the theme radios; each label is a
 // segment. The segments join into one group: each has the control edge (--pd-border-control) and the edge it shares
