@@ -180,6 +180,10 @@
       ],
       "description": "On a folder's index.md: the view its pages are listed in, by name."
     },
+    "listed": {
+      "$ref": "#/definitions/flag",
+      "description": "false: the page leaves its folder's listing; it stays in its folder, the nav and the sitemap."
+    },
     "canonical": {
       "type": "string",
       "pattern": "^(https?://[^\\s#]+|/([^\\s/]+/)*)$",

@@ -32,7 +32,7 @@ import { frontmatterBody, opensFrontmatter, readFrontmatterStrict, type Frontmat
 import type { SitePageSource } from "../server-config.js";
 import { orderSiblings, parseOrder, type Orderable } from "../tree-order.js";
 import { fileOfRoute, outputKey, redirectProblems, redirectsOf, workbenchPlace } from "./redirects.js";
-import { readChildLayout, readDate, readDraft, readPerPage, readSort, readTerms, readUpdated, type SortBy } from "./listing-keys.js";
+import { readChildLayout, readDate, readDraft, readListed, readPerPage, readSort, readTerms, readUpdated, type SortBy } from "./listing-keys.js";
 import { pagedPages, type PagedRoute } from "./pagination.js";
 import { termIndex, termOf, type Category, type CategoryIndex, type Term, type TermIndex } from "./categories.js";
 import type { SiteAuthor, SiteCategory, SiteTermPages } from "@pattern-dump/config";
@@ -105,8 +105,11 @@ export const todayOf = (clock: Date): string => clock.toISOString().slice(0, 10)
 /** A folder's listing: its pages and subfolders (each by its index.md), in the folder's order, and how to sort them. */
 export interface FolderListing {
   sort: SortBy;
-  /** Routes, in the folder's order (the nav's rule, at any depth). */
+  /** Routes, in the folder's order (the nav's rule, at any depth), but a page with `listed: false`. */
   children: string[];
+  /** Every page of the folder, in that order, those with `listed: false` too: the folder's pages wherever being in
+   *  its listing doesn't matter (llms.txt, the search index's section). */
+  all: string[];
   /** `perPage` on its index.md: its listing is split into pages of that many (pagination.ts). */
   perPage?: number;
 }
@@ -527,14 +530,22 @@ export async function readPages(pagesDir: string, opts: {
       scheduled: ownScheduled.has(route),
     });
   }
+  // listed: false leaves a page out of its folder's listing (unless its layout keeps the key: SINCE_1_0).
+  const unlisted = (route: string): boolean => {
+    const f = files.get(route)!;
+    return ok(f.frontmatter.values["listed"], readListed) === false
+      && !opts.layoutOwns?.get("listed")?.has(pages.find(p => p.route === route)!.layout);
+  };
   const listings = new Map<string, FolderListing>();
   for (const folder of ["/", ...[...folders].sort()]) {
     const index = files.get(folder);
     if (!index) continue;
     const perPage = ok(index.frontmatter.values["perPage"], v => readPerPage(v, index.path));
+    const all = ordered(folder).map(c => c.route).filter(r => files.has(r));
     listings.set(folder, {
       sort: ok(index.frontmatter.values["sort"], v => readSort(v, index.path)) ?? "order",
-      children: ordered(folder).map(c => c.route).filter(r => files.has(r)),
+      children: all.filter(r => !unlisted(r)),
+      all,
       ...(perPage !== undefined && !opts.layoutOwns?.get("perPage")?.has(pages.find(p => p.route === folder)!.layout) ? { perPage } : {}),
     });
   }

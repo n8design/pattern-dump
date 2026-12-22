@@ -76,7 +76,7 @@ export function llmsTxt(model: PageModel, o: { title: string | undefined; siteUr
     const teaser = model.entries.get(route)?.description;
     return `- [${linkText(titles.get(route) ?? route)}](${href(route)})${teaser ? `: ${oneLine(teaser)}` : ""}`;
   };
-  const pagesOf = (folder: string): string[] => (model.folders.get(folder)?.children ?? []).filter(r => r !== "/" && !model.folders.has(r));
+  const pagesOf = (folder: string): string[] => (model.folders.get(folder)?.all ?? []).filter(r => r !== "/" && !model.folders.has(r));
   const sections: { heading: string; routes: string[] }[] = [{ heading: "Pages", routes: pagesOf("/") }];
   for (const p of model.pages) {
     if (p.route !== "/" && model.folders.has(p.route)) sections.push({ heading: p.title, routes: [p.route, ...pagesOf(p.route)] });

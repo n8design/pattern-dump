@@ -318,6 +318,7 @@ lede: Three folders make a site.
 | `childLayout` | On a folder's `index.md` only: the layout of the pages under it that name none. See [A folder's default layout](#a-folders-default-layout) |
 | `order` | Its position in the navigation, see [Pages](#pages) |
 | `nav` | `false` leaves the page out of the navigation (`nav`, and its folder's `children`) and out of `prev` and `next`, its own and its neighbours'. It still renders, and stays searchable and in the sitemap and `llms.txt`. On a folder's `index.md`, the folder's entry and its pages are left out. `true`, the default, lists it. The layout's `nav`, the navigation itself, is filled as before. See [Pages](#pages) |
+| `listed` | `false` leaves the page out of its folder's listing: `page.children` and `page.listing`, their [pages](#pagination) and their count, the folder's [feed](#feeds), and the [queries](#queries) of that folder. It stays in its folder otherwise: its address, the navigation, the sitemap, `llms.txt` and site search. For a page that lists the folder, such as an archive at `/episodes/all/`. `true`, the default, lists it. Not from `childDefaults` |
 | `image` | Its link-preview image: a raster file (PNG, JPEG, GIF or WebP) in the assets, such as `/assets/images/setup.png`, or beside the page, such as `./setup.png` (see [Images beside a page](#images-beside-a-page)). An SVG, or any file that isn't one of those (read from its bytes, not its name), is a problem. Without it, `site.image` |
 | `index` | `false` keeps the page out of search engines: `noindex`, and no sitemap entry |
 | `seo` | Overrides for search engines only, indented under it: `seo.title`, the whole `<title>` as written, and `seo.description`, the meta description and `og:description`. Nothing else changes. Not from `childDefaults`. See [Titles and descriptions for search engines](#titles-and-descriptions-for-search-engines) |
@@ -339,13 +340,13 @@ lede: Three folders make a site.
 | any other key | Must be declared by the layout's schema |
 
 `layout`, `childLayout`, `order`, `image`, `index`, `redirectFrom`, `date`, `updated`, `tags`, `categories`, `draft`,
-`sort`, `view`, `perPage`, `canonical`, `toc`, `socialImage`, `feed`, `sitemap`, `seo` and `author` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
+`sort`, `view`, `perPage`, `canonical`, `listed`, `toc`, `socialImage`, `feed`, `sitemap`, `seo` and `author` belong to the build: they never reach the layout as keys of their own, and a layout's schema may not declare any of
 them (a layout shows them through `page.date`, `page.updated`, `page.tags`, `page.categories`, `page.author` and `page.pagination`). `nav: true` or
 `false` belongs to the build as well; the layout still gets `nav`, the navigation, and may declare it.
 
-**Keys the build reads since 1.2.** A layout that declared `perPage` or `canonical` before Pattern Dump read it keeps
-it: on its pages the key stays the layout's, and the build doesn't read it (the listing isn't paged; the canonical URL
-is the page's own). A page that sets it gets a warning naming the layout: rename the
+**Keys the build reads since 1.2.** A layout that declared `perPage`, `canonical` or `listed` before Pattern Dump read
+it keeps it: on its pages the key stays the layout's, and the build doesn't read it (the listing isn't paged; the
+canonical URL is the page's own; the page is listed). A page that sets it gets a warning naming the layout: rename the
 key in the layout's schema for the build to read it.
 
 **A schema for editors.** The package ships these keys as a JSON Schema,
@@ -1036,7 +1037,8 @@ perPage: 20
   number to the title: "Episodes (2/8)", and to `seo.title` when the `index.md` sets one. The later pages are
   indexed and in the sitemap as the `index.md` is: its `index: false` or `sitemap: false` covers them too.
 - **Left out:** the later pages are in no navigation, listing, feed, site search or `llms.txt`, and share page 1's
-  social image.
+  social image. A page with `listed: false` is in no page of the listing and not in its count: a compact archive of
+  every episode can sit in the folder, at `/episodes/all/`, without listing itself.
 - **Checked:** `perPage` on a page that isn't a folder's `index.md` is a problem, as is a value that isn't a whole
   number from 1 to 1000, and `perPage` on a page whose layout shows no listing (neither `page.children` nor
   `page.listing`). A page in the pages folder at one of the addresses, or a `redirectFrom` that claims one, is

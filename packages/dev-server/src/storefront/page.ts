@@ -319,7 +319,7 @@ export interface PageArticle { published: string; modified?: string; tags: strin
  * every committed page has it, so it says nothing about what the page is.
  */
 export function articleOf(route: string, model: PageModel, ownDate: string | undefined, updated?: string): PageArticle | undefined {
-  if (ownDate === undefined || route === "/" || (model.folders.get(route)?.children.length ?? 0) > 0) return undefined;
+  if (ownDate === undefined || route === "/" || (model.folders.get(route)?.all.length ?? 0) > 0) return undefined;
   const e = model.entries.get(route);
   return { published: ownDate, ...(updated !== undefined ? { modified: updated } : {}), tags: (e?.tags ?? []).map(t => t.label),
     sections: (e?.categories ?? []).map(c => c.label) };
@@ -1235,7 +1235,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
  *  index page's title; null for a page at the top. */
 export function collectionOf(route: string, model: PageModel): string | null {
   const folder = route !== "/" && model.folders.has(route) ? route
-    : [...model.folders].find(([r, f]) => r !== "/" && f.children.includes(route))?.[0];
+    : [...model.folders].find(([r, f]) => r !== "/" && f.all.includes(route))?.[0];
   return folder === undefined ? null : model.pages.find(p => p.route === folder)?.title ?? null;
 }
 
