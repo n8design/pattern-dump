@@ -319,6 +319,13 @@ export interface SiteConfig {
    * each such page is a warning in pd build. pd dev notes it either way.
    */
   requireDescription?: boolean;
+  /**
+   * The `<title>` of every page, such as `"{title} | {site}"`. `{title}` (required) is the page's `seo.title` when it
+   * has one, else its `title`; `{site}` is the site's title (`globals.title`). A page whose title is the site's has it
+   * once, and `seo.titleTemplate: false` keeps one page out. Only the `<title>`: og:title, JSON-LD, the social image
+   * and listings keep `title`. Default: none, where a page's `<title>` is `title · site`, or its `seo.title` as written.
+   */
+  titleTemplate?: string;
   /** The image a page shows in link previews when it names none of its own: a raster image in the assets
    *  (PNG, JPEG, GIF or WebP), such as `/assets/images/share.png`. */
   image?: string;

@@ -11,7 +11,7 @@ type Rule =
   | { values: readonly string[]; unsupported?: readonly string[] }
   | { keys: Shape; required?: readonly string[] }
   | "packages" | "logo" | "workbench-url" | "site-url" | "lang" | "asset-path" | "color-token" | "host" | "inset" | "plain-object" | "hbs-file"
-  | "quality" | "effort" | "date-format" | "count" | "per-page" | "feed-path" | "feeds" | "categories" | "tags" | "term-pages" | "skip-checks" | "component-id" | "mounts" | "kiosk" | "kiosk-sections" | "site-pages" | "heading-offset"
+  | "quality" | "effort" | "date-format" | "count" | "per-page" | "feed-path" | "feeds" | "categories" | "tags" | "term-pages" | "skip-checks" | "component-id" | "mounts" | "kiosk" | "kiosk-sections" | "site-pages" | "heading-offset" | "title-template"
   | "http-url" | "http-urls" | "authors" | "generator";
 type Shape = Readonly<Record<string, Rule>>;
 
@@ -74,7 +74,7 @@ const SHAPE: Shape = {
   site: {
     keys: {
       pagesDir: "string", outDir: "string", host: "host", workbenchUrl: "workbench-url", globals: "plain-object",
-      url: "site-url", lang: "lang", dates: "date-format", index: "boolean", requireDescription: "boolean", image: "asset-path", images: IMAGES, head: "hbs-file",
+      url: "site-url", lang: "lang", dates: "date-format", index: "boolean", requireDescription: "boolean", titleTemplate: "title-template", image: "asset-path", images: IMAGES, head: "hbs-file",
       categories: "categories", tags: "tags", tagPages: "term-pages", categoryPages: "term-pages", search: "boolean",
       llms: "boolean", socialImages: { keys: { component: "component-id" }, required: ["component"] },
       checks: { keys: { classes: { values: ["warning", "error", "off"] }, allowClasses: "strings", allowProperties: "strings" } },
@@ -226,6 +226,17 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
       } catch { ok = false; }
     }
     if (!ok) fail(`the site's absolute http(s) address, with no query or fragment, such as "https://example.com/", or "https://example.github.io/project/" for a site published under a path`);
+    return;
+  }
+  if (rule === "title-template") {
+    // A page's <title>: {title} and {site} and nothing else in braces, {title} required.
+    if (typeof value !== "string" || !value.includes("{title}")) {
+      fail(`a text with {title} in it (and {site} for the site's title, if wanted), such as "{title} | {site}"`);
+      return;
+    }
+    for (const m of value.matchAll(/\{([^{}]*)\}/g)) {
+      if (m[1] !== "title" && m[1] !== "site") problems.push(`"${at}": ${m[0]} is not a placeholder: a title template takes {title} and {site}`);
+    }
     return;
   }
   if (rule === "lang") {

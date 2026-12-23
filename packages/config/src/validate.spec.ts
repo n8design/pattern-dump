@@ -291,6 +291,15 @@ describe("configProblems — storefront", () => {
     }
   });
 
+  it("takes a title template with {title}, and {site} beside it, and no other placeholder", () => {
+    const base = { pagesDir: "./pages", outDir: "./www" };
+    for (const ok of ["{title} | {site}", "{site}: {title}", "{title}"]) expect(siteProblems({ ...base, titleTemplate: ok }), ok).toEqual([]);
+    const message = `"site.titleTemplate" must be a text with {title} in it (and {site} for the site's title, if wanted), such as "{title} | {site}"`;
+    for (const bad of ["", "{site}", "Title | {site}", 7]) expect(siteProblems({ ...base, titleTemplate: bad }), String(bad)).toEqual([message]);
+    expect(siteProblems({ ...base, titleTemplate: "{title} | {brand}" }))
+      .toEqual([`"site.titleTemplate": {brand} is not a placeholder: a title template takes {title} and {site}`]);
+  });
+
   it("takes feeds: true, false, or its settings; an Atom feed needs an author", () => {
     const base = { pagesDir: "./pages", outDir: "./www" };
     const author = { name: "The team" };

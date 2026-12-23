@@ -61,7 +61,7 @@ describe("pd build — seo: in the workbench and in the site", () => {
   it("the site build stops on it, naming the file, line and key", async () => {
     const root = await project({ "index.md": md(["title: Home", "description: The start.", ...WRONG_SEO]) });
     const built = build(root, withSite());
-    await expect(built).rejects.toThrow(`index.md:5: seo.descripton is not an SEO override: seo takes title and description: did you mean "description"?`);
+    await expect(built).rejects.toThrow(`index.md:5: seo.descripton is not an SEO override: seo takes title, description and titleTemplate: did you mean "description"?`);
     await expect(built).rejects.toThrow("index.md:6: seo.title must be a text, not a list");
   }, 60_000);
 });

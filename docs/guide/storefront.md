@@ -321,7 +321,7 @@ lede: Three folders make a site.
 | `listed` | `false` leaves the page out of its folder's listing: `page.children` and `page.listing`, their [pages](#pagination) and their count, the folder's [feed](#feeds), and the [queries](#queries) of that folder. It stays in its folder otherwise: its address, the navigation, the sitemap, `llms.txt` and site search. For a page that lists the folder, such as an archive at `/episodes/all/`. `true`, the default, lists it. Not from `childDefaults` |
 | `image` | Its link-preview image: a raster file (PNG, JPEG, GIF or WebP) in the assets, such as `/assets/images/setup.png`, or beside the page, such as `./setup.png` (see [Images beside a page](#images-beside-a-page)). An SVG, or any file that isn't one of those (read from its bytes, not its name), is a problem. Without it, `site.image` |
 | `index` | `false` keeps the page out of search engines: `noindex`, and no sitemap entry |
-| `seo` | Overrides for search engines only, indented under it: `seo.title`, the whole `<title>` as written, and `seo.description`, the meta description and `og:description`. Nothing else changes. Not from `childDefaults`. See [Titles and descriptions for search engines](#titles-and-descriptions-for-search-engines) |
+| `seo` | Overrides for search engines only, indented under it: `seo.title`, the whole `<title>` as written, `seo.description`, the meta description and `og:description`, and `seo.titleTemplate: false`, which keeps the page out of `site.titleTemplate`. Nothing else changes. Not from `childDefaults`. See [Titles and descriptions for search engines](#titles-and-descriptions-for-search-engines) |
 | `sitemap` | `false` leaves the page out of the sitemap and `llms.txt` only: it stays indexed, with no `noindex`, and stays in site search and feeds. For a search page or a thank-you page. Can come from a folder's `childDefaults`. `sitemap: true` with `index: false` is a problem. See [Search engines and link previews](#search-engines-and-link-previews) |
 | `canonical` | The address search engines index the page at, when that isn't its own: an absolute URL for a page first published elsewhere (`canonical: https://medium.com/@me/post-123`), or the route of another page of the site (`canonical: /articles/post/`). Not from `childDefaults`. See [Search engines and link previews](#search-engines-and-link-previews) |
 | `redirectFrom` | Old routes that forward to the page, one or a list: `redirectFrom: [/setup/, /start/]`. An old route can also be a name without an extension (`/old-page`) or a file ending in `.html` or `.htm`. See [Redirects](#redirects) |
@@ -2171,7 +2171,7 @@ seo:
 ```
 
 - **`<title>`:** `seo.title`, the whole title as written; else `title` with the site's title after it
-  (`Setup · Bench`, from `site.globals.title`).
+  (`Setup · Bench`, from `site.globals.title`). With `site.titleTemplate`, see below.
 - **Meta description and `og:description`:** `seo.description`, then `description`, then the page's first
   paragraph of prose (see [A page's first paragraph](#a-pages-first-paragraph)), cut at a word to 160 characters with
   "…". Then the site's (`site.globals.description`, when the skin's `partials/document` declares it). A page on the
@@ -2183,7 +2183,13 @@ seo:
   teaser and what the layout shows. A page may have only `seo.description`: no lead on the page, no teaser, but a
   meta description.
 
-`seo:` takes `title` and `description` only; any other key is a problem, with a "did you mean". The page's
+With `site.titleTemplate: "{title} | {site}"`, every page's `<title>` follows the template: `{title}` is the page's
+`seo.title` when it has one, else its `title`, and `{site}` is the site's title. The example above gets
+`Set up a design system website with Pattern Dump | Bench`. A page whose title is the site's (usually the home page)
+gets it once, and a page with `seo.titleTemplate: false` keeps its `seo.title` or `title` alone. Without the setting,
+nothing changes.
+
+`seo:` takes `title`, `description` and `titleTemplate` only; any other key is a problem, with a "did you mean". The page's
 `noindex` is `index: false`, and its image is `image`. A description over 160 characters in a page's front matter,
 its own or its `seo.description`, is a warning in `pd build` and a note in `pd dev`, since search results cut about
 there; it is never cut. `seo:` can't come from a

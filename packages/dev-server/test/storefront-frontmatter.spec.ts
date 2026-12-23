@@ -228,12 +228,14 @@ describe("checkPageFrontmatter — seo: title and description for search engines
 
   it("refuses an unknown key with a suggestion, a list or an empty value, and seo with a value on its line", async () => {
     expect((await check("---\ntitle: T\nseo:\n  descripton: X\n  canonical: https://x.test/\n---\n")).problems).toEqual([
-      P(4, `seo.descripton is not an SEO override: seo takes title and description: did you mean "description"?`),
-      P(5, `seo.canonical is not an SEO override: seo takes title and description`),
+      P(4, `seo.descripton is not an SEO override: seo takes title, description and titleTemplate: did you mean "description"?`),
+      P(5, `seo.canonical is not an SEO override: seo takes title, description and titleTemplate`),
     ]);
     expect((await check("---\ntitle: T\nseo:\n  title: [a, b]\n  description: \"\"\n---\n")).problems).toEqual([
       P(4, "seo.title must be a text, not a list"), P(5, "seo.description must be a text, not empty")]);
     expect((await check("---\ntitle: T\nseo:\n  title:\n---\n")).problems).toEqual([P(4, "seo.title must be a text, not empty")]);
+    expect((await check("---\ntitle: T\nseo:\n  titleTemplate: true\n---\n")).problems)
+      .toEqual([P(4, "seo.titleTemplate takes false only: it keeps this page's <title> out of site.titleTemplate")]);
     expect((await check("---\ntitle: T\nseo: Some text\n---\n")).problems).toEqual([
       P(3, "seo holds title and description indented under it, such as\nseo:\n  description: What search results show")]);
   });
