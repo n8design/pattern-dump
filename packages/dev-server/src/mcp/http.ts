@@ -23,6 +23,15 @@ export function mcpEndpoint(host: string, pathname: string, mcpHost: string): "m
   return null;
 }
 
+/** The MCP address pd dev prints. On Windows, Node doesn't resolve *.localhost names, and MCP clients often run on
+ *  Node: there it prints the /mcp address on localhost, which every client reaches. Elsewhere, the MCP host's own
+ *  address with that one beside it. */
+export function mcpAddressLine(mcpHost: string, port: number, platform: NodeJS.Platform = process.platform): string {
+  const fallback = `http://localhost:${port}/mcp`;
+  if (platform === "win32" && (mcpHost === "localhost" || mcpHost.endsWith(".localhost"))) return fallback;
+  return `http://${mcpHost}:${port}/ (or ${fallback})`;
+}
+
 function text(res: ServerResponse, status: number, body: string, headers: Record<string, string> = {}): void {
   res.writeHead(status, { "Content-Type": "text/plain; charset=utf-8", ...headers });
   res.end(body);

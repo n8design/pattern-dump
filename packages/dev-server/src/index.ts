@@ -32,6 +32,7 @@ import { createSassDependencyTracker, compileSassFile } from "@pattern-dump/buil
 import { createHotReloader, type HotReloader } from "@pattern-dump/hotreloader";
 import { isOwnOrigin, ownHosts } from "./own-hosts.js";
 import type { McpHandler } from "./mcp/server.js";
+import { mcpAddressLine } from "./mcp/http.js";
 
 /** Headless servers (pd build) push nowhere: no socket is opened and nothing is retained. */
 const SILENT_RELOADER: HotReloader = {
@@ -517,7 +518,7 @@ export async function startDevServer(
       }
       for (const p of read.problems) say("site", `${p}`, "warn");
     }
-    say("mcp", `MCP:       http://${cfg.mcpHost}:${actualPort}/ (or http://localhost:${actualPort}/mcp)`);
+    say("mcp", `MCP:       ${mcpAddressLine(cfg.mcpHost, actualPort)}`);
     // Search is built by pd build only: an index on every save would slow it down.
     if (cfg.storefront && cfg.storefront.search !== false && (cfg.storefront.search === true || projectPagefindEntry(cfg.cwd) !== undefined)) {
       say("site", `Search: the index is built by pd build, so the site's search finds nothing in pd dev`);
