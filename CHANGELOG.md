@@ -13,6 +13,7 @@
 - **`listed: false` leaves a page out of its folder's listing.** The page keeps its address, nav entry and sitemap entry, so an archive page can sit in the folder it lists. ([#467](https://github.com/n8design/pattern-dump/issues/467))
 - **Pages, feeds and the workbench name Pattern Dump as their generator, and the workbench credits it.** `<meta name="generator">` says "Pattern Dump" and its version, set by `generator`; the line at the foot of the Nav Rail turns off with `shell.credit: false`. ([#472](https://github.com/n8design/pattern-dump/issues/472))
 - **pnpm and yarn install Pattern Dump as npm does, and its commands follow the project's package manager.** `pd init` adds `sass` with the manager that runs it or whose lockfile it finds, messages name its commands, and Yarn Plug'n'Play is refused. ([#474](https://github.com/n8design/pattern-dump/issues/474))
+- **On Windows, `pd dev` prints the MCP address as `http://localhost:<port>/mcp`.** Node doesn't resolve `*.localhost` names there, so MCP clients reach this one. ([#478](https://github.com/n8design/pattern-dump/issues/478))
 
 ## 1.1.3 (2026-12-20)
 

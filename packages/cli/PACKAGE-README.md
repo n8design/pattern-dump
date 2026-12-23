@@ -80,7 +80,7 @@ save. [`pd describe`](https://pattern-dump.design/reference/cli/#pd-describe) an
 [`pd affected`](https://pattern-dump.design/reference/cli/#pd-affected) print its answers.
 
 An MCP client such as Claude Code can ask the same questions. `pd dev` runs a read-only MCP server at
-`http://mcp.localhost:4000/`, and [`pd mcp`](https://pattern-dump.design/reference/cli/#pd-mcp) serves the same
+`http://mcp.localhost:4000/` (`http://localhost:4000/mcp` on Windows), and [`pd mcp`](https://pattern-dump.design/reference/cli/#pd-mcp) serves the same
 tools over stdio. [MCP server](https://pattern-dump.design/reference/mcp/) lists the eight tools, and
 [Claude Code on this site](https://pattern-dump.design/in-practice/claude-code/) shows them answering questions
 about a real style guide.
