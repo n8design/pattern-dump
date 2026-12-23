@@ -194,17 +194,21 @@ jobs:
       - name: pd build and pd audit on the website starter
         run: node scripts/ci/starter-ids.mjs "$RUNNER_TEMP/website" --site
 
-  # The packed package installed with pnpm and with yarn (classic, node_modules), the way users install it beside npm:
-  # pd build and pd audit on the examples starter and on the website starter, as the Windows job. pnpm doesn't hoist,
-  # so a package Pattern Dump finds from the wrong folder fails here first. Node 24, Linux.
+  # The packed package with pnpm and with yarn (classic, node_modules), the way users install it beside npm: pd init
+  # run through the manager installs with it (pnpm dlx for a new project; yarn 1 has no dlx, so pd added to a project
+  # and yarn pd init), then pd build and pd audit on the examples starter and the website starter, as the Windows job,
+  # and pd dev on the examples starter, which compiles a script with esbuild (pnpm skips its install script).
+  # Node 24, Linux.
   package-managers:
-    name: pd build and audit (${{ matrix.pm }})
+    name: pd init, build, audit and dev (${{ matrix.pm }})
     strategy:
       fail-fast: false
       matrix:
         pm: [pnpm, yarn]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      PM: ${{ matrix.pm }}
     steps:
       - uses: actions/checkout@v7
 
@@ -221,28 +225,34 @@ jobs:
 
       - name: Install ${{ matrix.pm }}
         run: |
-          if [ "${{ matrix.pm }}" = pnpm ]; then npm install --global pnpm@10; else npm install --global yarn@1; fi
-          ${{ matrix.pm }} --version
+          if [ "$PM" = pnpm ]; then npm install --global pnpm@10; else npm install --global yarn@1; fi
+          "$PM" --version
 
-      - name: Make the examples starter from the tarball
+      # pd init <folder> with the manager running it; the project gets that manager's lockfile and no other.
+      - name: Make the starters from the tarball
         run: |
           tgz="$(ls "$GITHUB_WORKSPACE"/.pd-pack/*.tgz)"
           cd "$RUNNER_TEMP"
-          npx --yes "--package=$tgz" pd init starter --yes --no-git --no-install --pd-source "$tgz"
-          cd starter && ${{ matrix.pm }} install
+          init() {
+            if [ "$PM" = pnpm ]; then
+              pnpm --package="$tgz" dlx pd init "$1" --yes --no-git --pd-source "$tgz" "${@:2}"
+            else
+              mkdir "$1" && (cd "$1" && yarn init --yes >/dev/null && yarn add --dev "file:$tgz" && yarn pd init --yes --no-git --pd-source "$tgz" "${@:2}")
+            fi
+            lock="$([ "$PM" = pnpm ] && echo pnpm-lock.yaml || echo yarn.lock)"
+            test -f "$1/$lock" && test ! -f "$1/package-lock.json" && test -f "$1/node_modules/sass/package.json"
+          }
+          init starter
+          init website --no-examples --with-site
 
       - name: pd build and pd audit
         run: node scripts/ci/starter-ids.mjs "$RUNNER_TEMP/starter"
 
-      - name: Make the website starter from the tarball
-        run: |
-          tgz="$(ls "$GITHUB_WORKSPACE"/.pd-pack/*.tgz)"
-          cd "$RUNNER_TEMP"
-          npx --yes "--package=$tgz" pd init website --yes --no-git --no-install --no-examples --with-site --pd-source "$tgz"
-          cd website && ${{ matrix.pm }} install
-
       - name: pd build and pd audit on the website starter
         run: node scripts/ci/starter-ids.mjs "$RUNNER_TEMP/website" --site
+
+      - name: pd dev
+        run: node scripts/ci/dev-smoke.mjs "$RUNNER_TEMP/starter"
 
   # Every spec a pull request adds or changes (and the watcher specs, when the harness or the dev-server
   # changes) runs 20 times with retries off, beside one CPU hog: the runner has two cores, and a test

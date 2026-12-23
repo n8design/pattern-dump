@@ -18,10 +18,14 @@
     "./path": {
       "types": "./dist/path.d.ts",
       "import": "./dist/path.js"
+    },
+    "./package-manager": {
+      "types": "./dist/package-manager.d.ts",
+      "import": "./dist/package-manager.js"
     }
   },
   "scripts": {
-    "build": "esbuild src/index.ts src/links.ts src/path.ts --bundle --platform=node --format=esm --packages=external --external:@pattern-dump/* --outdir=dist && tsc -p tsconfig.build.json",
+    "build": "esbuild src/index.ts src/links.ts src/path.ts src/package-manager.ts --bundle --platform=node --format=esm --packages=external --external:@pattern-dump/* --outdir=dist && tsc -p tsconfig.build.json",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src"

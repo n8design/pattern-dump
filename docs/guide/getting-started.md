@@ -5,8 +5,8 @@ static build.
 
 ![Your project's patterns, styles, themes, scripts and assets go into Pattern Dump, which gives you the live workbench (pd dev), an audit report (pd audit) and a static site (pd build)](how-it-works.svg)
 
-**Requirements:** Node.js 22.22 or later, and npm. Sass is compiled with the project's own `sass`, any version from 1.72.0 to 2.x,
-which npm installs when the project has none.
+**Requirements:** Node.js 22.22 or later, and npm, pnpm or yarn. Sass is compiled with the project's own `sass`, any
+version from 1.72.0 to 2.x, which `pd init` adds to the project.
 
 ## 1. Create a project
 
@@ -16,6 +16,11 @@ project and installs it.
 ```bash
 npx pattern-dump init my-design-system
 ```
+
+With pnpm, `pnpm dlx pattern-dump init my-design-system`. With yarn, add `pattern-dump` to a project and run
+`yarn pd init`. `pd init` installs with the package manager that runs it, or else the one whose lockfile is in the
+folder or a folder above it, and npm otherwise; the commands it prints and writes into the README are that manager's.
+Yarn Plug'n'Play isn't supported: set `nodeLinker: node-modules` in `.yarnrc.yml`.
 
 To try changes that are not released yet,
 build the package from a clone of this repository and create the project from the file:
@@ -41,7 +46,7 @@ npx --package=/path/to/pattern-dump-<version>.tgz pd init my-design-system --pd-
 | Include site search (Pagefind)? (with a website) | `--search` / `--no-search` | yes |
 | Follow the viewer's light or dark setting? (with a website) | `--system-theme` / `--no-system-theme` | yes |
 | Run `git init`? | `--git` / `--no-git` | yes, unless already inside a repository |
-| Run `npm install`? | `--no-install` to skip | yes |
+| Install (with npm, pnpm or yarn, adding `sass`)? | `--no-install` to skip | yes |
 
 A folder name that says what a folder is rather than whose it is (`styleguide`, `style-guide`, `design-system`,
 `site`, `website`, `docs`, `www`) is scoped by the folder it is in: `pd init styleguide` inside `acme-web/` makes the
@@ -64,9 +69,9 @@ The `package.json` also allows the install scripts of Pattern Dump's own depende
 `@parcel/watcher` (`allowScripts`, which npm 11.19 asks for), so `npm install` has nothing to warn about. `--yes` accepts every default without asking. In a folder that already has a `package.json`, `pd init`
 adds to the project and never overwrites a file; a script name that is taken gets a `pd:` prefix instead.
 
-If `npm install` fails, the project's files are already written: `pd init` repeats npm's error lines after npm's
-own output and says how to install again (`cd <folder> && npm install`). Fix what npm names, then run that; running
-`pd init` again would find the project already there.
+If the install fails, the project's files are already written: `pd init` says how to install again
+(`cd <folder> && npm install --save-dev sass`), and repeats npm's error lines after npm's own output. Fix what the
+package manager names, then run that; running `pd init` again would find the project already there.
 
 A global install (`npm install --global pattern-dump`) also works for creating projects, but each
 project still uses its own local copy; see [global or local](cli.md#global-or-local).

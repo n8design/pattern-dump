@@ -271,7 +271,7 @@ export const USAGE = `Usage: pd <command> [options]
                        and a package.json only; the components, styles and skin come from the package
     --workbench-url <url>  With --styleguide: where the style guide's workbench is published, a full address
                        or a path on the site's host (default: /workbench/)
-    --no-install       Skip npm install
+    --no-install       Skip the install (with npm, pnpm or yarn: the one running pd init)
     --git / --no-git   Run git init (default: yes, unless already inside a repository)
     --pd-source <src>  Where to install Pattern Dump from: a .tgz file or an npm spec
     -y, --yes          Accept every default without asking
@@ -301,7 +301,7 @@ export const USAGE = `Usage: pd <command> [options]
                        then /)
     --browser          Also check the site's pages in Chromium: contrast and the accessibility
                        rules that need a rendered page, and each image's variant against its size.
-                       Uses the project's own Playwright (npm install --save-dev playwright)
+                       Uses the project's own Playwright (a devDependency of the project)
     --no-audit         Leave the corpus audit out: it is not run, and the workbench has no Audit tab
                        (default: build.audit in the config; --audit forces it back in)
     --check-workers <n>  Threads that check the site's pages for accessibility; 1 checks them in

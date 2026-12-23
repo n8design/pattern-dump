@@ -30,7 +30,8 @@ async function project(name: string, files: Record<string, string>): Promise<str
 /** `pd <args>` in `cwd`: its exit code and stderr. */
 function pd(cwd: string, args: string[], env: Record<string, string> = {}): { status: number | null; stderr: string } {
   const r = spawnSync(process.execPath, [bin, ...args], {
-    cwd, encoding: "utf8", timeout: 60_000, env: { ...process.env, FORCE_COLOR: "0", PD_DEBUG: "", ...env },
+    cwd, encoding: "utf8", timeout: 60_000, // No package manager running pd: the project's lockfile, or none, names the commands in a message.
+    env: { ...process.env, FORCE_COLOR: "0", PD_DEBUG: "", npm_config_user_agent: "", ...env },
   });
   return { status: r.status, stderr: r.stderr };
 }
@@ -122,5 +123,27 @@ describe("a config file that doesn't load", () => {
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/^\[pd\] Error: pattern-dump\.config\.ts could not be loaded: Could not resolve "pattern-dump" \(pattern-dump\.config\.ts:1:\d+\): Pattern Dump isn't installed where the config can see it; run npm install in the project$/m);
     expect(r.stderr).not.toMatch(STACK);
+  }, 60_000);
+});
+
+describe("a project pd can't run in", () => {
+  it("refuses Yarn Plug'n'Play before anything is loaded, with the setting that gives the project node_modules", async () => {
+    const root = await project("pnp", { ".pnp.cjs": "", "pattern-dump.config.json": JSON.stringify(CONFIG) });
+    for (const args of [["build"], ["audit"], ["dev", "--port", "6935"]]) {
+      const r = pd(root, args);
+      expect(r.status).toBe(1);
+      expect(r.stderr.trim()).toBe("[pd] Error: Yarn Plug'n'Play isn't supported: Pattern Dump needs the project's packages in a "
+        + "node_modules folder. Add `nodeLinker: node-modules` to .yarnrc.yml, then run yarn install.");
+    }
+  }, 60_000);
+
+  it("names the install with the project's package manager when the config can't find pattern-dump", async () => {
+    const root = await project("yarn-config", {
+      "yarn.lock": "",
+      "pattern-dump.config.ts": 'import { defineConfig } from "pattern-dump";\nexport default defineConfig({});\n',
+    });
+    const r = pd(root, ["build"]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/Pattern Dump isn't installed where the config can see it; run yarn install in the project$/m);
   }, 60_000);
 });

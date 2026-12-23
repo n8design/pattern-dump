@@ -17,6 +17,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "@pattern-dump/contracts/path";
+import { projectCommands } from "@pattern-dump/contracts/package-manager";
 import { pathToFileURL } from "node:url";
 import { escapeAttr, escapeHtml } from "../http-utils.js";
 
@@ -51,7 +52,8 @@ interface PagefindIndex {
 /** Search is asked for and Pagefind couldn't be loaded: what to install. */
 export class SearchUnavailableError extends Error {}
 
-export const PAGEFIND_INSTALL = "npm install --save-dev pagefind";
+/** The command that adds Pagefind to the project in `root`, with its package manager. */
+export const pagefindInstall = (root: string): string => projectCommands(root).addDev("pagefind");
 
 /**
  * The entry of the project's Pagefind: its package in node_modules, from the project's root up (Pagefind exports
@@ -83,7 +85,7 @@ export async function searchPagefind(setting: boolean | undefined, root: string,
   if (setting === false) return undefined;
   const pagefind = await load(root);
   if (!pagefind && setting === true) {
-    throw new SearchUnavailableError(`pd build: site.search is on, and this project has no Pagefind to build the index with: ${PAGEFIND_INSTALL} `
+    throw new SearchUnavailableError(`pd build: site.search is on, and this project has no Pagefind to build the index with: ${pagefindInstall(root)} `
       + `(or set site.search to false)`);
   }
   return pagefind;

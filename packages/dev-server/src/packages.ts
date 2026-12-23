@@ -15,6 +15,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, sep, realpathSync } from "@pattern-dump/contracts/path";
+import { projectCommands } from "@pattern-dump/contracts/package-manager";
 import { manifestProblems, type PackageReference } from "@pattern-dump/config";
 import type { PackageManifest } from "@pattern-dump/contracts";
 import { say } from "@pattern-dump/config/console";
@@ -97,7 +98,7 @@ export function loadPatternPackages(references: PackageReference[] | undefined, 
     const via = findPackageDir(name, from);
     if (!via) {
       if (!direct) return; // an uninstalled peer is npm's concern, not a PD startup error
-      throw new Error(`pattern package "${name}" is not installed. Run: npm install --save-dev ${name}`);
+      throw new Error(`pattern package "${name}" is not installed. Run: ${projectCommands(root).addDev(name)}`);
     }
     const dir = realpathSync(via);
     const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as PackageJson;
