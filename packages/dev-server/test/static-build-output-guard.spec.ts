@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -170,4 +171,18 @@ describe("pd build — the output's real path, and its marker (#248)", () => {
     expect(JSON.parse(await readFile(join(out, "_pd", "output.json"), "utf8"))).toEqual(marker);
     expect(JSON.parse(await readFile(join(root, ".out", "site", "_pd", "output.json"), "utf8"))).toEqual(marker);
   }, 120_000);
+
+  it("says so when it replaces a folder that holds files and no marker, and not once the folder carries one (#203)", async () => {
+    const root = await benchCopy();
+    const out = join(root, "..", `wb-unmarked-${n}`);
+    await save(join(out, "notes.txt"), "someone's own file\n");
+    const unmarked = (r: { notes: readonly string[] }) => r.notes.filter(note => note.includes("_pd/output.json"));
+    const first = await build(root, out);
+    expect(unmarked(first)).toEqual([`warning: --out ${out} held files without _pd/output.json, so pd build didn't write them, `
+      + "and this build replaced them. A later version will refuse such a folder: build into an empty folder or one pd build wrote."]);
+    expect(existsSync(join(out, "notes.txt"))).toBe(false);
+    // The site's output (.out/site) was missing before the first build, and is marked now; so is the workbench's.
+    expect(unmarked(await build(root, out))).toEqual([]);
+  }, 240_000);
 });
+

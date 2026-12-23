@@ -14,6 +14,7 @@
 - **Pages, feeds and the workbench name Pattern Dump as their generator, and the workbench credits it.** `<meta name="generator">` says "Pattern Dump" and its version, set by `generator`; the line at the foot of the Nav Rail turns off with `shell.credit: false`. ([#472](https://github.com/n8design/pattern-dump/issues/472))
 - **pnpm and yarn install Pattern Dump as npm does, and its commands follow the project's package manager.** `pd init` adds `sass` with the manager that runs it or whose lockfile it finds, messages name its commands, and Yarn Plug'n'Play is refused. ([#474](https://github.com/n8design/pattern-dump/issues/474))
 - **On Windows, `pd dev` prints the MCP address as `http://localhost:<port>/mcp`.** Node doesn't resolve `*.localhost` names there, so MCP clients reach this one. ([#478](https://github.com/n8design/pattern-dump/issues/478))
+- **`pd build` warns when it replaces an output folder that has no `_pd/output.json`.** Such a folder wasn't written by `pd build`, and a later version will refuse it. ([#480](https://github.com/n8design/pattern-dump/issues/480))
 
 ## 1.1.3 (2026-12-20)
 

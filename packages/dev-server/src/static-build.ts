@@ -918,6 +918,12 @@ async function buildOnce(
     if (buildWorkbench && !indexWorkbench) await keepHtmlOutOfSearch(wbStage, new Set());
     if (buildWorkbench) await writeMarker(wbStage, opts.pdVersion);
     if (storefront && sfStage) await writeMarker(sfStage, opts.pdVersion);
+    // An output folder this build replaces that holds files and no marker wasn't written by pd build (or by one before
+    // 1.0): said for now; a later version refuses it before writing (#203).
+    if (buildWorkbench && await unmarkedOutput(outDir)) report.notes.push(unmarkedWarning(`--out ${nativePath(outDir)}`));
+    if (storefront && sfStage && await unmarkedOutput(storefront.outDir)) {
+      report.notes.push(unmarkedWarning(`site.outDir ${nativePath(storefront.outDir)}`));
+    }
     if (buildWorkbench) await putInPlace(wbStage, outDir);
     if (storefront && sfStage) {
       await putInPlace(sfStage, storefront.outDir).catch((e: unknown) => {
@@ -991,6 +997,19 @@ export const OUTPUT_MARKER = "_pd/output.json";
 async function writeMarker(stage: string, version: string | undefined): Promise<void> {
   await mkdir(join(stage, "_pd"), { recursive: true });
   await writeFile(join(stage, ...OUTPUT_MARKER.split("/")), `${JSON.stringify({ by: "pattern-dump", version: version ?? null })}\n`);
+}
+
+/** An output folder that holds something and has no marker: not one pd build wrote. A missing or empty one is fine. */
+async function unmarkedOutput(output: string): Promise<boolean> {
+  const names = await readdir(output).catch(() => [] as string[]);
+  if (names.length === 0) return false;
+  return !(await stat(join(output, ...OUTPUT_MARKER.split("/"))).then(s => s.isFile(), () => false));
+}
+
+/** The warning for an unmarked output folder, which `which` names (`--out <folder>`, `site.outDir <folder>`). */
+function unmarkedWarning(which: string): string {
+  return `warning: ${which} held files without ${OUTPUT_MARKER}, so pd build didn't write them, and this build replaced them. `
+    + `A later version will refuse such a folder: build into an empty folder or one pd build wrote.`;
 }
 
 /** A path as the file system resolves it: its nearest existing folder's real path, with the rest as written. */
