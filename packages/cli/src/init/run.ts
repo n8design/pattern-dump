@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { nativePath, basename, dirname, join, relative, resolve } from "@pattern-dump/contracts/path";
-import { commandsOf, detectPackageManager, usesYarnPnp, yarnPnpMessage, type PackageManagerCommands } from "@pattern-dump/contracts/package-manager";
+import { commandsOf, detectPackageManager, lockfileManager, usesYarnPnp, yarnPnpMessage, type PackageManagerCommands } from "@pattern-dump/contracts/package-manager";
 import { stripVTControlCharacters } from "node:util";
 import type { Command } from "../args.js";
 import { PD_PACKAGE_NAME, PD_VERSION } from "../distribution.js";
@@ -147,6 +147,10 @@ export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
   const declared = (deps: unknown): boolean => typeof deps === "object" && deps !== null && "sass" in deps;
   const hasSass = declared(packageJson?.dependencies) || declared(packageJson?.devDependencies);
   const installCommand = hasSass ? pm.install : pm.addDev("sass");
+  // npx reports itself as npm, so a yarn user who starts with npx in an empty folder gets npm: say so before installing.
+  if (manager === "npm" && cmd.install !== false && !lockfileManager(target)) {
+    io.log("  · installing with npm, as no lockfile names another manager; with yarn, run `yarn pd init` inside a project instead");
+  }
   const install = cmd.install ?? (prompt ? await io.confirm(`Run ${installCommand}`, true) : true);
 
   const answers: InitAnswers = {

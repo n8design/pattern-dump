@@ -38,14 +38,17 @@ export function managerOfUserAgent(agent: string | undefined): PackageManager | 
   return name === "npm" || name === "pnpm" || name === "yarn" ? name : undefined;
 }
 
-/** The package manager for the project in `dir`: the one running pd, else the nearest lockfile's, else npm. */
-export function detectPackageManager(dir: string, env: NodeJS.ProcessEnv = process.env): PackageManager {
-  const running = managerOfUserAgent(env["npm_config_user_agent"]);
-  if (running) return running;
+/** The manager of the nearest lockfile in `dir` or a folder above it; undefined without one. */
+export function lockfileManager(dir: string): PackageManager | undefined {
   for (const at of upFrom(dir)) {
     for (const [file, manager] of LOCKFILES) if (existsSync(join(at, file))) return manager;
   }
-  return "npm";
+  return undefined;
+}
+
+/** The package manager for the project in `dir`: the one running pd, else the nearest lockfile's, else npm. */
+export function detectPackageManager(dir: string, env: NodeJS.ProcessEnv = process.env): PackageManager {
+  return managerOfUserAgent(env["npm_config_user_agent"]) ?? lockfileManager(dir) ?? "npm";
 }
 
 /** The commands of one manager, as a person types them. */
