@@ -9,6 +9,7 @@ import { build as esbuild } from "esbuild";
 import { existsSync } from "node:fs";
 import { readFile, writeFile, unlink, mkdir } from "node:fs/promises";
 import { nativePath, basename, join, dirname, resolve, relative, isAbsolute, cwd, toPosix } from "@pattern-dump/contracts/path";
+import { commandsOf, projectCommands, type PackageManagerCommands } from "@pattern-dump/contracts/package-manager";
 import { tmpdir } from "node:os";
 import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
@@ -138,12 +139,13 @@ export async function runBuild(
     pdVersion: options.pdVersion,
     log: line => console.log(`[pd build] ${line}`),
   });
-  for (const line of buildReportLines(report, config.site?.workbenchUrl)) console.log(line);
+  for (const line of buildReportLines(report, config.site?.workbenchUrl, projectCommands(root))) console.log(line);
 }
 
 /** What `pd build` prints when it's done, one line each, in order: `workbenchUrl` is site.workbenchUrl as the config
  *  has it. The last lines are the ones written to be seen: NO SOCIAL IMAGE, then NOT CHECKED. */
-export function buildReportLines(report: StaticBuildReport, workbenchUrl: string | undefined): string[] {
+/** `pm`: the project's package manager, for the commands a line names. */
+export function buildReportLines(report: StaticBuildReport, workbenchUrl: string | undefined, pm: PackageManagerCommands = commandsOf("npm")): string[] {
   const lines: string[] = [];
   const mb = (report.bytes / 1024 / 1024).toFixed(1);
   if (report.workbench === false) {
@@ -224,7 +226,7 @@ export function buildReportLines(report: StaticBuildReport, workbenchUrl: string
       : k === n ? `; ${n === 1 ? "its card is" : "their cards are"} stale`
       : `; ${k} of them ${k === 1 ? "has a stale card" : "have stale cards"}`;
     lines.push(`[pd build] NO SOCIAL IMAGE: ${pages} ${social.siteImage ? `use${n === 1 ? "s" : ""} the site image instead` : `ha${n === 1 ? "s" : "ve"} no link-preview image`}`
-      + `${stale} (run npx pd social and commit social/, or install Playwright)`);
+      + `${stale} (run ${pm.exec("pd social")} and commit social/, or install Playwright)`);
   }
   // Last, so it is the line a reader sees: what this build did not check.
   if (report.skippedChecks) {
@@ -538,7 +540,7 @@ async function readConfigFile(path: string, shown: string): Promise<unknown> {
     const at = first?.location ? ` (${first.location.file}:${first.location.line}:${first.location.column})` : "";
     const why = first?.text !== undefined ? `${first.text}${at}` : firstLine(e);
     const hint = /Could not resolve "pattern-dump"/.test(why)
-      ? `: Pattern Dump isn't installed where the config can see it; run npm install in the project` : "";
+      ? `: Pattern Dump isn't installed where the config can see it; run ${projectCommands(dirname(path)).install} in the project` : "";
     throw new ConfigError(`${shown} could not be loaded: ${why}${hint}`, { cause: e });
   }
 }

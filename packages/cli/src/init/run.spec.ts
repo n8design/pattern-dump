@@ -21,7 +21,7 @@ function fakeIO(over: Partial<InitIO> & { answers?: Record<string, string | bool
   const logs: string[] = [];
   const asked: string[] = [];
   const io: InitIO = {
-    cwd: root, templatesDir, interactive: false,
+    cwd: root, templatesDir, interactive: false, env: {},
     ask: async (q, fallback) => { asked.push(q); return (over.answers?.[q] as string | undefined) ?? fallback; },
     confirm: async (q, fallback) => { asked.push(q); return (over.answers?.[q] as boolean | undefined) ?? fallback; },
     log: m => { logs.push(m); },
@@ -53,7 +53,7 @@ describe("runInit", () => {
     expect(existsSync(join(target, ".gitignore"))).toBe(true);
     expect(existsSync(join(target, "src/patterns/atoms/button/button.hbs"))).toBe(true);
     expect(existsSync(join(target, "assets"))).toBe(true);
-    expect(calls).toEqual(["git rev-parse --is-inside-work-tree", "git init -q", "npm install"]);
+    expect(calls).toEqual(["git rev-parse --is-inside-work-tree", "git init -q", "npm install --save-dev sass"]);
     expect(logs.at(-1)).toContain("npm run dev");
   });
 
@@ -214,15 +214,15 @@ describe("runInit", () => {
 
     it("repeats npm's error and says how to install again, in the project's folder", async () => {
       root = await mkdtemp(join(tmpdir(), "pd-init-"));
-      const { io, logs } = fakeIO({ exitCodes: { "npm install": 1 }, stderr: { "npm install": NPM_404 } });
+      const { io, logs } = fakeIO({ exitCodes: { "npm install --save-dev sass": 1 }, stderr: { "npm install --save-dev sass": NPM_404 } });
       expect(await runInit(init(join(root, "ds"), { git: false }), io)).toBe(1);
       expect(logs.slice(-6)).toEqual([
-        "✗ npm install failed. The project files are in place.",
+        "✗ npm install --save-dev sass failed. The project files are in place.",
         "  npm said:",
         "    npm error code E404",
         "    npm error 404 Not Found - GET https://registry.npmjs.org/pattern-dump - Not found",
         "    npm error 404",
-        "  Fix that, then install again:  cd ds && npm install",
+        "  Fix that, then install again:  cd ds && npm install --save-dev sass",
       ]);
       const advice = logs.join("\n");
       expect(advice).not.toMatch(/published|local build|pack:pd|\.tgz/);
@@ -232,12 +232,12 @@ describe("runInit", () => {
 
     it("without error lines from npm, gives its exit code; when npm could not start, says so", async () => {
       root = await mkdtemp(join(tmpdir(), "pd-init-"));
-      const quiet = fakeIO({ exitCodes: { "npm install": 7 } });
+      const quiet = fakeIO({ exitCodes: { "npm install --save-dev sass": 7 } });
       expect(await runInit(init(join(root, "a"), { git: false }), quiet.io)).toBe(1);
-      expect(quiet.logs.slice(-2)).toEqual(["  npm stopped with exit code 7; its output is above.", "  Fix that, then install again:  cd a && npm install"]);
-      const missing = fakeIO({ exitCodes: { "npm install": null } });
+      expect(quiet.logs.slice(-2)).toEqual(["  npm stopped with exit code 7; its output is above.", "  Fix that, then install again:  cd a && npm install --save-dev sass"]);
+      const missing = fakeIO({ exitCodes: { "npm install --save-dev sass": null } });
       expect(await runInit(init(join(root, "b"), { git: false }), missing.io)).toBe(1);
-      expect(missing.logs.at(-2)).toBe("  npm could not be started: is Node.js (with npm) installed?");
+      expect(missing.logs.at(-2)).toBe("  npm could not be started: is it installed?");
     });
   });
 
@@ -324,7 +324,7 @@ describe("runInit --styleguide", () => {
     expect(config).toContain(`build: { workbench: false }`);
     for (const none of ["src", "themes", "assets", ".github"]) expect(existsSync(join(target, none)), none).toBe(false);
     expect(existsSync(join(target, "pages", "index.md"))).toBe(true);
-    expect(calls).toEqual(["git rev-parse --is-inside-work-tree", "git init -q", "npm install"]);
+    expect(calls).toEqual(["git rev-parse --is-inside-work-tree", "git init -q", "npm install --save-dev sass"]);
     expect(checked).toEqual([target]);
     expect(logs).toContain("✓ every page renders with @acme-web/styleguide");
     expect(logs.at(-1)).toBe("  npm run dev      # the website at http://live.localhost:4000/");
@@ -337,14 +337,14 @@ describe("runInit --styleguide", () => {
       run: async (command, args, cwd) => {
         const key = [command, ...args].join(" ");
         calls.push(key);
-        if (key === "npm install") await save(join(cwd, "node_modules", "@acme", "styleguide", "package.json"), JSON.stringify({ name: "@acme/styleguide", version: "1.4.2" }));
+        if (key === "npm install --save-dev sass") await save(join(cwd, "node_modules", "@acme", "styleguide", "package.json"), JSON.stringify({ name: "@acme/styleguide", version: "1.4.2" }));
         return key.startsWith("git rev-parse") ? 128 : 0;
       },
       checkSite: async () => [],
     });
     expect(await runInit(init(target, { yes: true, git: false, site: "@acme/styleguide", workbenchUrl: "https://workbench.example.com/" }), io)).toBe(0);
     expect(JSON.parse(await readFile(join(target, "package.json"), "utf8")).devDependencies["@acme/styleguide"]).toBe("latest");
-    expect(calls).toEqual(["git rev-parse --is-inside-work-tree", "npm install", "npm install --save-dev --save-exact @acme/styleguide@1.4.2"]);
+    expect(calls).toEqual(["git rev-parse --is-inside-work-tree", "npm install --save-dev sass", "npm install --save-dev --save-exact @acme/styleguide@1.4.2"]);
     expect(logs).toContain("✓ @acme/styleguide pinned to 1.4.2");
     expect(existsSync(join(target, ".github", "workflows", "pages.yml"))).toBe(true);
     expect(await readFile(join(target, "pattern-dump.config.ts"), "utf8")).toContain(`workbenchUrl: "https://workbench.example.com/"`);
@@ -354,7 +354,7 @@ describe("runInit --styleguide", () => {
     root = await mkdtemp(join(tmpdir(), "pd-init-"));
     const { io, calls, logs } = fakeIO({ checkSite: async () => ["/ (layout \"page\") does not render: 500", "  - index.md: layout \"page\" is not a layout"] });
     expect(await runInit(init(join(root, "web"), { yes: true, git: false, site: "@acme/styleguide@1.2.0" }), io)).toBe(0);
-    expect(calls).toEqual(["git rev-parse --is-inside-work-tree", "npm install"]);
+    expect(calls).toEqual(["git rev-parse --is-inside-work-tree", "npm install --save-dev sass"]);
     expect(logs).toEqual(expect.arrayContaining(["  ! The pages don't render with @acme/styleguide yet:",
       "    - / (layout \"page\") does not render: 500", "    - index.md: layout \"page\" is not a layout"]));
   });
@@ -371,7 +371,7 @@ describe("runInit --styleguide", () => {
     expect(named.asked).toEqual(["A website on an existing style guide package? Its npm name or folder (empty: a new design system)",
       "Project name", "Title of the site", "Include site search (Pagefind)",
       "Where the style guide's workbench is published (a full address, or a path on this site's host)"]);
-    expect(named.logs).toContain("  · the pages are checked against the style guide once it is installed: npm install, then npm run dev");
+    expect(named.logs).toContain("  · the pages are checked against the style guide once it is installed: npm install --save-dev sass, then npm run dev");
   });
 
   it("refuses, writing nothing: a design-system flag with --styleguide, --workbench-url without it, a bad address, a bad name", async () => {
@@ -427,5 +427,62 @@ describe("dependencySpec", () => {
     expect(dependencySpec("./pattern-dump-0.1.0.tgz", root)).toBe(`file:${join(root, "pattern-dump-0.1.0.tgz")}`);
     expect(dependencySpec("pattern-dump@0.2.0", root)).toBe("0.2.0");
     expect(dependencySpec("latest", root)).toBe("latest");
+  });
+});
+
+describe("runInit with the project's package manager", () => {
+  it("installs and names commands with the manager that runs pd init, sass added by it, and the files say the same", async () => {
+    root = await mkdtemp(join(tmpdir(), "pd-init-"));
+    const target = join(root, "site");
+    const { io, calls, logs } = fakeIO({ env: { npm_config_user_agent: "pnpm/10.3.0 npm/? node/v24.1.0 linux x64" } });
+    expect(await runInit(init(target, { git: false, storefront: true, search: false }), io)).toBe(0);
+    expect(calls.slice(1)).toEqual(["pnpm add -D sass"]);
+    expect(logs).toContain("… pnpm add -D sass");
+    expect(logs.slice(-2)).toEqual([
+      "  pnpm run dev      # the website at http://live.localhost:4000/, the workbench at http://pd.localhost:4000/",
+      "  pnpm add -D pagefind   # for the site's search: pd build then writes its index",
+    ]);
+    const readme = await readFile(join(target, "README.md"), "utf8");
+    expect(readme).toContain("pnpm run dev");
+    expect(readme).not.toMatch(/\bnpm (run|ci|install)\b/);
+    const workflow = await readFile(join(target, ".github/workflows/pages.yml"), "utf8");
+    expect(workflow).toContain("      - uses: pnpm/action-setup@v6\n        with:\n          version: 10\n      - uses: actions/setup-node@");
+    expect(workflow).toContain("          cache: pnpm\n");
+    expect(workflow).toContain("      - run: pnpm install --frozen-lockfile\n      - run: pnpm run build\n");
+  });
+
+  it("without a manager running it, takes the lockfile of a workspace the project is in", async () => {
+    root = await mkdtemp(join(tmpdir(), "pd-init-"));
+    await save(join(root, "yarn.lock"), "");
+    const { io, calls, logs } = fakeIO();
+    expect(await runInit(init(join(root, "packages", "ds"), { git: false }), io)).toBe(0);
+    expect(calls.slice(1)).toEqual(["yarn add -D sass"]);
+    expect(logs.at(-1)).toBe("  yarn run dev      # http://localhost:4000");
+  });
+
+  it("installs only what package.json lists when the project already has sass; prints it with --no-install", async () => {
+    root = await mkdtemp(join(tmpdir(), "pd-init-"));
+    await save(join(root, "package.json"), JSON.stringify({ name: "acme", devDependencies: { sass: "^1.80.0" } }));
+    const installed = fakeIO({ env: { npm_config_user_agent: "yarn/1.22.22 npm/? node/v24.1.0" } });
+    expect(await runInit(init(root, { git: false, yes: true }), installed.io)).toBe(0);
+    expect(installed.calls.slice(1)).toEqual(["yarn install"]);
+
+    await rm(root, { recursive: true, force: true });
+    root = await mkdtemp(join(tmpdir(), "pd-init-"));
+    const printed = fakeIO();
+    expect(await runInit(init(root, { git: false, install: false }), printed.io)).toBe(0);
+    expect(printed.calls.slice(1)).toEqual([]);
+    expect(printed.logs).toContain("  npm install --save-dev sass");
+  });
+
+  it("stops after an install that made a Yarn Plug'n'Play project, with the setting that gives it node_modules", async () => {
+    root = await mkdtemp(join(tmpdir(), "pd-init-"));
+    const { io, logs } = fakeIO({
+      env: { npm_config_user_agent: "yarn/4.5.0 npm/? node/v24.1.0" },
+      run: async (command, args, cwd) => { if (command === "yarn") await save(join(cwd, ".pnp.cjs"), ""); return 0; },
+    });
+    expect(await runInit(init(root, { git: false }), io)).toBe(1);
+    expect(logs.at(-1)).toBe("✗ Yarn Plug'n'Play isn't supported: Pattern Dump needs the project's packages in a node_modules folder. "
+      + "Add `nodeLinker: node-modules` to .yarnrc.yml, then run yarn install. The project files are in place.");
   });
 });

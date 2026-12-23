@@ -71,7 +71,7 @@ export { graphJson, type ProjectGraph } from "./graph/build.js";
 export { affectedOf, blastRadiusOf, contractOf, describeOf, ownershipOf, usageOf, UnknownIdError } from "./graph/answers.js";
 export { buildStaticSite } from "./static-build.js";
 export { withBasePath } from "./snapshot-writer.js";
-export { loadProjectPagefind, PAGEFIND_INSTALL } from "./storefront/search.js";
+export { loadProjectPagefind, pagefindInstall } from "./storefront/search.js";
 export type { StaticBuildOptions, StaticBuildReport } from "./static-build.js";
 export type { SocialCard } from "./storefront/social-images.js";
 export { renderSocialImages, type SocialImagesOptions, type SocialImagesReport } from "./social-command.js";

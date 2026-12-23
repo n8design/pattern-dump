@@ -20,7 +20,8 @@
 // Playwright is the project's own (`npm install --save-dev playwright`); Pattern Dump does not depend on it. Without
 // it, or without its Chromium, the build stops with a named error before anything is built.
 import { createRequire } from "node:module";
-import { join } from "@pattern-dump/contracts/path";
+import { cwd, join } from "@pattern-dump/contracts/path";
+import { projectCommands } from "@pattern-dump/contracts/package-manager";
 import { pathToFileURL } from "node:url";
 import { axeScript, pageRuleTiers, severityOf } from "@pattern-dump/a11y";
 import { SEARCH_PATH } from "./search.js";
@@ -59,7 +60,11 @@ export interface PwPage {
 /** Playwright couldn't be loaded, or its Chromium launched: what to install. */
 export class BrowserUnavailableError extends Error {}
 
-const INSTALL = "npm install --save-dev playwright, then npx playwright install chromium";
+/** What to install for Playwright in the project in `root`, with its package manager. */
+const install = (root: string): string => {
+  const pm = projectCommands(root);
+  return `${pm.addDev("playwright")}, then ${pm.exec("playwright install chromium")}`;
+};
 
 /** The project's Playwright: `playwright`, else `@playwright/test`, resolved from the project's root. `command` names
  *  who needs it, in the message when there is none. */
@@ -72,15 +77,16 @@ export async function loadProjectPlaywright(root: string, command = "pd build --
     const chromium = mod.chromium ?? mod.default?.chromium;
     if (chromium) return { chromium };
   }
-  throw new BrowserUnavailableError(`${command} needs Playwright in this project: ${INSTALL}`);
+  throw new BrowserUnavailableError(`${command} needs Playwright in this project: ${install(root)}`);
 }
 
-/** Chromium from `playwright`, headless; `command` names who asked, in the message when it won't start. */
-export async function launchChromium(playwright: PlaywrightModule, command = "pd build --browser", args?: string[]): Promise<PwBrowser> {
+/** Chromium from `playwright`, headless; `command` names who asked, in the message when it won't start, with what to
+ *  install in the project in `root`. */
+export async function launchChromium(playwright: PlaywrightModule, command = "pd build --browser", args?: string[], root = cwd()): Promise<PwBrowser> {
   try {
     return await playwright.chromium.launch({ headless: true, ...(args ? { args } : {}) });
   } catch (e) {
-    throw new BrowserUnavailableError(`${command} couldn't start Chromium (${(e instanceof Error ? e.message : String(e)).split("\n")[0]}): ${INSTALL}`);
+    throw new BrowserUnavailableError(`${command} couldn't start Chromium (${(e instanceof Error ? e.message : String(e)).split("\n")[0]}): ${install(root)}`);
   }
 }
 

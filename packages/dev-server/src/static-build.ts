@@ -15,6 +15,7 @@ import { copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } f
 import { constants as fsConstants } from "node:fs";
 import { statSync } from "node:fs";
 import { nativePath, basename, dirname, join, relative, resolve, sep, realpathSync } from "@pattern-dump/contracts/path";
+import { projectCommands } from "@pattern-dump/contracts/package-manager";
 import { createImageCache } from "@pattern-dump/build";
 import { ASSET_LINK_FIX, linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
 import { sameHostWorkbenchPath, type PatternDumpConfig, SKIPPABLE_CHECKS, type SkippableCheck } from "@pattern-dump/config";
@@ -407,12 +408,12 @@ async function buildOnce(
       let rendered = 0;
       if (missing.length && cardPlaywright) {
         // A Chromium that won't start is a stop only with --browser, which needs it anyway.
-        browser ??= await launchChromium(cardPlaywright, opts.browser ? "pd build --browser" : "pd build", CARD_CHROMIUM_ARGS)
+        browser ??= await launchChromium(cardPlaywright, opts.browser ? "pd build --browser" : "pd build", CARD_CHROMIUM_ARGS, cfg.cwd)
           .catch(async (e: unknown) => {
             if (opts.browser || !(e instanceof BrowserUnavailableError)) throw e;
             // Its first line, as launchChromium names it: "pd build couldn't start Chromium (<reason>): ...".
             const reason = /couldn't start Chromium \((.*)\): /.exec(e.message)?.[1] ?? e.message;
-            noRender = `Chromium didn't start (${reason}): run pd social, or npx playwright install chromium`;
+            noRender = `Chromium didn't start (${reason}): run pd social, or ${projectCommands(cfg.cwd).exec("playwright install chromium")}`;
             return undefined;
           });
       }
@@ -575,7 +576,7 @@ async function buildOnce(
       let imageWarnings: string[] | undefined;
       const browserWarnings: string[] = [];
       if (playwright) {
-        browser ??= await launchChromium(playwright, "pd build --browser", storefront.socialImages ? CARD_CHROMIUM_ARGS : undefined);
+        browser ??= await launchChromium(playwright, "pd build --browser", storefront.socialImages ? CARD_CHROMIUM_ARGS : undefined, cfg.cwd);
         const checked = await runBrowserChecks({ pages, get: sfGet, browser, basePath: sfBase, ...(searchFiles ? { search: { files: searchFiles, word: searchWord([...searchRecords.values()]) } } : {}) });
         if (checked.errors.length) {
           throw new Error(`pd build: the site has problems in a browser, so nothing was written:\n${checked.errors.map(e => `  - ${e}`).join("\n")}`);

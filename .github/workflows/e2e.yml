@@ -194,6 +194,66 @@ jobs:
       - name: pd build and pd audit on the website starter
         run: node scripts/ci/starter-ids.mjs "$RUNNER_TEMP/website" --site
 
+  # The packed package with pnpm and with yarn (classic, node_modules), the way users install it beside npm: pd init
+  # run through the manager installs with it (pnpm dlx for a new project; yarn 1 has no dlx, so pd added to a project
+  # and yarn pd init), then pd build and pd audit on the examples starter and the website starter, as the Windows job,
+  # and pd dev on the examples starter, which compiles a script with esbuild (pnpm skips its install script).
+  # Node 24, Linux.
+  package-managers:
+    name: pd init, build, audit and dev (${{ matrix.pm }})
+    strategy:
+      fail-fast: false
+      matrix:
+        pm: [pnpm, yarn]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PM: ${{ matrix.pm }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Pack the package
+        run: npm run pack:pd
+
+      - name: Install ${{ matrix.pm }}
+        run: |
+          if [ "$PM" = pnpm ]; then npm install --global pnpm@10; else npm install --global yarn@1; fi
+          "$PM" --version
+
+      # pd init <folder> with the manager running it; the project gets that manager's lockfile and no other.
+      - name: Make the starters from the tarball
+        run: |
+          tgz="$(ls "$GITHUB_WORKSPACE"/.pd-pack/*.tgz)"
+          cd "$RUNNER_TEMP"
+          init() {
+            if [ "$PM" = pnpm ]; then
+              pnpm --package="$tgz" dlx pd init "$1" --yes --no-git --pd-source "$tgz" "${@:2}"
+            else
+              mkdir "$1" && (cd "$1" && yarn init --yes >/dev/null && yarn add --dev "file:$tgz" && yarn pd init --yes --no-git --pd-source "$tgz" "${@:2}")
+            fi
+            lock="$([ "$PM" = pnpm ] && echo pnpm-lock.yaml || echo yarn.lock)"
+            test -f "$1/$lock" && test ! -f "$1/package-lock.json" && test -f "$1/node_modules/sass/package.json"
+          }
+          init starter
+          init website --no-examples --with-site
+
+      - name: pd build and pd audit
+        run: node scripts/ci/starter-ids.mjs "$RUNNER_TEMP/starter"
+
+      - name: pd build and pd audit on the website starter
+        run: node scripts/ci/starter-ids.mjs "$RUNNER_TEMP/website" --site
+
+      - name: pd dev
+        run: node scripts/ci/dev-smoke.mjs "$RUNNER_TEMP/starter"
+
   # Every spec a pull request adds or changes (and the watcher specs, when the harness or the dev-server
   # changes) runs 20 times with retries off, beside one CPU hog: the runner has two cores, and a test
   # that depends on timing shows there. It runs next to the e2e job, not after it, and not on main,

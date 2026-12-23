@@ -3,6 +3,7 @@
 // No filesystem, no prompts, no processes; run.ts does all of that. Everything a user could lose —
 // an overwritten file, a clobbered script — is decided here, so it is all unit-testable.
 
+import { commandsOf, type PackageManager } from "@pattern-dump/contracts/package-manager";
 import { initManifestSource, manifestOf } from "./manifest.js";
 
 export interface TemplateFile {
@@ -42,6 +43,8 @@ export interface InitAnswers {
   dependency: string;
   /** `--styleguide`: a content-only website on this style guide package, instead of a design system. */
   site?: SiteAnswers;
+  /** The package manager the project uses: the commands the written files name are its own. npm when left out. */
+  packageManager?: PackageManager;
 }
 
 export interface SiteAnswers {
@@ -152,7 +155,7 @@ export function planInit(
       skipped.push({ path, reason: "already exists, left untouched" });
       continue;
     }
-    writes.push({ path, content: substitute(file.content) });
+    writes.push({ path, content: forManager(substitute(file.content), answers.packageManager) });
   }
 
   return { ok: true, plan: { writes, skipped, dirs: ["assets", "src/patterns"], packageJson: mergePackageJson(existing.packageJson, answers, packageName) } };
@@ -190,9 +193,33 @@ function planSite(templates: Templates, answers: InitAnswers, site: SiteAnswers,
       skipped.push({ path, reason: "already exists, left untouched" });
       continue;
     }
-    writes.push({ path, content: substitute(file.content) });
+    writes.push({ path, content: forManager(substitute(file.content), answers.packageManager) });
   }
   return { writes, skipped, dirs: [], packageJson: mergePackageJson(existing.packageJson, answers, packageName) };
+}
+
+/** The pnpm the Pages workflow installs: the major version CI tests Pattern Dump with. */
+export const PNPM_MAJOR = 10;
+
+/**
+ * A template's text with the commands of the project's package manager: the templates name npm's (`npm run dev`,
+ * `npm install --save-dev pagefind`, the Pages workflow's `npm ci`), and a pnpm or yarn project gets its own.
+ */
+export function forManager(text: string, manager: PackageManager = "npm"): string {
+  if (manager === "npm") return text;
+  const pm = commandsOf(manager);
+  const workflow = manager === "pnpm"
+    // pnpm isn't on GitHub's runners: installed before setup-node, whose cache needs it.
+    ? text.replace(/^( *)- uses: actions\/setup-node@/m,
+      `$1- uses: pnpm/action-setup@v6\n$1  with:\n$1    version: ${PNPM_MAJOR}\n$1- uses: actions/setup-node@`)
+    : text;
+  return workflow
+    .replace(/^( *)cache: npm$/m, `$1cache: ${manager}`)
+    .replace(/^( *)- run: npm ci$/m, `$1- run: ${pm.ci}`)
+    .replaceAll("`npm ci`", `\`${pm.ci}\``)
+    .replace(/npm install --save-dev --save-exact ([^\s`);,]+)/g, (_, p: string) => pm.addDevExact(p))
+    .replace(/npm install --save-dev ([^\s`);,]+)/g, (_, p: string) => pm.addDev(p))
+    .replace(/npm run ([^\s`);,]+)/g, (_, s: string) => pm.run(s));
 }
 
 /** The default theme of a design system's config: `system` with a website that follows the viewer's setting. */

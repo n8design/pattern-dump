@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { readTemplates } from "./files.js";
-import { defaultName, GENERIC_FOLDER_NAMES, INSTALL_SCRIPTS, PAGEFIND_VERSION, planInit, toPackageName, type ExistingProject, type InitAnswers, type Templates } from "./plan.js";
+import { defaultName, forManager, GENERIC_FOLDER_NAMES, INSTALL_SCRIPTS, PAGEFIND_VERSION, planInit, toPackageName, type ExistingProject, type InitAnswers, type Templates } from "./plan.js";
 
 const templates: Templates = {
   base: [
@@ -362,4 +362,26 @@ describe("planInit — the shipped templates", () => {
       });
     }
   }
+});
+
+describe("forManager", () => {
+  const text = [
+    "npm run dev     # the workbench", "(`npm install --save-dev pagefind`)", "npm install --save-dev --save-exact pattern-dump@<version>",
+    "It installs with `npm ci`, so `pattern-dump` must come from the npm registry.",
+    "      - uses: actions/setup-node@v7", "        with:", "          cache: npm", "      - run: npm ci", "      - run: npm run build", "",
+  ].join("\n");
+
+  it("leaves npm's commands for npm", () => {
+    expect(forManager(text)).toBe(text);
+    expect(forManager(text, "npm")).toBe(text);
+  });
+
+  it("gives a yarn project yarn's, the npm registry still named", () => {
+    expect(forManager(text, "yarn")).toBe([
+      "yarn run dev     # the workbench", "(`yarn add -D pagefind`)", "yarn add -D -E pattern-dump@<version>",
+      "It installs with `yarn install --frozen-lockfile`, so `pattern-dump` must come from the npm registry.",
+      "      - uses: actions/setup-node@v7", "        with:", "          cache: yarn", "      - run: yarn install --frozen-lockfile",
+      "      - run: yarn run build", "",
+    ].join("\n"));
+  });
 });

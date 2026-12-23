@@ -40,7 +40,7 @@ export function createDevCardRenderer(cfg: ResolvedConfig, port: () => number,
         run = (async () => {
           const pw = await loaded();
           if (!pw) return { problems: ["Playwright isn't installed: run pd social, or install Playwright"] };
-          browser ??= launchChromium(pw, "pd dev", CARD_CHROMIUM_ARGS);
+          browser ??= launchChromium(pw, "pd dev", CARD_CHROMIUM_ARGS, cfg.cwd);
           const b = await browser.catch((e: unknown) => { browser = undefined; throw e; });
           const site = cfg.storefront!;
           const made = await renderCards([card], { browser: b, get: hostTransport(port(), site.host, site.basePath) });

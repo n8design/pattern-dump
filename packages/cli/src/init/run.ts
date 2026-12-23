@@ -1,10 +1,11 @@
 // `pd init` — the I/O half: resolve answers (flags, then prompts, then defaults), apply the plan,
-// then optionally `git init` and `npm install`. Every side effect goes through InitIO, so the whole
+// then optionally `git init` and the install, with the project's package manager. Every side effect goes through InitIO, so the whole
 // flow runs in tests against a temp folder with scripted answers and a recorded process runner.
 
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { nativePath, basename, dirname, join, relative, resolve } from "@pattern-dump/contracts/path";
+import { commandsOf, detectPackageManager, usesYarnPnp, yarnPnpMessage, type PackageManagerCommands } from "@pattern-dump/contracts/package-manager";
 import { stripVTControlCharacters } from "node:util";
 import type { Command } from "../args.js";
 import { PD_PACKAGE_NAME, PD_VERSION } from "../distribution.js";
@@ -31,6 +32,8 @@ export interface InitIO {
   localBuild?: LocalBuild | null;
   /** `--styleguide`, once installed: the problems of the site's pages with the style guide (core's checkSitePages). */
   checkSite?(root: string): Promise<string[]>;
+  /** The environment the package manager is detected from (its npm_config_user_agent); process.env when left out. */
+  env?: NodeJS.ProcessEnv;
 }
 
 /** The dependency spec for PD in the new project's package.json. */
@@ -51,6 +54,9 @@ async function insideGitRepo(target: string, io: InitIO): Promise<boolean> {
 
 export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
   const target = cmd.target;
+  // The manager that runs pd init (`pnpm dlx`, `yarn dlx`, `npx`), else the lockfile of a workspace the project is in.
+  const manager = detectPackageManager(target, io.env ?? process.env);
+  const pm = commandsOf(manager);
 
   // Settle where PD installs from FIRST, so a dead end is reported before any question or write.
   let dependency: string;
@@ -137,9 +143,16 @@ export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
   }
   const gitDefault = !(await insideGitRepo(target, io));
   const git = cmd.git ?? (prompt && gitDefault ? await io.confirm("Initialise a git repository", true) : gitDefault);
-  const install = cmd.install ?? (prompt ? await io.confirm("Run npm install", true) : true);
+  // sass compiles the project's styles: the project's own, added by its package manager with the range it picks.
+  const declared = (deps: unknown): boolean => typeof deps === "object" && deps !== null && "sass" in deps;
+  const hasSass = declared(packageJson?.dependencies) || declared(packageJson?.devDependencies);
+  const installCommand = hasSass ? pm.install : pm.addDev("sass");
+  const install = cmd.install ?? (prompt ? await io.confirm(`Run ${installCommand}`, true) : true);
 
-  const answers: InitAnswers = { name, brand, examples, storefront, search, systemTheme, dependency, ...(siteAnswers ? { site: siteAnswers } : {}) };
+  const answers: InitAnswers = {
+    name, brand, examples, storefront, search, systemTheme, dependency, packageManager: manager,
+    ...(siteAnswers ? { site: siteAnswers } : {}),
+  };
   const templates = await readTemplates(io.templatesDir);
   const result = planInit(templates, answers, { packageJson, exists: p => existsSync(join(target, p)) }, PD_PACKAGE_NAME);
   if (!result.ok) {
@@ -164,9 +177,9 @@ export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
   }
   const workflow = plan.writes.some(w => w.path === ".github/workflows/pages.yml");
   if (workflow && dependency.startsWith("file:")) {
-    // The workflow runs npm ci on GitHub's runners, where this machine's file is not.
+    // The workflow installs on GitHub's runners, where this machine's file is not.
     io.log(`  ! ${PD_PACKAGE_NAME} is installed from a local file (${dependency}). The GitHub Pages workflow installs `
-      + `with npm ci, which can't reach it: depend on the published ${PD_PACKAGE_NAME} before you push.`);
+      + `with ${pm.ci}, which can't reach it: depend on the published ${PD_PACKAGE_NAME} before you push.`);
   }
 
   if (git) {
@@ -175,38 +188,43 @@ export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
   }
 
   if (install) {
-    io.log("… npm install");
+    io.log(`… ${installCommand}`);
     let stderr = "";
-    const code = await io.run("npm", ["install"], target, chunk => { stderr += chunk; });
+    const [bin, ...args] = installCommand.split(" ");
+    const code = await io.run(bin!, args, target, chunk => { stderr += chunk; });
     if (code !== 0) {
-      // The project files are written, so re-running `pd init` would be refused: point at npm instead.
-      io.log("✗ npm install failed. The project files are in place.");
-      const errors = npmErrorLines(stderr);
+      // The project files are written, so re-running `pd init` would be refused: point at the install instead.
+      io.log(`✗ ${installCommand} failed. The project files are in place.`);
+      const errors = manager === "npm" ? npmErrorLines(stderr) : [];
       if (errors.length) {
         io.log("  npm said:");
         for (const line of errors) io.log(`    ${line}`);
       } else {
-        io.log(code === null ? "  npm could not be started: is Node.js (with npm) installed?" : `  npm stopped with exit code ${code}; its output is above.`);
+        io.log(code === null ? `  ${manager} could not be started: is it installed?` : `  ${manager} stopped with exit code ${code}; its output is above.`);
       }
-      io.log(`  Fix that, then install again:  ${where === "." ? "" : `cd ${where} && `}npm install`);
+      io.log(`  Fix that, then install again:  ${where === "." ? "" : `cd ${where} && `}${installCommand}`);
       return 1;
     }
-    if (site) await settleSite(site, target, io);
+    if (usesYarnPnp(target)) {
+      io.log(`✗ ${yarnPnpMessage} The project files are in place.`);
+      return 1;
+    }
+    if (site) await settleSite(site, target, io, pm);
   } else if (site) {
-    io.log("  · the pages are checked against the style guide once it is installed: npm install, then npm run dev");
+    io.log(`  · the pages are checked against the style guide once it is installed: ${installCommand}, then ${pm.run("dev")}`);
   }
 
   io.log("");
   io.log("Next:");
   if (where !== ".") io.log(`  cd ${where}`);
-  if (!install) io.log("  npm install");
-  const dev = `npm run ${JSON.parse(plan.packageJson.content).scripts["pd:dev"] ? "pd:dev" : "dev"}`;
+  if (!install) io.log(`  ${installCommand}`);
+  const dev = pm.run(JSON.parse(plan.packageJson.content).scripts["pd:dev"] ? "pd:dev" : "dev");
   if (site) {
     io.log(`  ${dev}      # the website at http://live.localhost:4000/`);
-    if (!search) io.log("  npm install --save-dev pagefind   # for the site's search: pd build then writes its index");
+    if (!search) io.log(`  ${pm.addDev("pagefind")}   # for the site's search: pd build then writes its index`);
   } else if (storefront) {
     io.log(`  ${dev}      # the website at http://live.localhost:4000/, the workbench at http://pd.localhost:4000/`);
-    if (!search) io.log("  npm install --save-dev pagefind   # for the site's search: pd build then writes its index");
+    if (!search) io.log(`  ${pm.addDev("pagefind")}   # for the site's search: pd build then writes its index`);
   } else {
     io.log(`  ${dev}      # http://localhost:4000`);
   }
@@ -218,12 +236,13 @@ export async function runInit(cmd: InitCommand, io: InitIO): Promise<number> {
  * package.json and the lockfile together), then every page is asked for (InitIO.checkSite). A problem is reported,
  * not failed: the site is written, and the fix is in the style guide.
  */
-async function settleSite(site: { name: string; spec: string }, target: string, io: InitIO): Promise<void> {
+async function settleSite(site: { name: string; spec: string }, target: string, io: InitIO, pm: PackageManagerCommands): Promise<void> {
   if (site.spec === "latest") {
     const installed = join(target, "node_modules", ...site.name.split("/"), "package.json");
     const version = existsSync(installed) ? (JSON.parse(await readFile(installed, "utf8")) as { version?: string }).version : undefined;
     if (version !== undefined) {
-      const code = await io.run("npm", ["install", "--save-dev", "--save-exact", `${site.name}@${version}`], target);
+      const [bin, ...args] = pm.addDevExact(`${site.name}@${version}`).split(" ");
+      const code = await io.run(bin!, args, target);
       io.log(code === 0 ? `✓ ${site.name} pinned to ${version}` : `  ! ${site.name} stays at "latest": pinning it to ${version} failed`);
     }
   }
@@ -237,7 +256,7 @@ async function settleSite(site: { name: string; spec: string }, target: string, 
   io.log(`  ! The pages don't render with ${site.name} yet:`);
   for (const p of problems) io.log(`    ${p.startsWith("  - ") ? p.trim() : `- ${p}`}`);
   io.log("  A style guide for a website brings its skin: layouts/page and partials/document, as pd init --with-site writes them.");
-  io.log("  The site is in place; once the style guide has them, npm run dev shows its pages.");
+  io.log(`  The site is in place; once the style guide has them, ${pm.run("dev")} shows its pages.`);
 }
 
 /** npm's error lines, for repeating them after its output: each "npm error" (npm 7 and later) or "npm ERR!" line with

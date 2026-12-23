@@ -88,7 +88,7 @@ export async function renderSocialImages(config: PatternDumpConfig, root: string
     }
     let rendered = 0;
     if (toRender.length) {
-      browser = await launchChromium(playwright, "pd social", CARD_CHROMIUM_ARGS).catch((e: unknown) => {
+      browser = await launchChromium(playwright, "pd social", CARD_CHROMIUM_ARGS, cfg.cwd).catch((e: unknown) => {
         if (e instanceof BrowserUnavailableError) throw new Error(e.message);
         throw e;
       });
