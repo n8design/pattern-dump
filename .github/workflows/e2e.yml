@@ -101,10 +101,14 @@ jobs:
         continue-on-error: true
         run: sudo apt-get update && npx playwright install --with-deps webkit
 
+      # A first try stopped by its timeout leaves its apt-get running, holding the dpkg lock: apt waits for it here
+      # (DPkg::Lock::Timeout, every apt-get of this job from now on) instead of failing at once.
       - name: Install WebKit, second try
         if: steps.webkit.outcome == 'failure'
         timeout-minutes: 10
-        run: sudo apt-get update && npx playwright install --with-deps webkit
+        run: |
+          echo 'DPkg::Lock::Timeout "300";' | sudo tee /etc/apt/apt.conf.d/90pd-lock-timeout
+          sudo apt-get update && npx playwright install --with-deps webkit
 
       # Pattern Dump packed as it is published, installed into a fresh project outside the repository
       # (pd init), then booted, audited and built there: what a user installing it gets. After the browsers:
@@ -333,7 +337,10 @@ jobs:
       - name: Install WebKit, second try
         if: matrix.group.runner == 'playwright' && steps.webkit.outcome == 'failure'
         timeout-minutes: 10
-        run: sudo apt-get update && npx playwright install --with-deps webkit
+        # Waits for the dpkg lock a timed-out first try may still hold, as in the e2e job above.
+        run: |
+          echo 'DPkg::Lock::Timeout "300";' | sudo tee /etc/apt/apt.conf.d/90pd-lock-timeout
+          sudo apt-get update && npx playwright install --with-deps webkit
 
       - name: Install the load generator
         # The runner image's package lists can be older than the mirrors: install from fresh ones, or a dependency's
