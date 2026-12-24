@@ -15,6 +15,7 @@
 - **pnpm and yarn install Pattern Dump as npm does, and its commands follow the project's package manager.** `pd init` adds `sass` with the manager that runs it or whose lockfile it finds, messages name its commands, and Yarn Plug'n'Play is refused. ([#474](https://github.com/n8design/pattern-dump/issues/474))
 - **On Windows, `pd dev` prints the MCP address as `http://localhost:<port>/mcp`.** Node doesn't resolve `*.localhost` names there, so MCP clients reach this one. ([#478](https://github.com/n8design/pattern-dump/issues/478))
 - **`pd build` warns when it replaces an output folder that has no `_pd/output.json`.** Such a folder wasn't written by `pd build`, and a later version will refuse it. ([#480](https://github.com/n8design/pattern-dump/issues/480))
+- **`pd init` says when it installs with npm because no lockfile names another manager.** The line tells yarn users to run `yarn pd init` inside a project instead. ([#476](https://github.com/n8design/pattern-dump/issues/476))
 
 ## 1.1.3 (2026-12-20)
 

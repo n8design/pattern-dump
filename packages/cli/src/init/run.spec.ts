@@ -224,7 +224,8 @@ describe("runInit", () => {
         "    npm error 404",
         "  Fix that, then install again:  cd ds && npm install --save-dev sass",
       ]);
-      const advice = logs.join("\n");
+      // What follows the failure: never `pd init` again, which the written files would refuse.
+      const advice = logs.slice(logs.findIndex(l => l.startsWith("✗"))).join("\n");
       expect(advice).not.toMatch(/published|local build|pack:pd|\.tgz/);
       expect(advice).not.toContain("pd init");
       expect(existsSync(join(root, "ds", "pattern-dump.config.ts"))).toBe(true);
@@ -473,6 +474,28 @@ describe("runInit with the project's package manager", () => {
     expect(await runInit(init(root, { git: false, install: false }), printed.io)).toBe(0);
     expect(printed.calls.slice(1)).toEqual([]);
     expect(printed.logs).toContain("  npm install --save-dev sass");
+  });
+
+  it("says it installs with npm when npx runs it and no lockfile names a manager, and how yarn users start", async () => {
+    const HINT = "  · installing with npm, as no lockfile names another manager; with yarn, run `yarn pd init` inside a project instead";
+    root = await mkdtemp(join(tmpdir(), "pd-init-"));
+    const npx = fakeIO({ env: { npm_config_user_agent: "npm/11.6.0 node/v24.1.0 darwin arm64 workspaces/false" } });
+    expect(await runInit(init(join(root, "a"), { git: false }), npx.io)).toBe(0);
+    expect(npx.logs).toContain(HINT);
+    expect(npx.logs.indexOf(HINT)).toBeLessThan(npx.logs.indexOf("… npm install --save-dev sass"));
+
+    await save(join(root, "b", "package-lock.json"), "{}");
+    const locked = fakeIO({ env: { npm_config_user_agent: "npm/11.6.0 node/v24.1.0" } });
+    expect(await runInit(init(join(root, "b"), { git: false }), locked.io)).toBe(0);
+    expect(locked.logs).not.toContain(HINT);
+
+    const pnpm = fakeIO({ env: { npm_config_user_agent: "pnpm/10.3.0 npm/? node/v24.1.0" } });
+    expect(await runInit(init(join(root, "c"), { git: false }), pnpm.io)).toBe(0);
+    expect(pnpm.logs).not.toContain(HINT);
+
+    const skipped = fakeIO({ env: { npm_config_user_agent: "npm/11.6.0 node/v24.1.0" } });
+    expect(await runInit(init(join(root, "d"), { git: false, install: false }), skipped.io)).toBe(0);
+    expect(skipped.logs).not.toContain(HINT);
   });
 
   it("stops after an install that made a Yarn Plug'n'Play project, with the setting that gives it node_modules", async () => {

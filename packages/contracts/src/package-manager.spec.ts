@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { commandsOf, detectPackageManager, managerOfUserAgent, projectCommands, usesYarnPnp } from "./package-manager.js";
+import { commandsOf, detectPackageManager, lockfileManager, managerOfUserAgent, projectCommands, usesYarnPnp } from "./package-manager.js";
 import { join } from "./path.js";
 import { save } from "../../../test-support/save.js";
 
@@ -46,6 +46,17 @@ describe("detectPackageManager", () => {
     expect(["npm", detectPackageManager(dir, {})]).toContain(detectPackageManager(lone, { npm_config_user_agent: "bun/1.2.0" }));
     await save(join(lone, "package-lock.json"), "{}");
     expect(detectPackageManager(lone, { npm_config_user_agent: "bun/1.2.0" })).toBe("npm");
+  });
+});
+
+describe("lockfileManager", () => {
+  it("names the nearest lockfile's manager, and nothing without one", async () => {
+    const lone = join(dir, "lone");
+    mkdirSync(lone);
+    // tmpdir() has no lockfile above it on a normal machine.
+    expect(lockfileManager(lone)).toBe(lockfileManager(tmpdir()));
+    await save(join(dir, "pnpm-lock.yaml"), "");
+    expect(lockfileManager(lone)).toBe("pnpm");
   });
 });
 
