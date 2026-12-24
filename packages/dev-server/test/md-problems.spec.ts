@@ -9,7 +9,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, validateConfig } from "@pattern-dump/config";
-import type { ComponentDetailResponse } from "@pattern-dump/contracts";
+import type { ComponentDetailResponse, FolderOverview } from "@pattern-dump/contracts";
 import { buildStaticSite, startDevServer, type DevServer } from "../src/index.js";
 import { save } from "../../../test-support/save.js";
 
@@ -73,7 +73,38 @@ describe("the Docs tab reads front matter as everything else does", () => {
       const o = await get("/api/overview/atoms") as { doc?: string };
       expect(o.doc).toContain("The smallest parts.");
       expect(o.doc).not.toContain("title:");
+      expect(o).not.toHaveProperty("diagnostics");
     });
+  }, 60_000);
+
+  it("a folder's overview names its index.md's problems, which stop pd build, at their file and line (#305)", async () => {
+    const root = await project({
+      "src/patterns/atoms/index.md": "---\ntitle: Atoms\n",
+      "src/patterns/molecules/card/card.hbs": "<div>c</div>\n",
+      "src/patterns/molecules/index.md": "---\ntitle: Molecules\n---\n\nText.\n\n<!-- pd:workbench -->\nA note.\n",
+    });
+    await served(root, async get => {
+      expect((await get("/api/overview/atoms") as FolderOverview).diagnostics).toEqual([{ kind: "FRONTMATTER_INVALID", severity: "error",
+        source: "render", message: UNCLOSED, location: { file: "src/patterns/atoms/index.md", line: 1 } }]);
+      expect((await get("/api/overview/molecules") as FolderOverview).diagnostics).toEqual([{ kind: "WORKBENCH_MARKER", severity: "error",
+        source: "render", message: "<!-- pd:workbench --> opens a workbench-only part that is never closed: add <!-- /pd:workbench --> where it ends",
+        location: { file: "src/patterns/molecules/index.md", line: 7 } }]);
+    });
+  }, 60_000);
+
+  it("not for an installed package's index.md, which pd build doesn't check either", async () => {
+    const ui = "node_modules/@acme/ui";
+    const root = await project({
+      [`${ui}/package.json`]: JSON.stringify({ name: "@acme/ui", version: "1.0.0", patternDump: { patterns: "patterns" } }),
+      [`${ui}/patterns/forms/field/field.hbs`]: "<input>\n",
+      [`${ui}/patterns/forms/index.md`]: "---\ntitle: Forms\n",
+    });
+    const server: DevServer = await startDevServer(config({ packages: ["@acme/ui"] }), root, { port: 0, live: false });
+    try {
+      const o = await (await fetch(`http://127.0.0.1:${server.port}/api/overview/forms`)).json() as FolderOverview;
+      expect(o.components.length).toBeGreaterThan(0);
+      expect(o).not.toHaveProperty("diagnostics");
+    } finally { await server.close(); }
   }, 60_000);
 });
 

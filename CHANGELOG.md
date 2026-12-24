@@ -20,6 +20,7 @@
 - **A built workbench's source views say `noindex` by default.** The workbench leaves the tag out when it shows one, and `robots.txt` still lets crawlers read it. ([#489](https://github.com/n8design/pattern-dump/issues/489))
 - **A component's `.md` front-matter key Pattern Dump doesn't read is a note on its Diagnostics tab and in `pd audit`.** The note names the likely key for a typo and says where Pattern Lab's keys go. ([#359](https://github.com/n8design/pattern-dump/issues/359))
 - **The workbench's full-page preview links the preview at its own address, in a new tab.** In `pd dev` the link keeps the theme the workbench shows. ([#485](https://github.com/n8design/pattern-dump/issues/485))
+- **A folder's overview in `pd dev` names the problems of its `index.md` that stop `pd build`.** Each shows above the folder's text, with its file and line. ([#487](https://github.com/n8design/pattern-dump/issues/487))
 
 ## 1.1.3 (2026-12-20)
 

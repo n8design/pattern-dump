@@ -11,13 +11,15 @@
 // Each tile's iframe gets its own load listener to re-apply theme and height, because a gallery tile
 // is a separate document and the main preview's listener does not reach it.
 
-import type { FolderOverview, FolderOverviewFolder } from "@pattern-dump/contracts";
+import type { FolderOverview, FolderOverviewFolder, GeneralDiagnostic } from "@pattern-dump/contracts";
 import { previewHeight, previewUrl } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
 import { session } from "../core/session.js";
 import { resourceUrl, routeHref } from "../core/runtime.js";
 import { store } from "../core/store.js";
 import { applyThemeToIframe } from "../rail/theme.js";
+import { diagSep, diagSevLabel } from "../dock/diag-format.js";
+import { severityGlyph } from "../dock/severity.js";
 import { currentVpParam } from "../stage/viewport.js";
 import { resetContentHeight } from "../stage/content-height.js";
 import { measureContentWidth } from "../stage/content-width.js";
@@ -86,6 +88,7 @@ export async function buildVariantsGallery(): Promise<void> {
 
 export function renderOverview(overview: FolderOverview): void {
   dom.categoryOverview.innerHTML = "";
+  if (overview.diagnostics?.length) renderFolderProblems(overview.diagnostics);
   if (overview.doc) {
     const docDiv = document.createElement("div");
     docDiv.className = "overview-doc";
@@ -133,6 +136,33 @@ export function renderOverview(overview: FolderOverview): void {
     gallery.appendChild(fig);
   }
   dom.categoryOverview.appendChild(gallery);
+}
+
+/** A folder's index.md problems (pd dev), above its text: each stops pd build, and a folder has no Diagnostics tab.
+ *  Each as the Diagnostics tab words one (severity, message), with the file and line after it. */
+function renderFolderProblems(diagnostics: GeneralDiagnostic[]): void {
+  const box = document.createElement("section");
+  box.className = "overview-problems";
+  const heading = document.createElement("h2");
+  heading.id = "overview-problems-heading";
+  heading.textContent = "This folder’s index.md stops pd build";
+  box.setAttribute("aria-labelledby", heading.id);
+  const list = document.createElement("ul");
+  for (const d of diagnostics) {
+    const li = document.createElement("li");
+    li.dataset.severity = d.severity;
+    li.insertAdjacentHTML("beforeend", severityGlyph(d.severity));
+    li.append(diagSevLabel(d.severity), diagSep(), document.createTextNode(d.message));
+    if (d.location?.file) {
+      const at = document.createElement("span");
+      at.className = "overview-problems-at";
+      at.textContent = `${d.location.file}${d.location.line ? `:${d.location.line}` : ""}`;
+      li.append(diagSep(), at);
+    }
+    list.appendChild(li);
+  }
+  box.append(heading, list);
+  dom.categoryOverview.appendChild(box);
 }
 
 /** The style guide's overview (the root without shell.start): each top folder with its index.md text, its title

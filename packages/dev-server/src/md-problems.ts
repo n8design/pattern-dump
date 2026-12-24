@@ -89,6 +89,11 @@ export function mdDiagnostics(text: string, file: string, editable: boolean): Ge
   return mdProblems(text, true).filter(p => editable || p.severity === "error").map(p => ({ kind: p.kind, severity: p.severity, source: "render", message: p.message, location: { file, line: p.line } }));
 }
 
+/** A folder's index.md's problems as workbench diagnostics (pd dev, the folder's overview), at its file (as shown). */
+export function folderMdDiagnostics(text: string, file: string): GeneralDiagnostic[] {
+  return mdProblems(text, false).map(p => ({ kind: p.kind, severity: p.severity, source: "render", message: p.message, location: { file, line: p.line } }));
+}
+
 /**
  * The .md files the user can fix, as discovery found them: each component's and variant's, and each folder's index.md
  * above them (the folders the tree shows: discovery's exclude globs and dot folders hold none). Only the project's own
