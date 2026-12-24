@@ -94,7 +94,7 @@ dependency in `package.json`.
 | Pattern Lab engine | `compat` | Rules |
 |---|---|---|
 | `@pattern-lab/engine-handlebars` | `"pattern-lab-handlebars"` | An include's data, the body class, `link.` paths |
-| `@pattern-lab/engine-mustache` | `"pattern-lab-mustache"` | An include's data, the body class, `link.` paths, Mustache's name lookup |
+| `@pattern-lab/engine-mustache` | `"pattern-lab-mustache"` | An include's data, the body class, `link.` paths, Mustache's name lookup, the list merge |
 
 - **An include gets only the data it's given:** the including context and the arguments, not the included
   component's own `.json`. The included component's own page still shows its own data.
@@ -115,6 +115,10 @@ dependency in `package.json`.
   prints the source. Handlebars has no such lookup, so a project from Pattern Lab's Handlebars engine doesn't get it.
 - **Mustache's empty values:** a section over `""` or `0` is skipped, and an inverted section over them renders, as
   for `false`, a missing name and an empty list. Handlebars renders a section over `""` and `0`.
+- **The list merge:** a list in a component's data is merged item by item over the same list in the global data,
+  as Pattern Lab merges data, and a variant's over its component's, and the global data files over one another. A
+  page that sets `"posts": [{ "styleModifier": "small" }]` changes the first post only; the global list's other
+  values and further posts stay. Without it, the component's list replaces the global one.
 
 A pattern package migrated from Pattern Lab declares the setting in its `patternDump` field instead
 ([pattern-packages.md](pattern-packages.md#making-a-package)). It then applies to the package's components, and a

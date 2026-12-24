@@ -48,7 +48,7 @@ import type { SiteValuesHandle } from "./storefront/site-values.js";
 import type { GitDates } from "./storefront/git-dates.js";
 import { NOT_FOUND_FILE, routeFor, type PageModel } from "./storefront/pages.js";
 import { whereKeys } from "./storefront/query.js";
-import { readGlobalData, readHelperRegistrars, warnReplacedBuiltIns, type LoadProblem } from "./project-loaders.js";
+import { mergesLists, readGlobalData, readHelperRegistrars, warnReplacedBuiltIns, type LoadProblem } from "./project-loaders.js";
 import { createDisplayPath } from "./display-path.js";
 import { folderMdFiles, mdProblemLines } from "./md-problems.js";
 import type { HelperRegistrar, RenderingHandle } from "./rendering.js";
@@ -1207,7 +1207,7 @@ function reloadFailed(filePath: string, what: string, problems: LoadProblem[]): 
 }
 
 async function reloadData(filePath: string): Promise<void> {
-  const { data, problems } = await readGlobalData(cfg.dataDirs);
+  const { data, problems } = await readGlobalData(cfg.dataDirs, { mergeLists: mergesLists(ctx.config) });
   const failed = problems.filter(p => !p.missing);
   if (failed.length) { reloadFailed(filePath, "global data", failed); return; }
   rendering.replace({ globalData: cfg.dataDirs.length ? data : undefined });

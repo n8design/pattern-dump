@@ -46,6 +46,33 @@ export function mergeData(...sources: Array<Record<string, unknown> | undefined>
   return out;
 }
 
+/**
+ * `sources` merged, later over earlier, as Pattern Lab merges data (lodash's `merge`, PatternLabCompat.mergeLists,
+ * #504): as mergeData, and a list over a list is merged item by item, by index, the longer list's further items
+ * kept. A list over an object, or an object over a value that isn't one, is taken as it is; an object over a list
+ * adds its keys to a copy of the list, as lodash does. No source is changed. PROTOTYPE_KEYS are left out.
+ */
+export function mergeDataAsPatternLab(...sources: Array<Record<string, unknown> | undefined>): Record<string, unknown> {
+  let out: Record<string, unknown> = {};
+  for (const source of sources) if (source) out = mergeInto(out, source) as Record<string, unknown>;
+  return out;
+}
+
+/** `source` merged over `target` (each an object or a list) into a new one of `target`'s kind. */
+function mergeInto(target: Record<string, unknown> | unknown[], source: Record<string, unknown> | unknown[]): Record<string, unknown> | unknown[] {
+  const out: Record<string, unknown> | unknown[] = Array.isArray(target) ? [...target] : { ...target };
+  const slots = out as Record<string, unknown>;
+  for (const [key, value] of Object.entries(source)) {
+    if (PROTOTYPE_KEYS.has(key)) continue;
+    const current = slots[key];
+    if (value === undefined) continue;
+    if (Array.isArray(value)) slots[key] = Array.isArray(current) ? mergeInto(current, value) : value;
+    else if (isPlainObject(value)) slots[key] = isPlainObject(current) || Array.isArray(current) ? mergeInto(current, value) : value;
+    else slots[key] = value;
+  }
+  return out;
+}
+
 export interface SourceStore {
   /** A file's text, read once; rejects as readFile does (and is then read again on the next call). */
   text(path: string): Promise<string>;

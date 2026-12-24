@@ -2,9 +2,10 @@
 // before switching it off.
 //
 // Each component and variant is rendered with every behaviour on, then with one off at a time. A behaviour it relies
-// on is one whose absence changes the markup (Mustache's name lookup, an include's data), or, for the body class, one
-// that puts a class on the preview's <body>. The file named is the one to change: the template for the first two, the
-// data file that sets `bodyClass` for the third. A component whose markup differs between two renders with everything
+// on is one whose absence changes the markup (Mustache's name lookup, an include's data, `link.` paths, the list merge),
+// or, for the body class, one that puts a class on the preview's <body>. The file named is the one to change: the
+// template, the data file for the list merge, the data file that sets `bodyClass` for the body class. The list merge
+// of the global data files with one another is made once, when they load, so only a component's own is listed. A component whose markup differs between two renders with everything
 // on (a helper that makes a random id) can't be told apart this way: it is listed as unchecked.
 
 import { readFile } from "node:fs/promises";
@@ -12,7 +13,7 @@ import type { DiscoveryMap, PatternLabAudit, PatternLabCompat, PatternLabEngine,
 import { PATTERN_LAB_COMPAT } from "@pattern-dump/contracts";
 
 /** The behaviours whose absence shows in the markup, each rendered off in turn (those the setting has on). */
-const MARKUP_BEHAVIOURS = ["lookup", "includeData", "links"] as const;
+const MARKUP_BEHAVIOURS = ["lookup", "includeData", "links", "mergeLists"] as const;
 
 /** The markup a render gives, or its error's message, so a render that fails one way and not the other differs. */
 async function outcome(render: Render, component: string, variant: string | undefined, patternLab: PatternLabCompat): Promise<{ html: string; bodyClass?: string }> {
@@ -63,7 +64,9 @@ export async function patternLabReliance(
     if (again.html !== all.html) unchecked.push(id);
     else for (const behaviour of MARKUP_BEHAVIOURS.filter(b => setting[b])) {
       const without = await outcome(render, component, variant, { ...setting, [behaviour]: false });
-      if (without.html !== all.html) found.push({ component: id, behaviour, file: display(template) });
+      // The list merge is the data's: the variant's data file, else the component's, is the one to change.
+      const file = behaviour === "mergeLists" ? own?.jsonPath ?? base.jsonPath ?? template : template;
+      if (without.html !== all.html) found.push({ component: id, behaviour, file: display(file) });
     }
     if (all.bodyClass) {
       const file = await setsBodyClass(own?.jsonPath) ? own!.jsonPath!
@@ -91,4 +94,5 @@ export const BEHAVIOUR_NAMES: Record<PatternLabReliance["behaviour"], string> = 
   includeData: "include data",
   bodyClass: "body class",
   links: "link. paths",
+  mergeLists: "list merge",
 };

@@ -14,6 +14,7 @@ export { checkSchemaHelperNames, isHelperNameProblem, type SchemaHelperNameProbl
 export { helperShadows, type HelperShadow } from "./helper-shadow";
 export { inlineStyles, styleAttributes, type InlineStyle, type StyleAttribute } from "./inline-style";
 export { parseJson, type ParsedJson } from "./json";
+export { mergeDataAsPatternLab } from "./source-store";
 import { helperShadows } from "./helper-shadow";
 import { inlineStyles } from "./inline-style";
 import { parseJson } from "./json";
@@ -22,7 +23,7 @@ import { tagShapeProblems } from "./tag-shape";
 import { checkSchemaExtensions } from "./schema-extensions";
 import { SLOT_KEY, withImageSlots, type ImageSlot } from "./image-slots";
 import { checkSchemaHelperNames } from "./schema-helper-names";
-import { createSourceStore, deepFreeze, mergeData, PROTOTYPE_KEYS, templateKey, templateSpec, type SourceStore } from "./source-store";
+import { createSourceStore, deepFreeze, mergeData, mergeDataAsPatternLab, PROTOTYPE_KEYS, templateKey, templateSpec, type SourceStore } from "./source-store";
 import type {
   CreateRenderer, RendererOptions, Diagnostic, RenderMeta,
   ImageLookup, ImageSource, PatternLabCompat,
@@ -503,8 +504,10 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     const variantData = samples ? ownVariantData : undefined;
 
     // Cascade (lowest → highest): project global data → component defaults → variant → live.
-    // A new object: every source is shared and frozen (source-store.ts), so none is changed.
-    const merged = mergeData(
+    // A new object: every source is shared and frozen (source-store.ts), so none is changed. With Pattern Lab's
+    // list merge (PatternLabCompat.mergeLists), a list is merged item by item, as Pattern Lab merges a pattern's
+    // data over the global data and a pseudo-pattern's over its pattern's.
+    const merged = (patternLab?.mergeLists ? mergeDataAsPatternLab : mergeData)(
       globalData,
       defaultData,
       variantData,
@@ -656,7 +659,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
         const baseData = baseJsonPath ? await dataFile(store, baseJsonPath, display) : {};
         return {
           flatName, compId, hbsPath: compEntry.hbsPath, childData, childDataPath: compEntry.jsonPath, baseData, baseJsonPath,
-          defaults: deepFreeze(mergeData(baseData.data, childData.data)),
+          defaults: deepFreeze((patternLabOf(compId)?.mergeLists ? mergeDataAsPatternLab : mergeData)(baseData.data, childData.data)),
           compile: await compileInput(partialSrc, compId), compileOptions: compileOptionsOf(compId),
         };
       } catch {

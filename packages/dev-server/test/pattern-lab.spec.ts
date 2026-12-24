@@ -28,6 +28,10 @@ beforeAll(async () => {
     // The body class, set by a variant.
     "src/patterns/organisms/dialog/dialog.hbs": `<div class="dialog">Hi</div>\n`,
     "src/patterns/organisms/dialog/dialog~open.json": `{ "bodyClass": "dlg-background" }\n`,
+    // The list merge (#504): the variant sets a modifier on the first post only, and keeps both posts' titles.
+    "src/patterns/molecules/posts/posts.hbs": `{{# posts }}<h3 class="{{ mod }}">{{ title }}</h3>{{/ posts }}\n`,
+    "src/patterns/molecules/posts/posts.json": `{ "posts": [{ "title": "One", "mod": "" }, { "title": "Two", "mod": "" }] }\n`,
+    "src/patterns/molecules/posts/posts~small.json": `{ "posts": [{ "mod": "small" }] }\n`,
     // A random id each render: whether it relies on anything can't be told.
     "src/patterns/atoms/random/random.hbs": `<p id="{{ randomId }}">{{# source }}{{ source }}{{/ source }}</p>\n`,
     "src/patterns/atoms/random/random.json": `{ "source": "x" }\n`,
@@ -63,18 +67,20 @@ describe("Pattern Lab compatibility (compat)", () => {
         { component: "atoms/quote", behaviour: "lookup", file: "src/patterns/atoms/quote/quote.hbs" },
         { component: "molecules/list", behaviour: "lookup", file: "src/patterns/molecules/list/list.hbs" },
         { component: "molecules/list", behaviour: "includeData", file: "src/patterns/molecules/list/list.hbs" },
+        { component: "molecules/posts~small", behaviour: "mergeLists", file: "src/patterns/molecules/posts/posts~small.json" },
         { component: "organisms/dialog~open", behaviour: "bodyClass", file: "src/patterns/organisms/dialog/dialog~open.json" },
       ],
       unchecked: ["atoms/random"],
-      previews: 6,
+      previews: 8,
     });
     const text = formatAudit(graph, "text", { patternLab: patternLab! });
-    expect(text).toContain(`4 places rely on Pattern Lab compatibility (compat: "pattern-lab-mustache"), in 5 of 6 previews; 1 couldn't be checked:\n`
+    expect(text).toContain(`5 places rely on Pattern Lab compatibility (compat: "pattern-lab-mustache"), in 7 of 8 previews; 1 couldn't be checked:\n`
       + `  atoms/quote · name lookup · src/patterns/atoms/quote/quote.hbs\n`);
     expect(text).toContain(`  organisms/dialog~open · body class · src/patterns/organisms/dialog/dialog~open.json\n`
       + `  Not checked, their markup differs on each render (a random id?): atoms/random\n`);
     const json = JSON.parse(formatAudit(graph, "json", { patternLab: patternLab! })).patternLab;
-    expect([json.places.length, json.unchecked.length, json.previews]).toEqual([4, 1, 6]);
+    expect(text).toContain(`  molecules/posts~small · list merge · src/patterns/molecules/posts/posts~small.json\n`);
+    expect([json.places.length, json.unchecked.length, json.previews]).toEqual([5, 1, 8]);
   }, 60_000);
 
   it("with Pattern Lab's Handlebars engine, checks no Mustache lookup", async () => {
@@ -86,7 +92,7 @@ describe("Pattern Lab compatibility (compat)", () => {
         { component: "organisms/dialog~open", behaviour: "bodyClass", file: "src/patterns/organisms/dialog/dialog~open.json" },
       ],
       unchecked: ["atoms/random"],
-      previews: 6,
+      previews: 8,
     });
   }, 60_000);
 
@@ -157,7 +163,7 @@ describe("Pattern Lab compatibility a package declares", () => {
   it("gives the renderer each declaring package's behaviours by its name", () => {
     expect(patternLabBySource([
       { name: "@acme/ui", manifest: { compat: "pattern-lab-handlebars" } }, { name: "@acme/plain", manifest: {} },
-    ])).toEqual({ patternLabBySource: { "@acme/ui": { lookup: false, includeData: true, bodyClass: true, links: true } } });
+    ])).toEqual({ patternLabBySource: { "@acme/ui": { lookup: false, includeData: true, bodyClass: true, links: true, mergeLists: false } } });
     expect(patternLabBySource([{ name: "@acme/plain", manifest: {} }])).toEqual({});
   });
 });
