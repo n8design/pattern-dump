@@ -739,6 +739,10 @@ export interface FolderOverview {
   components: FolderOverviewItem[];
   /** The style guide's overview only (path ""): the top folders with a public component, in tree order. */
   folders?: FolderOverviewFolder[];
+  /** pd dev: the problems of the folder's index.md that stop pd build (front matter never closed, a workbench-only
+   *  marker without its pair), at its file and line. Absent when there are none, and always in a static build, which
+   *  stops on them. Only a file the project can edit: its own, or a linked package's. */
+  diagnostics?: GeneralDiagnostic[];
 }
 
 /** A top folder in the style guide's overview. */

@@ -177,7 +177,8 @@ The Markdown body is shown in the Inspector's **Docs** tab. The frontmatter bloc
 lines) holds metadata. Only that block is read: a line such as `title: x` in the body, or in a file without the
 block, is text. A block that is never closed leaves the file without a body, so a file that starts with a `---` rule
 needs front matter above it. `pd build` stops on an unclosed block, and `pd dev` shows a component's on its
-Diagnostics tab as `FRONTMATTER_INVALID` and a folder `index.md`'s in the terminal, each at its file and line. An
+Diagnostics tab as `FRONTMATTER_INVALID` and a folder `index.md`'s in the terminal and on the folder's overview, each
+at its file and line. An
 installed pattern package's files are not checked: they are its author's.
 
 ```
@@ -375,7 +376,7 @@ Open the variants below in the workbench to compare their states.
 
 A marker without its pair, or a part opened inside another, stops `pd build`, with or without a site. `pd dev` shows a
 site page's on the page, a component's or a variant's on its Diagnostics tab as `WORKBENCH_MARKER`, and a folder
-`index.md`'s in the terminal. Each message names the file and line:
+`index.md`'s in the terminal and on the folder's overview. Each message names the file and line:
 
 ```
 index.md:7: <!-- pd:workbench --> opens a workbench-only part that is never closed: add <!-- /pd:workbench --> where it ends

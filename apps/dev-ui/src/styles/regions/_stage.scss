@@ -299,6 +299,41 @@ figure.preview {
   margin-bottom: 1rem;
 }
 
+// A folder's index.md problems (pd dev), above its text: the Diagnostics tab's row words (bold severity, muted
+// separator), the error colour on the edge and the dot.
+.overview-problems {
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 0.25rem solid var(--pd-accent);
+
+  h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1em;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    max-width: 85ch;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .pd-sev-glyph {
+    display: inline-block;
+    margin-inline-end: 0.375rem;
+  }
+
+  .diag-sev { font-weight: var(--pd-font-weight-semibold); }
+
+  .diag-sep,
+  .overview-problems-at { color: var(--pd-ink-muted); }
+}
+
 .gallery {
   display: flex;
   flex-direction: column;

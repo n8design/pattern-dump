@@ -37,7 +37,7 @@ import type { ResolvedConfig } from "./server-config.js";
 import { compositionFor, currentDiscovery, type ServerState } from "./server-state.js";
 import { createDisplayPath } from "./display-path.js";
 import { helperReplacements } from "./project-loaders.js";
-import { mdDiagnostics } from "./md-problems.js";
+import { folderMdDiagnostics, folderMdFiles, mdDiagnostics } from "./md-problems.js";
 import { buildGraph, graphJson, type ProjectGraph } from "./graph/build.js";
 import { gatherGraphInputs, graphThemes } from "./graph/inputs.js";
 import { auditStyleOf, layoutPagesOf } from "./graph/queries.js";
@@ -919,6 +919,20 @@ async function routeRequest(
         const overview = folderPath
           ? await buildFolderOverview(folderPath, patternDirs, render, discovery.discoveryMap)
           : await buildRootOverview(patternDirs, render, discovery.discoveryMap, overviewsEnabled);
+        // A folder's index.md problems, which stop pd build (#305): shown on its overview, so pd dev says them where
+        // the folder is read. The file pd build checks: the first patterns folder that has it, if the project can edit it.
+        if (folderPath) {
+          const editable = (source: string | undefined) => source === undefined || cfg.packages.some(p => p.name === source && p.linked);
+          const checked = new Set(folderMdFiles(discovery.discoveryMap, editable));
+          for (const dir of typeof patternDirs === "string" ? [patternDirs] : patternDirs) {
+            const file = join(dir, folderPath, "index.md");
+            const text = await readFile(file, "utf8").catch(() => null);
+            if (text === null) continue;
+            const diagnostics = checked.has(file) ? folderMdDiagnostics(text, createDisplayPath(cwd, cfg.packages)(file)) : [];
+            if (diagnostics.length) overview.diagnostics = diagnostics;
+            break;
+          }
+        }
         json(res, 200, overview satisfies FolderOverview);
       } catch (e) {
         json(res, 404, { error: e instanceof Error ? e.message : String(e) } satisfies ApiError);
