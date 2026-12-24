@@ -11,6 +11,15 @@ describe("the theme control's names", () => {
   });
 });
 
+// themes.titles: a theme's own name for people, the label rule for one without (#287 follow-up).
+describe("the theme control's titles", () => {
+  it("name a theme by its title, the others by the label rule; the value stays the stem", () => {
+    const html = themeControl({ names: ["light", "hc"], default: "light", titles: { hc: "High contrast mode" } });
+    const names = [...html.matchAll(/value="([^"]+)"[^>]*>.*?<span class="component-theme-name">([^<]+)<\/span>/g)].map(m => [m[1], m[2]]);
+    expect(names).toEqual([["light", "Light"], ["hc", "High contrast mode"]]);
+  });
+});
+
 // A theme without a swatch value has no swatch: no empty span, no gap before its name (#338).
 describe("the theme control's swatches", () => {
   it("are written only for a theme with a colour to show", () => {

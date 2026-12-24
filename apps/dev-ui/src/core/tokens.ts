@@ -26,12 +26,15 @@ export interface TokenColumn { theme: string | null; scheme: "light" | "dark"; l
 export function columnsOf(answer: TokensAnswer): TokenColumn[] {
   const seen = new Map<string, TokenColumn>();
   const twoSchemes = new Set(answer.themes.filter(t => t.scheme === "system").map(t => t.name));
+  // A theme's title (themes.titles) when it has one, else its file name as a label.
+  const titled = new Map(answer.themes.map(t => [t.name, t.title ?? slugLabel(t.name)]));
+  const nameOf = (theme: string) => titled.get(theme) ?? slugLabel(theme);
   for (const t of answer.tokens) {
     for (const v of t.values) {
       const key = `${v.theme ?? ""}\u0000${v.scheme}`;
       if (seen.has(key)) continue;
       const label = v.theme === null ? slugLabel(v.scheme)
-        : twoSchemes.has(v.theme) ? `${slugLabel(v.theme)} (${v.scheme})` : slugLabel(v.theme);
+        : twoSchemes.has(v.theme) ? `${nameOf(v.theme)} (${v.scheme})` : nameOf(v.theme);
       seen.set(key, { theme: v.theme, scheme: v.scheme, label });
     }
   }

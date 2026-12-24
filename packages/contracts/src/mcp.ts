@@ -55,9 +55,9 @@ export interface ChecksAnswer {
  */
 export interface TokensAnswer {
   version: typeof GRAPH_VERSION;
-  /** The themes, in the picker's order; `scheme` as the theme declares it, null for a brand theme. Empty without
-   *  themes. */
-  themes: Array<{ name: string; scheme: ThemeScheme | null }>;
+  /** The themes, in the picker's order; `scheme` as the theme declares it, null for a brand theme; `title` its name
+   *  for people (themes.titles), when one is set. Empty without themes. */
+  themes: Array<{ name: string; scheme: ThemeScheme | null; title?: string }>;
   tokens: TokenEntry[];
 }
 

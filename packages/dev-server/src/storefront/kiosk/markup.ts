@@ -152,6 +152,8 @@ export interface ExampleThemes {
   names: readonly string[]; default: string; swatches?: Readonly<Record<string, readonly string[]>>;
   /** The theme the previews are built with (the project's default), when it isn't `default`. */
   built?: string;
+  /** Each theme's name for people (themes.titles); a theme without one is named after its file (slugLabel). */
+  titles?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -173,7 +175,7 @@ export function themeControl(themes: MarkupDeps["themes"]): string {
       .map(c => `<svg width="0.75em" height="1.25em" focusable="false"><rect width="100%" height="100%" fill="${a(c)}" stroke="gray" stroke-width="0.125em"/></svg>`).join("");
     return `<label class="component-theme-option"><input type="radio" name="component-theme" value="${a(n)}"${n === themes.default ? " checked" : ""}>`
       // No colour to show (no swatch value, or only aliases): no swatch, so no empty box or gap before the name (#338).
-      + `${bands ? ` <span class="component-theme-swatch" aria-hidden="true">${bands}</span>` : ""} <span class="component-theme-name">${e(slugLabel(n))}</span></label>`;
+      + `${bands ? ` <span class="component-theme-swatch" aria-hidden="true">${bands}</span>` : ""} <span class="component-theme-name">${e(themes.titles?.[n] ?? slugLabel(n))}</span></label>`;
   }).join(" ");
   const built = themes.built !== undefined && themes.built !== themes.default ? ` data-built="${a(themes.built)}"` : "";
   return `<fieldset class="component-theme" id="component-theme" data-default="${a(themes.default)}"${built} hidden>`

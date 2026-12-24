@@ -56,6 +56,8 @@ const FIELDS: Field[] = [
     write: (c, v) => { child(c, "themes")["default"] = v; }, paths: false },
   { from: "themes.switch", get: m => at(m, "themes", "switch"), to: "themes.switch", read: c => at(c, "themes", "switch"),
     write: (c, v) => { child(c, "themes")["switch"] = v; }, paths: false },
+  { from: "themes.titles", get: m => at(m, "themes", "titles"), to: "themes.titles", read: c => at(c, "themes", "titles"),
+    write: (c, v) => { child(c, "themes")["titles"] = v; }, paths: false },
 ];
 
 /** A path as written, in one form: no leading "./", no trailing "/", no doubled or "." segments. */

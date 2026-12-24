@@ -26,6 +26,8 @@ export interface ExampleThemesInput {
   defaultTheme: string | undefined;
   /** A theme's swatch values by slot (state.themeTokens), as the workbench's picker shows them; null for an undefined slot. */
   tokens?(name: string): Readonly<Record<string, string | null>> | undefined;
+  /** Each theme's name for people (themes.titles). */
+  titles?: Readonly<Record<string, string>>;
 }
 
 export async function exampleThemes(input: ExampleThemesInput): Promise<ExampleThemes | undefined> {
@@ -37,5 +39,7 @@ export async function exampleThemes(input: ExampleThemesInput): Promise<ExampleT
   const rootDefault = input.roots.find(r => (r.source ?? "") === input.source)?.default;
   const pick = [input.defaultTheme, rootDefault].find((n): n is string => n !== undefined && names.includes(n)) ?? names[0]!;
   const swatches = Object.fromEntries(names.map(n => [n, Object.values(input.tokens?.(n) ?? {}).filter((v): v is string => typeof v === "string" && v !== "")]));
-  return { names, default: pick, swatches, ...(input.defaultTheme !== undefined && input.defaultTheme !== pick ? { built: input.defaultTheme } : {}) };
+  const titles = Object.fromEntries(names.flatMap(n => input.titles?.[n] ? [[n, input.titles[n]]] : []));
+  return { names, default: pick, swatches, ...(input.defaultTheme !== undefined && input.defaultTheme !== pick ? { built: input.defaultTheme } : {}),
+    ...(Object.keys(titles).length ? { titles } : {}) };
 }

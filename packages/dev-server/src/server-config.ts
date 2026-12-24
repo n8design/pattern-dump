@@ -165,6 +165,8 @@ export interface ResolvedConfig {
   readonly themeSwitch: ThemeSwitch;
   /** themes.order: the picker's order (themes.ts orderThemeNames); empty without it. */
   readonly themeOrder: readonly string[];
+  /** Each theme's name for people (themes.titles): the packages' first, the project's over them. */
+  readonly themeTitles: Readonly<Record<string, string>>;
   /** Where the theme switch came from, when the project's setting and a pattern package's differ: one line each, for
    *  the terminal (surfacing.ts). Empty when they agree or only one says. */
   readonly themeSwitchNotes: readonly string[];
@@ -388,6 +390,9 @@ export function resolveServerConfig(
     documentBaseEnabled,
     themeSwitch,
     themeOrder:          config.themes?.order ?? [],
+    // A theme name the project and a package share is the project's theme, as is its title; between packages, the
+    // first one's, as its theme is (themeDirs).
+    themeTitles:         Object.assign({}, ...[...themePackages].reverse().map(p => p.manifest.themes!.titles ?? {}), config.themes?.titles ?? {}),
     themeSwitchNotes,
     swatchSlots:         config.themes?.swatch?.slots ?? DEFAULT_SWATCH_SLOTS,
     packageSwatchSlots:  DEFAULT_SWATCH_SLOTS,

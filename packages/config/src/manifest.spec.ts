@@ -10,7 +10,7 @@ describe("manifestProblems", () => {
     expect(manifestProblems({
       patterns: "patterns", data: "data", helpers: "dist/helpers.js", assets: ["assets/ui"], scripts: "scripts",
       globalScripts: ["boot"], exclude: ["**/_*"],
-      styles: { dir: "styles", entry: ["a.scss"], documentBase: ["base"], tokens: "styles/design.tokens.json" }, themes: { dir: "themes", default: "light", switch: "stylesheet" },
+      styles: { dir: "styles", entry: ["a.scss"], documentBase: ["base"], tokens: "styles/design.tokens.json" }, themes: { dir: "themes", default: "light", switch: "stylesheet", titles: { light: "Light", "hc": "High contrast" } },
       compat: "pattern-lab-handlebars",
     }, who)).toEqual({ errors: [], warnings: [] });
   });
@@ -20,6 +20,9 @@ describe("manifestProblems", () => {
       `pattern package "@acme/ui": "patternDump.styles" must be an object, such as { "dir": "styles" }, not 5`,
       `pattern package "@acme/ui": "patternDump.assets" must be a list of strings, not "assets"`,
       `pattern package "@acme/ui": "patternDump.themes.switch" must be "attribute" or "stylesheet", not "both"`,
+    ]);
+    expect(manifestProblems({ themes: { dir: "t", titles: { dark: "" } } }, who).errors).toEqual([
+      `pattern package "@acme/ui": "patternDump.themes.titles" must be an object of each theme's title by its file name, such as { "dark": "Dark mode" }, not {"dark":""}`,
     ]);
     expect(manifestProblems({ compat: "pattern-lab" }, who).errors).toEqual([
       `pattern package "@acme/ui": "patternDump.compat" must be "pattern-lab-handlebars" or "pattern-lab-mustache", not "pattern-lab"`,

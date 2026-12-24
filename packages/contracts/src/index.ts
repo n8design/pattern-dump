@@ -391,6 +391,8 @@ export interface PackageManifest {
     dir: string;
     default?: string;
     switch?: import("./dev-protocol").ThemeSwitch;
+    /** Each theme's name for people, by its file name; a project's `themes.titles` wins. */
+    titles?: Record<string, string>;
   };
   /** Behaviour script sources (`scriptsDir`). */
   scripts?: string;
@@ -411,6 +413,9 @@ export interface ThemeSummary {
   /** The scheme the theme declares with `color-scheme` on its own selector: "light", "dark", or "system" for
    *  `light dark` (it follows the viewer's setting). Absent for a brand theme, one that declares none. */
   scheme?: ThemeScheme;
+  /** Its name for people (themes.titles, the project's over a package's); absent when none is set, and the theme is
+   *  then named after its file (slugLabel). */
+  title?: string;
 }
 
 /** A preference-based theme's scheme (ThemeSummary.scheme). */

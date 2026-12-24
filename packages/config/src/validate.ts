@@ -7,7 +7,7 @@ import { relative, resolve, sep } from "@pattern-dump/contracts/path";
 import { DATE_OPTIONS, GENERATOR_SETTINGS, SKIPPABLE_CHECKS, type PatternDumpConfig, type PatternDumpConfigInput } from "./index.js";
 
 type Rule =
-  | "string" | "strings" | "string-or-strings" | "boolean" | "tokens-file"
+  | "string" | "strings" | "string-or-strings" | "boolean" | "tokens-file" | "theme-titles"
   | { values: readonly string[]; unsupported?: readonly string[] }
   | { keys: Shape; required?: readonly string[] }
   | "packages" | "logo" | "workbench-url" | "site-url" | "lang" | "asset-path" | "color-token" | "host" | "inset" | "plain-object" | "hbs-file"
@@ -39,6 +39,7 @@ const SHAPE: Shape = {
       default: "string",
       switch: { values: ["attribute", "stylesheet"] },
       order: "strings",
+      titles: "theme-titles",
       swatch: { keys: { slots: "strings" }, required: ["slots"] },
     },
     required: ["default"],
@@ -171,6 +172,13 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
     return;
   }
   if (rule === "strings") { if (!isStrings(value)) fail("a list of strings"); return; }
+  if (rule === "theme-titles") {
+    // A theme's name for people, by its file name: each a text that isn't empty.
+    if (!isObject(value) || !Object.values(value).every(t => typeof t === "string" && t.trim() !== "")) {
+      fail(`an object of each theme's title by its file name, such as { dark: "Dark mode" }`);
+    }
+    return;
+  }
   if (rule === "skip-checks") {
     if (!isStrings(value) || !(value as string[]).every(v => (SKIPPABLE_CHECKS as readonly string[]).includes(v))) {
       fail(`a list of the checks pd build may skip: ${SKIPPABLE_CHECKS.map(c => `"${c}"`).join(", ")}`);

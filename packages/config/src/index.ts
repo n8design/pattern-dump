@@ -76,6 +76,11 @@ export interface ThemesConfig {
   /** The theme picker's order: these themes first, in this order, then every other theme sorted by name. A name no
    *  theme has is a warning, not an error. Without it, every theme is sorted by name. */
   order?: string[];
+  /** A theme's name for people, by its file name: `{ dark: "Dark mode", hc: "High contrast" }`. The workbench's theme
+   *  picker, its Tokens view and a component page's theme control show it. A pattern package's manifest can set
+   *  the same key for its themes; the project's wins. A theme without one is named after its file ("high-contrast"
+   *  reads "High contrast"); a name no theme has is a warning. */
+  titles?: Record<string, string>;
   /** Swatch configuration for the left-rail theme picker. */
   swatch?: {
     /**

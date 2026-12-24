@@ -188,6 +188,14 @@ describe("configProblems", () => {
     ]);
   });
 
+  it("themes.titles: each theme's title by its file name, a text that isn't empty", () => {
+    expect(configProblems({ ...valid, themes: { default: "blue", titles: { blue: "Blue", "teams.hc": "Teams high contrast" } } })).toEqual([]);
+    const message = `"themes.titles" must be an object of each theme's title by its file name, such as { dark: "Dark mode" }`;
+    for (const bad of [["Blue"], "Blue", { blue: "" }, { blue: 3 }]) {
+      expect(configProblems({ ...valid, themes: { default: "blue", titles: bad } }), JSON.stringify(bad)).toEqual([message]);
+    }
+  });
+
   it("themes.order: a list of theme names (whether each names a theme is a warning at start)", () => {
     expect(configProblems({ ...valid, themes: { default: "blue", order: [] } })).toEqual([]);
     expect(configProblems({ ...valid, themes: { default: "blue", order: ["teal", "teams.light"] } })).toEqual([]);
