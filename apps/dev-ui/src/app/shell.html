@@ -214,7 +214,10 @@
   </div>
   <div class="copy-status" role="status"></div>
   <dialog id="fullpage-dialog" class="fullpage" aria-label="Full-page preview">
-    <button class="fullpage-close" aria-label="Close full-page preview"><!--pd-icon:x--></button>
+    <div class="fullpage-actions">
+      <a class="fullpage-open" target="_blank" rel="noopener"><!--pd-icon:external-link--><span>Open in a new tab</span></a>
+      <button class="fullpage-close" autofocus aria-label="Close full-page preview"><!--pd-icon:x--></button>
+    </div>
     <iframe id="fullpage-frame" title="Full-page preview"></iframe>
   </dialog>
   <svg aria-hidden="true" focusable="false"
