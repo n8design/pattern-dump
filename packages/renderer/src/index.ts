@@ -504,12 +504,51 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
 
     // Cascade (lowest → highest): project global data → component defaults → variant → live.
     // A new object: every source is shared and frozen (source-store.ts), so none is changed.
-    const data = mergeData(
+    const merged = mergeData(
       globalData,
       defaultData,
       variantData,
       input.data as Record<string, unknown> | undefined
     );
+
+    // Pattern Lab's link. paths (PatternLabCompat.links, #357): `link` in the data, one entry per handle, each the
+    // pattern's workbench address under the base path; a data string that is exactly `link.<handle>` becomes the same
+    // address. A handle that names no pattern stays as written in the data and gives nothing in a template; each is a
+    // LINK_UNRESOLVED warning. The table is a Proxy so a template's lookup of a missing handle is seen.
+    const linkBase = options.linkBase ?? "/";
+    const unresolvedLinks = new Set<string>();
+    let linkTable: Record<string, string> | undefined;
+    const linkObject = (): Record<string, string> => {
+      linkTable ??= Object.fromEntries([...handleMap!.entries()].map(([handle, id]) => [handle, `${linkBase}${id}/`]));
+      const table = linkTable;
+      const seen = (key: string | symbol): void => {
+        if (typeof key === "string" && !(key in table) && !/^__|^(constructor|toString|valueOf|toJSON|then)$/.test(key)) unresolvedLinks.add(key);
+      };
+      return new Proxy(table, {
+        get(t, key) { seen(key); return Reflect.get(t, key); },
+        getOwnPropertyDescriptor(t, key) { seen(key); return Reflect.getOwnPropertyDescriptor(t, key); },
+      });
+    };
+    const withLinks = (value: unknown): unknown => {
+      if (typeof value === "string") {
+        const m = /^link\.(.+)$/.exec(value);
+        if (!m) return value;
+        linkTable ??= Object.fromEntries([...handleMap!.entries()].map(([handle, id]) => [handle, `${linkBase}${id}/`]));
+        const to = linkTable[m[1]!];
+        if (to === undefined) unresolvedLinks.add(m[1]!);
+        return to ?? value;
+      }
+      if (Array.isArray(value)) return value.map(withLinks);
+      if (value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withLinks(v)]));
+      }
+      return value;
+    };
+    const linked = (d: Record<string, unknown>): Record<string, unknown> => {
+      const out = withLinks(d) as Record<string, unknown>;
+      return "link" in out ? out : { ...out, link: linkObject() };
+    };
+    const data = patternLab?.links ? linked(merged) : merged;
 
     const env = Handlebars.create();
 
@@ -655,12 +694,13 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
             currentBase = thisBase;
 
             // Pattern Lab's rule (PatternLabCompat.includeData): an include gets only what its caller gives it.
-            const merged = mergeData(
+            const ownMerged = mergeData(
               samples && !includeData ? capturedDefaults : {},
               context != null && typeof context === "object" && !Array.isArray(context)
                 ? (context as Record<string, unknown>)
                 : {}
             );
+            const merged = patternLabOf(compId)?.links ? linked(ownMerged) : ownMerged;
             // Block partial (`{{#> name}}block{{/name}}`): Handlebars hands the block body as
             // opts.fn. Wire it as the `@partial-block` partial so the template's `{{> @partial-block}}`
             // yields the block back (stock Handlebars; PD's function-partial path must thread it
@@ -725,6 +765,14 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
 
     // ---- Diagnostics (M4.9 / M4.9-finalise) ----
     const diagnostics: Diagnostic[] = [...dataDiagnostics.values()];
+    for (const handle of unresolvedLinks) {
+      diagnostics.push({
+        kind: "LINK_UNRESOLVED", severity: "warning", source: "render",
+        message: `link.${handle} names no pattern (Pattern Lab's link. paths, compat), so it gives nothing: use the handle of a `
+          + `pattern, such as link.${[...handleMap!.keys()].find(h => !h.includes("~")) ?? "atoms-button"}`,
+        ...(templateHbsPath ? { location: { file: display(templateHbsPath) } } : {}),
+      });
+    }
     for (const at of bareIds.values()) {
       diagnostics.push({
         kind: "BARE_ID",

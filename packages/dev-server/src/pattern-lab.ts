@@ -12,7 +12,7 @@ import type { DiscoveryMap, PatternLabAudit, PatternLabCompat, PatternLabEngine,
 import { PATTERN_LAB_COMPAT } from "@pattern-dump/contracts";
 
 /** The behaviours whose absence shows in the markup, each rendered off in turn (those the setting has on). */
-const MARKUP_BEHAVIOURS = ["lookup", "includeData"] as const;
+const MARKUP_BEHAVIOURS = ["lookup", "includeData", "links"] as const;
 
 /** The markup a render gives, or its error's message, so a render that fails one way and not the other differs. */
 async function outcome(render: Render, component: string, variant: string | undefined, patternLab: PatternLabCompat): Promise<{ html: string; bodyClass?: string }> {
@@ -90,4 +90,5 @@ export const BEHAVIOUR_NAMES: Record<PatternLabReliance["behaviour"], string> = 
   lookup: "name lookup",
   includeData: "include data",
   bodyClass: "body class",
+  links: "link. paths",
 };

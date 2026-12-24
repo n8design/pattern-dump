@@ -55,8 +55,8 @@ export type PatternLabEngine = "pattern-lab-handlebars" | "pattern-lab-mustache"
 // A plain literal, not Object.freeze: a call is kept by the bundler, and would put this into the workbench's bundle,
 // which never reads it.
 export const PATTERN_LAB_COMPAT: Readonly<Record<PatternLabEngine, Readonly<PatternLabCompat>>> = {
-  "pattern-lab-handlebars": { lookup: false, includeData: true, bodyClass: true },
-  "pattern-lab-mustache": { lookup: true, includeData: true, bodyClass: true },
+  "pattern-lab-handlebars": { lookup: false, includeData: true, bodyClass: true, links: true },
+  "pattern-lab-mustache": { lookup: true, includeData: true, bodyClass: true, links: true },
 };
 
 /**
@@ -72,6 +72,9 @@ export interface PatternLabCompat {
   includeData: boolean;
   /** A component preview puts its data's `bodyClass` on `<body>` (RenderMeta.bodyClass). */
   bodyClass: boolean;
+  /** Pattern Lab's `link.<handle>` paths (#357): `{{link.pages-about}}` in a template, and a data string that is exactly
+   *  `link.pages-about`, give the workbench address of the pattern with that handle (RendererOptions.linkBase). */
+  links: boolean;
 }
 
 /**
@@ -255,6 +258,9 @@ export interface RendererOptions {
   validateHtml?: boolean;
   /** Pattern Lab compatibility (`compat`, PATTERN_LAB_COMPAT): the behaviours on. Left out, none. */
   patternLab?: PatternLabCompat;
+  /** The workbench's base path, slash-wrapped ("/", "/pd/"): where a `link.<handle>` path (PatternLabCompat.links)
+   *  points, `<linkBase><id>/`. Default "/". */
+  linkBase?: string;
   /** The behaviours of each pattern package that declares its own `compat` (PackageManifest.compat), by its npm name.
    *  They apply to that package's components only: the rendered component's own for the body class and the name
    *  lookup in its template, an included one's for its data and the lookup in its template. Every other component
