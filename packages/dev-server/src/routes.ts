@@ -1199,6 +1199,7 @@ async function routeRequest(
         ...(feedSettings && target !== PD_ROUTES.notFound ? { feeds: feedLinksFor(target, (await siteFeeds()).feeds, siteUrl!,
           typeof storefront.site?.["title"] === "string" ? storefront.site["title"] : undefined) } : {}),
         siteIndex: cfg.storefront.index, requireDescription: cfg.storefront.requireDescription, basePath: cfg.storefront.basePath,
+        ...(config.compat ? { imageWarnings: true } : {}),
         ...(cfg.storefront.titleTemplate !== undefined ? { titleTemplate: cfg.storefront.titleTemplate } : {}),
         generator: generatorMeta(generatorOf(config.generator, ctx.version)),
         ...(cfg.storefront.head !== undefined ? { siteHead: { path: cfg.storefront.head, name: cfg.storefront.headName ?? cfg.storefront.head } } : {}),

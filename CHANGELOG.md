@@ -25,6 +25,7 @@
 - **The workbench's API says whether a component's `.md` sets a status, with `statusSet`.** A component without one still reads `status: "draft"`, and `statusSet: false` tells the two apart. ([#360](https://github.com/n8design/pattern-dump/issues/360))
 - **With `compat`, Pattern Lab's `link.<handle>` paths give the pattern's workbench address, under the base path.** A handle that names no pattern is a warning on the Diagnostics tab. ([#357](https://github.com/n8design/pattern-dump/issues/357))
 - **A script can load as a classic script, not a module, with `classic` in `globalScripts` and in `requireScript`.** Classic scripts and modules run in the order listed. ([#358](https://github.com/n8design/pattern-dump/issues/358))
+- **With `compat`, a page image without a width and height, or not placed with `{{pd-image}}`, is a warning in `pd build`.** The report ends with their total, and accessibility errors still stop the build. ([#499](https://github.com/n8design/pattern-dump/issues/499))
 
 ## 1.1.3 (2026-12-20)
 
