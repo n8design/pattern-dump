@@ -212,6 +212,11 @@ Triggers an action. `variant` picks the emphasis.
 
 A value may be quoted (`title: "Button, primary"`); the quotes are not part of it.
 
+Any other key is not read, and `pd dev` says so: a note on the component's Diagnostics tab at the key's line, with the
+likely key for a near miss (`stauts`), and for Pattern Lab's `modifiers:` and `links:` where that information goes in
+Pattern Dump (a variant of its own; a `pattern:` link in the text). `pd audit` lists the same notes, outside the defect
+count. A note never stops a build: a project may keep keys for its own tools.
+
 ### Status
 
 | Value | Meaning |

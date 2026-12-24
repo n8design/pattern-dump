@@ -8,19 +8,54 @@
 
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "@pattern-dump/contracts/path";
-import { COMPONENT_STATUSES, type DiscoveryMap, type GeneralDiagnostic } from "@pattern-dump/contracts";
+import { COMPONENT_STATUSES, type AuditUnreadKey, type DiscoveryMap, type GeneralDiagnostic } from "@pattern-dump/contracts";
+import { suggest } from "@pattern-dump/config";
 import { frontmatterBody, frontmatterBodyOffset, frontmatterString, opensFrontmatter, readFrontmatterStrict } from "./frontmatter.js";
 import { workbenchOnly } from "./workbench-only.js";
 
 /** The same words a site page's unclosed front matter gets (frontmatter.ts, the strict reading). */
 export const UNCLOSED_FRONTMATTER = "the frontmatter block opened here is never closed: end it with a line holding only ---";
 
-/** One problem of a .md: its kind, whether it stops pd build, its line in the file and what to do. */
+/** One problem of a .md: its kind, whether it stops pd build, its line in the file and what to do. A note (info) is
+ *  never a problem of the build: pd dev shows it on the Diagnostics tab, and pd audit lists it outside the defects. */
 export interface MdProblem {
-  kind: "FRONTMATTER_INVALID" | "WORKBENCH_MARKER" | "STATUS_UNKNOWN";
-  severity: "error" | "warning";
+  kind: "FRONTMATTER_INVALID" | "WORKBENCH_MARKER" | "STATUS_UNKNOWN" | "FRONTMATTER_UNREAD";
+  severity: "error" | "warning" | "info";
   line: number;
   message: string;
+  /** FRONTMATTER_UNREAD: the key. */
+  key?: string;
+}
+
+/** The keys Pattern Dump reads from a component's or a variant's .md (the authoring guide's table), and Pattern Lab's
+ *  two it reads into them: `state:` as a status, `hidden: true` as private. */
+export const COMPONENT_MD_KEYS = [
+  "title", "description", "status", "deprecated-use", "visibility", "order", "kiosk", "kiosk-section", "slug", "index",
+  "preview", "requireScript", "requireAssets", "seo",
+] as const;
+const PATTERN_LAB_READ = ["state", "hidden"];
+/** Pattern Lab's own keys with no Pattern Dump key, and where their information goes in Pattern Dump. */
+const PATTERN_LAB_ELSEWHERE: Readonly<Record<string, string>> = {
+  modifiers: "a modifier is a variant of its own in Pattern Dump (<name>~<variant>.hbs), with its own .md",
+  links: "Pattern Dump links components in the .md's text: [Button](pattern:atoms/button)",
+};
+
+/** A component's .md front-matter keys Pattern Dump doesn't read (#359), each a note at its line: the likely key for a
+ *  near miss (`stauts`), where Pattern Lab's information goes for one of its keys, else the keys it does read. A note,
+ *  not a warning: a project may keep keys for its own tools. */
+function unreadKeys(fm: ReturnType<typeof readFrontmatterStrict>): MdProblem[] {
+  const known: readonly string[] = [...COMPONENT_MD_KEYS, ...PATTERN_LAB_READ];
+  const out: MdProblem[] = [];
+  for (const key of [...Object.keys(fm.values), ...Object.keys(fm.maps)]) {
+    if (known.includes(key)) continue;
+    const elsewhere = PATTERN_LAB_ELSEWHERE[key];
+    const near = elsewhere ? undefined : suggest(key, [...COMPONENT_MD_KEYS]);
+    const message = elsewhere ? `"${key}" is Pattern Lab's, and Pattern Dump reads no such key: ${elsewhere}`
+      : near ? `"${key}" is not a key Pattern Dump reads: did you mean "${near}"?`
+      : `"${key}" is not a key Pattern Dump reads, so nothing shows it (it reads ${COMPONENT_MD_KEYS.join(", ")})`;
+    out.push({ kind: "FRONTMATTER_UNREAD", severity: "info", line: fm.lines[key] ?? 1, message, key });
+  }
+  return out.sort((a, b) => a.line - b.line);
 }
 
 /** The problems of one .md, `text` the whole file; `component`: a component's or a variant's, whose `status:` is read
@@ -33,6 +68,7 @@ export function mdProblems(text: string, component: boolean): MdProblem[] {
   if (component) {
     // As component-meta.ts reads it: an empty value or a list is no status, and Pattern Lab's state: is read instead.
     const fm = readFrontmatterStrict(text);
+    out.push(...unreadKeys(fm));
     const status = frontmatterString(fm.values, "status");
     if (status !== undefined && !(COMPONENT_STATUSES as readonly string[]).includes(status)) {
       out.push({ kind: "STATUS_UNKNOWN", severity: "warning", line: fm.lines["status"] ?? 1,
@@ -92,6 +128,22 @@ export async function patternMdProblems(discoveryMap: DiscoveryMap, editable: (s
     const text = await readFile(file, "utf8").catch(() => null);
     if (text === null) continue;
     out.push(...mdProblemLines(text, shown(file), !folders.has(file), opts.severity));
+  }
+  return out;
+}
+
+/** The keys Pattern Dump doesn't read in the editable component and variant .md files (#359), as pd audit lists them:
+ *  files in path order, each file's keys by line. */
+export async function unreadKeyNotes(discoveryMap: DiscoveryMap, editable: (source: string | undefined) => boolean,
+  shown: (path: string) => string): Promise<AuditUnreadKey[]> {
+  const out: AuditUnreadKey[] = [];
+  for (const file of ownMdFiles(discoveryMap, editable)) {
+    if (folderMdFiles(discoveryMap, editable).includes(file)) continue;
+    const text = await readFile(file, "utf8").catch(() => null);
+    if (text === null) continue;
+    for (const p of mdProblems(text, true)) {
+      if (p.kind === "FRONTMATTER_UNREAD") out.push({ file: shown(file), line: p.line, key: p.key!, message: p.message });
+    }
   }
   return out;
 }
