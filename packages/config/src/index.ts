@@ -154,8 +154,11 @@ export interface PatternDumpConfig {
    * Each entry is a bare id resolved from `scriptsDir` (root-relative — the single resolution base)
    * or an absolute URL. Injected after markup, before the component's own requireScripts. Absent →
    * none (current behaviour).
+   * `{ src, classic: true }` loads one as a classic script, not a module (#358): a script written for a classic page
+   * (Pattern Lab's, a vendored library), which strict mode or module scope would break. A classic script from
+   * `scriptsDir` is compiled as an iife. Modules and classic scripts run in the order listed.
    */
-  globalScripts?: string[];
+  globalScripts?: Array<string | { src: string; classic?: boolean }>;
   /**
    * Path to a project-level data directory (relative to the project root, the single resolution
    * base). Every `*.json` in it is deep-merged into one global context, applied BENEATH component

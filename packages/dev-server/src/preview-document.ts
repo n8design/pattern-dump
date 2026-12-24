@@ -12,7 +12,8 @@
 // per-component assets (closure, scripts and their versions, SVG symbols) come from document-layers.ts.
 
 import type { LayoutMode, ThemeSwitch } from "@pattern-dump/contracts";
-import { previewHeight, scriptUrl } from "@pattern-dump/contracts";
+import { previewHeight } from "@pattern-dump/contracts";
+import { scriptTag } from "./scripts.js";
 import { stylesheetLayers } from "./document-layers.js";
 import { escapeAttr, escapeHtml } from "./http-utils.js";
 
@@ -128,12 +129,9 @@ export function buildPreviewDocument(
 
   // requireScript tags (module, in declaration order).
   // Local ids are stamped with ?v=<content hash> (scripts.ts), so the URL changes when the served script does.
+  // A classic script (CLASSIC_SCRIPT, #358) gets defer: modules and classic scripts then run in the order listed.
   const scriptTags = (requireScripts ?? [])
-    .map(src => {
-      if (src.includes("://")) return `<script type="module" src="${escapeAttr(src)}"></script>`;
-      const v = scriptVersions?.get(src);
-      return `<script type="module" src="${escapeAttr(scriptUrl(src, v ?? undefined))}"></script>`;
-    })
+    .map(entry => scriptTag(entry, scriptVersions ?? undefined))
     .join("\n");
 
   return `<!DOCTYPE html>

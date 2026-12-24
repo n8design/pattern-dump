@@ -667,6 +667,35 @@ they load in that order.
   of the same name does not satisfy it. `pd dev` names every id that cannot resolve at startup, and
   the script's URL answers 404 saying which file it expected and where.
 
+### Classic scripts
+
+A script written for a classic page, such as one from Pattern Lab or a vendored library, can break as a module: it
+runs in strict mode (`for (i = 0; …)` without a declaration throws), and its top-level `var`s and functions aren't on
+`window`. Load such a script as a classic script instead:
+
+```md
+---
+title: Menu
+requireScript:
+  menu-data: module
+  legacy-menu: classic
+---
+```
+
+```ts
+globalScripts: ["dialog", { src: "legacy-nav", classic: true }],
+```
+
+- A classic script is written as `<script defer src>`. Modules are deferred too, so modules and classic scripts run
+  in the order they are listed, after the markup.
+- An id from the scripts folder is transpiled from TypeScript and not bundled, so it can't `import` anything; its
+  top-level names are on `window`, as on a classic page. A full URL is loaded as it is.
+- A pattern package can do the same in its manifest's `globalScripts`.
+- Classic scripts are deferred: an inline `<script>` in a template runs before them, so it can't use their globals
+  while the page loads. Run such code from one of the scripts, or after `DOMContentLoaded`.
+- A classic script is never strict, whatever the project's `tsconfig.json` says (`strict`, `alwaysStrict`), and one
+  that imports or exports is an error naming its file.
+
 The starter's `tsconfig.json` covers `src/scripts` for your editor and two scripts:
 
 ```bash
