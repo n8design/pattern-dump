@@ -13,7 +13,7 @@
 
 import { createImageService } from "./image-service.js";
 import type { PatternDumpConfig } from "@pattern-dump/config";
-import { PATTERN_LAB_COMPAT, type AuditStyle, type AuditTokens, type DiagnosticsGraph, type PatternLabAudit } from "@pattern-dump/contracts";
+import { PATTERN_LAB_COMPAT, type AuditStyle, type AuditTokens, type AuditUnreadKey, type DiagnosticsGraph, type PatternLabAudit } from "@pattern-dump/contracts";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { createRenderer } from "@pattern-dump/renderer";
 import { assertInstalledAxe } from "@pattern-dump/a11y";
@@ -28,6 +28,7 @@ import { createDisplayPath } from "./display-path.js";
 import { buildProjectGraphAndTokens } from "./graph/standalone.js";
 import { auditStyleOf } from "./graph/queries.js";
 import { patternLabBySource, patternLabReliance } from "./pattern-lab.js";
+import { unreadKeyNotes } from "./md-problems.js";
 
 /**
  * Headless `pd audit` — build (or hash-refresh) the diagnostics graph WITHOUT starting the HTTP server.
@@ -39,7 +40,7 @@ export async function runDiagnosticsAudit(
   config: PatternDumpConfig, cwd: string,
 ): Promise<{
   graph: DiagnosticsGraph; style: AuditStyle; tokens: AuditTokens; reaudited: string[]; reused: number; artifactPath: string;
-  imageWarning?: string; patternLab?: PatternLabAudit;
+  imageWarning?: string; patternLab?: PatternLabAudit; unreadKeys: AuditUnreadKey[];
 }> {
   // Once for the whole audit, before any component: the producer would otherwise report the same mismatch as a
   // defect of every component.
@@ -92,8 +93,11 @@ export async function runDiagnosticsAudit(
       [...auditedComponentIds(discovery)].filter(id => !discovery.quarantineMap.has(id) && coveredByProject(id)).sort(),
       discovery.discoveryMap, createDisplayPath(cwd, cfg.packages), cfg.dataDirs)
     : undefined;
+  // The keys of the project's component .md files that Pattern Dump doesn't read (#359): notes, never findings.
+  const editable = (source: string | undefined) => source === undefined || cfg.packages.some(p => p.name === source && p.linked);
+  const unreadKeys = await unreadKeyNotes(discovery.discoveryMap, editable, createDisplayPath(cwd, cfg.packages));
   return {
-    graph, style, tokens: project.tokens.audit, reaudited, reused, artifactPath: graphArtifactPath(cwd),
+    graph, style, tokens: project.tokens.audit, reaudited, reused, artifactPath: graphArtifactPath(cwd), unreadKeys,
     ...(imageWarning ? { imageWarning } : {}), ...(patternLab ? { patternLab } : {}),
   };
 }

@@ -7,7 +7,7 @@
 // contract (packages/core imports both), so index.ts re-exports them.
 
 import { AUDIT_JSON_VERSION, buildAuditRollup } from "@pattern-dump/contracts";
-import type { AuditJson, AuditRollup, AuditScope, AuditStyle, AuditTokens, DiagnosticsGraph, PatternLabAudit } from "@pattern-dump/contracts";
+import type { AuditJson, AuditRollup, AuditScope, AuditStyle, AuditTokens, AuditUnreadKey, DiagnosticsGraph, PatternLabAudit } from "@pattern-dump/contracts";
 import { BEHAVIOUR_NAMES } from "./pattern-lab.js";
 
 /** The `pd audit` output formats. The renderers below serialize the shared `AuditRollup`
@@ -102,6 +102,9 @@ function patternLabLines(p: PatternLabAudit, bullet: string, code: (s: string) =
   return lines;
 }
 
+/** The heading of the front-matter keys Pattern Dump doesn't read (#359): notes, never defects. */
+const UNREAD_HEADING = "Front-matter keys Pattern Dump doesn't read (notes, not defects)";
+
 function renderAuditMarkdown(r: AuditRollup): string {
   const lines: string[] = [];
   lines.push(`# Diagnostics audit${r.subjectSha ? ` · ${r.subjectSha}` : ""}`);
@@ -156,6 +159,12 @@ function renderAuditMarkdown(r: AuditRollup): string {
     lines.push(...patternLabLines(r.patternLab, "- ", s => `\`${s}\``));
     lines.push("");
   }
+  if (r.unreadKeys?.length) {
+    lines.push(`## ${UNREAD_HEADING}`);
+    lines.push("");
+    lines.push(...r.unreadKeys.map(k => `- \`${k.file}:${k.line}\` ${k.message}`));
+    lines.push("");
+  }
   lines.push(...scopeMarkdown(r.scope));
   lines.push("");
   return lines.join("\n");
@@ -205,6 +214,11 @@ function renderAuditText(r: AuditRollup): string {
     lines.push(...patternLabLines(r.patternLab, "  ", s => s));
     lines.push("");
   }
+  if (r.unreadKeys?.length) {
+    lines.push(`${UNREAD_HEADING}:`);
+    lines.push(...r.unreadKeys.map(k => `  ${k.file}:${k.line}: ${k.message}`));
+    lines.push("");
+  }
   lines.push(...scopeText(r.scope));
   lines.push("");
   return lines.join("\n");
@@ -219,7 +233,7 @@ function renderAuditJson(r: AuditRollup): string {
 /** Serialize the audit report in the requested format. `md`/`text`/`json` all render one rollup. */
 export function formatAudit(
   graph: DiagnosticsGraph, format: AuditFormat = "md",
-  opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens; patternLab?: PatternLabAudit } = {},
+  opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens; patternLab?: PatternLabAudit; unreadKeys?: AuditUnreadKey[] } = {},
 ): string {
   const rollup = buildAuditRollup(graph, opts);
   return format === "json" ? renderAuditJson(rollup)

@@ -262,8 +262,8 @@ export async function runAudit(
   root: string, configPath?: string, format: AuditFormat = "md", opts: { strict?: boolean } = {},
 ): Promise<{ failed: boolean }> {
   const config = await loadConfig(root, configPath);
-  const { graph, style, tokens, reaudited, reused, artifactPath, imageWarning, patternLab } = await runDiagnosticsAudit(config, root);
-  const report = formatAudit(graph, format, { style, tokens, ...(patternLab ? { patternLab } : {}) });
+  const { graph, style, tokens, reaudited, reused, artifactPath, imageWarning, patternLab, unreadKeys } = await runDiagnosticsAudit(config, root);
+  const report = formatAudit(graph, format, { style, tokens, unreadKeys, ...(patternLab ? { patternLab } : {}) });
   const ext = format === "json" ? "json" : format === "text" ? "txt" : "md";
   const reportPath = join(dirname(artifactPath), `diagnostics-report.${ext}`);
   await writeFile(reportPath, report, "utf-8");
@@ -275,6 +275,8 @@ export async function runAudit(
     ...auditSummaryLines({ graph, reaudited: reaudited.length, reused, artifactPath, reportPath, ...(imageWarning ? { imageWarning } : {}) }),
     // Not a defect and never failing the audit: the count of what to change before switching it off.
     ...(patternLab ? [`[pd audit] ${patternLabHeadline(patternLab)}${patternLab.places.length || patternLab.unchecked.length ? ": see the report" : ": it can be switched off"}.`] : []),
+    // Notes, never failing the audit (#359).
+    ...(unreadKeys.length ? [`[pd audit] ${unreadKeys.length} front-matter ${unreadKeys.length === 1 ? "key" : "keys"} Pattern Dump doesn't read: see the report.`] : []),
   ];
   const verdict = auditVerdict(graph.occurrences, opts.strict === true);
   meta(`${format === "json" ? "" : "\n"}${[...lines, ...(verdict ? [verdict] : [])].join("\n")}`);

@@ -172,8 +172,11 @@ export type DiagnosticKind =
                          // or one part opened inside another (#286); pd build stops on it, with its file and line
   | "FRONTMATTER_INVALID" // an error: the .md's front matter is never closed, so it has no body to show (#304); pd build
                          // stops on it, with its file and line
-  | "STATUS_UNKNOWN";    // a warning: the .md's status: is none of draft, stable, deprecated and removed, so the workbench
+  | "STATUS_UNKNOWN"     // a warning: the .md's status: is none of draft, stable, deprecated and removed, so the workbench
                          // reads it as draft and a site shows none (#312); pd build says it, with its file and line
+  | "FRONTMATTER_UNREAD"; // info: a key in the .md's front matter that Pattern Dump doesn't read (#359), at its line: the
+                         // likely key for a near miss, where Pattern Lab's information goes for one of its keys; pd audit
+                         // lists it outside the defect count
 
 /** Fields every diagnostic carries, whichever engine produced it. */
 interface DiagnosticBase {
@@ -399,6 +402,18 @@ export interface AuditRollup {
   /** With `compat` (a Pattern Lab engine): what relies on it (#417), the list to work through before switching it off. Left
    *  out without the setting. Never part of `totals`. */
   patternLab?: PatternLabAudit;
+  /** Keys in the project's component and variant .md files that Pattern Dump doesn't read (#359), each at its file and
+   *  line: notes, never part of `totals`. Left out when there are none. */
+  unreadKeys?: AuditUnreadKey[];
+}
+
+/** A front-matter key Pattern Dump doesn't read (FRONTMATTER_UNREAD), as pd audit lists it. */
+export interface AuditUnreadKey {
+  /** The file as shown (relative to the project, or `<package>/<path>` for a linked package's). */
+  file: string;
+  line: number;
+  key: string;
+  message: string;
 }
 
 /** What relies on Pattern Lab compatibility (#417). */
@@ -451,7 +466,7 @@ function auditHeadline(total: number, variants: number, defects: number, affecte
 /** Build the structured rollup from the graph — the numbers exist as data here, not only as strings.
  *  PURE: same graph → same rollup, no I/O or clock. The one builder both the CLI report renderers and
  *  the workbench audit facet call. */
-export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens; patternLab?: PatternLabAudit } = {}): AuditRollup {
+export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens; patternLab?: PatternLabAudit; unreadKeys?: AuditUnreadKey[] } = {}): AuditRollup {
   const total = graph.components.length;
   const variants = graph.components.filter(c => isVariantId(c.id)).length;
   const affected = new Set(graph.occurrences.map(o => o.component));
@@ -498,6 +513,7 @@ export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: s
     } : {}),
     ...(opts.tokens ? { tokens: opts.tokens } : {}),
     ...(opts.patternLab ? { patternLab: opts.patternLab } : {}),
+    ...(opts.unreadKeys?.length ? { unreadKeys: opts.unreadKeys } : {}),
   };
 }
 

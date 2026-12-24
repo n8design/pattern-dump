@@ -18,6 +18,7 @@
 - **`pd init` says when it installs with npm because no lockfile names another manager.** The line tells yarn users to run `yarn pd init` inside a project instead. ([#476](https://github.com/n8design/pattern-dump/issues/476))
 - **`site.titleTemplate` sets every page's `<title>`, such as `"{title} | {site}"`, `seo.title` included.** A page opts out with `seo.titleTemplate: false`, and without the setting no title changes. ([#403](https://github.com/n8design/pattern-dump/issues/403))
 - **A built workbench's source views say `noindex` by default.** The workbench leaves the tag out when it shows one, and `robots.txt` still lets crawlers read it. ([#489](https://github.com/n8design/pattern-dump/issues/489))
+- **A component's `.md` front-matter key Pattern Dump doesn't read is a note on its Diagnostics tab and in `pd audit`.** The note names the likely key for a typo and says where Pattern Lab's keys go. ([#359](https://github.com/n8design/pattern-dump/issues/359))
 
 ## 1.1.3 (2026-12-20)
 
