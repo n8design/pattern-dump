@@ -113,6 +113,8 @@ dependency in `package.json`.
 - **Mustache's name lookup:** a name the current data lacks is looked up in the data around it. A list of empty
   items (`"items": [{}, {}]`) then shows the values around the list, and `{{# source }}{{ source }}{{/ source }}`
   prints the source. Handlebars has no such lookup, so a project from Pattern Lab's Handlebars engine doesn't get it.
+- **Mustache's empty values:** a section over `""` or `0` is skipped, and an inverted section over them renders, as
+  for `false`, a missing name and an empty list. Handlebars renders a section over `""` and `0`.
 
 A pattern package migrated from Pattern Lab declares the setting in its `patternDump` field instead
 ([pattern-packages.md](pattern-packages.md#making-a-package)). It then applies to the package's components, and a

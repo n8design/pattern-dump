@@ -590,6 +590,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
 
     // invocationCounters: "flatName:parentBase" → count of invocations so far
     const invocationCounters = new Map<string, number>();
+    let sectionsAsMustache = patternLab?.lookup === true;
 
     // A helper the templates call but nobody registered: stock Handlebars throws a bare `Missing helper`.
     // This one says which template called it (MissingHelperError). A `{{name}}` with no arguments is not
@@ -598,6 +599,15 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
       if (args.length === 1) return undefined;
       const opts = args[args.length - 1] as { name: string; loc?: { start?: { line: number; column: number } } };
       throw new MissingHelperError(opts.name, opts.loc?.start?.line, opts.loc?.start?.column);
+    });
+    // Mustache's sections (PatternLabCompat.lookup, #503): in a template compiled with the name lookup, a section
+    // over "" or 0 (or NaN) is empty, as every falsy value is in Mustache, so `{{#note}}` skips it and `{{^note}}`
+    // renders. Handlebars' own rule counts only false, null, undefined and an empty list. `sectionsAsMustache` is
+    // the running template's: set for the main template, swapped around each include like currentBase.
+    const stockBlockHelperMissing = env.helpers["blockHelperMissing"] as Handlebars.HelperDelegate;
+    env.registerHelper("blockHelperMissing", function (this: unknown, context: unknown, options: Handlebars.HelperOptions) {
+      if (sectionsAsMustache && (context === "" || context === 0 || Number.isNaN(context))) return options.inverse(this);
+      return stockBlockHelperMissing.call(this, context, options);
     });
     // Each bare {{id}} that found no `id` field in its context, by where it is written: reported once each, as a warning.
     const bareIds = new Map<string, { line: number; column: number } | undefined>();
@@ -692,6 +702,8 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
             // Swap base, execute, restore — synchronous so no interleaving.
             const savedBase = currentBase;
             currentBase = thisBase;
+            const savedSections = sectionsAsMustache;
+            sectionsAsMustache = patternLabOf(compId)?.lookup === true;
 
             // Pattern Lab's rule (PatternLabCompat.includeData): an include gets only what its caller gives it.
             const ownMerged = mergeData(
@@ -733,6 +745,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
               throw e;
             } finally {
               currentBase = savedBase;
+              sectionsAsMustache = savedSections;
             }
             return result;
           } as unknown as string
