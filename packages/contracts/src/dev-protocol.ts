@@ -178,6 +178,8 @@ export type DiagnosticKind =
                          // stops on it, with its file and line
   | "STATUS_UNKNOWN"     // a warning: the .md's status: is none of draft, stable, deprecated and removed, so the workbench
                          // reads it as draft and a site shows none (#312); pd build says it, with its file and line
+  | "LINK_UNRESOLVED"    // a warning: with compat, a Pattern Lab `link.<handle>` path (in the template or the data) names
+                         // no pattern, so it gives nothing (#357)
   | "FRONTMATTER_UNREAD"; // info: a key in the .md's front matter that Pattern Dump doesn't read (#359), at its line: the
                          // likely key for a near miss, where Pattern Lab's information goes for one of its keys; pd audit
                          // lists it outside the defect count
@@ -438,7 +440,7 @@ export interface PatternLabAudit {
 export interface PatternLabReliance {
   component: string;
   /** Which behaviour makes the difference: Mustache's name lookup, an include's data, the preview's body class. */
-  behaviour: "lookup" | "includeData" | "bodyClass";
+  behaviour: "lookup" | "includeData" | "bodyClass" | "links";
   /** The file to change, as diagnostics name files: the template for `lookup` and `includeData`, the data file that
    *  sets `bodyClass`. */
   file: string;

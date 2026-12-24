@@ -178,6 +178,9 @@ export interface DevServerOptions {
    *  folder doesn't change while a build runs. Without it, the reading is kept only until the folder changes (a
    *  file's size or time stamp, a new or deleted file), checked on every request. */
   pagesOnce?: boolean;
+  /** `pd build` only: the workbench's base path, where a Pattern Lab `link.<handle>` path points
+   *  (RendererOptions.linkBase). Default "/". */
+  linkBase?: string;
   /** `pd build --skip-checks=html` only: false renders without checking the markup against HTML's content model
    *  (RendererOptions.validateHtml), so no component has HTML diagnostics. Default true. */
   validateHtml?: boolean;
@@ -326,6 +329,7 @@ export async function startDevServer(
           ...(registrars.length ? { helperRegistrars: [...registrars] } : {}),
           ...(data ? { globalData: data } : {}),
           ...(config.compat ? { patternLab: PATTERN_LAB_COMPAT[config.compat] } : {}),
+          ...(opts.linkBase ? { linkBase: opts.linkBase } : {}),
           ...patternLabBySource(cfg.packages),
         });
         renderers.set(discovery, renderWith);

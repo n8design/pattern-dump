@@ -93,13 +93,19 @@ dependency in `package.json`.
 
 | Pattern Lab engine | `compat` | Rules |
 |---|---|---|
-| `@pattern-lab/engine-handlebars` | `"pattern-lab-handlebars"` | An include's data, the body class |
-| `@pattern-lab/engine-mustache` | `"pattern-lab-mustache"` | An include's data, the body class, Mustache's name lookup |
+| `@pattern-lab/engine-handlebars` | `"pattern-lab-handlebars"` | An include's data, the body class, `link.` paths |
+| `@pattern-lab/engine-mustache` | `"pattern-lab-mustache"` | An include's data, the body class, `link.` paths, Mustache's name lookup |
 
 - **An include gets only the data it's given:** the including context and the arguments, not the included
   component's own `.json`. The included component's own page still shows its own data.
 - **A body class from the data:** a component preview puts its data's `bodyClass` on `<body>`, as Pattern Lab's
   preview frame does. Only the class: no title above the component.
+- **`link.` paths:** `{{ link.pages-about }}` in a template, and a data value that is exactly `"link.pages-about"`,
+  give the address of that pattern's page in the workbench, under the build's base path (`/pages/about/`, or
+  `/pd/pages/about/` with `--base /pd/`). Only a whole value is replaced: `"see link.pages-about"` stays as written. A
+  handle that names no pattern gives nothing in a template and stays as written in the data, and is a
+  `LINK_UNRESOLVED` warning on the component's Diagnostics tab. The address is the workbench's: on a site's pages it
+  works only where the workbench is published under that path on the site's own host.
 - **Mustache's name lookup:** a name the current data lacks is looked up in the data around it. A list of empty
   items (`"items": [{}, {}]`) then shows the values around the list, and `{{# source }}{{ source }}{{/ source }}`
   prints the source. Handlebars has no such lookup, so a project from Pattern Lab's Handlebars engine doesn't get it.

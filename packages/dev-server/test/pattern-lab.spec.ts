@@ -157,7 +157,7 @@ describe("Pattern Lab compatibility a package declares", () => {
   it("gives the renderer each declaring package's behaviours by its name", () => {
     expect(patternLabBySource([
       { name: "@acme/ui", manifest: { compat: "pattern-lab-handlebars" } }, { name: "@acme/plain", manifest: {} },
-    ])).toEqual({ patternLabBySource: { "@acme/ui": { lookup: false, includeData: true, bodyClass: true } } });
+    ])).toEqual({ patternLabBySource: { "@acme/ui": { lookup: false, includeData: true, bodyClass: true, links: true } } });
     expect(patternLabBySource([{ name: "@acme/plain", manifest: {} }])).toEqual({});
   });
 });

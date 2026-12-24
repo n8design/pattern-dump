@@ -341,6 +341,8 @@ async function buildOnce(
   const server = await startDevServer(config, root, {
     // Quiet: its address is a random port, gone when the build ends; the build's own lines say what it does (#331).
     port: 0, live: false, quiet: true, now, today, pagesOnce: true, version: opts.pdVersion, ...(skipped.has("html") ? { validateHtml: false } : {}),
+    // A Pattern Lab link. path (compat) points at the pattern's page in this workbench, under its base path.
+    linkBase: basePath,
     // A site without site.workbenchUrl (it builds no workbench) links to none, never to this build's own server.
     ...(storefront ? { storefrontWorkbenchUrl: storefront.workbenchUrl ? storefront.workbenchUrl : false } : {}),
     onStorefrontNote: note => { storefrontNotes.add(note); },
