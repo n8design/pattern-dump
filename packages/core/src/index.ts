@@ -228,6 +228,13 @@ export function buildReportLines(report: StaticBuildReport, workbenchUrl: string
     lines.push(`[pd build] NO SOCIAL IMAGE: ${pages} ${social.siteImage ? `use${n === 1 ? "s" : ""} the site image instead` : `ha${n === 1 ? "s" : "ve"} no link-preview image`}`
       + `${stale} (run ${pm.exec("pd social")} and commit social/, or install Playwright)`);
   }
+  // With compat, the page images that would have stopped the build: their total, near the end, so a migration sees how
+  // many are left (each is a warning above, with its page).
+  if (report.compatImageWarnings) {
+    const n = report.compatImageWarnings;
+    lines.push(`[pd build] IMAGES: ${n} page image${n === 1 ? "" : "s"} without a width and height, or served as ${n === 1 ? "it is" : "they are"}: `
+      + `warnings with compat, errors without it (give each a width and height, or place it with {{pd-image}})`);
+  }
   // Last, so it is the line a reader sees: what this build did not check.
   if (report.skippedChecks) {
     const what: Record<string, string> = {

@@ -139,6 +139,9 @@ export interface StaticBuildReport {
   socialImages?: { pages: number; rendered: number; cached: number; committed: number; missing: string[]; stale: number; siteImage: boolean };
   /** `--browser`: one line per image whose chosen variant doesn't fit the box it is laid out in. */
   images?: { warnings: string[] };
+  /** With `compat`: how many page images without a width and height, or raster images served as they are, the build
+   *  let through as warnings (each one a note); without compat each stops the build. Absent when there are none. */
+  compatImageWarnings?: number;
   /** The storefront's drafts left out of the build (a draft, and each page under a draft folder's index.md), by
    *  their path in the pages folder. Absent when there are none. */
   drafts?: string[];
@@ -886,6 +889,11 @@ async function buildOnce(
         report.notes.push("site.feeds is set, and the site has index: false, so it has no feeds: a site kept out of search engines has none");
       }
       report.notes.push(...storefrontNotes, ...externalNotes);
+      // With compat, the page images let through as warnings (page.ts, imageWarnings): their total for the report's end.
+      if (config.compat) {
+        const n = [...storefrontNotes].filter(note => /^warning: .*<img src="[^"]*"> (has no width and height|is a raster image served as it is)/.test(note)).length;
+        if (n) report.compatImageWarnings = n;
+      }
       if (linkSummary) report.links = linkSummary;
       if (classSummary) report.classes = classSummary;
       if (a11ySummary) report.accessibility = a11ySummary;

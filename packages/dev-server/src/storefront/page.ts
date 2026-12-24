@@ -144,6 +144,10 @@ export interface PageAssembly {
   requireDescription?: boolean;
   /** site.titleTemplate: every page's <title> from it (seo.ts, documentTitle). Default: none, `title · site`. */
   titleTemplate?: string;
+  /** `compat` (a Pattern Lab engine) is set: in pd build too, a page image without a width and height, and a raster
+   *  image served as it is, are warnings, not problems, so a migrated site builds first. pd build counts them at its
+   *  end. Accessibility problems stay problems. */
+  imageWarnings?: boolean;
   /** site.organization: the home page's JSON-LD Organization, and every article's publisher. Its logo is checked on the
    *  home page, as an image of the page is. */
   organization?: SiteOrganization;
@@ -1206,7 +1210,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   for (const f of ofBody) said(page.path, f);
   for (const f of ofLayout) said(checked.layoutId, f);
   if (imageProblems.length) {
-    if (!a.live) return fail(imageProblems);
+    if (!a.live && !a.imageWarnings) return fail(imageProblems);
     notes.push(...imageProblems.map(p => `warning: ${p}`));
   }
   // pd dev: the page's links to the site's pages (and old routes that forward), and its own anchors, as warnings

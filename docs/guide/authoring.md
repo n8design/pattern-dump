@@ -106,6 +106,10 @@ dependency in `package.json`.
   handle that names no pattern gives nothing in a template and stays as written in the data, and is a
   `LINK_UNRESOLVED` warning on the component's Diagnostics tab. The address is the workbench's: on a site's pages it
   works only where the workbench is published under that path on the site's own host.
+- **Page images, for a site built first:** in `pd build`, an image on a site's page without a width and height,
+  and a raster image served as it is (not placed with `{{pd-image}}`), are warnings, as in `pd dev`, not errors.
+  The build's report ends with their total. Accessibility errors, such as an image without `alt`, still stop the
+  build.
 - **Mustache's name lookup:** a name the current data lacks is looked up in the data around it. A list of empty
   items (`"items": [{}, {}]`) then shows the values around the list, and `{{# source }}{{ source }}{{/ source }}`
   prints the source. Handlebars has no such lookup, so a project from Pattern Lab's Handlebars engine doesn't get it.

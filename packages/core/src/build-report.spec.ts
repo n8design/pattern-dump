@@ -78,3 +78,12 @@ describe("pd build's report: a workbench it doesn't build", () => {
       .toBe("[pd build] workbench: not built (build.workbench: false), and the pages link to none (no site.workbenchUrl)");
   });
 });
+
+describe("pd build's report: page images let through with compat", () => {
+  it("their total near the end, above NOT CHECKED, and nothing without them", () => {
+    const lines = buildReportLines({ ...base, skippedChecks: ["html"], compatImageWarnings: 3 }, undefined);
+    expect(lines.slice(-2)[0]).toBe("[pd build] IMAGES: 3 page images without a width and height, or served as they are: "
+      + "warnings with compat, errors without it (give each a width and height, or place it with {{pd-image}})");
+    expect(buildReportLines(base, undefined).some(l => l.includes("IMAGES:"))).toBe(false);
+  });
+});
