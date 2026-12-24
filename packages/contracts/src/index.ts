@@ -402,8 +402,8 @@ export interface PackageManifest {
   };
   /** Behaviour script sources (`scriptsDir`). */
   scripts?: string;
-  /** Script ids loaded into every preview. */
-  globalScripts?: string[];
+  /** Script ids loaded into every preview; `{ src, classic: true }` for a classic (non-module) script (#358). */
+  globalScripts?: Array<string | { src: string; classic?: boolean }>;
   /** Globs (relative to `patterns`) of templates the package ships but does not want discovered. */
   exclude?: string[];
   /** The Pattern Lab rules the package's templates were written for, as `compat` in a config. They apply to the

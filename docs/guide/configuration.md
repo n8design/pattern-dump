@@ -147,7 +147,7 @@ How the site's images are encoded as WebP variants ([Site: Images](storefront.md
 | Option | Type | Description |
 |---|---|---|
 | `scriptsDir` | string | Folder of behaviour scripts (`<id>.ts`), loaded with `requireScript` ([authoring.md](authoring.md#behaviour-scripts)) |
-| `globalScripts` | string[] | Scripts loaded into every preview: an id from `scriptsDir`, or a full URL. They load after the markup and before a component's own scripts |
+| `globalScripts` | list | Scripts loaded into every preview: an id from `scriptsDir`, or a full URL. They load after the markup and before a component's own scripts. `{ src: "<id or URL>", classic: true }` loads one as a classic script, see [Classic scripts](authoring.md#classic-scripts) |
 
 ### Data and helpers
 

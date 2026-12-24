@@ -679,8 +679,10 @@ async function routeRequest(
       const decoded = decodePath(basename(pathname, ".js"));
       if (decoded === null) { res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Script not found"); return; }
       const scriptId = normalizeScriptId(decoded);
+      // /_pd/scripts/classic/<id>.js: the same entry point as a classic script, transpiled only (classicScriptUrl, #358).
+      const classic = pathname.startsWith(`${PD_ROUTE_PREFIX.script}classic/`);
       try {
-        const js = await compiledScript(state, scriptsDirs, scriptId);
+        const js = await compiledScript(state, scriptsDirs, scriptId, classic);
         res.writeHead(200, { "Content-Type": "application/javascript" });
         res.end(js);
       } catch (e) {

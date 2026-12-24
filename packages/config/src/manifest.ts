@@ -5,13 +5,13 @@
 
 import { suggest } from "./validate.js";
 
-type Kind = "string" | "strings" | "string-or-strings" | "theme-switch" | "compat" | "theme-titles";
+type Kind = "string" | "strings" | "string-or-strings" | "theme-switch" | "compat" | "theme-titles" | "global-scripts";
 interface Shape { keys: Record<string, Kind | Shape>; required?: string[] }
 
 const MANIFEST: Shape = {
   keys: {
     patterns: "string", data: "string", helpers: "string", assets: "strings", scripts: "string",
-    globalScripts: "strings", exclude: "strings", compat: "compat",
+    globalScripts: "global-scripts", exclude: "strings", compat: "compat",
     styles: { keys: { dir: "string", entry: "string-or-strings", documentBase: "strings", tokens: "string" }, required: ["dir"] },
     themes: { keys: { dir: "string", default: "string", switch: "theme-switch", titles: "theme-titles" }, required: ["dir"] },
   },
@@ -21,6 +21,7 @@ const WANTED: Record<Kind, string> = {
   "string": "a string", "strings": "a list of strings", "string-or-strings": "a string or a list of strings",
   "theme-switch": `"attribute" or "stylesheet"`, "compat": `"pattern-lab-handlebars" or "pattern-lab-mustache"`,
   "theme-titles": `an object of each theme's title by its file name, such as { "dark": "Dark mode" }`,
+  "global-scripts": `a list of script ids or URLs, each one written as { "src": "legacy-menu", "classic": true } to load it as a classic script`,
 };
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isStrings = (v: unknown): boolean => Array.isArray(v) && v.every(x => typeof x === "string");
@@ -29,6 +30,8 @@ const fits: Record<Kind, (v: unknown) => boolean> = {
   "theme-switch": v => v === "attribute" || v === "stylesheet",
   "compat": v => v === "pattern-lab-handlebars" || v === "pattern-lab-mustache",
   "theme-titles": v => isObject(v) && Object.values(v).every(t => typeof t === "string" && t.trim() !== ""),
+  "global-scripts": v => Array.isArray(v) && v.every(x => typeof x === "string"
+    || (isObject(x) && typeof x["src"] === "string" && (x["classic"] === undefined || typeof x["classic"] === "boolean"))),
 };
 
 /**

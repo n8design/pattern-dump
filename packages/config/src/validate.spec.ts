@@ -196,6 +196,14 @@ describe("configProblems", () => {
     }
   });
 
+  it("globalScripts: ids, URLs, and { src, classic } for a classic script", () => {
+    expect(configProblems({ ...valid, globalScripts: ["dialog", "https://cdn.example/x.js", { src: "legacy", classic: true }, { src: "nav" }] })).toEqual([]);
+    const message = `"globalScripts" must be a list of script ids or URLs, each one written as { src: "legacy-menu", classic: true } to load it as a classic script`;
+    for (const bad of ["dialog", [{ classic: true }], [{ src: "x", classic: "yes" }], [{ src: "x", type: "classic" }], [3]]) {
+      expect(configProblems({ ...valid, globalScripts: bad }), JSON.stringify(bad)).toEqual([message]);
+    }
+  });
+
   it("themes.order: a list of theme names (whether each names a theme is a warning at start)", () => {
     expect(configProblems({ ...valid, themes: { default: "blue", order: [] } })).toEqual([]);
     expect(configProblems({ ...valid, themes: { default: "blue", order: ["teal", "teams.light"] } })).toEqual([]);

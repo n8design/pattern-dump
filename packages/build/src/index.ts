@@ -315,16 +315,32 @@ export async function createSassDependencyTracker(
  * with a comment naming its file, relative to the working directory: from the entry's own folder, so the
  * output reads `// toggle.ts` from any checkout or working directory and names no folder of the machine.
  */
-export async function compileScriptFile(entryPoint: string): Promise<string> {
+export async function compileScriptFile(entryPoint: string, kind: "module" | "classic" = "module"): Promise<string> {
   const result = await esbuildBuild({
     absWorkingDir: dirname(resolve(entryPoint)),
     entryPoints: [entryPoint],
-    bundle: true,
-    format: "esm",
+    // A classic script (#358) is the file's own code, transpiled and nothing else: no bundle and no wrapper, so its
+    // top-level names stay on window, as on a classic page. Never strict: the project's tsconfig (strict,
+    // alwaysStrict) is for its modules, and "use strict" would break the very scripts this is for.
+    ...(kind === "classic"
+      ? { bundle: false, tsconfigRaw: { compilerOptions: { strict: false, alwaysStrict: false } } }
+      : { bundle: true, format: "esm" as const }),
     platform: "browser",
     write: false,
     sourcemap: false,
   });
+  if (kind === "classic") {
+    // A classic <script> can't hold an import or an export statement: said with the file, not as a SyntaxError in the
+    // browser. esbuild keeps each as written, at the start of a line (a dynamic import() is allowed and isn't one).
+    const text = result.outputFiles[0].text;
+    const imports = [...text.matchAll(/^import\s(?:[^;]*?\sfrom\s)?["']([^"']+)["']/gm)].map(m => m[1]!);
+    const exports = /^export\s/m.test(text);
+    if (imports.length || exports) {
+      const what = imports.length ? `imports ${imports.map(p => `"${p}"`).join(", ")}` : "exports";
+      throw new Error(`${basename(entryPoint)} is loaded as a classic script, which can't import or export, and it ${what}: `
+        + `load it as a module, or keep it to the script's own code`);
+    }
+  }
   return result.outputFiles[0].text;
 }
 

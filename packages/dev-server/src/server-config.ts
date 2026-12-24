@@ -11,7 +11,7 @@
 import { basename, join, resolve } from "@pattern-dump/contracts/path";
 import type { ImageEncoding } from "@pattern-dump/build";
 import { storefrontBasePath, type FeedPath, type PatternDumpConfig, type SiteFeeds, type SiteAuthor, type SiteCategory, type SiteOrganization, type SiteTermPages } from "@pattern-dump/config";
-import { PD_HOSTS, type ThemeSwitch } from "@pattern-dump/contracts";
+import { CLASSIC_SCRIPT, PD_HOSTS, type ThemeSwitch } from "@pattern-dump/contracts";
 import type { PatternRoot } from "@pattern-dump/discovery";
 import type { ResolvedPackage } from "./packages.js";
 import { DEFAULT_DATES } from "./storefront/date-text.js";
@@ -294,9 +294,13 @@ export function resolveServerConfig(
     ...packages.flatMap(p => (p.manifest.assets ?? []).map(a => inPackage(p, a))),
   ];
 
+  // `{ src, classic: true }` is a classic script (#358): CLASSIC_SCRIPT before its id or URL, as every list of scripts
+  // carries it.
+  const scriptEntry = (s: string | { src: string; classic?: boolean }): string =>
+    typeof s === "string" ? s : s.classic ? `${CLASSIC_SCRIPT}${s.src}` : s.src;
   const globalScripts = [...new Set([
-    ...packages.flatMap(p => p.manifest.globalScripts ?? []),
-    ...(config.globalScripts ?? []),
+    ...packages.flatMap(p => (p.manifest.globalScripts ?? []).map(scriptEntry)),
+    ...(config.globalScripts ?? []).map(scriptEntry),
   ])];
   const scriptsDirs = [
     ...(config.scriptsDir ? [resolve(cwd, config.scriptsDir)] : []),

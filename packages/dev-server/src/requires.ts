@@ -15,10 +15,10 @@ import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { basename, dirname, join, relative } from "@pattern-dump/contracts/path";
 import { ASSET_LINK_FIX, linkBounds, linkLeaves, refusedLinkMessage } from "@pattern-dump/contracts/links";
-import type { DiscoveryMap } from "@pattern-dump/contracts";
+import { CLASSIC_SCRIPT, type DiscoveryMap } from "@pattern-dump/contracts";
 import { parsePartialsFromHbs } from "./hbs-partials.js";
 import { designFiles } from "./storefront/design-files.js";
-import { frontmatterList, readFrontmatter } from "./frontmatter.js";
+import { frontmatterList, readFrontmatter, readFrontmatterStrict } from "./frontmatter.js";
 import { say } from "@pattern-dump/config/console";
 import { containedFile } from "./contained-file.js";
 import { prepareSvgSet } from "./symbols.js";
@@ -44,6 +44,28 @@ export function requiresList(md: string, key: "requireScript" | "requireAssets")
   return frontmatterList(readFrontmatter(md), key);
 }
 
+/** A `.md`'s `requireScript`, each id normalized: a list (`[toggle, menu]`) of modules, or a map with each script's
+ *  kind, `classic` for a classic one (CLASSIC_SCRIPT before its id, #358) and anything else a module, in the order
+ *  written:
+ *
+ *    requireScript:
+ *      toggle: module
+ *      legacy-menu: classic
+ */
+export function requiredScripts(md: string): string[] {
+  return scriptRequirements(md).map(s => `${s.classic ? CLASSIC_SCRIPT : ""}${s.id}`);
+}
+
+/** Each `requireScript` entry as written, with its normalized id and whether it loads as a classic script. */
+function scriptRequirements(md: string): { written: string; id: string; classic: boolean }[] {
+  const fm = readFrontmatterStrict(md);
+  const map = fm.maps["requireScript"];
+  const entries: [string, boolean][] = map
+    ? Object.entries(map).map(([id, kind]) => [id, kind === "classic"])
+    : frontmatterList(fm.values, "requireScript").map(id => [id, false]);
+  return entries.map(([written, classic]) => ({ written, id: normalizeScriptId(written), classic }));
+}
+
 
 export async function aggregateRequires(
   componentId: string,
@@ -63,7 +85,7 @@ export async function aggregateRequires(
   if (entry?.mdPath) {
     try {
       const md = await readFile(entry.mdPath, "utf-8");
-      ownScripts = requiresList(md, "requireScript").map(normalizeScriptId);
+      ownScripts = requiredScripts(md);
       ownAssets  = requiresList(md, "requireAssets");
     } catch { /* no .md */ }
   }
@@ -187,7 +209,9 @@ export async function reportUnresolvableScripts(
     ? scriptsDirs.map(d => relative(cwd, d) || d).join(" or ")
     : "no scriptsDir configured";
 
-  for (const id of globalScripts) {
+  const withoutMarker = (entry: string) => entry.startsWith(CLASSIC_SCRIPT) ? entry.slice(CLASSIC_SCRIPT.length) : entry;
+  for (const entry of globalScripts) {
+    const id = withoutMarker(entry);
     if (id.includes("://") || resolves(normalizeScriptId(id))) continue;
     say("ts", `globalScripts "${id}": no ${normalizeScriptId(id)}.ts in ${where}`, "warn");
   }
@@ -196,10 +220,9 @@ export async function reportUnresolvableScripts(
     if (!entry.mdPath) continue;
     let md: string;
     try { md = await readFile(entry.mdPath, "utf-8"); } catch { continue; }
-    for (const raw of requiresList(md, "requireScript")) {
-      const id = normalizeScriptId(raw);
+    for (const { written, id } of scriptRequirements(md)) {
       if (resolves(id)) continue;
-      say("ts", `requireScript "${raw}" on ${componentId}: no ${id}.ts in ${where}`, "warn");
+      say("ts", `requireScript "${written}" on ${componentId}: no ${id}.ts in ${where}`, "warn");
     }
   }
 }

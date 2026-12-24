@@ -7,7 +7,7 @@ import { relative, resolve, sep } from "@pattern-dump/contracts/path";
 import { DATE_OPTIONS, GENERATOR_SETTINGS, SKIPPABLE_CHECKS, type PatternDumpConfig, type PatternDumpConfigInput } from "./index.js";
 
 type Rule =
-  | "string" | "strings" | "string-or-strings" | "boolean" | "tokens-file" | "theme-titles"
+  | "string" | "strings" | "string-or-strings" | "boolean" | "tokens-file" | "theme-titles" | "global-scripts"
   | { values: readonly string[]; unsupported?: readonly string[] }
   | { keys: Shape; required?: readonly string[] }
   | "packages" | "logo" | "workbench-url" | "site-url" | "lang" | "asset-path" | "color-token" | "host" | "inset" | "plain-object" | "hbs-file"
@@ -53,7 +53,7 @@ const SHAPE: Shape = {
     },
   },
   scriptsDir: "string",
-  globalScripts: "strings",
+  globalScripts: "global-scripts",
   dataDir: "string",
   helpers: "string",
   compat: { values: ["pattern-lab-handlebars", "pattern-lab-mustache"] },
@@ -177,6 +177,14 @@ function checkValue(value: unknown, rule: Rule, at: string, problems: string[]):
     if (!isObject(value) || !Object.values(value).every(t => typeof t === "string" && t.trim() !== "")) {
       fail(`an object of each theme's title by its file name, such as { dark: "Dark mode" }`);
     }
+    return;
+  }
+  if (rule === "global-scripts") {
+    // Each a script id or URL, or { src, classic } for a classic script (#358).
+    const ok = Array.isArray(value) && value.every(v => typeof v === "string"
+      || (isObject(v) && typeof v.src === "string" && v.src.trim() !== "" && Object.keys(v).every(k => k === "src" || k === "classic")
+        && (v.classic === undefined || typeof v.classic === "boolean")));
+    if (!ok) fail(`a list of script ids or URLs, each one written as { src: "legacy-menu", classic: true } to load it as a classic script`);
     return;
   }
   if (rule === "skip-checks") {

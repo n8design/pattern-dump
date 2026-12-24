@@ -987,6 +987,17 @@ export function scriptUrl(id: string, version?: number | string): string {
   return `${PD_ROUTE_PREFIX.script}${encodeURIComponent(id)}.js${q}`;
 }
 
+/** A classic (non-module) script in a list of scripts (#358): its id or URL after this prefix. Every other entry is a
+ *  module. */
+export const CLASSIC_SCRIPT = "classic:";
+
+/** A classic script's URL: its TypeScript transpiled, not bundled, so it runs as a plain `<script>` (not strict mode,
+ *  its top-level names on `window`). Bare ids only; a full URL is used as written. */
+export function classicScriptUrl(id: string, version?: number | string): string {
+  const q = version !== undefined ? `?v=${version}` : "";
+  return `${PD_ROUTE_PREFIX.script}classic/${encodeURIComponent(id)}.js${q}`;
+}
+
 /**
  * A responsive image variant, served immutable: WebP, `width` pixels wide, of the asset `name` (its path under the
  * assets folder without its extension, e.g. "images/harbour"). `hash` is the variant's key, the first 10 hex

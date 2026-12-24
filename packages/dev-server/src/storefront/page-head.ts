@@ -5,12 +5,12 @@
 // layout's composition and of each component the page places (pd- tags), in that order, each once.
 // Nothing here works out a closure or writes a link itself.
 
-import { scriptUrl, type DiscoveryResult } from "@pattern-dump/contracts";
+import type { DiscoveryResult } from "@pattern-dump/contracts";
+import { scriptTag } from "../scripts.js";
 import { borrowedStyleMessage, borrowedStyles } from "../css-closure.js";
 import { includeClosure } from "../diagnostics.js";
 import { closureBaseRoots, resolveDocumentAssets, stylesheetLayers } from "../document-layers.js";
 import { designFiles } from "./design-files.js";
-import { escapeAttr } from "../http-utils.js";
 import { aggregateRequires, findSvgSets, type SvgSet } from "../requires.js";
 import type { ResolvedConfig } from "../server-config.js";
 import { compositionFor, type ServerState } from "../server-state.js";
@@ -44,9 +44,7 @@ export async function pageStylesheets(
     closureIds: assets.closureIds, themeNames: [], assetsCss: cfg.assetsCss,
     linkBase: cfg.documentBaseEnabled && baseRoots, themeSwitch: cfg.themeSwitch, baseCssVersion: state.baseCssVersion,
   });
-  const scripts = assets.scripts.map(src => src.includes("://")
-    ? `<script type="module" src="${escapeAttr(src)}"></script>`
-    : `<script type="module" src="${escapeAttr(scriptUrl(src, assets.scriptVersions?.get(src) ?? undefined))}"></script>`);
+  const scripts = assets.scripts.map(entry => scriptTag(entry, assets.scriptVersions ?? undefined));
   return [layers.base, layers.assets, layers.themes, layers.closure, ...scripts].filter(Boolean).join("\n");
 }
 
