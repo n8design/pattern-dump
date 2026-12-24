@@ -17,12 +17,21 @@ dialog.fullpage iframe {
   border: 0;
 }
 
-.fullpage-close {
+// The link to the preview's own address and the close button, top right, shown with the chrome (or on focus).
+.fullpage-actions {
   position: fixed; top: 0.75rem; right: 0.75rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+
+.fullpage-close,
+.fullpage-open {
+  display: inline-flex; align-items: center; gap: 0.375rem;
   background: var(--pd-ink-overlay); color: white;
   border: 0; border-radius: 0.25rem;
   padding: 0.25rem 0.5rem; cursor: pointer;
+  font: inherit; text-decoration: none;
   opacity: 0; transition: opacity 0.2s;
 }
 
-dialog.fullpage.fp-chrome-visible .fullpage-close { opacity: 1; }
+dialog.fullpage.fp-chrome-visible :is(.fullpage-close, .fullpage-open),
+:is(.fullpage-close, .fullpage-open):focus-visible { opacity: 1; }

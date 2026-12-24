@@ -29,7 +29,7 @@ Everything the live workbench (`pd dev`) shows, frozen at build time:
 |---|---|
 | Nav Rail | Full tree, search, the filters (**Show private**, **Show packages**), theme and accessibility pickers |
 | Stage | Every component and every variant, viewport sizes, the variants gallery, folder galleries |
-| Themes | Previews are built with the **default theme**; every other theme still switches in the browser |
+| Themes | Previews are built with the **default theme**; every other theme still switches in the browser. The full-page preview's **Open in a new tab** opens the preview in the default theme |
 | Inspector | Docs, Relationships, **Audit** (labelled "Snapshot from …"; can be [left out](#leaving-the-audit-out)) |
 | Console | Source (Handlebars, data, schema), rendered HTML, Diagnostics (including the rendered a11y check, which runs in the browser) |
 | Links | Deep links and page reloads work on every host: each route has its own `index.html` |

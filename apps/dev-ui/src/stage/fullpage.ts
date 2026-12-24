@@ -10,6 +10,7 @@
 
 import { previewUrl } from "@pattern-dump/contracts";
 import { dom } from "../core/dom.js";
+import { resourceUrl } from "../core/runtime.js";
 import { session } from "../core/session.js";
 import { store } from "../core/store.js";
 import { withForwarder } from "./fullpage-forwarder.js";
@@ -34,8 +35,11 @@ export function showFullpageChrome(): void {
 // re-establishes after each live-sync srcdoc replacement.
 export async function refreshFullpageContent(): Promise<void> {
   if (!session.current) return;
+  const url = previewUrl(session.current.id, session.currentVariant ?? undefined, store.local.theme || undefined);
+  // The same preview at its own address, in the theme shown: the file a static build wrote for it (resourceUrl).
+  dom.fullpageOpenLink.href = resourceUrl(url);
   try {
-    const doc = await fetch(previewUrl(session.current.id, session.currentVariant ?? undefined, store.local.theme || undefined)).then(r => r.text());
+    const doc = await fetch(url).then(r => r.text());
     dom.fullpageFrame.srcdoc = withForwarder(doc);
   } catch { /* ignore — stale frame better than crash */ }
 }

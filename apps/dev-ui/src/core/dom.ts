@@ -28,6 +28,8 @@ export interface Dom {
   fullpageDialog: HTMLDialogElement;
   fullpageFrame: HTMLIFrameElement;
   fullpageCloseBtn: HTMLButtonElement;
+  /** The full-page dialog's link to the same preview at its own address, in a new tab. */
+  fullpageOpenLink: HTMLAnchorElement;
   iframe: HTMLIFrameElement;
   singlePreview: HTMLElement;
   categoryOverview: HTMLElement;
@@ -175,6 +177,7 @@ export function initDom(app: HTMLElement): void {
   dom.fullpageDialog     = document.getElementById("fullpage-dialog") as HTMLDialogElement;
   dom.fullpageFrame      = document.getElementById("fullpage-frame")  as HTMLIFrameElement;
   dom.fullpageCloseBtn   = dom.fullpageDialog.querySelector(".fullpage-close") as HTMLButtonElement;
+  dom.fullpageOpenLink   = dom.fullpageDialog.querySelector(".fullpage-open") as HTMLAnchorElement;
 
   dom.markOverlay = document.createElement("div");
   dom.markOverlay.className = "pd-mark-overlay";

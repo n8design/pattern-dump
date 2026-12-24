@@ -278,4 +278,28 @@ test.describe("fullpage dialog — live-sync", () => {
       "data-theme", "light", { timeout: 5000 }
     );
   });
+
+  test("links the preview at its own address, in the theme shown, and opens it in a new tab", async ({ page, context }) => {
+    await gotoComponent(page, "atoms/button");
+    await selectTheme(page, "light");
+    await page.locator(".fullpage-btn").click();
+    await expect(page.locator("#fullpage-dialog")).toBeVisible();
+
+    const link = page.locator(".fullpage-open");
+    await expect(link).toHaveAttribute("href", "/preview/atoms/button/?theme=light");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAccessibleName("Open in a new tab");
+    // The dialog opens with the close button focused, as before; the link is one Shift+Tab before it. Hidden with the
+    // rest of the chrome until the pointer moves, it shows when the keyboard reaches it.
+    await expect(page.locator(".fullpage-close")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(link).toBeFocused();
+    await expect(link).toHaveCSS("opacity", "1");
+
+    const [tab] = await Promise.all([context.waitForEvent("page"), link.click()]);
+    await tab.waitForLoadState();
+    expect(new URL(tab.url()).pathname).toBe("/preview/atoms/button/");
+    await expect(tab.locator("body")).toHaveAttribute("data-theme", "light");
+    await tab.close();
+  });
 });
