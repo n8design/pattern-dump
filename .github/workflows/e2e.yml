@@ -94,21 +94,50 @@ jobs:
 
       # WebKit for the workbench's own controls in Safari's engine (the dev-ui project "webkit"). It needs system
       # libraries the runner image doesn't have, so this one comes with its packages, from fresh package lists.
-      # A slow mirror or download once took 32 minutes here: ten minutes a try, and one more try.
+      # A slow mirror or download once took 32 minutes here: ten minutes a try, and one more try. The packages are
+      # kept between runs (scripts/ci/webkit-debs.sh, #491), keyed by the runner image and Playwright's version, so
+      # apt downloads only what changed.
+      - name: Name WebKit's kept packages
+        id: webkit-debs
+        run: |
+          echo "prefix=webkit-debs-${ImageOS}-" >> "$GITHUB_OUTPUT"
+          echo "key=webkit-debs-${ImageOS}-pw$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore WebKit's kept packages
+        id: webkit-debs-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/pd-webkit-debs
+          key: ${{ steps.webkit-debs.outputs.key }}
+          restore-keys: ${{ steps.webkit-debs.outputs.prefix }}
+
       - name: Install WebKit
         id: webkit
         timeout-minutes: 10
         continue-on-error: true
-        run: sudo apt-get update && npx playwright install --with-deps webkit
+        run: |
+          scripts/ci/webkit-debs.sh use ~/.cache/pd-webkit-debs
+          sudo apt-get update && npx playwright install --with-deps webkit
 
-      # A first try stopped by its timeout leaves its apt-get running, holding the dpkg lock: apt waits for it here
-      # (DPkg::Lock::Timeout, every apt-get of this job from now on) instead of failing at once.
+      # A first try stopped by its timeout leaves its apt-get running, holding the dpkg lock: this one waits for it
+      # to end first.
       - name: Install WebKit, second try
         if: steps.webkit.outcome == 'failure'
         timeout-minutes: 10
         run: |
-          echo 'DPkg::Lock::Timeout "300";' | sudo tee /etc/apt/apt.conf.d/90pd-lock-timeout
+          scripts/ci/webkit-debs.sh wait
           sudo apt-get update && npx playwright install --with-deps webkit
+
+      - name: Keep WebKit's packages for the next run
+        if: steps.webkit-debs-cache.outputs.cache-hit != 'true'
+        run: scripts/ci/webkit-debs.sh keep ~/.cache/pd-webkit-debs
+
+      - name: Save WebKit's kept packages
+        if: steps.webkit-debs-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/pd-webkit-debs
+          key: ${{ steps.webkit-debs.outputs.key }}
 
       # Pattern Dump packed as it is published, installed into a fresh project outside the repository
       # (pd init), then booted, audited and built there: what a user installing it gets. After the browsers:
@@ -326,20 +355,37 @@ jobs:
         # The browser only, as in the e2e job above.
         run: npx playwright install chromium
 
+      # With its system packages, kept between runs, ten minutes a try and one more try, as in the e2e job above.
+      - name: Name WebKit's kept packages
+        id: webkit-debs
+        if: matrix.group.runner == 'playwright'
+        run: |
+          echo "prefix=webkit-debs-${ImageOS}-" >> "$GITHUB_OUTPUT"
+          echo "key=webkit-debs-${ImageOS}-pw$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore WebKit's kept packages
+        id: webkit-debs-cache
+        if: matrix.group.runner == 'playwright'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/pd-webkit-debs
+          key: ${{ steps.webkit-debs.outputs.key }}
+          restore-keys: ${{ steps.webkit-debs.outputs.prefix }}
+
       - name: Install WebKit
         id: webkit
         if: matrix.group.runner == 'playwright'
-        # With its system packages, ten minutes a try and one more try, as in the e2e job above.
         timeout-minutes: 10
         continue-on-error: true
-        run: sudo apt-get update && npx playwright install --with-deps webkit
+        run: |
+          scripts/ci/webkit-debs.sh use ~/.cache/pd-webkit-debs
+          sudo apt-get update && npx playwright install --with-deps webkit
 
       - name: Install WebKit, second try
         if: matrix.group.runner == 'playwright' && steps.webkit.outcome == 'failure'
         timeout-minutes: 10
-        # Waits for the dpkg lock a timed-out first try may still hold, as in the e2e job above.
         run: |
-          echo 'DPkg::Lock::Timeout "300";' | sudo tee /etc/apt/apt.conf.d/90pd-lock-timeout
+          scripts/ci/webkit-debs.sh wait
           sudo apt-get update && npx playwright install --with-deps webkit
 
       - name: Install the load generator
