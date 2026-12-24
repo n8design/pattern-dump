@@ -12,7 +12,7 @@
 import { dataSourceUrl, renderedSourceUrl } from "@pattern-dump/contracts";
 import { copyWithFeedback } from "../core/copy-feedback.js";
 import { dom } from "../core/dom.js";
-import { extractHighlightedPre } from "../core/html-util.js";
+import { extractHighlightedPre, sourceViewFragment } from "../core/html-util.js";
 import { session } from "../core/session.js";
 import { store, type DockState } from "../core/store.js";
 import { runRenderedA11yScan } from "./a11y-scan.js";
@@ -141,12 +141,11 @@ export async function fetchAndShowHtml(): Promise<void> {
     const url = renderedSourceUrl(session.current.id, session.currentVariant ?? undefined);
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const fullHtml = await res.text();
-    const tmp = document.createElement("div");
-    tmp.innerHTML = fullHtml;
-    session.rawRenderedHtml = (tmp.querySelector(".shiki-container") as HTMLElement | null)?.dataset.raw ?? fullHtml;
+    // The view's own noindex tag stays out of this page, and out of what Copy copies (sourceViewFragment).
+    const tmp = sourceViewFragment(await res.text());
+    session.rawRenderedHtml = (tmp.querySelector(".shiki-container") as HTMLElement | null)?.dataset.raw ?? tmp.innerHTML;
     const pre = tmp.querySelector("pre");
-    session.renderedHtmlCache = pre ? pre.outerHTML : fullHtml;
+    session.renderedHtmlCache = pre ? pre.outerHTML : tmp.innerHTML;
     dom.htmlBody.innerHTML = session.renderedHtmlCache;
   } catch (e) {
     dom.htmlBody.innerHTML = `<p>Error: ${String(e)}</p>`;
@@ -166,12 +165,10 @@ export async function fetchAndShowData(): Promise<void> {
     const url = dataSourceUrl(session.current.id, session.currentVariant ?? undefined);
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const fullHtml = await res.text();
-    const tmp = document.createElement("div");
-    tmp.innerHTML = fullHtml;
-    session.dataRaw = (tmp.querySelector(".shiki-container") as HTMLElement | null)?.dataset.raw ?? fullHtml;
+    const tmp = sourceViewFragment(await res.text());
+    session.dataRaw = (tmp.querySelector(".shiki-container") as HTMLElement | null)?.dataset.raw ?? tmp.innerHTML;
     const pre = tmp.querySelector("pre");
-    session.dataCache = pre ? pre.outerHTML : fullHtml;
+    session.dataCache = pre ? pre.outerHTML : tmp.innerHTML;
     dom.dataBody.innerHTML = session.dataCache;
   } catch (e) {
     dom.dataBody.innerHTML = `<p>Error: ${String(e)}</p>`;

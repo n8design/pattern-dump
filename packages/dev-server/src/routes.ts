@@ -227,6 +227,13 @@ export function mcpHandlerFor(ctx: RouteContext): McpHandler {
   return handler;
 }
 
+/** The first line of a source view (/source/<id>/rendered and /data): a fragment the workbench shows in its HTML and
+ *  Data views, never a page for a search result. It has no head, so the tag goes first, where a parser puts it in the
+ *  head it makes; a build written with build.index: false then adds none of its own. The workbench strips it before it
+ *  inserts a fragment (dock/tabs.ts), so its own page stays indexable. Not in robots.txt: a URL robots.txt blocks is
+ *  never fetched, so its noindex would never be read. */
+export const SOURCE_VIEW_NOINDEX = `<meta name="robots" content="noindex">\n`;
+
 export interface RouteContext {
   readonly cfg: ResolvedConfig;
   /** pd dev only: renders a social image on request (social-dev.ts). */
@@ -1023,7 +1030,7 @@ async function routeRequest(
         const { html } = await render({ component: componentId, variant });
         const highlighted = wrapWithCopyButton(highlight(html, "html"), html);
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(highlighted);
+        res.end(`${SOURCE_VIEW_NOINDEX}${highlighted}`);
       } catch (e) {
         res.writeHead(500, { "Content-Type": "text/plain" });
         res.end(`Render error: ${String(e)}`);
@@ -1043,7 +1050,7 @@ async function routeRequest(
         const jsonStr     = await readFile(jsonFile, "utf-8");
         const highlighted = wrapWithCopyButton(highlight(jsonStr, "json"), jsonStr);
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(highlighted);
+        res.end(`${SOURCE_VIEW_NOINDEX}${highlighted}`);
       } catch (e) {
         res.writeHead(404, { "Content-Type": "text/plain" });
         res.end(`Data file not found: ${String(e)}`);

@@ -43,6 +43,7 @@ describe("build.index", () => {
     for (const f of sources) {
       const html = await readFile(join(out, f), "utf8");
       expect(html.startsWith(NOINDEX), f).toBe(true);
+      expect(html.split(NOINDEX).length, f).toBe(2);
       expect(html, f).toContain("<pre");
     }
     expect(await readFile(join(out, "robots.txt"), "utf8")).toBe("User-agent: *\nDisallow: /ui/\n");
@@ -51,12 +52,19 @@ describe("build.index", () => {
       + "(Disallow: /ui/) to the robots.txt the host serves at /");
   }, 120_000);
 
-  it("by default: the shell pages carry no noindex, and robots.txt keeps out the previews only", async () => {
+  it("by default: the shell pages carry no noindex, the source views do, and robots.txt keeps out the previews only", async () => {
     const out = join(root, "out-index");
     await buildStaticSite(config(), root, { outDir: out, pdVersion: "0.0.0-test", audit: false });
     expect(await readFile(join(out, "index.html"), "utf8")).not.toContain(NOINDEX);
+    // A source view is a fragment the workbench shows, never a page for a search result: the tag on its first line.
+    // Not in robots.txt, which would keep crawlers from ever reading it.
     const sources = (await htmlFiles(out)).filter(f => f.startsWith("source/"));
-    for (const f of sources) expect(await readFile(join(out, f), "utf8"), f).not.toContain(NOINDEX);
+    expect(sources.length).toBeGreaterThan(0);
+    for (const f of sources) {
+      const html = await readFile(join(out, f), "utf8");
+      expect(html.startsWith(`${NOINDEX}\n`), f).toBe(true);
+      expect(html.split(NOINDEX).length, f).toBe(2);
+    }
     expect(await readFile(join(out, "robots.txt"), "utf8")).toBe("User-agent: *\nDisallow: /preview/\n");
   }, 120_000);
 

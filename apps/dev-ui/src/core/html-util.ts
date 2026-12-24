@@ -19,10 +19,20 @@
 // escaping the default rather than a call a human must remember.
 
 export function extractHighlightedPre(containerHtml: string): string {
-  const tmp = document.createElement("div");
-  tmp.innerHTML = containerHtml;
+  const tmp = sourceViewFragment(containerHtml);
   const pre = tmp.querySelector("pre");
-  return pre ? pre.outerHTML : containerHtml;
+  return pre ? pre.outerHTML : tmp.innerHTML;
+}
+
+/** A source view (/source/<id>/rendered or /data) parsed into a detached element, its robots meta tags removed: the
+ *  view says noindex for itself, and the workbench page that shows it must not take that on (it stays indexable). */
+export function sourceViewFragment(html: string): HTMLDivElement {
+  const tmp = document.createElement("div");
+  tmp.innerHTML = html;
+  for (const meta of tmp.querySelectorAll("meta")) {
+    if (/^(robots|googlebot|bingbot)$/i.test(meta.getAttribute("name")?.trim() ?? "")) meta.remove();
+  }
+  return tmp;
 }
 
 export function escapeAttr(s: string): string {

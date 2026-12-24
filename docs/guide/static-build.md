@@ -85,15 +85,18 @@ the site under a path, the note still appears, since that `robots.txt` isn't at 
 ### Keeping it out of search engines
 
 By default search engines may index the workbench's pages, not its previews: `robots.txt` disallows
-`<base path>preview/`, and each preview carries a robots `noindex` tag. `build.index: false` keeps the whole workbench
-out, for a style guide that shouldn't show up in search results:
+`<base path>preview/`, and each preview carries a robots `noindex` tag. The source views (the rendered markup and the
+data the workbench's HTML and Data views show, under `<base path>source/`) have no `<head>`, so their first line is
+that tag; `robots.txt` leaves them open, since a crawler that may not fetch a page never reads its `noindex`. The
+workbench leaves the tag out when it shows a view, so its own pages stay indexable. `build.index: false` keeps the
+whole workbench out, for a style guide that shouldn't show up in search results:
 
 ```ts
 build: { index: false },
 ```
 
-Every HTML file the build writes for the workbench then gets `<meta name="robots" content="noindex">`: its pages, its
-previews, and the source views of the Console, which have no `<head>`, so the tag goes first in the file.
+Every HTML file the build writes for the workbench then says `<meta name="robots" content="noindex">`: its pages, its
+previews and its source views.
 `robots.txt` disallows everything under the base path. Under a subpath, crawlers read `robots.txt` only at the host's
 root, so the build's note names the rule to add there.
 

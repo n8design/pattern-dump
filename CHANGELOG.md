@@ -17,6 +17,7 @@
 - **`pd build` warns when it replaces an output folder that has no `_pd/output.json`.** Such a folder wasn't written by `pd build`, and a later version will refuse it. ([#480](https://github.com/n8design/pattern-dump/issues/480))
 - **`pd init` says when it installs with npm because no lockfile names another manager.** The line tells yarn users to run `yarn pd init` inside a project instead. ([#476](https://github.com/n8design/pattern-dump/issues/476))
 - **`site.titleTemplate` sets every page's `<title>`, such as `"{title} | {site}"`, `seo.title` included.** A page opts out with `seo.titleTemplate: false`, and without the setting no title changes. ([#403](https://github.com/n8design/pattern-dump/issues/403))
+- **A built workbench's source views say `noindex` by default.** The workbench leaves the tag out when it shows one, and `robots.txt` still lets crawlers read it. ([#489](https://github.com/n8design/pattern-dump/issues/489))
 
 ## 1.1.3 (2026-12-20)
 
