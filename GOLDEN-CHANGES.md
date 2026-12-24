@@ -50,6 +50,52 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-24: whether a component sets a status
+
+- `api/overview/atoms/baseless-2/index.json`, `api/overview/atoms/index.json`,
+  `api/overview/atoms/tbflat/index.json`, `api/overview/atoms/widgets/index.json`, `api/overview/kit/index.json`,
+  `api/overview/layouts/index.json`, `api/overview/molecules/index.json`, `api/overview/organisms/index.json`,
+  `api/overview/pages/index.json`, `api/tree.json`: each component in the tree and in a folder's overview gains
+  statusSet beside its status (#360); its status is unchanged.
+- `api/component/atoms/a11y-invalid/index.json`, `api/component/atoms/anotherentry/index.json`,
+  `api/component/atoms/asset-demo/index.json`, `api/component/atoms/audit-clean/index.json`,
+  `api/component/atoms/badge/~info.json`, `api/component/atoms/badge/~warning.json`,
+  `api/component/atoms/badge/index.json`, `api/component/atoms/baseless-2/baseless-3/index.json`,
+  `api/component/atoms/baseless-2/index.json`, `api/component/atoms/baseless/index.json`,
+  `api/component/atoms/broken-template/index.json`, `api/component/atoms/button/~disabled.json`,
+  `api/component/atoms/button/~secondary.json`, `api/component/atoms/button/index.json`,
+  `api/component/atoms/chip/~danger.json`, `api/component/atoms/chip/~save.json`,
+  `api/component/atoms/chip/index.json`, `api/component/atoms/contrast-fail/index.json`,
+  `api/component/atoms/cvd-reference/index.json`, `api/component/atoms/data-global/index.json`,
+  `api/component/atoms/data-invalid/index.json`, `api/component/atoms/data-override/index.json`,
+  `api/component/atoms/dual/index.json`, `api/component/atoms/dynpartial-demo/index.json`,
+  `api/component/atoms/fixture-chip/index.json`, `api/component/atoms/font-demo/index.json`,
+  `api/component/atoms/global-script-demo/index.json`, `api/component/atoms/grounded/index.json`,
+  `api/component/atoms/helper-demo/index.json`, `api/component/atoms/html-invalid/index.json`,
+  `api/component/atoms/icon/index.json`, `api/component/atoms/input/~email.json`,
+  `api/component/atoms/input/~text.json`, `api/component/atoms/input/index.json`,
+  `api/component/atoms/linker/index.json`, `api/component/atoms/md-specimen/index.json`,
+  `api/component/atoms/pkg-class-use/index.json`, `api/component/atoms/plain-css/index.json`,
+  `api/component/atoms/preview-full/index.json`, `api/component/atoms/ql-nested/index.json`,
+  `api/component/atoms/responsive-demo/index.json`, `api/component/atoms/schema-guard/index.json`,
+  `api/component/atoms/style-mix/index.json`, `api/component/atoms/summary-invalid/index.json`,
+  `api/component/atoms/symbol-demo/index.json`, `api/component/atoms/tb-block-caller/index.json`,
+  `api/component/atoms/tb-block/index.json`, `api/component/atoms/tb-guarded-block/index.json`,
+  `api/component/atoms/tb-guarded-caller/index.json`, `api/component/atoms/tb-root-list/index.json`,
+  `api/component/atoms/tb-root-reader/index.json`, `api/component/atoms/tb-tag-block/index.json`,
+  `api/component/atoms/tbflat/tbflat-a/index.json`, `api/component/atoms/tbflat/tbflat-b/index.json`,
+  `api/component/atoms/tbflat/tbflat-base/index.json`, `api/component/atoms/tbflat/tbflat-c/index.json`,
+  `api/component/atoms/tbflat/tbflat-drift/index.json`, `api/component/atoms/tbflat/tbflat-sibling/index.json`,
+  `api/component/atoms/tbflat/tbflat-wrap/index.json`, `api/component/atoms/theme-demo/index.json`,
+  `api/component/atoms/toggle-demo/~alt.json`, `api/component/atoms/toggle-demo/index.json`,
+  `api/component/atoms/white-noise/index.json`, `api/component/atoms/widgets/spinner/index.json`,
+  `api/component/kit/fixture-card/index.json`, `api/component/layouts/article-shell/index.json`,
+  `api/component/molecules/coupled/index.json`, `api/component/molecules/field/index.json`,
+  `api/component/molecules/media/index.json`, `api/component/organisms/buttonbar/index.json`,
+  `api/component/organisms/card/index.json`, `api/component/organisms/toolbar/index.json`,
+  `api/component/pages/homepage/index.json`, `api/component/pages/vh-fill/index.json`: each component's and variant's
+  detail gains statusSet beside its status (#360); nothing else changes.
+
 ## 2026-12-24: theme titles
 
 - `_pd/main.js`: the theme picker and the Tokens view name a theme by its title when `/api/themes` carries one

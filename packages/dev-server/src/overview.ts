@@ -91,7 +91,7 @@ async function collectPublicLeaves(
 ): Promise<FolderOverviewItem[]> {
   const root = await buildSubtree(folderPath, patternsDir, discoveryMap);
   return (root ? publicComponents(root) : []).map((node): FolderOverviewItem => ({
-    id: node.path, title: node.title, status: node.status ?? "draft", layout: node.layout ?? "centered",
+    id: node.path, title: node.title, status: node.status ?? "draft", statusSet: node.statusSet === true, layout: node.layout ?? "centered",
     ...(node.source ? { source: node.source } : {}),
   }));
 }

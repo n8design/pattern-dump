@@ -16,7 +16,7 @@ import {
 import { resolveLayoutMode } from "./layout-mode.js";
 import { readFolderFile, type PatternDirs } from "./pattern-dirs.js";
 import { frontmatterString, readFrontmatter } from "./frontmatter.js";
-import { componentVisibilityOf, statusOf, visibilityOf } from "./component-meta.js";
+import { componentVisibilityOf, explicitStatusOf, statusOf, visibilityOf } from "./component-meta.js";
 import { orderSiblings, parseOrder, type Orderable, type OrderSpec } from "./tree-order.js";
 
 /** Return all direct child path strings for a given parent path from a flat id list. */
@@ -120,6 +120,7 @@ async function buildTreeNodeFromMap(
 
   let title = name;
   let status: ComponentStatus = "draft";
+  let statusSet = false;
   let visibility: "public" | "private" | undefined;
   let weight: number | undefined;
 
@@ -129,6 +130,7 @@ async function buildTreeNodeFromMap(
       const fm = readFrontmatter(md);
       title = frontmatterString(fm, "title") ?? title;
       status = statusOf(fm);
+      statusSet = explicitStatusOf(fm) !== null;
       const seen = componentVisibilityOf(fm);
       visibility = seen.visibility;
       if (seen.fromHidden) notes.patternLabHidden?.(entry.mdPath);
@@ -176,7 +178,7 @@ async function buildTreeNodeFromMap(
     title,
     kind,
     hasOverview,
-    ...(isComponent ? { status, layout } : {}),
+    ...(isComponent ? { status, statusSet, layout } : {}),
     ...(isComponent && entry.source ? { source: entry.source } : {}),
     ...(visibility ? { visibility } : {}),
     ...(children.length ? { children } : {}),

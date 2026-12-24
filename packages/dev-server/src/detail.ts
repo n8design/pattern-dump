@@ -27,7 +27,7 @@ import type { ProjectGraph } from "./graph/build.js";
 import { relationshipsOf } from "./graph/queries.js";
 import { aggregateRequires } from "./requires.js";
 import { frontmatterBody, frontmatterString, readFrontmatter } from "./frontmatter.js";
-import { statusOf } from "./component-meta.js";
+import { explicitStatusOf, statusOf } from "./component-meta.js";
 import { workbenchOnly } from "./workbench-only.js";
 
 /** A component's title as the Inspector shows it: its .md `title:`, else `name` (the last segment of its id). */
@@ -67,6 +67,7 @@ export async function buildComponentDetail(
   let title = name;
   let description = "";
   let status: ComponentStatus = "draft";
+  let statusSet = false;
   let deprecatedUse: string | undefined;
   let rawMd = "";
 
@@ -77,6 +78,7 @@ export async function buildComponentDetail(
       title = frontmatterString(fm, "title") ?? name;
       description = frontmatterString(fm, "description") ?? "";
       status = statusOf(fm);
+      statusSet = explicitStatusOf(fm) !== null;
       deprecatedUse = frontmatterString(fm, "deprecated-use");
     } catch { /* no .md */ }
   }
@@ -186,6 +188,7 @@ export async function buildComponentDetail(
     description,
     category,
     status,
+    statusSet,
     layout,
     ...(deprecatedUse ? { deprecatedUse } : {}),
     variants,
