@@ -90,8 +90,12 @@ export interface TreeNode {
   title: string;
   /** "group" = folder with no component of its own; "component" = renderable (may also have children). */
   kind: "group" | "component";
-  /** Present when kind === "component". */
+  /** Present when kind === "component". "draft" also when the .md sets none: `statusSet` tells the two apart. */
   status?: ComponentStatus;
+  /** Present when kind === "component": whether its .md sets a status (`status:`, or Pattern Lab's `state:`). Without
+   *  one, `status` reads "draft" and the component has no status (#360). Reading `status` as null then is a 2.0
+   *  candidate. */
+  statusSet?: boolean;
   /** Resolved layout mode; present when kind === "component". */
   layout?: LayoutMode;
   /** As marked in the node's own `.md` or `index.md` (Pattern Lab's `hidden: true` reads as "private"). Whether
@@ -541,7 +545,11 @@ export interface ComponentDetail {
   title: string;
   description: string;
   category: Category;
+  /** "draft" also when the .md sets none: `statusSet` tells the two apart. */
   status: ComponentStatus;
+  /** Whether the .md sets a status (`status:`, or Pattern Lab's `state:`); false: the component has no status, and
+   *  `status` reads "draft" (#360). */
+  statusSet: boolean;
   /** If status === "deprecated". */
   deprecatedUse?: string;
 
@@ -761,6 +769,8 @@ export interface FolderOverviewItem {
   source?: string;
   title: string;
   status: ComponentStatus;
+  /** Whether the component's .md sets a status (ComponentDetail.statusSet). */
+  statusSet: boolean;
   /** Per-item resolved layout (usually the folder default; a component may override). */
   layout: LayoutMode;
 }

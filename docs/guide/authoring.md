@@ -240,7 +240,9 @@ A Pattern Lab `.md` with `state:` and no `status:` keeps its state: `inprogress`
 
 On a site's component pages only a status the `.md` sets is shown. A component without one shows no status and
 isn't a draft there: the starter's "Show drafts" filter, unchecked at first, hides only components whose `.md` says
-`status: draft`. The workbench and its API still read a missing status as `draft`.
+`status: draft`. The workbench shows no status for it either. Its API (`/api/tree`, a component's detail, a folder's
+overview) still says `status: "draft"` for it, and `statusSet: false` says the `.md` sets none; a value Pattern Dump
+doesn't know counts as none.
 
 Raw HTML in Markdown is escaped, and only `http(s)`, `mailto`, `tel`, `pattern:` and relative links are allowed. A
 relative link starts with `.`, `#` or `/` (`./guide/`, `#usage`, `/atoms/button/`); `[x](sibling.md)` is not a link

@@ -22,6 +22,7 @@
 - **The workbench's full-page preview links the preview at its own address, in a new tab.** In `pd dev` the link keeps the theme the workbench shows. ([#485](https://github.com/n8design/pattern-dump/issues/485))
 - **A folder's overview in `pd dev` names the problems of its `index.md` that stop `pd build`.** Each shows above the folder's text, with its file and line. ([#487](https://github.com/n8design/pattern-dump/issues/487))
 - **`themes.titles` names a theme for people, in the config or a pattern package's manifest.** The workbench and a component page show it, and a theme without one keeps its file's name. ([#493](https://github.com/n8design/pattern-dump/issues/493))
+- **The workbench's API says whether a component's `.md` sets a status, with `statusSet`.** A component without one still reads `status: "draft"`, and `statusSet: false` tells the two apart. ([#360](https://github.com/n8design/pattern-dump/issues/360))
 
 ## 1.1.3 (2026-12-20)
 
