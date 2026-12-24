@@ -174,7 +174,7 @@ describe("a component page's meta description", () => {
 
   it("stops on a wrong seo: in a component's .md, naming the component and the key", async () => {
     const b = await built({}, {}, { "src/patterns/atoms/chip/chip.md": md(["title: Chip", "kiosk: true", "seo:", "  descripton: A typo."]) });
-    await expect(b.report).rejects.toThrow(`atoms/chip: seo.descripton is not an SEO override: seo takes title and description: did you mean "description"?`);
+    await expect(b.report).rejects.toThrow(`atoms/chip: seo.descripton is not an SEO override: seo takes title, description and titleTemplate: did you mean "description"?`);
   }, 90_000);
 });
 

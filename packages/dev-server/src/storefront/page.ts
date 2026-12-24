@@ -142,6 +142,8 @@ export interface PageAssembly {
   /** site.requireDescription: in pd build, a page search engines see whose meta description is the site's is a
    *  problem, not a warning. pd dev notes it either way. Default: false. */
   requireDescription?: boolean;
+  /** site.titleTemplate: every page's <title> from it (seo.ts, documentTitle). Default: none, `title · site`. */
+  titleTemplate?: string;
   /** site.organization: the home page's JSON-LD Organization, and every article's publisher. Its logo is checked on the
    *  home page, as an image of the page is. */
   organization?: SiteOrganization;
@@ -1137,7 +1139,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     if (card.note !== undefined) notes.push(card.note);
   }
   const head = [
-    `<title>${escapeHtml(documentTitle({ seo, title, siteTitle }))}</title>`,
+    `<title>${escapeHtml(documentTitle({ seo, title, siteTitle, template: a.titleTemplate }))}</title>`,
     ...(meta ? [`<meta name="description" content="${escapeAttr(meta.text)}">`] : []),
     // Pattern Dump's, unless the site's head names a generator of its own.
     ...(a.generator && !hasGeneratorMeta(`${headExtra}\n${siteHead}`) ? [a.generator] : []),

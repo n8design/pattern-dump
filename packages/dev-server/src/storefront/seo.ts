@@ -9,6 +9,9 @@
 // can't declare it, and a folder's childDefaults can't set it, since each page's are its own).
 //
 //   - <title>: `seo.title`, the whole title as written; else the page's `title` with the site's (`title · site`).
+//     With site.titleTemplate (such as "{title} | {site}"), the template, whose {title} is `seo.title` or `title`:
+//     the site's name on every page, including those with a `seo.title`. A page whose title is the site's (the home
+//     page) has it once, and `seo.titleTemplate: false` keeps one page's <title> out of the template.
 //   - meta description and og:description: `seo.description`, then `description`, then one generated from the page
 //     (a page written as a file: its first paragraph of prose, teaser.ts, cut to 160 characters; a component page: the
 //     kiosk's, kiosk/describe.ts), then `site.globals.description`. A page whose description is the site's
@@ -25,11 +28,16 @@ import { suggest } from "@pattern-dump/config";
 import type { FrontmatterValue } from "../frontmatter.js";
 
 /** The keys `seo:` takes. */
-export const SEO_KEYS = ["title", "description"] as const;
+export const SEO_KEYS = ["title", "description", "titleTemplate"] as const;
 /** About where search results cut a description. */
 export const DESCRIPTION_LENGTH = 160;
 
-export interface SeoOverrides { title?: string; description?: string }
+export interface SeoOverrides {
+  title?: string;
+  description?: string;
+  /** `false`: the page's <title> is its seo.title or title alone, whatever site.titleTemplate says. */
+  titleTemplate?: false;
+}
 
 /** `seo:` with its keys under it: each a text, never empty; an unknown key named with a suggestion. */
 export function readSeo(map: Readonly<Record<string, FrontmatterValue>> | undefined):
@@ -42,7 +50,12 @@ export function readSeo(map: Readonly<Record<string, FrontmatterValue>> | undefi
   for (const [key, value] of Object.entries(map)) {
     if (!(SEO_KEYS as readonly string[]).includes(key)) {
       const near = suggest(key, [...SEO_KEYS]);
-      problems.push({ key: `seo.${key}`, message: `seo.${key} is not an SEO override: seo takes ${SEO_KEYS.join(" and ")}${near ? `: did you mean "${near}"?` : ""}` });
+      problems.push({ key: `seo.${key}`, message: `seo.${key} is not an SEO override: seo takes ${SEO_KEYS.slice(0, -1).join(", ")} and ${SEO_KEYS.at(-1)}${near ? `: did you mean "${near}"?` : ""}` });
+      continue;
+    }
+    if (key === "titleTemplate") {
+      if (value === "false") out.titleTemplate = false;
+      else problems.push({ key: "seo.titleTemplate", message: "seo.titleTemplate takes false only: it keeps this page's <title> out of site.titleTemplate" });
       continue;
     }
     // A key with nothing after it reads as an empty list: that is an empty value too.
@@ -51,15 +64,27 @@ export function readSeo(map: Readonly<Record<string, FrontmatterValue>> | undefi
       problems.push({ key: `seo.${key}`, message: `seo.${key} must be a text, not ${empty ? "empty" : "a list"}` });
       continue;
     }
-    out[key as keyof SeoOverrides] = value;
+    out[key as "title" | "description"] = value;
   }
   return { ...(Object.keys(out).length ? { value: out } : {}), problems };
 }
 
-/** The page's <title>: its seo.title as written, else its title with the site's after it (once, when they differ). */
-export function documentTitle(p: { seo?: SeoOverrides | undefined; title: string; siteTitle: string | undefined }): string {
+/** The page's <title>. Without a template: its seo.title as written, else its title with the site's after it (once,
+ *  when they differ). With site.titleTemplate: the template, its {title} the seo.title or title, its {site} the site's
+ *  title; the title alone for a page whose title is the site's, a site without a title, or seo.titleTemplate: false. */
+export function documentTitle(p: { seo?: SeoOverrides | undefined; title: string; siteTitle: string | undefined; template?: string | undefined }): string {
+  if (p.template !== undefined) {
+    const own = p.seo?.title ?? p.title;
+    if (p.seo?.titleTemplate === false || !p.siteTitle || own === p.siteTitle) return own;
+    return fillTitleTemplate(p.template, own, p.siteTitle);
+  }
   if (p.seo?.title !== undefined) return p.seo.title;
   return p.siteTitle && p.siteTitle !== p.title ? `${p.title} · ${p.siteTitle}` : p.title;
+}
+
+/** site.titleTemplate with its placeholders filled, in one pass: a title that holds "{site}" stays as written. */
+export function fillTitleTemplate(template: string, title: string, site: string): string {
+  return template.replace(/\{(title|site)\}/g, (_, name: string) => name === "title" ? title : site);
 }
 
 /** Where a page's meta description came from: its seo.description, its description, Pattern Dump's own text (from

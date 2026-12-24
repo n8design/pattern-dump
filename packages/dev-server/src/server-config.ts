@@ -121,6 +121,8 @@ export interface ResolvedConfig {
     readonly index: boolean;
     /** site.requireDescription: a page search engines see with the site's description for its own stops pd build. */
     readonly requireDescription: boolean;
+    /** site.titleTemplate: the <title> of every page, such as "{title} | {site}"; undefined for `title · site`. */
+    readonly titleTemplate: string | undefined;
     /** storefront.head, resolved against the root: the site's own head additions (a Handlebars file). */
     readonly head: string | undefined;
     /** storefront.head as the config writes it, for messages. */
@@ -353,6 +355,7 @@ export function resolveServerConfig(
       dates: config.site.dates ?? DEFAULT_DATES,
       index: config.site.index !== false,
       requireDescription: config.site.requireDescription === true,
+      titleTemplate: config.site.titleTemplate,
       images: { ...images, ...config.site.images },
       head: config.site.head !== undefined ? resolve(cwd, config.site.head) : undefined,
       headName: config.site.head,

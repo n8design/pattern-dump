@@ -31,7 +31,7 @@ const SKIN: Record<string, string> = {
 const md = (lines: string[], body = "Text.") => `---\n${lines.join("\n")}\n---\n\n${body}\n`;
 const SITE = { title: "Bench", description: "The site's own line." };
 
-async function assemble(route: string, pages: Record<string, string>, o: { site?: Record<string, unknown>; live?: boolean; siteIndex?: boolean } = {}) {
+async function assemble(route: string, pages: Record<string, string>, o: { site?: Record<string, unknown>; live?: boolean; siteIndex?: boolean; titleTemplate?: string } = {}) {
   const root = await mkdtemp(join(tmpdir(), "pd-seo-overrides-"));
   roots.push(root);
   for (const [rel, body] of Object.entries(SKIN)) await save(join(root, "patterns", ...rel.split("/")), body);
@@ -45,6 +45,7 @@ async function assemble(route: string, pages: Record<string, string>, o: { site?
     workbenchUrl: "https://wb.example/", siteUrl: "https://example.test/", head: async () => "",
     image: async () => ({ ok: false, message: "no images here" }),
     ...(o.live ? { live: { wsPort: 1, generation: "" } } : {}), ...(o.siteIndex === false ? { siteIndex: false } : {}),
+    ...(o.titleTemplate !== undefined ? { titleTemplate: o.titleTemplate } : {}),
   } as PageAssembly);
   const head = page.html.slice(page.html.indexOf("<head>"), page.html.indexOf("</head>"));
   const attr = (re: RegExp) => re.exec(head)?.[1] ?? null;
@@ -72,6 +73,35 @@ describe("seo.title", () => {
 
   it("without it, the title with the site's after it, as before", async () => {
     expect((await assemble("/about/", site(md(["title: About"])))).title).toBe("About · Bench");
+  });
+});
+
+describe("site.titleTemplate", () => {
+  const T = { titleTemplate: "{title} | {site}" };
+  it("wraps the title, and seo.title as well: only the <title>, og:title and the page keep title", async () => {
+    expect((await assemble("/about/", site(md(["title: About"])), T)).title).toBe("About | Bench");
+    const p = await assemble("/about/", site(md(["title: About", "seo:", "  title: About the bench"])), T);
+    expect(p.problems).toEqual([]);
+    expect(p.title).toBe("About the bench | Bench");
+    expect(p.ogTitle).toBe("About");
+    expect(p.ldPage?.["name"]).toBe("About");
+  });
+
+  it("gives a page whose title is the site's that title once, and a site without a title each page's own", async () => {
+    expect((await assemble("/about/", site(md(["title: Bench"])), T)).title).toBe("Bench");
+    expect((await assemble("/about/", site(md(["title: About"])), { ...T, site: { description: "No title." } })).title).toBe("About");
+  });
+
+  it("leaves out a page with seo.titleTemplate: false, which keeps its seo.title or title alone", async () => {
+    const own = await assemble("/about/", site(md(["title: About", "seo:", "  title: Bench, the whole story", "  titleTemplate: false"])), T);
+    expect(own.problems).toEqual([]);
+    expect(own.title).toBe("Bench, the whole story");
+    expect((await assemble("/about/", site(md(["title: About", "seo:", "  titleTemplate: false"])), T)).title).toBe("About");
+  });
+
+  it("fills {title} and {site} in one pass, wherever they are, and changes nothing without the setting", async () => {
+    expect((await assemble("/about/", site(md(["title: Use {site}"])), { titleTemplate: "{site}: {title}" })).title).toBe("Bench: Use {site}");
+    expect((await assemble("/about/", site(md(["title: About", "seo:", "  title: About the bench"])))).title).toBe("About the bench");
   });
 });
 

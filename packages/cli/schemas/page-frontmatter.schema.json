@@ -32,6 +32,13 @@
           "type": "string",
           "description": "The meta description and og:description. Never shown on the page or in a listing. Search results show about 160 characters.",
           "pattern": "\\S"
+        },
+        "titleTemplate": {
+          "enum": [
+            false,
+            "false"
+          ],
+          "description": "false: this page's <title> is its seo.title or title alone, outside site.titleTemplate. Only false."
         }
       },
       "additionalProperties": false
