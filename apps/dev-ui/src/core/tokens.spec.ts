@@ -90,3 +90,13 @@ describe("the value columns of a project without themes", () => {
     expect(columnsOf(plain([["light", "#111111"]])).map(c => c.label)).toEqual(["Value"]);
   });
 });
+
+describe("the value columns' names", () => {
+  it("are a theme's title (themes.titles) where it has one, else its file name as a label", () => {
+    const titled = [{ name: "light", scheme: "light" }, { name: "hc", scheme: "dark", title: "High contrast" },
+      { name: "system", scheme: "system", title: "Follows the device" }] as TokensAnswer["themes"];
+    const t = token("--c", [v("light", "light", "#111"), v("hc", "dark", "#000"), v("system", "light", "#222"), v("system", "dark", "#333")]);
+    expect(columnsOf({ themes: titled, tokens: [t] } as unknown as TokensAnswer).map(c => c.label))
+      .toEqual(["Light", "High contrast", "Follows the device (light)", "Follows the device (dark)"]);
+  });
+});

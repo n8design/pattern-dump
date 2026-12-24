@@ -109,7 +109,7 @@ the package folder, and every field is optional:
       "documentBase": ["base"],                  // shared base layer, relative to dir
       "tokens": "scss/design.tokens.json"        // the DTCG file; this is the default
     },
-    "themes": { "dir": "themes", "default": "light", "switch": "attribute" },
+    "themes": { "dir": "themes", "default": "light", "switch": "attribute", "titles": { "hc": "High contrast" } },
     "scripts": "scripts",                        // behaviour script sources (<id>.ts)
     "globalScripts": ["dialog"],                 // loaded into every preview
     "exclude": ["**/legacy/**"],                 // templates shipped but not shown
@@ -120,7 +120,7 @@ the package folder, and every field is optional:
 
 The fields mean the same as the project options of the same name ([configuration.md](configuration.md)).
 `compat` applies to the package's own components only, whatever the project sets
-([authoring.md](authoring.md#pattern-labs-rules)).
+([authoring.md](authoring.md#pattern-labs-rules)). A project's `themes.titles` wins over the package's.
 
 A package can be split: one package with the patterns, and another with the styles and themes they need.
 List the second as a `peerDependency` of the first; Pattern Dump follows peer dependencies that have a

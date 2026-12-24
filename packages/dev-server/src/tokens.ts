@@ -39,6 +39,8 @@ export interface TokenSources {
   graph: ProjectGraph;
   /** How a file is named (display-path.ts), as the graph names it. */
   display: (absPath: string) => string;
+  /** Each theme's name for people (themes.titles), by its file name. */
+  themeTitles?: Readonly<Record<string, string>>;
   /** The default theme: a DTCG `$value` is compared with the CSS value in it. */
   defaultTheme?: string | undefined;
   /** themes.switch: with "attribute" every theme's stylesheet is linked at once, so a theme's `:root` declarations
@@ -244,7 +246,8 @@ export async function projectTokens(src: TokenSources): Promise<ProjectTokens> {
   }
   for (const t of themes) {
     const scheme = themeScheme(t.name, t.css).scheme ?? null;
-    answerThemes.push({ name: t.name, scheme });
+    const title = src.themeTitles?.[t.name];
+    answerThemes.push({ name: t.name, scheme, ...(title ? { title } : {}) });
     const layers = src.themeSwitch === "stylesheet" ? [baseDecls, themeDecls.get(t.name)!]
       : [baseDecls, ...themes.map(o => scopedDeclarations(o.css, rootScope)), scopedDeclarations(t.css, themeSelector(t.name))];
     rowsOf.push(rowsFrom(t.name, scheme === "system" ? ["light", "dark"] : scheme === "dark" ? ["dark"] : ["light"], layers));

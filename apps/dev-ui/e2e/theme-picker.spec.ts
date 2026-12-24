@@ -128,6 +128,24 @@ test.describe("Nav Rail — theme picker", () => {
     await expect(readout).toHaveText("");
   });
 
+  // themes.titles: a theme with a title is named by it everywhere the picker names one; the others by the label rule.
+  // test-bench sets none, so the answer gets one for "teams-dark".
+  test("a theme's title names it: chip, summary and readout; the value stays the file name", async ({ page }) => {
+    await page.route(url => new URL(url).pathname === "/api/themes", async route => {
+      const themes = await (await route.fetch()).json() as Array<{ name: string; title?: string }>;
+      await route.fulfill({ json: themes.map(t => t.name === "teams-dark" ? { ...t, title: "Night mode" } : t) });
+    });
+    await gotoComponent(page, "atoms/button");
+    await openPicker(page);
+    await expect(page.locator(chip("teams-dark"))).toHaveAttribute("aria-label", "Night mode");
+    await expect(page.locator(chip("light"))).toHaveAttribute("aria-label", "Light");
+    await page.locator(chip("teams-dark")).hover();
+    await expect(page.locator(".theme-picker-readout")).toHaveText("Night mode");
+    await page.locator(chip("teams-dark")).click();
+    await expect(page.locator(".theme-picker-current-name")).toHaveText("Night mode");
+    await expect(page.locator(`${radios}:checked`)).toHaveValue("teams-dark");
+  });
+
   test("each chip is labelled, so the swatch is not the only affordance", async ({ page }) => {
     await gotoComponent(page, "atoms/button");
     await openPicker(page);

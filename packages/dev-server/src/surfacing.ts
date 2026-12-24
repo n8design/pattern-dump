@@ -201,9 +201,12 @@ export function surfaceAssetRoots(assetRoots: readonly string[], cwd: string): v
  *  packages' theme folders: previews would otherwise carry a data-theme nothing styles. */
 /** The theme notes at start: each name themes.order lists that no theme has (the rest of the order still holds), and
  *  each pattern package whose theme switch the project's setting overrides. Warnings, never errors. */
-export function surfaceThemeNotes(unknownOrder: readonly string[], switchNotes: readonly string[]): void {
+export function surfaceThemeNotes(unknownOrder: readonly string[], switchNotes: readonly string[], unknownTitles: readonly string[] = []): void {
   for (const name of unknownOrder) {
     say("sass", `themes.order names "${name}", and no theme has that name: it is left out of the order`, "warn");
+  }
+  for (const name of unknownTitles) {
+    say("sass", `themes.titles names "${name}", and no theme has that name: the title is not used`, "warn");
   }
   for (const note of switchNotes) say("sass", note, "warn");
 }

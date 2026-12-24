@@ -113,6 +113,28 @@ describe("the theme switch", () => {
   });
 });
 
+describe("themes.titles", () => {
+  const config = defineConfig({ sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist", styles: { strategy: "parallel", dir: "./src/styles" } });
+  const pkg = (name: string, titles?: Record<string, string>): ResolvedPackage => ({
+    name, version: "1.0.0", dir: `/nm/${name}`, exclude: [], direct: true, styles: true,
+    manifest: { themes: { dir: "themes", ...(titles ? { titles } : {}) } },
+  });
+
+  it("the project's title wins over a package's, the first package's over a later one's", () => {
+    const cfg = resolveServerConfig({ ...config, themes: { default: "teal", titles: { dark: "Dark mode" } } }, "/project", {},
+      [pkg("@acme/ds", { dark: "Night", hc: "High contrast" }), pkg("@acme/b", { hc: "HC", sepia: "Sepia" })]);
+    expect(cfg.themeTitles).toEqual({ dark: "Dark mode", hc: "High contrast", sepia: "Sepia" });
+    expect(resolveServerConfig({ ...config, themes: { default: "teal" } }, "/project", {}, [pkg("@acme/a")]).themeTitles).toEqual({});
+  });
+
+  it("a title for a name no theme has is a warning at start, not an error", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    surfaceThemeNotes([], [], ["sepia"]);
+    expect(warn.mock.calls.map(c => c[0])).toEqual([`[sass] themes.titles names "sepia", and no theme has that name: the title is not used`]);
+    warn.mockRestore();
+  });
+});
+
 describe("pd dev: /api/themes", { timeout: 60_000 }, () => {
   const get = (port: number, path: string) => new Promise<string>((resolve, reject) => {
     request({ host: "127.0.0.1", port, path }, res => {
@@ -144,6 +166,26 @@ describe("pd dev: /api/themes", { timeout: 60_000 }, () => {
       await expect.poll(() => names(server.port), { timeout: 15_000 }).toEqual(["zinc", "teal", "amber", "blue", "red"]);
       await rm(join(root, "themes", "amber.theme.scss"));
       await expect.poll(() => names(server.port), { timeout: 15_000 }).toEqual(["zinc", "teal", "blue", "red"]);
+    } finally { await server.close(); }
+  });
+
+  it("gives a theme with a title its title, and one without none (the workbench then names it after its file)", async () => {
+    const root = join(tmp, "titled");
+    await write({
+      "src/patterns/atoms/x/x.hbs": "<p>x</p>\n", "src/styles/x.scss": "",
+      "themes/red.theme.scss": "[data-theme=red] { --c: red; }\n", "themes/hc.theme.scss": "[data-theme=hc] { --c: black; }\n",
+    }, root);
+    const { startDevServer } = await import("../src/index.js");
+    const cfg = validateConfig(defineConfig({
+      sourceDir: "./src", patternsDir: "./src/patterns", outDir: "./dist", styles: { strategy: "parallel", dir: "./src/styles" },
+      themes: { dir: "./themes", default: "red", titles: { hc: "High contrast" } },
+    }), "test");
+    const server = await startDevServer(cfg, root, { port: 0, wsPort: 0, live: false });
+    try {
+      const themes = JSON.parse(await get(server.port, "/api/themes")) as ThemeSummary[];
+      expect(themes.map(t => [t.name, t.title])).toEqual([["hc", "High contrast"], ["red", undefined]]);
+      const tokens = JSON.parse(await get(server.port, "/api/tokens")) as { themes: Array<{ name: string; title?: string }> };
+      expect(tokens.themes.map(t => [t.name, t.title])).toEqual([["hc", "High contrast"], ["red", undefined]]);
     } finally { await server.close(); }
   });
 });

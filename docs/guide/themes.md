@@ -56,6 +56,7 @@ themes: {
 
 - **`default`** is the theme a preview starts with, and the one baked into a static build.
 - **`order`** is the picker's order (below).
+- **`titles`** names themes for people (below).
 - **`swatch.slots`** lists the properties shown as small colour swatches next to each of your own themes (those in
   `themes.dir`) in the picker. A pattern package's themes show `--bodyBackground`, `--themePrimary` and `--accent`.
 
@@ -76,6 +77,25 @@ themes: {
 Names are sorted with numbers by their value, so `teal2` comes before `teal10`. A name in `order` that no theme has is
 left out, and `pd dev` warns about it when it starts: `themes.order names "<name>", and no theme has that name: it is
 left out of the order`. A theme you add while `pd dev` runs takes its place in the order.
+
+## Titles
+
+A theme is named after its file: `high-contrast.theme.scss` reads "High contrast" in the workbench's theme picker,
+its Tokens view and a component page's theme control. `themes.titles` gives a theme a name of its own, by its file
+name:
+
+```ts
+themes: {
+  dir: "./themes",
+  default: "light",
+  titles: { hc: "High contrast", "teams.dark": "Teams, dark" },
+},
+```
+
+A theme without a title keeps its file's name. A pattern package can name its themes the same way in its manifest
+(`themes.titles`); the project's title wins over a package's. A name in `titles` that no theme has is a warning when
+`pd dev` starts: `themes.titles names "<name>", and no theme has that name: the title is not used`. The title is only
+a label: `data-theme`, `?theme=` and the stored choice stay the file name.
 
 ## Switching
 

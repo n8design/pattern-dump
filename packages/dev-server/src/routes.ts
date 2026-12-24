@@ -188,7 +188,7 @@ export async function currentTokens(ctx: RouteContext, taken?: DiscoveryResult):
   const style = await state.style.get(() => buildAllStyleData(cfg.styleRoots, baseComponentIds(discovery), undefined, state.lastGoodStyles));
   return projectTokens({
     style, styleRoots: cfg.styleRoots, themes: await graphThemes(cfg, name => state.themeCss.get(name)), graph,
-    display: createDisplayPath(cfg.cwd, cfg.packages), defaultTheme: cfg.defaultTheme, themeSwitch: cfg.themeSwitch,
+    display: createDisplayPath(cfg.cwd, cfg.packages), defaultTheme: cfg.defaultTheme, themeSwitch: cfg.themeSwitch, themeTitles: cfg.themeTitles,
   });
 }
 
@@ -945,7 +945,8 @@ async function routeRequest(
       const enriched: ThemeSummary[] = cfg.themeDirs.length
         ? [...state.themeCss.keys()].map(name => {
           const { scheme } = themeScheme(name, state.themeCss.get(name) ?? "");
-          return { name, tokens: state.themeTokens.get(name), ...(scheme ? { scheme } : {}) };
+          const title = cfg.themeTitles[name];
+          return { name, tokens: state.themeTokens.get(name), ...(scheme ? { scheme } : {}), ...(title ? { title } : {}) };
         })
         : [];
       json(res, 200, enriched satisfies ThemeSummary[]);
@@ -1176,7 +1177,7 @@ async function routeRequest(
           themesOf: (id: string, layoutId: string) => exampleThemes({
             source: discoveryMap.get(id)?.source ?? "", layoutSource: discoveryMap.get(layoutId)?.source ?? "",
             roots: cfg.themeRoots, order: cfg.themeOrder, projectRoot: cwd, known: themesDir ? [...state.themeCss.keys()] : [], defaultTheme: cfg.defaultTheme,
-            tokens: name => state.themeTokens.get(name),
+            tokens: name => state.themeTokens.get(name), titles: cfg.themeTitles,
           }),
         } } : {}),
         discoveryMap, handleMap: discovery.handleMap, shown: createDisplayPath(cwd, cfg.packages),
