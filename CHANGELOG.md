@@ -26,6 +26,7 @@
 - **With `compat`, Pattern Lab's `link.<handle>` paths give the pattern's workbench address, under the base path.** A handle that names no pattern is a warning on the Diagnostics tab. ([#357](https://github.com/n8design/pattern-dump/issues/357))
 - **A script can load as a classic script, not a module, with `classic` in `globalScripts` and in `requireScript`.** Classic scripts and modules run in the order listed. ([#358](https://github.com/n8design/pattern-dump/issues/358))
 - **With `compat`, a page image without a width and height, or not placed with `{{pd-image}}`, is a warning in `pd build`.** The report ends with their total, and accessibility errors still stop the build. ([#499](https://github.com/n8design/pattern-dump/issues/499))
+- **Pattern Lab's style modifier in an include, `{{> atoms-logo:c-logo-link__img }}`, stops with its file and line.** The message shows the include as Pattern Dump reads it, `{{> atoms-logo styleModifier="c-logo-link__img" }}`. ([#505](https://github.com/n8design/pattern-dump/issues/505))
 
 ### Fixed
 

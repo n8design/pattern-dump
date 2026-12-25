@@ -120,6 +120,11 @@ dependency in `package.json`.
   page that sets `"posts": [{ "styleModifier": "small" }]` changes the first post only; the global list's other
   values and further posts stay. Without it, the component's list replaces the global one.
 
+Pattern Lab's style modifier in an include, `{{> atoms-logo:c-logo-link__img }}`, isn't read, with or without
+`compat`: a template that has one stops with its file and line. Write it as an argument,
+`{{> atoms-logo styleModifier="c-logo-link__img" }}`, which the included template prints with `{{ styleModifier }}`
+as before; several modifiers, `:primary|large`, become `styleModifier="primary large"`.
+
 A pattern package migrated from Pattern Lab declares the setting in its `patternDump` field instead
 ([pattern-packages.md](pattern-packages.md#making-a-package)). It then applies to the package's components, and a
 project using the package doesn't set it: the project's own `compat` covers only its own components, and those of
