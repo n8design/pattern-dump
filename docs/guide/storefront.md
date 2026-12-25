@@ -1419,6 +1419,24 @@ the status line says which are shown (`1–20 of 45 results for "grid".`), focus
 the address keeps how many are shown (`&page=2`), so Back from a result returns to the same list. Without JavaScript
 the form still submits and the page says that search needs JavaScript.
 
+### X-ray markers
+
+With `site.xray: true`, each part of a site page carries `data-pd-xray="<component id>"` on its root element, in
+`pd dev` and in `pd build`, so an overlay can frame each part and name its component:
+
+- the components the page places, and the components its layout includes directly, also inside a frame the layout
+  fills (`{{#> partials-document }} … {{/partials-document}}`);
+- nothing included deeper, unless the component's `.md` says `xray: true`; `xray: false` keeps it out everywhere;
+- never a private component;
+- on a component page, the parts around the example, never the example itself.
+
+A component whose markup has several root elements, or only text, has no one element to mark and is skipped; `pd
+audit` lists them. A `data-pd-xray` written in a template stays as written. The starter's `partials/document` says
+`xray: false`: it is the frame of every page, not a part of it.
+
+Turning it on publishes the component names in the markup of every page. Without it, nothing is marked, and every
+page is as before.
+
 ## Component pages
 
 With `site.kiosk`, `pd build` writes a documentation page for every curated component, and an overview of them, as

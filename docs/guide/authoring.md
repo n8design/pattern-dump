@@ -223,6 +223,7 @@ Triggers an action. `variant` picks the emphasis.
 | `status` | `draft` (default), `stable`, `deprecated`, `removed` | Where the component is in its lifecycle, see [Status](#status) |
 | `deprecated-use` | text | What to use instead of a deprecated or removed component |
 | `visibility` | `public` (default), `private` | Private components are hidden from the tree until **Show private** is on, and left out of folder galleries and the MCP's component list, with their sub-components. Pattern Lab's `hidden: true` reads as `visibility: private` |
+| `xray` | `true`, `false` | With `site.xray`: `true` marks the component wherever a site page includes it, `false` never. Unset, it is marked where a page places it or a layout includes it directly. See [X-ray markers](storefront.md#x-ray-markers) |
 | `order` | number | Position among its siblings, see [Order](#order) |
 | `kiosk` | `true`, `false` | Gives the component a component page, or opts it out of its folder's, see [Component pages](storefront.md#component-pages) |
 | `kiosk-section` | text | The section its component page is listed in, when `site.kiosk.sections` doesn't place it, see [Component pages](storefront.md#component-pages) |

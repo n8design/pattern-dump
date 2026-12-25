@@ -334,6 +334,13 @@ export interface SiteConfig {
    * and listings keep `title`. Default: none, where a page's `<title>` is `title · site`, or its `seo.title` as written.
    */
   titleTemplate?: string;
+  /**
+   * X-ray: `true` puts `data-pd-xray="<component id>"` on the root element of each part of a site page, in pd dev and
+   * pd build: the components a page places and the layout's direct includes. A component's `.md` changes that with
+   * `xray: true` (marked wherever it is included) or `xray: false` (never); a private component is never marked. It
+   * publishes the component names in the pages' markup. Default: off, and the pages are as without it.
+   */
+  xray?: boolean;
   /** The image a page shows in link previews when it names none of its own: a raster image in the assets
    *  (PNG, JPEG, GIF or WebP), such as `/assets/images/share.png`. */
   image?: string;

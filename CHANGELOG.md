@@ -31,6 +31,8 @@
 ### Fixed
 
 - **With `compat: "pattern-lab-mustache"`, a section over `""` or `0` is empty, as in Mustache.** `{{# note }}` skips it and `{{^ note }}` renders; a template without the name lookup keeps Handlebars' rule. ([#503](https://github.com/n8design/pattern-dump/issues/503))
+- **`site.xray: true` marks each part of a site page with `data-pd-xray` and its component id.** The parts are the placed components and the layout's direct includes, and `pd audit` lists those it can't mark. ([#509](https://github.com/n8design/pattern-dump/issues/509))
+
 ### Changed
 
 - **With `compat: "pattern-lab-mustache"`, data lists merge item by item, as in Pattern Lab.** A component's list merges over the global data's, a variant's over its component's, and the global data files over one another; see the upgrade notes. ([#504](https://github.com/n8design/pattern-dump/issues/504))

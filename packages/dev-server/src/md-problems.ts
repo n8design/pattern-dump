@@ -31,7 +31,7 @@ export interface MdProblem {
  *  two it reads into them: `state:` as a status, `hidden: true` as private. */
 export const COMPONENT_MD_KEYS = [
   "title", "description", "status", "deprecated-use", "visibility", "order", "kiosk", "kiosk-section", "slug", "index",
-  "preview", "requireScript", "requireAssets", "seo",
+  "preview", "requireScript", "requireAssets", "seo", "xray",
 ] as const;
 const PATTERN_LAB_READ = ["state", "hidden"];
 /** Pattern Lab's own keys with no Pattern Dump key, and where their information goes in Pattern Dump. */
