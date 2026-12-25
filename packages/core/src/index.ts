@@ -269,8 +269,8 @@ export async function runAudit(
   root: string, configPath?: string, format: AuditFormat = "md", opts: { strict?: boolean } = {},
 ): Promise<{ failed: boolean }> {
   const config = await loadConfig(root, configPath);
-  const { graph, style, tokens, reaudited, reused, artifactPath, imageWarning, patternLab, unreadKeys } = await runDiagnosticsAudit(config, root);
-  const report = formatAudit(graph, format, { style, tokens, unreadKeys, ...(patternLab ? { patternLab } : {}) });
+  const { graph, style, tokens, reaudited, reused, artifactPath, imageWarning, patternLab, unreadKeys, xraySkipped } = await runDiagnosticsAudit(config, root);
+  const report = formatAudit(graph, format, { style, tokens, unreadKeys, ...(patternLab ? { patternLab } : {}), ...(xraySkipped ? { xraySkipped } : {}) });
   const ext = format === "json" ? "json" : format === "text" ? "txt" : "md";
   const reportPath = join(dirname(artifactPath), `diagnostics-report.${ext}`);
   await writeFile(reportPath, report, "utf-8");

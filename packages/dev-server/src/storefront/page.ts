@@ -13,6 +13,7 @@
 // never show on a real page. A layout that declares `page` gets what is derived for the page (derived.ts),
 // each declared sub-key present and null where nothing is.
 
+import { xrayMarking, type XrayChoices } from "./xray.js";
 import { hasGeneratorMeta } from "../generator.js";
 import { closedDialogOnly } from "../closed-dialog.js";
 import { placementSchemaPath } from "../discovery-index.js";
@@ -142,6 +143,8 @@ export interface PageAssembly {
   /** site.requireDescription: in pd build, a page search engines see whose meta description is the site's is a
    *  problem, not a warning. pd dev notes it either way. Default: false. */
   requireDescription?: boolean;
+  /** site.xray: the X-ray markers' choices (xray.ts); absent, nothing is marked. */
+  xray?: XrayChoices;
   /** site.titleTemplate: every page's <title> from it (seo.ts, documentTitle). Default: none, `title · site`. */
   titleTemplate?: string;
   /** `compat` (a Pattern Lab engine) is set: in pd build too, a page image without a width and height, and a raster
@@ -694,6 +697,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       // Each component rendered for a placement: the page loads its behaviour scripts (page-head.ts).
       render: input => { placedIds.add(input.component.split("~")[0]!); return a.render(input); },
       instanceOf: component => { const n = placements.get(component) ?? 0; placements.set(component, n + 1); return n; },
+      ...(a.xray ? { xray: xrayMarking(a.xray, { self: true, includes: false }) } : {}),
       schemaOf: async id => (await readSchema(placementSchemaPath(id, a.discoveryMap), designFiles(a.discoveryMap))).schema,
       shown: a.shown,
     };
@@ -940,7 +944,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
   // like any other, listed and escaped, never an unhandled 500.
   const renderLayout = async (body: string, headings: PageHeading[]): Promise<Awaited<ReturnType<Render>> | AssembledPage> => {
     try {
-      return await a.render({ component: checked.layoutId, data: dataFor(body, headings), sampleData: false });
+      return await a.render({ component: checked.layoutId, data: dataFor(body, headings), sampleData: false,
+        ...(a.xray ? { xray: xrayMarking(a.xray, { self: false, includes: true }) } : {}) });
     } catch (e) {
       return fail([renderProblem(e, page.path)]);
     }

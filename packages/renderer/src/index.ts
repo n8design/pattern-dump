@@ -612,6 +612,9 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
 
     // invocationCounters: "flatName:parentBase" → count of invocations so far
     const invocationCounters = new Map<string, number>();
+    // X-ray markers (RenderInput.xray): the include depth of the partial running now, 0 for the main template.
+    const xray = input.xray;
+    let includeDepth = 0;
     let sectionsAsMustache = patternLab?.lookup === true;
 
     // A helper the templates call but nobody registered: stock Handlebars throws a bare `Missing helper`.
@@ -725,6 +728,9 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
             // Swap base, execute, restore — synchronous so no interleaving.
             const savedBase = currentBase;
             currentBase = thisBase;
+            // X-ray (RenderInput.xray): how deep this include is, counted from the render's own template (0).
+            includeDepth++;
+            const depthHere = includeDepth;
             const savedSections = sectionsAsMustache;
             sectionsAsMustache = patternLabOf(compId)?.lookup === true;
 
@@ -748,12 +754,23 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
             // The caller's data frame (opts.data) is passed on as in stock Handlebars, so `@root` stays
             // the page's data and `@index` etc. stay visible inside the partial. For a block call the
             // body is also the `@partial-block` data variable, which `{{#if @partial-block}}` reads.
-            const data = { ...opts?.data, ...(opts?.fn ? { "partial-block": opts.fn } : {}) };
+            // For X-ray's depth (RenderInput.xray), the block body is its caller's template: what it includes counts
+            // from the caller's depth, so a layout's includes inside `{{#> partials-document }}` are its direct ones.
+            const callerDepth = depthHere - 1;
+            const blockFn = opts?.fn;
+            const block = blockFn && xray
+              ? (...args: unknown[]) => {
+                const saved = includeDepth;
+                includeDepth = callerDepth;
+                try { return blockFn(...args); } finally { includeDepth = saved; }
+              }
+              : blockFn;
+            const data = { ...opts?.data, ...(block ? { "partial-block": block } : {}) };
             // With Mustache's name lookup, the caller's contexts (opts.depths, given only by templates compiled with
             // `compat`) go on, so a name the include's data lacks is found in theirs.
             const depths = opts?.depths ? { depths: opts.depths } : {};
             const runtime: Handlebars.RuntimeOptions = opts?.fn
-              ? { data, ...depths, partials: { ...env.partials, "@partial-block": opts.fn as unknown as Handlebars.TemplateDelegate } }
+              ? { data, ...depths, partials: { ...env.partials, "@partial-block": block as unknown as Handlebars.TemplateDelegate } }
               : { data, ...depths };
             let result: string;
             try {
@@ -763,11 +780,13 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
                 }
               }
               result = childTemplate(merged, runtime);
+              if (xray?.wants(compId, depthHere)) result = xray.mark(result, compId);
             } catch (e) {
               if (e instanceof MissingHelperError) e.stamp(compId, display(hbsPath));
               throw e;
             } finally {
               currentBase = savedBase;
+              includeDepth--;
               sectionsAsMustache = savedSections;
             }
             return result;
@@ -793,6 +812,7 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
         // The render's image settings, for {{pd-image}} here and in every partial (data frames pass on).
         data: { pdImages: input.images },
       });
+      if (xray?.wants(componentId, 0)) html = xray.mark(html, componentId);
     } catch (e) {
       if (e instanceof MissingHelperError) e.stamp(input.component, templateHbsPath ? display(templateHbsPath) : undefined);
       explainReadOnly(e, input.component);

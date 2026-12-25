@@ -11,9 +11,11 @@
 //
 // Public contract: packages/core imports `runDiagnosticsAudit`, so index.ts re-exports it.
 
+import { readXrayChoices, xrayRootProblem } from "./storefront/xray.js";
+import { buildComponentTree } from "./component-tree.js";
 import { createImageService } from "./image-service.js";
 import type { PatternDumpConfig } from "@pattern-dump/config";
-import { PATTERN_LAB_COMPAT, type AuditStyle, type AuditTokens, type AuditUnreadKey, type DiagnosticsGraph, type PatternLabAudit } from "@pattern-dump/contracts";
+import { PATTERN_LAB_COMPAT, type AuditStyle, type AuditTokens, type AuditUnreadKey, type AuditXraySkip, type DiagnosticsGraph, type PatternLabAudit } from "@pattern-dump/contracts";
 import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { createRenderer } from "@pattern-dump/renderer";
 import { assertInstalledAxe } from "@pattern-dump/a11y";
@@ -40,7 +42,7 @@ export async function runDiagnosticsAudit(
   config: PatternDumpConfig, cwd: string,
 ): Promise<{
   graph: DiagnosticsGraph; style: AuditStyle; tokens: AuditTokens; reaudited: string[]; reused: number; artifactPath: string;
-  imageWarning?: string; patternLab?: PatternLabAudit; unreadKeys: AuditUnreadKey[];
+  imageWarning?: string; patternLab?: PatternLabAudit; unreadKeys: AuditUnreadKey[]; xraySkipped?: AuditXraySkip[];
 }> {
   // Once for the whole audit, before any component: the producer would otherwise report the same mismatch as a
   // defect of every component.
@@ -96,8 +98,25 @@ export async function runDiagnosticsAudit(
   // The keys of the project's component .md files that Pattern Dump doesn't read (#359): notes, never findings.
   const editable = (source: string | undefined) => source === undefined || cfg.packages.some(p => p.name === source && p.linked);
   const unreadKeys = await unreadKeyNotes(discovery.discoveryMap, editable, createDisplayPath(cwd, cfg.packages));
+  // With site.xray: the project's components X-ray can't mark, as their root isn't one element (storefront/xray.ts).
+  // Rendered with their sample data, as the audit renders them; never the private ones or those with `xray: false`.
+  let xraySkipped: AuditXraySkip[] | undefined;
+  if (config.site?.xray === true) {
+    const tree = await buildComponentTree(cfg.patternDirs, cfg.overviewsEnabled, discovery.discoveryMap);
+    const choices = await readXrayChoices(discovery.discoveryMap, tree.roots);
+    const display = createDisplayPath(cwd, cfg.packages);
+    xraySkipped = [];
+    for (const id of [...auditedComponentIds(discovery)].filter(i => !i.includes("~") && !discovery.quarantineMap.has(i)).sort()) {
+      const entry = discovery.discoveryMap.get(id);
+      if (!entry?.hbsPath || choices.never.has(id) || !editable(entry.source)) continue;
+      let html: string;
+      try { html = (await renderer({ component: id })).html; } catch { continue; }
+      const problem = xrayRootProblem(html);
+      if (problem) xraySkipped.push({ component: id, file: display(entry.hbsPath), problem });
+    }
+  }
   return {
     graph, style, tokens: project.tokens.audit, reaudited, reused, artifactPath: graphArtifactPath(cwd), unreadKeys,
-    ...(imageWarning ? { imageWarning } : {}), ...(patternLab ? { patternLab } : {}),
+    ...(imageWarning ? { imageWarning } : {}), ...(patternLab ? { patternLab } : {}), ...(xraySkipped ? { xraySkipped } : {}),
   };
 }

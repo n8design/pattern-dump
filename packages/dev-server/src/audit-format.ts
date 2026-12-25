@@ -7,7 +7,7 @@
 // contract (packages/core imports both), so index.ts re-exports them.
 
 import { AUDIT_JSON_VERSION, buildAuditRollup } from "@pattern-dump/contracts";
-import type { AuditJson, AuditRollup, AuditScope, AuditStyle, AuditTokens, AuditUnreadKey, DiagnosticsGraph, PatternLabAudit } from "@pattern-dump/contracts";
+import type { AuditJson, AuditRollup, AuditScope, AuditStyle, AuditTokens, AuditUnreadKey, AuditXraySkip, DiagnosticsGraph, PatternLabAudit } from "@pattern-dump/contracts";
 import { BEHAVIOUR_NAMES } from "./pattern-lab.js";
 
 /** The `pd audit` output formats. The renderers below serialize the shared `AuditRollup`
@@ -165,6 +165,12 @@ function renderAuditMarkdown(r: AuditRollup): string {
     lines.push(...r.unreadKeys.map(k => `- \`${k.file}:${k.line}\` ${k.message}`));
     lines.push("");
   }
+  if (r.xraySkipped?.length) {
+    lines.push(`## ${xrayHeading(r.xraySkipped.length)}`);
+    lines.push("");
+    lines.push(...r.xraySkipped.map(s => `- \`${s.component}\` · ${XRAY_PROBLEMS[s.problem]} · \`${s.file}\``));
+    lines.push("");
+  }
   lines.push(...scopeMarkdown(r.scope));
   lines.push("");
   return lines.join("\n");
@@ -219,6 +225,11 @@ function renderAuditText(r: AuditRollup): string {
     lines.push(...r.unreadKeys.map(k => `  ${k.file}:${k.line}: ${k.message}`));
     lines.push("");
   }
+  if (r.xraySkipped?.length) {
+    lines.push(`${xrayHeading(r.xraySkipped.length)}:`);
+    lines.push(...r.xraySkipped.map(s => `  ${s.component} · ${XRAY_PROBLEMS[s.problem]} · ${s.file}`));
+    lines.push("");
+  }
   lines.push(...scopeText(r.scope));
   lines.push("");
   return lines.join("\n");
@@ -230,10 +241,18 @@ function renderAuditJson(r: AuditRollup): string {
   return JSON.stringify({ version: AUDIT_JSON_VERSION, ...r } satisfies AuditJson, null, 2);
 }
 
+/** How the report says why X-ray skips a component. */
+const XRAY_PROBLEMS: Record<AuditXraySkip["problem"], string> = { "several-roots": "several roots", "text-only": "text only" };
+
+/** The X-ray section's heading (site.xray): the components it can't mark, and why. */
+function xrayHeading(n: number): string {
+  return `${n} ${n === 1 ? "component" : "components"} X-ray can't mark, as ${n === 1 ? "its" : "their"} root isn't one element (site.xray)`;
+}
+
 /** Serialize the audit report in the requested format. `md`/`text`/`json` all render one rollup. */
 export function formatAudit(
   graph: DiagnosticsGraph, format: AuditFormat = "md",
-  opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens; patternLab?: PatternLabAudit; unreadKeys?: AuditUnreadKey[] } = {},
+  opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens; patternLab?: PatternLabAudit; unreadKeys?: AuditUnreadKey[]; xraySkipped?: AuditXraySkip[] } = {},
 ): string {
   const rollup = buildAuditRollup(graph, opts);
   return format === "json" ? renderAuditJson(rollup)

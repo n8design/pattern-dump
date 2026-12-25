@@ -50,6 +50,38 @@ backticks. Files that change for one reason can share a line:
 `api/version.json` is compared without `serverBundleMtime`, which changes with every build. An entry already on
 the base doesn't count for a later pull request: each change is recorded by the pull request that makes it.
 
+## 2026-12-25: X-ray markers
+
+- `_pd/main.js`: the audit summary the workbench builds (buildAuditRollup, shared with pd audit) passes on the
+  components X-ray can't mark (#509); the workbench shows nothing new.
+- `_tokens/index.html`, `atoms/a11y-invalid/index.html`, `atoms/anotherentry/index.html`,
+  `atoms/asset-demo/index.html`, `atoms/audit-clean/index.html`, `atoms/badge/index.html`,
+  `atoms/badge/variants/index.html`, `atoms/baseless-2/baseless-3/index.html`, `atoms/baseless-2/index.html`,
+  `atoms/baseless/index.html`, `atoms/broken-template/index.html`, `atoms/button/index.html`,
+  `atoms/button/variants/index.html`, `atoms/chip/index.html`, `atoms/chip/variants/index.html`,
+  `atoms/contrast-fail/index.html`, `atoms/cvd-reference/index.html`, `atoms/data-global/index.html`,
+  `atoms/data-invalid/index.html`, `atoms/data-override/index.html`, `atoms/dual/index.html`,
+  `atoms/dynpartial-demo/index.html`, `atoms/fixture-chip/index.html`, `atoms/font-demo/index.html`,
+  `atoms/global-script-demo/index.html`, `atoms/grounded/index.html`, `atoms/helper-demo/index.html`,
+  `atoms/html-invalid/index.html`, `atoms/icon/index.html`, `atoms/index.html`, `atoms/input/index.html`,
+  `atoms/input/variants/index.html`, `atoms/linker/index.html`, `atoms/md-specimen/index.html`,
+  `atoms/pkg-class-use/index.html`, `atoms/plain-css/index.html`, `atoms/preview-full/index.html`,
+  `atoms/ql-nested/index.html`, `atoms/responsive-demo/index.html`, `atoms/schema-guard/index.html`,
+  `atoms/style-mix/index.html`, `atoms/summary-invalid/index.html`, `atoms/symbol-demo/index.html`,
+  `atoms/tb-block-caller/index.html`, `atoms/tb-block/index.html`, `atoms/tb-guarded-block/index.html`,
+  `atoms/tb-guarded-caller/index.html`, `atoms/tb-root-list/index.html`, `atoms/tb-root-reader/index.html`,
+  `atoms/tb-tag-block/index.html`, `atoms/tbflat/index.html`, `atoms/tbflat/tbflat-a/index.html`,
+  `atoms/tbflat/tbflat-b/index.html`, `atoms/tbflat/tbflat-base/index.html`, `atoms/tbflat/tbflat-c/index.html`,
+  `atoms/tbflat/tbflat-drift/index.html`, `atoms/tbflat/tbflat-sibling/index.html`,
+  `atoms/tbflat/tbflat-wrap/index.html`, `atoms/theme-demo/index.html`, `atoms/toggle-demo/index.html`,
+  `atoms/toggle-demo/variants/index.html`, `atoms/white-noise/index.html`, `atoms/widgets/index.html`,
+  `atoms/widgets/spinner/index.html`, `index.html`, `kit/fixture-card/index.html`, `kit/index.html`,
+  `layouts/article-shell/index.html`, `layouts/index.html`, `molecules/coupled/index.html`,
+  `molecules/field/index.html`, `molecules/index.html`, `molecules/media/index.html`,
+  `organisms/buttonbar/index.html`, `organisms/card/index.html`, `organisms/index.html`,
+  `organisms/toolbar/index.html`, `pages/homepage/index.html`, `pages/index.html`, `pages/vh-fill/index.html`: each
+  workbench page links `_pd/main.js` by its new hash; nothing else changes.
+
 ## 2026-12-24: whether a component sets a status
 
 - `api/overview/atoms/baseless-2/index.json`, `api/overview/atoms/index.json`,

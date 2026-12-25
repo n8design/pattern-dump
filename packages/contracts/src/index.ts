@@ -45,6 +45,20 @@ export interface RenderInput {
    *  with each off in turn, to find what relies on it. A package that declares its own `compat` keeps its own
    *  (RendererOptions.patternLabBySource). */
   patternLab?: PatternLabCompat;
+  /** X-ray markers (`site.xray`): which parts of this render carry `data-pd-xray` with their component id. Left out,
+   *  nothing is marked and the output is as without the setting. Given only for a site page's renders. */
+  xray?: XrayMarking;
+}
+
+/**
+ * Which parts of a render X-ray marks, and how. `wants` is asked for the render's own component at depth 0 and for
+ * each include at its depth (1 for one the template includes directly, 2 for one inside that, …); `mark` puts the
+ * marker on the root element of that part's HTML, and gives the HTML back unchanged where it can't (several roots,
+ * text only, a marker written by hand).
+ */
+export interface XrayMarking {
+  wants(component: string, depth: number): boolean;
+  mark(html: string, component: string): string;
 }
 
 /** The values of `compat` in the config: Pattern Lab's rules, by the template engine the project used there. */

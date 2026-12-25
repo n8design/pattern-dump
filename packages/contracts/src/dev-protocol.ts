@@ -411,6 +411,17 @@ export interface AuditRollup {
   /** Keys in the project's component and variant .md files that Pattern Dump doesn't read (#359), each at its file and
    *  line: notes, never part of `totals`. Left out when there are none. */
   unreadKeys?: AuditUnreadKey[];
+  /** With site.xray: the components X-ray can't mark, as their root isn't one element (storefront/xray.ts). Left out
+   *  when there are none, or without the setting. */
+  xraySkipped?: AuditXraySkip[];
+}
+
+/** A component X-ray skips: its HTML has several root elements, or only text. */
+export interface AuditXraySkip {
+  component: string;
+  /** Its template, as shown. */
+  file: string;
+  problem: "several-roots" | "text-only";
 }
 
 /** A front-matter key Pattern Dump doesn't read (FRONTMATTER_UNREAD), as pd audit lists it. */
@@ -473,7 +484,7 @@ function auditHeadline(total: number, variants: number, defects: number, affecte
 /** Build the structured rollup from the graph — the numbers exist as data here, not only as strings.
  *  PURE: same graph → same rollup, no I/O or clock. The one builder both the CLI report renderers and
  *  the workbench audit facet call. */
-export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens; patternLab?: PatternLabAudit; unreadKeys?: AuditUnreadKey[] } = {}): AuditRollup {
+export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: string; style?: AuditStyle; tokens?: AuditTokens; patternLab?: PatternLabAudit; unreadKeys?: AuditUnreadKey[]; xraySkipped?: AuditXraySkip[] } = {}): AuditRollup {
   const total = graph.components.length;
   const variants = graph.components.filter(c => isVariantId(c.id)).length;
   const affected = new Set(graph.occurrences.map(o => o.component));
@@ -521,6 +532,7 @@ export function buildAuditRollup(graph: DiagnosticsGraph, opts: { subjectSha?: s
     ...(opts.tokens ? { tokens: opts.tokens } : {}),
     ...(opts.patternLab ? { patternLab: opts.patternLab } : {}),
     ...(opts.unreadKeys?.length ? { unreadKeys: opts.unreadKeys } : {}),
+    ...(opts.xraySkipped?.length ? { xraySkipped: opts.xraySkipped } : {}),
   };
 }
 

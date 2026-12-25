@@ -14,6 +14,7 @@
 // watcher later reads to decide which component a theme or script edit refreshes. It is state, not
 // a cache, and it is why two concurrent clients interfere with each other.
 
+import { readXrayChoices, type XrayChoices } from "./storefront/xray.js";
 import type { SymbolService } from "./symbol-service.js";
 import { standaloneSvg } from "./symbols.js";
 import { baseTokens } from "./css-tokens.js";
@@ -114,6 +115,19 @@ function treeNotesFor(ctx: RouteContext): TreeNotes {
         + `"visibility: private", Pattern Dump's name for it (said once for the project, other files may use it too).`);
     },
   };
+}
+
+/** X-ray's choices (site.xray, storefront/xray.ts) for a discovery: each component's `xray:` from its .md, and the
+ *  private components, which are never marked. Read once per discovery. */
+const xrayChoiceMaps = new WeakMap<DiscoveryMap, Promise<XrayChoices>>();
+function xrayChoices(ctx: RouteContext, discoveryMap: DiscoveryMap): Promise<XrayChoices> {
+  let choices = xrayChoiceMaps.get(discoveryMap);
+  if (!choices) {
+    choices = buildComponentTree(ctx.cfg.patternDirs, ctx.cfg.overviewsEnabled, discoveryMap)
+      .then(tree => readXrayChoices(discoveryMap, tree.roots));
+    xrayChoiceMaps.set(discoveryMap, choices);
+  }
+  return choices;
 }
 
 /** Each component's title, from the tree of a discovery: what a component page names its parts by. */
@@ -1201,6 +1215,7 @@ async function routeRequest(
         siteIndex: cfg.storefront.index, requireDescription: cfg.storefront.requireDescription, basePath: cfg.storefront.basePath,
         ...(config.compat ? { imageWarnings: true } : {}),
         ...(cfg.storefront.titleTemplate !== undefined ? { titleTemplate: cfg.storefront.titleTemplate } : {}),
+        ...(cfg.storefront.xray ? { xray: await xrayChoices(ctx, discoveryMap) } : {}),
         generator: generatorMeta(generatorOf(config.generator, ctx.version)),
         ...(cfg.storefront.head !== undefined ? { siteHead: { path: cfg.storefront.head, name: cfg.storefront.headName ?? cfg.storefront.head } } : {}),
         ...(cfg.storefront.image !== undefined ? { siteImage: cfg.storefront.image } : {}),

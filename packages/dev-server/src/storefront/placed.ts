@@ -13,7 +13,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 import { createMarkdown } from "../code-blocks.js";
-import type { DiscoveryMap, Render } from "@pattern-dump/contracts";
+import type { DiscoveryMap, Render, XrayMarking } from "@pattern-dump/contracts";
 import { placementSchemaPath } from "../discovery-index.js";
 import { checkSchemaExtensions, parseJson, unescapedOutputs } from "@pattern-dump/renderer";
 import type { CompositionRegistry } from "../composition.js";
@@ -40,12 +40,14 @@ export interface PlacementDeps {
    *  A further placement renders as that instance, its ids a base of their own (#342). Absent: every placement is
    *  rendered as a first. */
   instanceOf?(component: string): number;
+  /** X-ray markers (site.xray, xray.ts): a placed component's root is marked. Absent: nothing is. */
+  xray?: XrayMarking;
 }
 
 /** The render input's instance for a placement of `component`: none for its first on the page. */
-const instance = (component: string, deps: PlacementDeps): { instance?: number } => {
+const instance = (component: string, deps: PlacementDeps): { instance?: number; xray?: XrayMarking } => {
   const n = deps.instanceOf?.(component) ?? 0;
-  return n ? { instance: n } : {};
+  return { ...(n ? { instance: n } : {}), ...(deps.xray ? { xray: deps.xray } : {}) };
 };
 
 const kebab = (k: string): string => k.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
