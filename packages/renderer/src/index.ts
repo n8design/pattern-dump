@@ -374,6 +374,25 @@ export class TemplateCompileError extends Error {
  *  column 0-based) moved from the message to the error's fields. The parser's and the lexer's errors (`Parse error on
  *  line 2:` / `Lexical error on line 2.`, then the source around it and a caret) name only a line: the reason is
  *  their last words (what was expected, or "Unrecognized text."), with that source. */
+/** Pattern Lab's style modifier in an include, `{{> atoms-logo:c-logo-link__img }}` or `{{> atoms-button:primary|large }}`
+ *  (#505): Pattern Dump doesn't read it yet, and the partial it names (`atoms-logo:c-logo-link__img`) is never found.
+ *  A template that has one stops with the include written the way Pattern Dump reads it. */
+const STYLE_MODIFIER = /\{\{(~?)>\s*"?([A-Za-z0-9_./@-]+):([A-Za-z0-9_|-]+)"?([^}]*?)\s*(~?)\}\}/;
+
+function refuseStyleModifier(src: string): void {
+  const m = STYLE_MODIFIER.exec(src);
+  if (!m) return;
+  const [written, open, name, modifiers, rest, close] = m as unknown as [string, string, string, string, string, string];
+  const args = rest.trim();
+  const fixed = `{{${open}> ${name} styleModifier="${modifiers.split("|").join(" ")}"${args ? ` ${args}` : ""} ${close}}}`;
+  const before = src.slice(0, m.index);
+  const error = new Error(`${written} is Pattern Lab's style modifier, which Pattern Dump doesn't read: write ${fixed}, `
+    + "and the included template prints it with {{ styleModifier }}") as Error & { lineNumber?: number; column?: number };
+  error.lineNumber = before.split("\n").length;
+  error.column = m.index - (before.lastIndexOf("\n") + 1);
+  throw error;
+}
+
 function compileError(e: unknown, template: string, file: string | undefined): unknown {
   if (!(e instanceof Error) || e instanceof TemplateCompileError || e instanceof MissingHelperError) return e;
   const at = e as Error & { lineNumber?: number; column?: number };
@@ -632,9 +651,10 @@ export const createRenderer: CreateRenderer = (options: RendererOptions) => {
     /** What compiles `src` (the template of `id`): its hash, and how to get the input when it isn't compiled yet. */
     const compileInput = async (src: string, id: string): Promise<{ key: string; input: () => string | hbs.AST.Program }> => {
       const compileOptions = compileOptionsOf(id);
-      if (!src.includes("pd-image")) return { key: templateKey(src, compileOptions), input: () => src };
+      // Checked when the template is first compiled, so the error names the template that has it.
+      if (!src.includes("pd-image")) return { key: templateKey(src, compileOptions), input: () => { refuseStyleModifier(src); return src; } };
       const schema = await schemaJson(id);
-      return { key: templateKey(src, compileOptions, `pd-image ${JSON.stringify(schema)}`), input: () => withImageSlots(src, schema) };
+      return { key: templateKey(src, compileOptions, `pd-image ${JSON.stringify(schema)}`), input: () => { refuseStyleModifier(src); return withImageSlots(src, schema); } };
     };
 
     // Every discovered component as a partial: its files are read once for the store, in parallel, and each
