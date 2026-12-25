@@ -36,6 +36,15 @@ To page a starter project's tag pages, change `layouts/tag` (and `layouts/catego
 A folder's listing is paged with `perPage: 20` on its `index.md`. For the starter's `layouts/listing`, declare
 `"pagination": {}` under `page` in its schema and pass `pagination=page.pagination` to `partials/term-listing`.
 
+### Lists with `compat: "pattern-lab-mustache"`
+
+With `compat: "pattern-lab-mustache"`, a list in a component's or variant's data is now merged item by item over
+the same list in the data beneath it, as Pattern Lab merges data. Before 1.2 it replaced that list. A component
+whose list copied the global list's items to change one value now gives the same output and can drop the copied
+values. A component whose shorter list was meant to show fewer items now also shows the global list's further
+items: to keep the shorter list, give it a name the global data doesn't use. `pd audit` lists each place that relies
+on the merge under "list merge". Projects without `compat`, and with `"pattern-lab-handlebars"`, are unchanged.
+
 ## To 1.0
 
 1.0 removes the names that changed before it. Each old name below stops working in 1.0. An old config key, `pd init`

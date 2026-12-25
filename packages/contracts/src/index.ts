@@ -51,12 +51,13 @@ export interface RenderInput {
 export type PatternLabEngine = "pattern-lab-handlebars" | "pattern-lab-mustache";
 
 /** What each `compat` value turns on. Both: an include's data and the body class, as Pattern Lab's frame and
- *  loader do whatever the engine; Mustache's name lookup only with the Mustache engine, since Handlebars has none. */
+ *  loader do whatever the engine; Mustache's name lookup only with the Mustache engine, since Handlebars has none.
+ *  The list merge only with the Mustache engine, as decided for 1.2 (#504). */
 // A plain literal, not Object.freeze: a call is kept by the bundler, and would put this into the workbench's bundle,
 // which never reads it.
 export const PATTERN_LAB_COMPAT: Readonly<Record<PatternLabEngine, Readonly<PatternLabCompat>>> = {
-  "pattern-lab-handlebars": { lookup: false, includeData: true, bodyClass: true, links: true },
-  "pattern-lab-mustache": { lookup: true, includeData: true, bodyClass: true, links: true },
+  "pattern-lab-handlebars": { lookup: false, includeData: true, bodyClass: true, links: true, mergeLists: false },
+  "pattern-lab-mustache": { lookup: true, includeData: true, bodyClass: true, links: true, mergeLists: true },
 };
 
 /**
@@ -75,6 +76,10 @@ export interface PatternLabCompat {
   /** Pattern Lab's `link.<handle>` paths (#357): `{{link.pages-about}}` in a template, and a data string that is exactly
    *  `link.pages-about`, give the workbench address of the pattern with that handle (RendererOptions.linkBase). */
   links: boolean;
+  /** Pattern Lab's data merge (#504), lodash's `merge`: a list over a list is merged item by item, by index, and the
+   *  longer list's further items stay. In the global data files, a component's data over the global data, and a
+   *  variant's over its component's. */
+  mergeLists: boolean;
 }
 
 /**

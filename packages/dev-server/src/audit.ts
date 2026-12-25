@@ -18,7 +18,7 @@ import { buildDiscoveryMap } from "@pattern-dump/discovery";
 import { createRenderer } from "@pattern-dump/renderer";
 import { assertInstalledAxe } from "@pattern-dump/a11y";
 import { auditedComponentIds } from "./discovery-index.js";
-import { loadProjectHelpers, loadGlobalData } from "./project-loaders.js";
+import { loadProjectHelpers, loadGlobalData, mergesLists } from "./project-loaders.js";
 import { buildCompositionRegistry } from "./composition.js";
 import { surfaceFlattening } from "./surfacing.js";
 import { auditInputs, refreshDiagnosticsGraph, graphArtifactPath, type CheckRenderer } from "./diagnostics.js";
@@ -48,7 +48,7 @@ export async function runDiagnosticsAudit(
   const cfg = resolveServerConfig(config, cwd, {}, loadPatternPackages(config.packages, cwd));
   const { patternsDir, patternRoots, patternDirs, themesDir, defaultTheme } = cfg;
   const helperRegistrars = await loadProjectHelpers(cfg.helperPaths, createDisplayPath(cwd, cfg.packages));
-  const globalData = cfg.dataDirs.length ? await loadGlobalData(cfg.dataDirs) : undefined;
+  const globalData = cfg.dataDirs.length ? await loadGlobalData(cfg.dataDirs, { mergeLists: mergesLists(config) }) : undefined;
   // Images as pd dev shows them (image-service.ts): when sharp can't be loaded, originals at their size, and the
   // warning said once, in the audit's summary, not per component.
   let imageWarning: string | undefined;

@@ -61,7 +61,7 @@ import { discoverThemeFiles, extractThemeTokens, surfaceThemeScheme, unknownThem
 // Read-only queries over the discovery index — no site reconstructs a component file path.
 import { baseComponentIds } from "./discovery-index.js";
 // Project helper/data loaders — one bad file is isolated and logged, never fatal.
-import { loadProjectHelpers, loadGlobalData } from "./project-loaders.js";
+import { loadProjectHelpers, loadGlobalData, mergesLists } from "./project-loaders.js";
 // Set-level findings surfaced as generated side artifacts (collisions, flattening).
 import { createStanding, surfaceAssetRoots, surfaceCollisions, surfaceDefaultTheme, surfaceDocumentBase, surfaceFlattening, surfaceThemeNotes } from "./surfacing.js";
 // Headless `pd audit`. Re-exported: packages/core imports it.
@@ -284,7 +284,7 @@ export async function startDevServer(
   const helperRegistrars = await loadProjectHelpers(cfg.helperPaths, createDisplayPath(cwd, cfg.packages));
   // Global data (config.dataDir, and each package's) merged beneath component data; packages
   // first, so the project's own data wins.
-  const globalData = cfg.dataDirs.length ? await loadGlobalData(cfg.dataDirs) : undefined;
+  const globalData = cfg.dataDirs.length ? await loadGlobalData(cfg.dataDirs, { mergeLists: mergesLists(config) }) : undefined;
   // One rendering for everything that renders: the renderer, the global data it was built with, and its
   // helpers, replaced together in one assignment when a helper or data file is reloaded (rendering.ts).
   // A request takes `rendering.current` once; `render` always calls the current renderer.

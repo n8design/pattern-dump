@@ -12,8 +12,9 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { nativePath, join } from "@pattern-dump/contracts/path";
+import { PATTERN_LAB_COMPAT, type PatternLabEngine } from "@pattern-dump/contracts";
 import { pathToFileURL } from "node:url";
-import { deepMerge, replacedBuiltInHelpers } from "@pattern-dump/renderer";
+import { deepMerge, mergeDataAsPatternLab, replacedBuiltInHelpers } from "@pattern-dump/renderer";
 import { recordingPartials } from "./partial-lookups.js";
 import { say } from "@pattern-dump/config/console";
 
@@ -148,6 +149,11 @@ export async function readHelperRegistrars(helpersPath: string, opts: { bust?: n
   return { registrars, files: sources, problems };
 }
 
+/** Whether the project's `compat` merges lists item by item (PatternLabCompat.mergeLists), for its global data. */
+export function mergesLists(config: { compat?: PatternLabEngine }): boolean {
+  return config.compat ? PATTERN_LAB_COMPAT[config.compat].mergeLists : false;
+}
+
 /** An error as one readable line — never a stack trace for a bad project file. */
 function oneLine(e: unknown): string {
   const message = e instanceof Error ? e.message : String(e);
@@ -159,17 +165,18 @@ function oneLine(e: unknown): string {
  * deep-merged (sorted per dir for determinism) into one context — the flat PatternLab `_data`
  * model. Dirs merge in order, so a later dir (the project's) overrides an earlier one (a package's).
  * A bad file is skipped with a one-line warning. Loaded once at startup; the renderer merges it
- * beneath component data.
+ * beneath component data. With `mergeLists` (Pattern Lab's list merge, compat, #504), a list in a later file is
+ * merged item by item over the same list in an earlier one, as Pattern Lab merges its `_data` files.
  */
-export async function loadGlobalData(dataDirs: string | string[]): Promise<Record<string, unknown>> {
-  const { data, problems } = await readGlobalData(dataDirs);
+export async function loadGlobalData(dataDirs: string | string[], opts: { mergeLists?: boolean } = {}): Promise<Record<string, unknown>> {
+  const { data, problems } = await readGlobalData(dataDirs, opts);
   for (const p of problems) say("components", p.missing ? `dataDir not found: ${nativePath(p.file)}` : `skipped _data file ${p.file.split(/[\\/]/).pop()}: ${p.message}`, "warn");
   return data;
 }
 
 /** Global data, and every file that did not load, as problems rather than warnings. */
-export async function readGlobalData(dataDirs: string | string[]): Promise<{ data: Record<string, unknown>; problems: LoadProblem[] }> {
-  const merged: Record<string, unknown> = {};
+export async function readGlobalData(dataDirs: string | string[], opts: { mergeLists?: boolean } = {}): Promise<{ data: Record<string, unknown>; problems: LoadProblem[] }> {
+  let merged: Record<string, unknown> = {};
   const problems: LoadProblem[] = [];
   for (const dataDir of Array.isArray(dataDirs) ? dataDirs : [dataDirs]) {
     let files: string[];
@@ -185,7 +192,8 @@ export async function readGlobalData(dataDirs: string | string[]): Promise<{ dat
       try {
         const obj = JSON.parse(await readFile(join(dataDir, name), "utf-8")) as unknown;
         if (obj && typeof obj === "object" && !Array.isArray(obj)) {
-          deepMerge(merged, obj as Record<string, unknown>);
+          if (opts.mergeLists) merged = mergeDataAsPatternLab(merged, obj as Record<string, unknown>);
+          else deepMerge(merged, obj as Record<string, unknown>);
         }
       } catch (e) {
         problems.push({ file: join(dataDir, name), message: e instanceof SyntaxError ? `invalid JSON (${oneLine(e)})` : oneLine(e) });

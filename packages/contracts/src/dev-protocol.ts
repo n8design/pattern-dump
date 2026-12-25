@@ -439,10 +439,11 @@ export interface PatternLabAudit {
  *  the behaviours off. */
 export interface PatternLabReliance {
   component: string;
-  /** Which behaviour makes the difference: Mustache's name lookup, an include's data, the preview's body class. */
-  behaviour: "lookup" | "includeData" | "bodyClass" | "links";
+  /** Which behaviour makes the difference: Mustache's name lookup, an include's data, the preview's body class,
+   *  `link.` paths, the list merge. */
+  behaviour: "lookup" | "includeData" | "bodyClass" | "links" | "mergeLists";
   /** The file to change, as diagnostics name files: the template for `lookup` and `includeData`, the data file that
-   *  sets `bodyClass`. */
+   *  sets `bodyClass`, the component's (or variant's) data file for `mergeLists`. */
   file: string;
 }
 
