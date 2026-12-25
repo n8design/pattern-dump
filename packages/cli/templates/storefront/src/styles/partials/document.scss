@@ -29,6 +29,10 @@
 .site :not(pre) > code { overflow-wrap: anywhere; }
 .site-footer { border-top: 1px solid var(--pd-site-border, #6b7280); color: var(--pd-site-text-muted, #4b5563); }
 
+// The X-ray switch (site.xray): hidden until the page's script shows it, so no rule here may set its display.
+.site-xray { margin-block-end: tokens.$space-md; padding: tokens.$space-xs tokens.$space-sm; border: 1px solid var(--pd-site-border, #6b7280); border-radius: tokens.$radius; font: inherit; }
+.site-xray[aria-pressed="true"] { font-weight: 700; }
+
 // The page furniture every layout shares: a page's title, description, tags, body and next link. Here, in the
 // stylesheet of the partial every layout is built on, so they style the site's pages and never an example.
 .page-title { margin-block: 0 tokens.$space-sm; line-height: 1.2; }

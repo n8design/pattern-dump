@@ -53,6 +53,7 @@ import { checkProperties } from "./storefront/property-check.js";
 import { withNoindex } from "./storefront/base-path.js";
 import { changedInputs, stampInputs } from "./input-stamps.js";
 import { buildSearchIndex, SEARCH_PATH, searchPagefind, type PagefindModule, type SearchRecord } from "./storefront/search.js";
+import { XRAY_SCRIPT } from "./storefront/xray-overlay.js";
 
 export interface StaticBuildOptions {
   /** Absolute output directory. Replaced as a whole once every check has passed; a build that stops leaves it as it was. */
@@ -445,7 +446,9 @@ async function buildOnce(
     // The crawler files: robots.txt at a host's root (a site under a path has none: crawlers would never read it);
     // the sitemap when the site has an address and is indexed.
     const sfFiles: string[] = storefront ? [...(sfBase === "/" ? [PD_ROUTES.robots] : []), PD_ROUTES.notFound,
-      ...(storefront.url !== undefined && storefront.index ? [PD_ROUTES.sitemap] : [])] : [];
+      ...(storefront.url !== undefined && storefront.index ? [PD_ROUTES.sitemap] : []),
+      // The X-ray overlay, which a page's script imports and no markup names (xray-overlay.ts).
+      ...(storefront.xray ? [XRAY_SCRIPT] : [])] : [];
     // The mounts' files (mounts.ts): output, not input to the checks, so the crawl doesn't ask for them and the link check
     // counts them as written. The server stops the crawl on a mount's problem, before anything is read here.
     const mountFiles = storefront?.mounts.length ? (await readMounts(storefront.mounts, project)).files : [];

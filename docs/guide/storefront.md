@@ -537,7 +537,7 @@ A layout receives:
 | each declared key | The page's value, or `null` when the page does not set it |
 | `body` | The page's markdown, rendered. Include it unescaped, `{{{body}}}`: it is the only value safe to, because the markdown renderer escapes everything an author writes. Every other value is included escaped, `{{…}}`. A layout can name another key for it ([below](#a-page-or-template-as-a-layout)) |
 | `nav` | The navigation: `{ route, title, description?, current?, children? }` per entry, `current: true` on the page's own entry. A page with `nav: false` in its frontmatter is not in it |
-| `site` | The values of `site.globals`, and `site.workbenchUrl`: this server's workbench in `pd dev`, the configured address in a build, and undefined in a build without one |
+| `site` | The values of `site.globals`, and `site.workbenchUrl`: this server's workbench in `pd dev`, the configured address in a build, and undefined in a build without one. With `site.xray`, also `site.xray: true`, for [the X-ray switch](#the-x-ray-switch) |
 | `page` | What Pattern Dump derives for the page, when the layout declares it (below) |
 
 ```hbs
@@ -1436,6 +1436,29 @@ audit` lists them. A `data-pd-xray` written in a template stays as written. The 
 
 Turning it on publishes the component names in the markup of every page. Without it, nothing is marked, and every
 page is as before.
+
+### The X-ray switch
+
+With `site.xray: true`, every page also gets a switch. Pressed, it frames each marked part and names its component on
+the frame's top-left corner. The name links to the component in the workbench, or is plain text on a site without
+`site.workbenchUrl`. Pressed again, the frames go.
+
+The skin places the switch where it wants it, as a button with `data-pd-xray-switch` and `hidden`:
+
+```hbs
+{{#if site.xray}}<button type="button" data-pd-xray-switch hidden>X-ray</button>{{/if}}
+```
+
+- The page's script shows the button and sets `aria-pressed`. Without scripting it stays hidden, so a skin's styles
+  must not set its `display`.
+- A page with no such button gets the core's own, in the window's bottom corner.
+- The overlay's script loads on the first press, from the site's `_pd/xray.js`, which `pd build` writes. A page where
+  nobody presses the switch loads none of it.
+- The overlay draws over the page and changes none of its elements. Each frame has two lines, the accent and a line
+  of the opposite lightness, so one of them stands out from any ground, light, dark or a photo. A name never covers
+  another. It moves along its frame, inside it, or into the next free row above or below.
+
+The starter's footer has the switch. Since every reader can press it, it shows every reader the component names.
 
 ## Component pages
 
