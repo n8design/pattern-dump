@@ -27,6 +27,10 @@
 - **A script can load as a classic script, not a module, with `classic` in `globalScripts` and in `requireScript`.** Classic scripts and modules run in the order listed. ([#358](https://github.com/n8design/pattern-dump/issues/358))
 - **With `compat`, a page image without a width and height, or not placed with `{{pd-image}}`, is a warning in `pd build`.** The report ends with their total, and accessibility errors still stop the build. ([#499](https://github.com/n8design/pattern-dump/issues/499))
 
+### Fixed
+
+- **With `compat: "pattern-lab-mustache"`, a section over `""` or `0` is empty, as in Mustache.** `{{# note }}` skips it and `{{^ note }}` renders; a template without the name lookup keeps Handlebars' rule. ([#503](https://github.com/n8design/pattern-dump/issues/503))
+
 ## 1.1.3 (2026-12-20)
 
 ### Fixed
