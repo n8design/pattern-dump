@@ -10,8 +10,10 @@
 //     at least one of them stands out 3:1 from any ground, light, dark or a photo. A label is the component's id, set
 //     solid in the accent on the frame's top-left corner, at 4.5:1 or more. It links to the component in the workbench
 //     when the site has one (site.workbenchUrl), and is plain text without.
+//   - Parts side by side in one parent with the same id (four chips in a row) share one label on the first: "id ×4",
+//     read as "id, 4 times". Each part keeps its own frame.
 //   - Labels never cover each other (placeLabels): one that would slides right along its frame, or takes the next free
-//     row: inside the frame, above it, under it.
+//     row: inside the frame, above it, under it. They keep clear of every frame's lines where any row allows.
 
 import { createHash } from "node:crypto";
 
@@ -24,43 +26,53 @@ export const XRAY_SWITCH = "data-pd-xray-switch";
 export interface XrayBox { x: number; y: number; w: number; h: number }
 
 /**
- * Where each frame's label goes, in the frames' order (the document's). A label starts at its frame's left edge, so it
- * stays next to the corner it names, and takes the first free row of these: above the frame's top edge; inside the
- * frame, from its top, row by row down (only in a frame at least as wide as the label, so it covers no neighbour);
- * above that again, row by row up; under the frame, row by row down. In a row,
- * a label that would cover one placed before it slides right past it, as long as it still ends over its frame (a
- * frame narrower than its label: only at the left edge). So no label ever covers another. `left` and `right` bound
- * every label; `gap` is the space kept between two labels side by side.
+ * Where each label goes, in the order of `anchors` (the document's): `anchors[i]` is the frame label i names. A label
+ * starts at its frame's left edge, so it stays next to the corner it names, and takes the first free row of these:
+ * above the frame's top edge; inside the frame, from its top, row by row down (only in a frame at least as wide as the
+ * label); above that again, row by row up; under the frame, row by row down. In a row, a label that would cover one
+ * placed before it slides right past it, as long as it still ends over its frame (a frame narrower than its label:
+ * only at the left edge). So no label ever covers another. A free spot also keeps `edge` clear of every line of
+ * `frames` (all frames drawn, the anchors among them), so a small part keeps all four sides visible; only where no
+ * row has such a spot does a label cross a line. `left` and `right` bound every label; `gap` is the space kept between
+ * two labels side by side.
  */
-export function placeLabels(frames: readonly XrayBox[], sizes: readonly { w: number; h: number }[],
-  bounds: { left: number; right: number }, gap: number): XrayBox[] {
+export function placeLabels(anchors: readonly XrayBox[], sizes: readonly { w: number; h: number }[],
+  bounds: { left: number; right: number }, gap: number, edge = 0, frames: readonly XrayBox[] = anchors): XrayBox[] {
   const placed: XrayBox[] = [];
   const meets = (a: XrayBox, b: XrayBox): boolean =>
     a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h && b.y < a.y + a.h;
+  /** Whether a label in `a` lies over one of frame `f`'s lines: it reaches into the frame grown by `edge` without
+   *  lying inside the frame shrunk by `edge`. */
+  const crosses = (a: XrayBox, f: XrayBox): boolean =>
+    a.x < f.x + f.w + edge && f.x - edge < a.x + a.w && a.y < f.y + f.h + edge && f.y - edge < a.y + a.h
+    && !(a.x >= f.x + edge && a.x + a.w <= f.x + f.w - edge && a.y >= f.y + edge && a.y + a.h <= f.y + f.h - edge);
   const at = (x: number, y: number, w: number, h: number): XrayBox =>
     ({ x: Math.max(bounds.left, Math.min(x, bounds.right - w)), y, w, h });
-  /** The label in row `y`, slid right along the frame past the labels it meets; undefined when it can't be free. */
-  const inRow = (f: XrayBox, y: number, w: number, h: number): XrayBox | undefined => {
-    for (let x = f.x; x + w <= f.x + Math.max(f.w, w);) {
+  /** The label in row `y`, slid right along the frame past the labels it meets; undefined when it can't be free (with
+   *  `clear`, also when its spot lies over a frame's line). */
+  const inRow = (f: XrayBox, x0: number, y: number, w: number, h: number, clear: boolean): XrayBox | undefined => {
+    for (let x = x0; x + w <= x0 + Math.max(f.w, w);) {
       const box = at(x, y, w, h);
       const blocker = placed.find(p => meets(box, p));
-      if (!blocker) return box;
+      // A spot over a frame's line: the next row instead.
+      if (!blocker) return clear && frames.some(fr => crosses(box, fr)) ? undefined : box;
       x = Math.max(x + 1, blocker.x + blocker.w + gap);
     }
     return undefined;
   };
-  return frames.map((f, i) => {
+  return anchors.map((f, i) => {
     const { w, h } = sizes[i]!;
-    const rows: number[] = [];
-    if (f.y - h >= 0) rows.push(f.y - h);
-    if (f.w >= w) for (let y = f.y; y === f.y || y + h <= f.y + f.h; y += h) rows.push(y);
-    for (let y = f.y - 2 * h; y >= 0; y -= h) rows.push(y);
-    for (let n = 0; n < frames.length + 1; n++) rows.push(f.y + f.h + n * h);
-    for (const y of rows) {
-      const box = inRow(f, y, w, h);
+    const rows: [x: number, y: number][] = [];
+    const above = f.y - edge - h;
+    if (above >= 0) rows.push([f.x, above]);
+    if (f.w - 2 * edge >= w) for (let y = f.y + edge; y === f.y + edge || y + h <= f.y + f.h - edge; y += h) rows.push([f.x + edge, y]);
+    for (let y = above - h; y >= 0; y -= h) rows.push([f.x, y]);
+    for (let n = 0; n < anchors.length + 1; n++) rows.push([f.x, f.y + f.h + edge + n * h]);
+    for (const clear of [true, false]) for (const [x, y] of rows) {
+      const box = inRow(f, x, y, w, h, clear);
       if (box) { placed.push(box); return box; }
     }
-    const corner = at(f.x, rows[0]!, w, h);
+    const corner = at(rows[0]![0], rows[0]![1], w, h);
     placed.push(corner);
     return corner;
   });
@@ -79,6 +91,8 @@ const OVERLAY_CSS = [
     + "text-transform:none;text-indent:0;text-decoration:none;white-space:nowrap;"
     + "color:var(--pd-xray-companion);background:var(--pd-xray-edge);outline:0.0625rem solid var(--pd-xray-companion);"
     + "pointer-events:auto}",
+  "[data-pd-xray-layer] .pd-xray-sr{position:absolute;inline-size:0.0625rem;block-size:0.0625rem;overflow:hidden;"
+    + "clip-path:inset(50%);white-space:nowrap}",
   "[data-pd-xray-layer] a.pd-xray-label:hover{text-decoration:underline}",
   "[data-pd-xray-layer] a.pd-xray-label:focus-visible{outline:0.125rem solid var(--pd-xray-edge);outline-offset:0.125rem}",
 ].join("\n");
@@ -97,10 +111,13 @@ export function createXrayOverlay(place: typeof placeLabels, css: string): { sho
   const draw = (): void => {
     pending = 0;
     if (!layer) return;
+    // A redraw makes new labels: the one a keyboard user is on gets the focus back.
+    const focused = [...layer.querySelectorAll(".pd-xray-label")].indexOf(document.activeElement as Element);
     layer.replaceChildren();
     const origin = layer.getBoundingClientRect();
     const frames: XrayBox[] = [];
-    const labels: HTMLElement[] = [];
+    // One label per group: parts side by side in one parent with the same id share the first one's label.
+    const groups: { anchor: XrayBox; id: string; parent: Element | null; count: number }[] = [];
     document.querySelectorAll("[data-pd-xray]").forEach(part => {
       const r = part.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) return;
@@ -109,22 +126,42 @@ export function createXrayOverlay(place: typeof placeLabels, css: string): { sho
       frame.className = "pd-xray-frame";
       frame.setAttribute("aria-hidden", "true");
       frame.style.cssText = `left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px`;
-      const id = part.getAttribute("data-pd-xray") ?? "";
-      const label = document.createElement(link === null ? "span" : "a");
-      label.className = "pd-xray-label";
-      label.textContent = id;
-      if (link !== null) label.setAttribute("href", `${link}${id}/`);
       layer!.append(frame);
       frames.push(box);
-      labels.push(label);
+      const id = part.getAttribute("data-pd-xray") ?? "";
+      const last = groups[groups.length - 1];
+      if (last && last.id === id && last.parent === part.parentElement) last.count++;
+      else groups.push({ anchor: box, id, parent: part.parentElement, count: 1 });
+    });
+    const labels = groups.map(g => {
+      const label = document.createElement(link === null ? "span" : "a");
+      label.className = "pd-xray-label";
+      if (link !== null) label.setAttribute("href", `${link}${g.id}/`);
+      if (g.count === 1) label.textContent = g.id;
+      else {
+        // Seen as "id ×4", read as "id, 4 times": one hidden span holds the whole name, so nothing comes between.
+        const seen = document.createElement("span");
+        seen.setAttribute("aria-hidden", "true");
+        seen.textContent = `${g.id} \u00d7${g.count}`;
+        const heard = document.createElement("span");
+        heard.className = "pd-xray-sr";
+        heard.textContent = `${g.id}, ${g.count} times`;
+        label.append(seen, heard);
+      }
+      return label;
     });
     // Every label after every frame, so no frame is drawn over a label.
     layer.append(...labels);
-    const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) / 4;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const left = -(origin.left + scrollX);
-    const boxes = place(frames, labels.map(l => ({ w: l.offsetWidth, h: l.offsetHeight })),
-      { left, right: left + document.documentElement.scrollWidth }, gap);
+    const boxes = place(groups.map(g => g.anchor), labels.map(l => {
+      // The label's real size, rounded up: offsetWidth/offsetHeight round down, and at large text sizes a row of
+      // labels would then reach a fraction of a pixel into the next.
+      const r = l.getBoundingClientRect();
+      return { w: Math.ceil(r.width), h: Math.ceil(r.height) };
+    }), { left, right: left + document.documentElement.scrollWidth }, rem / 4, rem / 8, frames);
     boxes.forEach((b, i) => { labels[i]!.style.cssText = `left:${b.x}px;top:${b.y}px`; });
+    if (focused >= 0) labels[focused]?.focus({ preventScroll: true });
   };
   const schedule = (): void => { if (!pending) pending = requestAnimationFrame(draw); };
   return {

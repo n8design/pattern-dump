@@ -1456,7 +1456,12 @@ The skin places the switch where it wants it, as a button with `data-pd-xray-swi
   nobody presses the switch loads none of it.
 - The overlay draws over the page and changes none of its elements. Each frame has two lines, the accent and a line
   of the opposite lightness, so one of them stands out from any ground, light, dark or a photo. A name never covers
-  another. It moves along its frame, inside it, or into the next free row above or below.
+  another. It moves along its frame, inside it, or into the next free row above or below. Where it can, it also keeps
+  clear of every frame's lines, so a small part keeps all four sides visible.
+- Parts side by side in one parent with the same id share one name on the first: `components/chip ×4`, which a screen
+  reader reads as "components/chip, 4 times". Each keeps its own frame.
+- Give the button a pressed look that differs clearly from its normal one. The starter's and the core's buttons turn
+  inverted when pressed.
 
 The starter's footer has the switch. Since every reader can press it, it shows every reader the component names.
 

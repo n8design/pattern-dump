@@ -31,7 +31,9 @@
 
 // The X-ray switch (site.xray): hidden until the page's script shows it, so no rule here may set its display.
 .site-xray { margin-block-end: tokens.$space-md; padding: tokens.$space-xs tokens.$space-sm; border: 1px solid var(--pd-site-border, #6b7280); border-radius: tokens.$radius; font: inherit; }
-.site-xray[aria-pressed="true"] { font-weight: 700; }
+
+// On, it's set inverted in the page's own colours, so on and off differ at a glance.
+.site-xray[aria-pressed="true"] { border-color: CanvasText; color: Canvas; background: CanvasText; font-weight: 700; }
 
 // The page furniture every layout shares: a page's title, description, tags, body and next link. Here, in the
 // stylesheet of the partial every layout is built on, so they style the site's pages and never an example.
