@@ -15,6 +15,7 @@
 // a cache, and it is why two concurrent clients interfere with each other.
 
 import { readXrayChoices, type XrayChoices } from "./storefront/xray.js";
+import { XRAY_OVERLAY_JS, XRAY_SCRIPT } from "./storefront/xray-overlay.js";
 import type { SymbolService } from "./symbol-service.js";
 import { standaloneSvg } from "./symbols.js";
 import { baseTokens } from "./css-tokens.js";
@@ -632,6 +633,11 @@ async function routeRequest(
     // Code token colours: the workbench's, and a site page's when it shows code (page.ts links it).
     if (pathname === PD_ROUTES.codeCss) {
       sendWorkbenchFile(req, res, getCodeCSS(), "text/css");
+      return;
+    }
+    // The X-ray overlay (xray-overlay.ts), which a site page's switch imports on its first press.
+    if (pathname === XRAY_SCRIPT) {
+      sendWorkbenchFile(req, res, XRAY_OVERLAY_JS, "text/javascript");
       return;
     }
 

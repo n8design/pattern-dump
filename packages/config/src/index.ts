@@ -337,8 +337,10 @@ export interface SiteConfig {
   /**
    * X-ray: `true` puts `data-pd-xray="<component id>"` on the root element of each part of a site page, in pd dev and
    * pd build: the components a page places and the layout's direct includes. A component's `.md` changes that with
-   * `xray: true` (marked wherever it is included) or `xray: false` (never); a private component is never marked. It
-   * publishes the component names in the pages' markup. Default: off, and the pages are as without it.
+   * `xray: true` (marked wherever it is included) or `xray: false` (never); a private component is never marked. Each
+   * page also gets the X-ray switch: the skin's `<button data-pd-xray-switch hidden>`, or the core's own, which frames
+   * and names every marked part. It publishes the component names in the pages' markup. Default: off, and the pages are
+   * as without it.
    */
   xray?: boolean;
   /** The image a page shows in link previews when it names none of its own: a raster image in the assets

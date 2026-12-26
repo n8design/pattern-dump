@@ -32,6 +32,7 @@
 
 - **With `compat: "pattern-lab-mustache"`, a section over `""` or `0` is empty, as in Mustache.** `{{# note }}` skips it and `{{^ note }}` renders; a template without the name lookup keeps Handlebars' rule. ([#503](https://github.com/n8design/pattern-dump/issues/503))
 - **`site.xray: true` marks each part of a site page with `data-pd-xray` and its component id.** The parts are the placed components and the layout's direct includes, and `pd audit` lists those it can't mark. ([#509](https://github.com/n8design/pattern-dump/issues/509))
+- **With `site.xray`, a switch on every site page frames each part and names its component.** The skin places it with `data-pd-xray-switch`, or the core adds its own, and the overlay loads on the first press. ([#509](https://github.com/n8design/pattern-dump/issues/509))
 
 ### Changed
 

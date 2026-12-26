@@ -14,6 +14,7 @@
 // each declared sub-key present and null where nothing is.
 
 import { xrayMarking, type XrayChoices } from "./xray.js";
+import { xrayLoaderScript } from "./xray-overlay.js";
 import { hasGeneratorMeta } from "../generator.js";
 import { closedDialogOnly } from "../closed-dialog.js";
 import { placementSchemaPath } from "../discovery-index.js";
@@ -927,6 +928,8 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
       model.components ? { path: model.components.curation.path, routes: new Set(model.components.pages.keys()) } : undefined) } : {}),
     ...(site.categories ? { categories: model.categories.list } : {}),
     ...(a.siteWorkbenchUrl !== undefined ? { workbenchUrl: a.siteWorkbenchUrl } : {}),
+    // site.xray: a skin places its X-ray switch only then (xray-overlay.ts).
+    ...(a.xray ? { xray: true } : {}),
   };
   /** The layout's regions as it gets them: each one's HTML, null when empty. */
   const regionsOf = (filled: ReadonlyMap<string, string[]>): Record<string, string | null> =>
@@ -1243,7 +1246,7 @@ export async function assemblePage(route: string, model: PageModel, a: PageAssem
     route, title, body: finalBody, section: collectionOf(route, model), tags: (entry?.tags ?? []).map(t => t.label),
     categories: (entry?.categories ?? []).map(c => c.label), teaser: entry?.description ?? null, lang: a.lang ?? "en",
   };
-  return { status: isNotFound ? 404 : 200, html: document(head, `${sprite}${html}\n${fitterScript()}${themeSync(a, html)}${componentScript(a, html)}${showsCode(html) ? `\n${copyScript()}` : ""}`, a.live, a.lang, a.basePath ?? "/",
+  return { status: isNotFound ? 404 : 200, html: document(head, `${sprite}${html}\n${fitterScript()}${themeSync(a, html)}${componentScript(a, html)}${showsCode(html) ? `\n${copyScript()}` : ""}${a.xray ? `\n${xrayLoaderScript(a.workbenchUrl)}` : ""}`, a.live, a.lang, a.basePath ?? "/",
     regionDecl.regions.length ? regionDecl.regions.filter(r => currentRegions.get(r)?.length) : undefined), problems: [], notes,
     ...(search ? { search } : {}) };
 }

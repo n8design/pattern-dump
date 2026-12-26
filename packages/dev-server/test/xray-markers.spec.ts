@@ -2,6 +2,8 @@
 // the components the page places and the layout's direct includes, nothing deeper unless its .md says `xray: true`.
 // `xray: false` and private components are never marked; several roots or only text are skipped; a hand-written
 // marker wins. Without the setting nothing is marked, and the page is the marked one with the markers taken out.
+// With it, the page also gets the switch's loader, the skin's switch (site.xray in the template), and the build writes
+// the overlay it loads (xray-overlay.ts).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,6 +14,7 @@ import { runDiagnosticsAudit } from "../src/audit.js";
 import { formatAudit } from "../src/audit-format.js";
 import { pdScratchDir } from "../src/scratch.js";
 import { markXrayRoot, xrayRootProblem } from "../src/storefront/xray.js";
+import { XRAY_OVERLAY_JS } from "../src/storefront/xray-overlay.js";
 import { save } from "../../../test-support/save.js";
 
 let tmp = "";
@@ -23,7 +26,8 @@ const FILES: Record<string, string> = {
   "src/styles/.keep": "",
   "src/patterns/layouts/page/page.hbs": `<div class="site">{{> organisms-header }}<main><h1>{{title}}</h1>{{{body}}}</main>`
     + `{{> molecules-pair }}{{> atoms-words }}{{> atoms-secret }}{{> atoms-quiet }}{{> atoms-hand }}`
-    + `{{#> partials-frame }}{{> atoms-pager }}{{/partials-frame}}</div>\n`,
+    + `{{#> partials-frame }}{{> atoms-pager }}{{/partials-frame}}`
+    + `{{#if site.xray}}<button type="button" data-pd-xray-switch hidden>X-ray</button>{{/if}}</div>\n`,
   // A frame the layout fills, as the starter's partials-document: what the layout puts in it is the layout's own.
   "src/patterns/partials/frame/frame.hbs": `<section class="frame">{{> @partial-block }}</section>`,
   "src/patterns/partials/frame/frame.md": "---\ntitle: Frame\nxray: false\n---\n",
@@ -61,10 +65,12 @@ async function project(): Promise<string> {
   for (const [rel, body] of Object.entries(FILES)) await save(join(root, rel), body);
   return root;
 }
+let siteOn = "";
 async function built(xray: boolean): Promise<string> {
   const root = await project();
   const cfg = configOf(xray);
   await buildStaticSite(cfg, root, { outDir: join(root, "dist"), pdVersion: "0.0.0-test", audit: false });
+  if (xray) siteOn = join(root, "site");
   return readFile(join(root, "site", "index.html"), "utf8");
 }
 
@@ -93,9 +99,22 @@ describe("X-ray markers", () => {
     expect(on).toContain(`<div class="site">`);
   });
 
-  it("without the setting, nothing is marked: the page is the marked one without its markers", () => {
+  it("without the setting, nothing is marked: the page is the marked one without its markers, switch and loader", () => {
     expect(off.match(/data-pd-xray=/g)).toHaveLength(1);
-    expect(on.replace(/ data-pd-xray="(organisms\/header|molecules\/pill|atoms\/badge|atoms\/pager)"/g, "")).toBe(off);
+    expect(off).not.toContain("data-pd-xray-switch");
+    expect(off).not.toContain("data-pd-xray-loader");
+    expect(on.replace(/ data-pd-xray="(organisms\/header|molecules\/pill|atoms\/badge|atoms\/pager)"/g, "")
+      .replace(`<button type="button" data-pd-xray-switch hidden>X-ray</button>`, "")
+      .replace(/\n<script data-pd-xray-loader>.*?<\/script>/, "")).toBe(off);
+  });
+
+  it("give the skin site.xray for its switch, add the loader, and write the overlay it imports", async () => {
+    expect(on).toContain(`<button type="button" data-pd-xray-switch hidden>X-ray</button>`);
+    const loader = /<script data-pd-xray-loader>(.*?)<\/script>/.exec(on)?.[1] ?? "";
+    // The module under the site's base path, with its hash; labels link into the workbench.
+    expect(loader).toMatch(/base\+"_pd\/xray\.js\?v=[0-9a-f]{10}"/);
+    expect(loader).toContain(`wb="https://wb.example/"`);
+    expect(await readFile(join(siteOn, "_pd", "xray.js"), "utf8")).toBe(XRAY_OVERLAY_JS);
   });
 });
 
