@@ -12,9 +12,9 @@
   "homepage": "https://pattern-dump.design",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/n8design/pattern-dump.git"
+    "url": "git+https://github.com/pattern-dump/pattern-dump.git"
   },
-  "bugs": "https://github.com/n8design/pattern-dump/issues",
+  "bugs": "https://github.com/pattern-dump/pattern-dump/issues",
   "funding": [
     {
       "type": "github",

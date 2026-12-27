@@ -28,7 +28,9 @@ const sources = [...files(join(cli, "templates")), ...files(join(cli, "src", "in
 
 describe("the links pd init writes", () => {
   it("never point into the repository's guide", () => {
-    const found = sources.flatMap(f => readFileSync(f, "utf8").includes("github.com/n8design/pattern-dump/blob") ? [relative(cli, f)] : []);
+    // The repository's address now and before the move: GitHub redirects the old one.
+    const guide = ["github.com/pattern-dump/pattern-dump/blob", "github.com/n8design/pattern-dump/blob"];
+    const found = sources.flatMap(f => guide.some(g => readFileSync(f, "utf8").includes(g)) ? [relative(cli, f)] : []);
     expect(found).toEqual([]);
   });
 

@@ -11,7 +11,7 @@ one, as static files for any host.
 
 **Docs:** https://pattern-dump.design
 
-**Demo:** a style guide and the website built from it, at https://lab.n8d.studio/pattern-dump-demo/
+**Demo:** a style guide and the website built from it, at https://demo.pattern-dump.design/
 
 Built by Stefan Bauer (n8d), creator of hTWOo.
 
@@ -89,7 +89,7 @@ depends on. [docs/development/architecture.md](docs/development/architecture.md)
 To try changes that are not released yet, build the package from this repository and create a project from the file:
 
 ```bash
-git clone https://github.com/n8design/pattern-dump.git
+git clone https://github.com/pattern-dump/pattern-dump.git
 cd pattern-dump
 npm install
 npm run pack:pd          # → .pd-pack/pattern-dump-<version>.tgz

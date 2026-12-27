@@ -161,7 +161,7 @@ await writeFile(join(dist, "index.d.ts"),
 await rm(dtsTmp, { recursive: true, force: true });
 
 // ---- 5. package.json, README, LICENSE, notices, CHANGELOG -----------------------------------------
-const REPO_URL = "https://github.com/n8design/pattern-dump";
+const REPO_URL = "https://github.com/pattern-dump/pattern-dump";
 const pkg = {
   name: NAME,
   version: VERSION,

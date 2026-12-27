@@ -85,7 +85,7 @@ cannot depend on it:
 
 ## Reporting bugs and proposing features
 
-Use [GitHub issues](https://github.com/n8design/pattern-dump/issues) and pick the bug report or feature
+Use [GitHub issues](https://github.com/pattern-dump/pattern-dump/issues) and pick the bug report or feature
 request form. For a bug, a minimal project or component that shows the problem helps most.
 
 ## Commits and branches

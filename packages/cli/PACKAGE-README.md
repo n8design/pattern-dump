@@ -11,7 +11,7 @@ one, as static files for any host.
 
 **Docs:** https://pattern-dump.design
 
-**Demo:** a style guide and the website built from it, at https://lab.n8d.studio/pattern-dump-demo/
+**Demo:** a style guide and the website built from it, at https://demo.pattern-dump.design/
 
 Built by Stefan Bauer (n8d), creator of hTWOo.
 
