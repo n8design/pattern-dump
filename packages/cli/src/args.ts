@@ -15,6 +15,7 @@ export type Command =
   | { kind: "audit"; root: string; configPath?: string; format: AuditFormat; strict?: boolean }
   | { kind: "export"; root: string; configPath?: string; out?: string }
   | { kind: "social"; root: string; configPath?: string }
+  | { kind: "front-matter"; root: string; configPath?: string }
   | { kind: "graph"; root: string; configPath?: string; json: boolean }
   | { kind: "mcp"; root: string; configPath?: string }
   | { kind: "describe"; root: string; configPath?: string; id: string; json: boolean }
@@ -27,7 +28,7 @@ export type Command =
   | { kind: "version" }
   | { kind: "error"; message: string };
 
-const COMMANDS = ["init", "dev", "audit", "build", "social", "export", "graph", "describe", "affected", "mcp"] as const;
+const COMMANDS = ["init", "dev", "audit", "build", "social", "front-matter", "export", "graph", "describe", "affected", "mcp"] as const;
 
 /** `--root` and `--config` resolve against the invoking cwd, independently of each other: a config
  *  may live outside the root it opens (a read-only project you don't own). The config's own paths
@@ -146,10 +147,10 @@ export function parseCommand(argv: string[], cwd: string): Command {
       };
     }
 
-    if (cmd === "social") {
+    if (cmd === "social" || cmd === "front-matter") {
       const { values } = parseArgs({ args: rest, strict: true, allowPositionals: false, options: { ...rootAndConfig } });
       if (values.help) return { kind: "help", topic: cmd };
-      return { kind: "social", ...base(values, cwd) };
+      return { kind: cmd, ...base(values, cwd) };
     }
 
     const { values } = parseArgs({
@@ -312,6 +313,11 @@ export const USAGE = `Usage: pd <command> [options]
 
   social   Render the site's social images into the project (social/ beside the pages), to commit,
            so a build without Chromium uses them. Uses the project's own Playwright
+    --root <path>      A specific project root
+    --config <path>    Use a config file outside the root
+
+  front-matter  Write Front Matter CMS's configuration for the site's pages: a content type per layout
+           and a snippet per component, as pd-*.json files under .frontmatter/config/
     --root <path>      A specific project root
     --config <path>    Use a config file outside the root
 

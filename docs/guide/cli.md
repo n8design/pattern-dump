@@ -230,6 +230,25 @@ What it prints: `[pd social] <n> social images in social/: <n> rendered, <n> fro
 
 ---
 
+## `pd front-matter`
+
+Writes [Front Matter CMS](https://frontmatter.codes/)'s configuration for the site's pages into the project, from
+the layouts and components: a content type per layout and a snippet per component, as `pd-*.json` files under
+`.frontmatter/config/`. Run it again after a layout or a component schema changes. It removes the `pd-*.json` files
+of layouts and components the project no longer has, and leaves `frontmatter.json` and every other file there alone.
+Needs a site ([Site](storefront.md#editing-pages-in-front-matter-cms)).
+
+| Option | Description |
+|---|---|
+| `--root <path>` | A specific project root (default: the current folder) |
+| `--config <path>` | Use a config file outside the root |
+
+What it prints: `[pd front-matter] <n> content types and <n> snippets written to .frontmatter/config/ (pd-*.json)`, the
+files it removed, and a note for each value it has no form for, such as an object in a layout's schema, which a page
+then sets in the file.
+
+---
+
 ## `pd export`
 
 Finds families of near-duplicate components (copies that differ only in a modifier class on their root

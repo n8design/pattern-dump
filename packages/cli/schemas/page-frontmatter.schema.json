@@ -191,6 +191,11 @@
       "$ref": "#/definitions/flag",
       "description": "false: the page leaves its folder's listing; it stays in its folder, the nav and the sitemap."
     },
+    "fmContentType": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Front Matter CMS's content type (pd front-matter writes one per layout): an editor's note the build ignores."
+    },
     "canonical": {
       "type": "string",
       "pattern": "^(https?://[^\\s#]+|/([^\\s/]+/)*)$",
