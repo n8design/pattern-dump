@@ -76,6 +76,7 @@ export { loadProjectPagefind, pagefindInstall } from "./storefront/search.js";
 export type { StaticBuildOptions, StaticBuildReport } from "./static-build.js";
 export type { SocialCard } from "./storefront/social-images.js";
 export { renderSocialImages, type SocialImagesOptions, type SocialImagesReport } from "./social-command.js";
+export { frontMatterFiles, writeFrontMatterConfig, FRONT_MATTER_DIRS, type FrontMatterInput } from "./storefront/front-matter-cms.js";
 // What a loadPlaywright passed in throws for "not installed": a page then takes the site image (D1), never a stop.
 export { BrowserUnavailableError } from "./storefront/browser-checks.js";
 // Folder overview gallery — public leaves under a group node.

@@ -58,6 +58,8 @@ export const SINCE_1_0: Readonly<Record<string, { version: string; does: string 
   perPage: { version: "1.2", does: "to split a folder's listing into pages" },
   canonical: { version: "1.2", does: "as the address search engines index the page at" },
   listed: { version: "1.2", does: "to leave a page out of its folder's listing" },
+  // Front Matter CMS's content type (pd front-matter): an editor's note the build reads and ignores.
+  fmContentType: { version: "1.2", does: "as Front Matter CMS's content type, an editor's note it otherwise ignores" },
 };
 
 /** The build's own `canonical` of a page that has one, unless its layout keeps the key (SINCE_1_0): its value as

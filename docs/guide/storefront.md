@@ -337,6 +337,7 @@ lede: Three folders make a site.
 | `perPage` | On a folder's `index.md` only: splits its listing into pages of that many, a whole number from 1 to 1000: `perPage: 20`. See [Pagination](#pagination) |
 | `toc` | `true` shows the table of contents in its region; `false` keeps it out, whatever the layout says. See [The table of contents](#the-table-of-contents) |
 | `socialImage` | The variant of the social image component the page's social image is rendered from, such as `guide`; `false` for none, so the page takes `site.image`. Without it, the component itself. See [Social images](#social-images) |
+| `fmContentType` | Front Matter CMS's content type, which a page made in Front Matter CMS carries. The build ignores it. See [Editing pages in Front Matter CMS](#editing-pages-in-front-matter-cms) |
 | any other key | Must be declared by the layout's schema |
 
 `layout`, `childLayout`, `order`, `image`, `index`, `redirectFrom`, `date`, `updated`, `tags`, `categories`, `draft`,
@@ -344,8 +345,8 @@ lede: Three folders make a site.
 them (a layout shows them through `page.date`, `page.updated`, `page.tags`, `page.categories`, `page.author` and `page.pagination`). `nav: true` or
 `false` belongs to the build as well; the layout still gets `nav`, the navigation, and may declare it.
 
-**Keys the build reads since 1.2.** A layout that declared `perPage`, `canonical` or `listed` before Pattern Dump read
-it keeps it: on its pages the key stays the layout's, and the build doesn't read it (the listing isn't paged; the
+**Keys the build reads since 1.2.** A layout that declared `perPage`, `canonical`, `listed` or `fmContentType` before
+Pattern Dump read it keeps it: on its pages the key stays the layout's, and the build doesn't read it (the listing isn't paged; the
 canonical URL is the page's own; the page is listed). A page that sets it gets a warning naming the layout: rename the
 key in the layout's schema for the build to read it.
 
@@ -369,6 +370,38 @@ page fails when:
 
 Frontmatter is a small fixed grammar, not full YAML: `key: value` pairs and lists, and, for a query's options only,
 one level of keys indented under a key.
+
+### Editing pages in Front Matter CMS
+
+[Front Matter CMS](https://frontmatter.codes/) edits a page's front matter through forms and inserts components as
+snippets. `pd front-matter` writes its configuration from what the project already has, into Front Matter's split
+configuration under `.frontmatter/config/`, as `pd-*.json` files. The project's own `frontmatter.json` stays as it is.
+Front Matter reads that folder at the root of the folder VS Code has open, so open the project's root, the folder
+with `pattern-dump.config.ts`.
+
+- **A content type per layout** a page can use. Its fields come from the layout's schema (text, numbers, booleans,
+  an `enum` as a choice, a list of text), then the build's `date`, `draft`, `tags` and `categories`, with the
+  declared ones as choices. The layouts of the pages the build writes itself (tag and category pages, the kiosk's)
+  get none.
+- **A snippet per component** with a schema: its `pd-` tag, with a field for each required value and one for its
+  content. A component that needs children gets none.
+- **A page folder** for the pages folder.
+
+A page made from a content type gets its `layout` and an `fmContentType` with the same name, which Front Matter uses
+to find the page's form again. The build ignores `fmContentType`.
+
+```md
+---
+title: "Made in Front Matter"
+date: 2026-12-20
+tags: []
+layout: article
+fmContentType: article
+---
+```
+
+Run `pd front-matter` again after a layout or a component schema changes. The command prints a note for each value it
+has no form for, such as an object; a page sets that in the file.
 
 ### A folder's default layout
 

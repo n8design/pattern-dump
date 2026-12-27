@@ -128,6 +128,12 @@ switch (command.kind) {
       .catch((e) => { reportError(e); process.exit(1); });
     break;
 
+  case "front-matter":
+    core().then(({ runFrontMatter }) => runFrontMatter(command.root, command.configPath))
+      .then(() => process.stdout.write("", () => process.exit(0)))
+      .catch((e) => { reportError(e); process.exit(1); });
+    break;
+
   case "export":
     // Set exitCode rather than process.exit(0): export's stdout IS its report, and process.exit can
     // truncate buffered stdout on large output before it flushes. runExport leaves no open handles,

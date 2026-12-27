@@ -1,6 +1,6 @@
 // @pattern-dump/core
 // Orchestration: load config, start dev server, run the diagnostics audit.
-import { startDevServer, runDiagnosticsAudit, formatAudit, patternLabHeadline, planExport, writeExport, writeThreadedIncluders, buildRewriteMap, deriveHandle, buildStaticSite, ensureScratchDir, renderSocialImages } from "@pattern-dump/dev-server";
+import { startDevServer, runDiagnosticsAudit, formatAudit, patternLabHeadline, planExport, writeExport, writeThreadedIncluders, buildRewriteMap, deriveHandle, buildStaticSite, ensureScratchDir, renderSocialImages, writeFrontMatterConfig } from "@pattern-dump/dev-server";
 import { readProjectGraph, graphJson, describeOf, affectedOf } from "@pattern-dump/dev-server";
 import type { DevServerOptions, AuditFormat, StaticBuildReport } from "@pattern-dump/dev-server";
 import { PD_HOSTS, PD_ROUTES, componentsAndVariants, isVariantId, type DiagnosticsGraph, type StorefrontPagesResponse } from "@pattern-dump/contracts";
@@ -253,6 +253,18 @@ export function buildReportLines(report: StaticBuildReport, workbenchUrl: string
 export async function runSocial(root: string, configPath: string | undefined, pdVersion: string): Promise<void> {
   const config = await loadConfig(root, configPath);
   await renderSocialImages(config, root, { pdVersion, log: line => console.log(`[pd social] ${line}`) });
+}
+
+/** `pd front-matter`: Front Matter CMS's configuration for the site's pages, written into the project. */
+export async function runFrontMatter(root: string, configPath: string | undefined): Promise<void> {
+  const config = await loadConfig(root, configPath);
+  const { written, removed, skipped } = await writeFrontMatterConfig(config, root);
+  const n = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+  const types = written.filter(p => p.includes("/contenttypes/")).length;
+  const snippets = written.filter(p => p.includes("/snippets/")).length;
+  console.log(`[pd front-matter] ${n(types, "content type")} and ${n(snippets, "snippet")} written to .frontmatter/config/ (pd-*.json)`);
+  if (removed.length) console.log(`[pd front-matter] removed, no longer in the project: ${removed.join(", ")}`);
+  for (const s of skipped) console.log(`[pd front-matter] note: ${s}`);
 }
 
 /**

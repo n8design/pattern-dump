@@ -66,6 +66,7 @@ and `npx pd build`, which always use the version the project depends on.
 | `pd dev` | Start the workbench, and the site when there is one, with live reload |
 | `pd audit` | Report findings across every component (`--format md`, `text` or `json`) |
 | `pd build` | Write the workbench, and the site when there is one, as static files |
+| `pd front-matter` | Write Front Matter CMS's configuration for the site's pages, from the layouts and components |
 | `pd export` | Rewrite near-duplicate copies of a component as one base component with variants |
 | `pd graph` | Print the project graph: components, stylesheets, pages and how they connect |
 | `pd describe <id>` | What a component accepts, where it is used, what styles it and what a change reaches |
