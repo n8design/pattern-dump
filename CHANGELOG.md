@@ -27,13 +27,13 @@
 - **A script can load as a classic script, not a module, with `classic` in `globalScripts` and in `requireScript`.** Classic scripts and modules run in the order listed. ([#358](https://github.com/n8design/pattern-dump/issues/358))
 - **With `compat`, a page image without a width and height, or not placed with `{{pd-image}}`, is a warning in `pd build`.** The report ends with their total, and accessibility errors still stop the build. ([#499](https://github.com/n8design/pattern-dump/issues/499))
 - **Pattern Lab's style modifier in an include, `{{> atoms-logo:c-logo-link__img }}`, stops with its file and line.** The message shows the include as Pattern Dump reads it, `{{> atoms-logo styleModifier="c-logo-link__img" }}`. ([#505](https://github.com/n8design/pattern-dump/issues/505))
+- **`site.xray: true` marks each part of a site page with `data-pd-xray` and its component id.** The parts are the placed components and the layout's direct includes, and `pd audit` lists those it can't mark. ([#509](https://github.com/n8design/pattern-dump/issues/509))
+- **With `site.xray`, a switch on every site page frames each part and names its component.** The skin places it with `data-pd-xray-switch`, or the core adds its own, and the overlay loads on the first press. ([#509](https://github.com/n8design/pattern-dump/issues/509))
+- **`pd front-matter` writes Front Matter CMS's configuration from the layouts and components.** A content type per layout and a snippet per component go into `.frontmatter/config/`, and a page's `fmContentType` is accepted and ignored. ([#513](https://github.com/n8design/pattern-dump/issues/513))
 
 ### Fixed
 
 - **With `compat: "pattern-lab-mustache"`, a section over `""` or `0` is empty, as in Mustache.** `{{# note }}` skips it and `{{^ note }}` renders; a template without the name lookup keeps Handlebars' rule. ([#503](https://github.com/n8design/pattern-dump/issues/503))
-- **`site.xray: true` marks each part of a site page with `data-pd-xray` and its component id.** The parts are the placed components and the layout's direct includes, and `pd audit` lists those it can't mark. ([#509](https://github.com/n8design/pattern-dump/issues/509))
-- **With `site.xray`, a switch on every site page frames each part and names its component.** The skin places it with `data-pd-xray-switch`, or the core adds its own, and the overlay loads on the first press. ([#509](https://github.com/n8design/pattern-dump/issues/509))
-- **`pd front-matter` writes Front Matter CMS's configuration from the layouts and components.** A content type per layout and a snippet per component go into `.frontmatter/config/`, and a page's `fmContentType` is accepted and ignored. ([#513](https://github.com/n8design/pattern-dump/issues/513))
 
 ### Changed
 
