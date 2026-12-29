@@ -1487,6 +1487,10 @@ The skin places the switch where it wants it, as a button with `data-pd-xray-swi
 - A page with no such button gets the core's own, in the window's bottom corner.
 - The overlay's script loads on the first press, from the site's `_pd/xray.js`, which `pd build` writes. A page where
   nobody presses the switch loads none of it.
+- Escape turns X-ray off and puts the focus back on the switch. While a dialog or popover is open on the page, Escape
+  closes that first.
+- X-ray stays on for the session, so the next page opens with it on and loads the overlay right away. A new tab starts
+  with it off. Where the browser refuses storage, it stays on for the current page only.
 - The overlay draws over the page and changes none of its elements. Each frame has two lines, the accent and a line
   of the opposite lightness, so one of them stands out from any ground, light, dark or a photo. A name never covers
   another. It moves along its frame, inside it, or into the next free row above or below. Where it can, it also keeps

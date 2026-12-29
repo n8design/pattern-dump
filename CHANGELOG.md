@@ -30,6 +30,7 @@
 - **`site.xray: true` marks each part of a site page with `data-pd-xray` and its component id.** The parts are the placed components and the layout's direct includes, and `pd audit` lists those it can't mark. ([#509](https://github.com/n8design/pattern-dump/issues/509))
 - **With `site.xray`, a switch on every site page frames each part and names its component.** The skin places it with `data-pd-xray-switch`, or the core adds its own, and the overlay loads on the first press. ([#509](https://github.com/n8design/pattern-dump/issues/509))
 - **`pd front-matter` writes Front Matter CMS's configuration from the layouts and components.** A content type per layout and a snippet per component go into `.frontmatter/config/`, and a page's `fmContentType` is accepted and ignored. ([#513](https://github.com/n8design/pattern-dump/issues/513))
+- **Escape turns X-ray off, and it stays on for the session.** The focus goes back to the switch, an open dialog or popover gets Escape first, and the next page loads the overlay right away. ([#361](https://github.com/n8design/pattern-dump/issues/361))
 
 ### Fixed
 
