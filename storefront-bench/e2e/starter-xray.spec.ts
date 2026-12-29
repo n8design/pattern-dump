@@ -5,7 +5,8 @@
 // without the skin's switch gets the core's. With the browser's text size at 200%, at 390px and 1280px, no label
 // covers another, none is cut off and the page doesn't scroll sideways; every label link is reached by keyboard and
 // shows its focus. Parts side by side with the same id share one label; no label covers a small part's lines; on
-// and off, the switch looks clearly different.
+// and off, the switch looks clearly different. Escape turns it off and the focus goes back to the switch, after an open
+// dialog or popover has had it; it stays on from page to page in the session, and works where storage is refused.
 //
 // The text size is the browser's own font-size setting, as in starter-search.spec.ts: a fresh profile whose Preferences
 // hold `webkit.webprefs.default_font_size`, opened in the full Chromium build; the headless shell ignores it.
@@ -81,7 +82,7 @@ test.afterAll(async () => { if (tmp) await rm(tmp, { recursive: true, force: tru
 
 /** A page of the built site at http://site.localhost/, with `edit` applied to each HTML file served. */
 async function open(browser: Browser, opts: { width?: number; colorScheme?: "light" | "dark"; javaScriptEnabled?: boolean;
-  edit?: (html: string) => string } = {}): Promise<Page> {
+  edit?: (html: string) => string; init?: () => void } = {}): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: opts.width ?? 900, height: 900 }, colorScheme: opts.colorScheme ?? "light",
     javaScriptEnabled: opts.javaScriptEnabled ?? true });
   await context.route("http://site.localhost/**", async route => {
@@ -92,6 +93,7 @@ async function open(browser: Browser, opts: { width?: number; colorScheme?: "lig
     return route.fulfill({ contentType: "text/html", body: opts.edit(await readFile(file, "utf8")) });
   });
   const page = await context.newPage();
+  if (opts.init) await page.addInitScript(opts.init);
   await page.goto("http://site.localhost/xray/");
   return page;
 }
@@ -297,6 +299,76 @@ test.describe("X-ray on the starter", () => {
       await page.context().close();
     });
   }
+
+  test("Escape turns it off and puts the focus back on the switch; an open dialog or popover gets Escape first", async ({ browser }) => {
+    const page = await open(browser);
+    const button = page.getByRole("button", { name: "X-ray" });
+    await button.click();
+    await expect(page.locator(".pd-xray-frame")).toHaveCount(PARTS.length);
+    // A dialog and a popover of the page's own, each closed by its Escape while X-ray stays on.
+    await page.evaluate(() => {
+      const dialog = document.createElement("dialog");
+      dialog.innerHTML = `<button type="button">In the dialog</button>`;
+      const popover = document.createElement("div");
+      popover.setAttribute("popover", "");
+      popover.innerHTML = `<button type="button">In the popover</button>`;
+      document.body.append(dialog, popover);
+    });
+    await page.evaluate(() => document.querySelector("dialog")!.showModal());
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog")).not.toHaveAttribute("open");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await page.evaluate(() => document.querySelector<HTMLElement>("[popover]")!.showPopover());
+    await page.getByRole("button", { name: "In the popover" }).focus();
+    await page.keyboard.press("Escape");
+    expect(await page.evaluate(() => document.querySelector("[popover]")!.matches(":popover-open"))).toBe(false);
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".pd-xray-frame")).toHaveCount(PARTS.length);
+    // Now X-ray's: from a label, Escape takes the overlay away and the focus goes to the switch.
+    await page.locator("[data-pd-xray-layer] a.pd-xray-label").first().focus();
+    await page.keyboard.press("Escape");
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("[data-pd-xray-layer]")).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await page.context().close();
+  });
+
+  test("it stays on for the session: the next page opens with it on, and loads the overlay right away", async ({ browser }) => {
+    const page = await open(browser);
+    const button = page.getByRole("button", { name: "X-ray" });
+    await button.click();
+    await expect(page.locator(".pd-xray-frame")).toHaveCount(PARTS.length);
+    // Another page, then back: on both, X-ray is on without a press.
+    await page.goto("http://site.localhost/");
+    await expect(page.getByRole("button", { name: "X-ray" })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => page.evaluate(() => performance.getEntriesByType("resource").some(e => e.name.includes("/_pd/xray.js")))).toBe(true);
+    await expect(page.locator("[data-pd-xray-layer]")).toHaveCount(1);
+    await page.goto("http://site.localhost/xray/");
+    await expect(page.getByRole("button", { name: "X-ray" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".pd-xray-frame")).toHaveCount(PARTS.length);
+    // Off again, and it stays off: the next page loads none of the overlay.
+    await page.getByRole("button", { name: "X-ray" }).click();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "X-ray" })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("[data-pd-xray-layer]")).toHaveCount(0);
+    expect(await page.evaluate(() => performance.getEntriesByType("resource").some(e => e.name.includes("/_pd/xray.js")))).toBe(false);
+    await page.context().close();
+  });
+
+  test("where the page may not use sessionStorage, the switch still works, for that page", async ({ browser }) => {
+    const page = await open(browser, { init: () => {
+      Object.defineProperty(window, "sessionStorage", { get() { throw new DOMException("The operation is insecure.", "SecurityError"); } });
+    } });
+    const button = page.getByRole("button", { name: "X-ray" });
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await button.click();
+    await expect(page.locator(".pd-xray-frame")).toHaveCount(PARTS.length);
+    await page.keyboard.press("Escape");
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await page.reload();
+    await expect(page.getByRole("button", { name: "X-ray" })).toHaveAttribute("aria-pressed", "false");
+    await page.context().close();
+  });
 
   test("a page without the skin's switch gets the core's, in the window's corner", async ({ browser }) => {
     for (const colorScheme of ["light", "dark"] as const) {

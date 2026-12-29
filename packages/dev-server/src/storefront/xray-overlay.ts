@@ -5,7 +5,8 @@
 //     shows it and sets aria-pressed. A page with none gets the core's own button, fixed in the window's corner. Both
 //     exist for scripting only: the skin's stays hidden without it, and the core's is made by the script.
 //   - The overlay: /_pd/xray.js, a module the loader imports on the first press, so a page that never turns X-ray on
-//     loads none of it. It draws into a layer of its own over the page and changes no element of the page itself.
+//     loads none of it. Once on, it stays on for the session (sessionStorage): the next page imports it right away.
+//     Escape turns it off, after an open dialog or popover of the page has had it. It draws into a layer of its own over the page and changes no element of the page itself.
 //   - A frame is two lines next to each other: the accent inside and a companion of the opposite lightness outside, so
 //     at least one of them stands out 3:1 from any ground, light, dark or a photo. A label is the component's id, set
 //     solid in the accent on the frame's top-left corner, at 4.5:1 or more. It links to the component in the workbench
@@ -21,6 +22,8 @@ import { createHash } from "node:crypto";
 export const XRAY_SCRIPT = "/_pd/xray.js";
 /** The attribute of the skin's switch. */
 export const XRAY_SWITCH = "data-pd-xray-switch";
+/** The sessionStorage key that keeps X-ray on from one page to the next. */
+export const XRAY_SESSION_KEY = "pd-xray";
 
 /** A box in the overlay layer's coordinates, in CSS pixels. */
 export interface XrayBox { x: number; y: number; w: number; h: number }
@@ -216,18 +219,31 @@ const SWITCH_CSS = "[data-pd-xray-core]{--pd-xray-edge:light-dark(oklch(0.38 0.1
  * has none, and imports the overlay on the first press. aria-pressed says whether X-ray is on. The module is at the
  * site's _pd/, under its base path (<meta name="pd-base-path">). `workbench`: the workbench's address, or undefined
  * for plain labels.
+ *
+ *   - Escape turns it off and puts the focus on the switch last pressed (else the first one shown), unless an open
+ *     dialog or popover is on the page: that one gets Escape first, as does a handler that took the key.
+ *   - It stays on for the session (sessionStorage, XRAY_SESSION_KEY), so the next page opens with it on and imports
+ *     the overlay right away. Where storage is refused, it is on for this page only.
  */
 export function xrayLoaderScript(workbench: string | undefined): string {
   return `<script data-pd-xray-loader>(function(){`
     + `var meta=document.querySelector('meta[name="pd-base-path"]'),base=meta?meta.getAttribute("content"):"/";`
-    + `var url=base+${JSON.stringify(`${XRAY_SCRIPT.slice(1)}?v=${OVERLAY_HASH}`)},wb=${JSON.stringify(workbench ?? null)},mod=null,on=false;`
+    + `var url=base+${JSON.stringify(`${XRAY_SCRIPT.slice(1)}?v=${OVERLAY_HASH}`)},wb=${JSON.stringify(workbench ?? null)},mod=null,on=false,last=null;`
+    + `var key=${JSON.stringify(XRAY_SESSION_KEY)};`
     + `var switches=[].slice.call(document.querySelectorAll("[${XRAY_SWITCH}]"));`
     + `if(!switches.length){var s=document.createElement("style");s.textContent=${JSON.stringify(SWITCH_CSS)};document.head.appendChild(s);`
     + `var b=document.createElement("button");b.type="button";b.textContent="X-ray";b.setAttribute("${XRAY_SWITCH}","");`
     + `b.setAttribute("data-pd-xray-core","");document.body.appendChild(b);switches=[b];}`
-    + `var set=function(v){on=v;switches.forEach(function(b){b.setAttribute("aria-pressed",String(v));});};`
-    + `var toggle=function(){set(!on);(mod?Promise.resolve(mod):import(url).then(function(m){return mod=m;}))`
+    + `var set=function(v){on=v;switches.forEach(function(b){b.setAttribute("aria-pressed",String(v));});`
+    + `try{if(v)sessionStorage.setItem(key,"on");else sessionStorage.removeItem(key);}catch(e){}};`
+    + `var apply=function(v){set(v);if(!v&&!mod)return;(mod?Promise.resolve(mod):import(url).then(function(m){return mod=m;}))`
     + `.then(function(m){if(on)m.show(wb);else m.hide();},function(e){set(false);console.warn("[pd] the X-ray overlay did not load: "+e);});};`
-    + `switches.forEach(function(b){b.hidden=false;b.addEventListener("click",toggle);});set(false);`
+    + `var shown=function(b){return !b.hidden&&b.getClientRects().length>0;};`
+    + `var other=function(){if(document.querySelector("dialog[open]"))return true;try{return !!document.querySelector(":popover-open");}catch(e){return false;}};`
+    + `document.addEventListener("keydown",function(e){if(!on||e.key!=="Escape"||e.defaultPrevented||other())return;`
+    + `apply(false);var t=last&&shown(last)?last:switches.filter(shown)[0];if(t)t.focus();});`
+    + `switches.forEach(function(b){b.hidden=false;b.addEventListener("click",function(){last=b;apply(!on);});});`
+    + `var stored=false;try{stored=sessionStorage.getItem(key)==="on";}catch(e){}`
+    + `if(stored)apply(true);else set(false);`
     + `})();</script>`;
 }
